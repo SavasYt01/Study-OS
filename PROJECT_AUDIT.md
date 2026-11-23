@@ -1,0 +1,113 @@
+# Study OS — proje denetimi (Aşama 0)
+
+Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Bu oturumda denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
+
+## 1. Depo ve sürüm durumu
+
+- Branch: `main`, tracking `## main...origin/main`. Remote: `https://github.com/SavasYt01/Study-OS.git`.
+- Son 5 commit: `d6e178b` (içerik sistemi), `6d8f156` (CI doğrulama), `afdaee9` (Actions sürümü), `569a682` (UI yeniden yapılandırma), `0ef510c` (ilk commit).
+- Depo **özel** olduğu için kimliksiz GitHub isteği 404 döner; bu beklenen davranıştır, depo yok anlamına gelmez.
+- Denetim anında çalışma ağacında yalnızca `RESEARCH_VALIDATION.md` untracked idi; izlenen dosyalarda değişiklik yoktu.
+
+## 2. Teknoloji yığını ve mimari
+
+- `StudyOS.sln`: `StudyOS.App` ve `StudyOS.Tests` olmak üzere iki proje.
+- `src/StudyOS.App/StudyOS.App.csproj`: `net10.0-windows`, `UseWPF=true`, `OutputType=WinExe`; paketler `CommunityToolkit.Mvvm 8.4.2`, `Microsoft.Data.Sqlite 10.0.15`.
+- `tests/StudyOS.Tests/StudyOS.Tests.csproj`: `net10.0-windows`, xUnit 2.9.2, Test SDK 17.12.0, runner 2.8.2.
+- `global.json`: SDK `10.0.404`, `rollForward: latestPatch`.
+- CI: `.github/workflows/dotnet-windows.yml`, `windows-latest`, `checkout@v5`, `setup-dotnet@v5`, restore/build/test.
+- Mimari: MVVM; `ViewModels/` iş mantığı, `Services/` veri ve etki alanı servisleri, `Data/` SQLite erişimi, `Views/` yalnızca XAML + `InitializeComponent()`. `MainViewModel` sayfa seçimi yapar; tüm iş mantığı oraya yığılmamıştır. Repository deseni (`EntityRepository`) ve servis katmanı mevcuttur. Kodda DI konteyneri yok; bağımlılıklar `App.xaml.cs` içinde açıkça kuruluyor.
+
+## 3. Çalışan özellikler (koddan doğrulandı)
+
+- **Uygulama kabuğu:** standart Windows çerçevesi (`WindowStyle=SingleBorderWindow`, `ResizeMode=CanResize`, `ShowInTaskbar=True`), daraltılabilir sol menü, 14 navigasyon girişi, alt bilgi `STUDY OS • v0.4`, pencere konumu/boyutu `app_settings` içinde saklanıyor.
+- **İlk kurulum:** 6 adımlı sihirbaz, 5 kapsam seçeneği, AYT'ye bağlı puan türü, okul/uygunluk saatleri, günlük hedef (15–480 dk), doğrulama ve “Daha sonra” akışı. `onboarding_deferred` kaydı yok; üretim DB ilk kuruluma hazır.
+- **Genel modüller:** 8 jenerik CRUD modülü (`learning`, `planner`, `questions`, `wrongbook`, `exams`, `english`, `coding`, `library`) `ModuleCatalog.cs` içinde tanımlı. Konu, görev, soru, yanlış, deneme, kelime kartı, kodlama adımı ve kütüphane öğeleri için Ekle/Güncelle/Sil/Yenile çalışıyor.
+- **Deneme:** `net_score = doğru − yanlış/4` hesabı kodda var (`ModuleCatalog.cs` 114–119).
+- **Yanlış defteri:** hata nedeni, çözüm notu, sonraki tekrar tarihi, aralık ve ustalık alanları; aralık merdiveni 1→3→7→14→30 gün.
+- **Analiz:** varlık sayıları ve az veri uyarısı (`isSparse`) çalışıyor; grafik yok.
+- **AI Öğretmen:** çevrimdışı kural tabanlı; ağ isteği, API anahtarı veya gizli servis yok.
+- **Eğitim İçerik Sistemi (v4):** 3 rota, 15 özgün Türkçe konu, 45 mini test sorusu, 30 alıştırma, 12 kaynak, 31 kaynak-konu bağlantısı. Konu ekranında anlatım/örnek/kural/hata/alıştırma/quiz/not/durum/tekrar; kaynak kataloğunda arama, filtreler, favoriler ve güvenli dış açılış var.
+- **Dashboard:** 4 sabit görev + 3 sabit ilerleme çubuğu; açıkça `ÖRNEK VERİ` rozeti ve gerçek veri açıklaması var. Bu, kasıtlı demo davranışıdır.
+
+## 4. Veritabanı yapısı
+
+- `DatabaseSchema.cs`: `Version1..Version4`, `CurrentVersion = Version4`; tüm şema betikleri `CREATE TABLE IF NOT EXISTS` ile eklemeli; mevcut tabloda DROP/DELETE/ALTER yok.
+- v1: `app_settings`, `subjects`, `topics`, `study_tasks`, `study_sessions`, `question_errors`, `exam_results`.
+- v2: `student_profile`, `school_schedule`, `study_availability`, `schema_version`, `ux_subjects_name_category`.
+- v3: `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors`.
+- v4: `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history`.
+- Migration: yedek (`VACUUM INTO`), transaction, `integrity_check` / `foreign_key_check` / satır sayısı doğrulaması; WAL transaction dışında açılır. `DatabaseContext` her bağlantıda `foreign_keys=ON`, `busy_timeout=5000`.
+- Üretim DB (salt-okunur): boyut 303.104 bayt, `journal_mode=wal`, `integrity_check=ok`, `schema_version=(4, 2026-11-23 10:54:23)`, 33 tablo. İçerik sayıları yukarıdaki gibi; kullanıcı verisi (`student_profile`, `subjects`, `topics`, `study_tasks`, `question_errors`, favoriler, ilerlemeler, `app_errors`) **0**. Tek `app_settings` kaydı `window_preferences`; `onboarding_deferred` yok.
+
+## 5. Test durumu
+
+- Test dosyaları: `EducationContentTests`, `MigrationTests`, `ModuleTests`, `OnboardingFlowTests`, `ProfileTests`, `UiInfrastructureTests`, `TempDatabase`.
+- Toplam **41 test durumu**: 36 `[Fact]` + 1 `[Theory]` (5 `[InlineData]`). Dağılım: Migration 4, EducationContent 6, UiInfrastructure 4, OnboardingFlow 6+5+1, Module 10, Profile 5.
+- `TempDatabase.cs` üretim DB yolunu engeller; her test için benzersiz geçici klasör, dispose'da temizlik.
+- Bu oturumda denetim öncesinde gerçek çalıştırma yapıldı: `dotnet build --configuration Release` → **0 uyarı, 0 hata**; `dotnet test --configuration Release` → **41/41 başarılı**. Denetim sırasında bu komutlar tekrar çalıştırılmadı; sonuçlar oturum içi gerçek çıktılara dayanır.
+
+## 6. UI durumu ve “eski varsayımlar” karşılaştırması
+
+| Varsayım | Bugün | Kanıt |
+|---|---|---|
+| Şema v3 | **Yanlış** | `DatabaseSchema.cs`: `CurrentVersion = 4`; üretim DB `schema_version=4`. |
+| 35 test | **Yanlış** | Kodda 41 test durumu; belgeler 41/41 diyor. |
+| 12 navigasyon | **Yanlış** | `MainWindow.xaml` 14 `NavigateCommand` girişi. |
+| Özel başlık çubuğu | **Yanlış** | Standart Windows çerçevesi; özel chrome yok. |
+| ListBox yazıları görünmüyor | **Düzeltilmiş** | Merkezi tema, açık foreground/background, `BoolToVisibility` `App.xaml`'e taşındı; gerçek ekran görüntüleri alındı. |
+| TextBox yazıları görünmüyor | **Düzeltilmiş** | Tema kaynakları ve Türkçe karakter girişi gerçek uygulamada doğrulandı. |
+| Pencere kontrolleri bozuk | **Düzeltilmiş** | Standart minimize/büyüt/kapat, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 doğrulaması. |
+| UI hataları hâlâ duruyor | **Yanlış / güncel değil** | 0.3.1 sürümünde düzeltildi; denetimde statik olarak teyit edildi, denetim sonrası gerçek WPF çalıştırmasıyla da doğrulandı. |
+
+Sonuç: master prompttaki Aşama 1 (UI düzeltmeleri) büyük ölçüde **önceden tamamlanmış** durumdadır. Yeni baştan UI yazmak mevcut çalışan düzeni bozacağı için yapılmamalıdır.
+
+## 7. Bilinen hatalar ve eksiklikler
+
+1. ~~**Sürüm etiketi tutarsızlığı:**~~ **Düzeltildi.** Denetim sırasında `StudyOS.App.csproj` `Version=0.3.1` iken `MainWindow.xaml` alt bilgisi `v0.4` ve `CHANGELOG.md` 0.4.0 diyordu. `csproj` 0.4.0'a çekildi, `SettingsViewModel` yedek değeri 0.4.0 yapıldı; derlenen `StudyOS.dll` sürümü `0.4.0`, alt bilgi `STUDY OS • v0.4` olarak doğrulandı.
+2. **Konu bazlı kaynak doğrulaması kısmen:** kaynak kataloğu filtreleri var; bir kaynağın belirli bir konuyu gerçekten kapsadığı doğrulanmadan bağlanmamalı. Mevcut 31 bağlantı doğrulanmış kaynaklarla sınırlı.
+3. **Soru denemeleri:** `question_attempts` şemada var, ancak arayüzden mini test dışında süreli test akışı yok.
+4. **Deneme analizi:** `exam_subject_results` tablosu var; ders bazında döküm ekranı ve net grafikleri yok.
+5. **Yedekleme:** manuel yedek var; geri yükleme arayüzü yok.
+6. **İçerik kapsamı:** İngilizce yalnızca A1; AYT sayısal paketi yok; profil bazlı rota önerisi içerik ekranlarına bağlı değil.
+7. **Ortak SRS motoru yok:** wrongbook ve flashcards ayrı aralık alanları kullanıyor; matematik formülleri ve yazılım kavramları için tek bir tekrar servisi bulunmuyor.
+8. **Ön koşullar metin tabanlı:** içerik konularında ön koşul açıklaması var ancak yapılandırılmış `topic_id` bağımlılığı ve “ön koşul bitmeden öğrenildi işaretlenemez” kuralı yok.
+9. **Subjects CRUD yok:** konular modülünde `subject_id` kullanıcı tarafından serbest tam sayı olarak giriliyor; ayrı ders ekleme/düzenleme ekranı bulunmuyor.
+10. **Kod laboratuvarı yok:** C# dersleri örnek/kopyalama tabanlı; kod çalıştırma kasıtlı olarak yok.
+11. **Planlayıcı:** haftalık takvim, öncelik ve otomatik yeniden planlama yok.
+12. **Dağıtım:** installer/MSIX yok.
+
+## 8. Güvenlik, lisans ve performans
+
+- Kullanıcı değerleri SQL parametreleriyle veriliyor; SQL'de enterpolasyon yalnızca kodda tanımlı tablo/sütun adları ve kaçış yapılmış yedek dosya yolu.
+- Texte arama: `.cs` dosyalarında `HttpClient`, `WebClient`, `Socket`, API anahtarı, token, telemetri, `Assembly.Load`, `CodeDom`, `Eval` kullanımı yok; tek süreç başlatma `EducationLinkOpener` içinde.
+- Dış bağlantılar yalnızca `http`/`https`; `file:`, `javascript:` ve yerel komut reddediliyor. Bağlantı açmak izleme/öğrenme sayılmıyor.
+- `LICENSE` MIT; `.gitignore` veritabanı, `.env*`, `secrets.json`, sertifika dosyalarını hariç tutuyor.
+- `CONTENT_SOURCES.md` 12 kaynağın erişim/lisans/atıf/doğrulama bilgisini içeriyor; doğrulanamayan kaynaklar ücretsiz etiketlenmiyor.
+- `RESEARCH_VALIDATION.md` 10 depoyu GitHub API ile doğruluyor; GPL-3.0 / lisanssız / `NOASSERTION` kaynaklardan kod kopyalanmıyor. Dosya denetim sırasında untracked; commit edilip edilmeyeceğine karar verilmeli.
+- Performans riski düşük; büyük listelerde sanallaştırma henüz gerekli görünmüyor (mevcut veri seti küçük). Event abonelikleri ve uzun süreli timer kullanımı sınırlı.
+
+## 9. Geliştirme öncelikleri (kanıta dayalı)
+
+Prompttaki 10 aşamanın bugünkü karşılığı:
+
+| Aşama | Durum | Not |
+|---|---|---|
+| 0 — Audit | ✅ Bu dosyayla tamamlandı | Statik + salt-okunur DB; runtime bu oturumda ayrıca doğrulandı. |
+| 1 — UI düzeltmeleri | ✅ Önceden tamamlandı | Yeniden yazma yok; yalnızca sürüm etiketi tutarsızlığı düzeltilecek. |
+| 2 — Mevcut modüllerin sağlamlaştırılması | 🟡 Kısmen | Subjects CRUD, soru deneme akışı, deneme dökümü, geri yükleme eksik. |
+| 3 — Eğitim içerik motoru | ✅ Tamamlandı (ilk paket) | 15 konu; kapsam genişletmesi Aşama 12'de. |
+| 4 — İngilizce A1/A2 + SRS | 🟡 Kısmen | A1 var, A2 yok; ortak SRS motoru yok. |
+| 5 — Yazılım öğrenimi | 🟡 Kısmen | 5 C# konusu var; mini projeler yok. |
+| 6 — Kaynak kataloğu | ✅ Tamamlandı (ilk küme) | 12 kaynak; Exercism/Microsoft Learn tr-tr/Anki eklenebilir. |
+| 7 — Gelişmiş analiz | 🟡 Planlandı | SRS motoru, hata nedeni analizi, net grafikleri. |
+| 8 — AI / ileri özellikler | 🟡 Kısmen | Çevrimdışı öğretmen var; provider abstraction ve optik okuma yok. |
+| 9 — Son kalite | 🟡 Kısmen | Test/build/CI var; installer ve geri yükleme testi yok. |
+
+**Önerilen ilk dikey dilim:** “TYT Matematik konusu → mini test → yanlış kaydı (hata nedeniyle) → SRS tekrarı → doğru çözümden sonra öğrenildi”. Bu, kullanıcının da vurguladığı gibi tek bir konuyu uçtan uca kusursuz yapar; aynı altyapı daha sonra İngilizce ve C#'a genişletilir. Yeni şema v5 eklemeli olmalı; mevcut `question_attempts`, `question_errors`, `review_history` verisi korunmalı.
+
+## 10. Denetim sınırları
+
+- Bu rapor statik incelemeye dayanır; denetim sırasında build/test/runtime yeniden çalıştırılmadı.
+- GitHub depo içeriği özel olduğu için kimliksiz API ile okunamadı; yerel klasör tek doğruluk kaynağıdır.
+- Yıldız sayıları popülerlik göstergesidir; araştırma depolarının kod kalitesi veya lisans uygunluğu kanıtı değildir.
