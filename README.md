@@ -129,7 +129,7 @@ Sürümler `.csproj`, `global.json` ve çözülmüş bağımlılıklar üzerinde
 | SQLite | Microsoft.Data.Sqlite 10.0.15 ile kullanılan SQLite | Yerel veri, migration, transaction, WAL | [SQLite](https://www.sqlite.org/docs.html) · [WAL](https://www.sqlite.org/wal.html) |
 | Microsoft.Data.Sqlite | 10.0.15 | Bağlantı, parametreli SQL, transaction | [Microsoft.Data.Sqlite](https://learn.microsoft.com/dotnet/standard/data/sqlite/) · [Transaction](https://learn.microsoft.com/dotnet/standard/data/sqlite/transactions) · [Connection strings](https://learn.microsoft.com/dotnet/standard/data/sqlite/connection-strings) |
 | xUnit | 2.9.2 (`Microsoft.NET.Test.Sdk` 17.12.0) | Test otomasyonu | [xUnit](https://xunit.net/) |
-| GitHub Actions | `actions/checkout@v4`, `actions/setup-dotnet@v4` | Windows runner build/test | [GitHub Actions .NET rehberi](https://docs.github.com/en/actions/tutorials/build-and-test-code/net) |
+| GitHub Actions | `actions/checkout@v5`, `actions/setup-dotnet@v5` | Windows runner build/test | [GitHub Actions .NET rehberi](https://docs.github.com/en/actions/tutorials/build-and-test-code/net) |
 
 Planlanan teknolojiler: MSIX/installer, uzak AI sağlayıcısı, DPAPI/Credential Manager tabanlı güvenli anahtar saklama. Bunlar henüz kullanılmıyor.
 
@@ -308,7 +308,7 @@ dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"
 
 Gerçek UI doğrulaması: 12 menüye navigasyon, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş.
 
-CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. İlk CI çalışması henüz doğrulanmadı; yerel sonuçlar yukarıdadır.
+CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. İlk gerçek CI çalışması başarılı oldu: [build-and-test-windows #45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123). Aksiyonlar `checkout@v5` / `setup-dotnet@v5` olarak güncellendi.
 
 ## Geliştirme yol haritası
 
