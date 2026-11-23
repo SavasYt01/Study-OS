@@ -1,0 +1,213 @@
+namespace StudyOS.App.Models;
+
+/// <summary>Aşama 11 içerik sisteminin okuma modelleri. Tüm metinler kullanıcıya Türkçe gösterilir.</summary>
+public sealed record ContentTrackItem(
+    string Key,
+    string Title,
+    string Description,
+    string ExamType,
+    string Language,
+    string CefrLevel,
+    int TopicCount,
+    int LearnedCount);
+
+public sealed record TopicListItem(
+    string Key,
+    string TrackKey,
+    string Title,
+    string Summary,
+    string Status,
+    string ContentStatus,
+    int EstimatedMinutes)
+{
+    public string StatusLabel => Status switch
+    {
+        "in_progress" => "Çalışılıyor",
+        "needs_review" => "Tekrar gerekiyor",
+        "learned" => "Öğrenildi",
+        _ => "Başlanmadı"
+    };
+}
+
+public sealed record TopicProgressInfo(
+    string Status,
+    bool ResourceOpened,
+    bool VideoWatched,
+    bool QuizSolved,
+    bool ExerciseSolved,
+    string? LearnedAt)
+{
+    public string StatusLabel => Status switch
+    {
+        "in_progress" => "Çalışılıyor",
+        "needs_review" => "Tekrar gerekiyor",
+        "learned" => "Öğrenildi",
+        _ => "Başlanmadı"
+    };
+}
+
+public sealed record QuizQuestionItem(
+    long Id,
+    string Prompt,
+    string OptionA,
+    string OptionB,
+    string OptionC,
+    string OptionD,
+    string Explanation);
+
+public sealed record LessonExerciseItem(
+    long Id,
+    string Prompt,
+    string? Hint,
+    string Answer,
+    string? Solution);
+
+public sealed record ResourceItem(
+    long Id,
+    string StableKey,
+    string Title,
+    string Description,
+    string Provider,
+    string Url,
+    string Subject,
+    string Topic,
+    string ExamType,
+    string Language,
+    string CefrLevel,
+    string ResourceType,
+    string AccessType,
+    bool RequiresLogin,
+    string LicenseType,
+    string Attribution,
+    string ContentMode,
+    bool IsOfficial,
+    string? LastVerifiedAt,
+    string VerificationStatus,
+    string Notes,
+    bool IsFavorite,
+    int OpenCount)
+{
+    public string AccessLabel => AccessType switch
+    {
+        "Free" => "Ücretsiz",
+        "FreeWithAccount" => "Ücretsiz + hesap",
+        "Freemium" => "Kısmen ücretsiz",
+        "Paid" => "Ücretli",
+        _ => "Doğrulanmadı"
+    };
+
+    public bool IsVideo => ResourceType == "Video";
+}
+
+public sealed record TopicDetail(
+    string Key,
+    string TrackKey,
+    string Title,
+    string Summary,
+    string Objectives,
+    string Prerequisites,
+    string Explanation,
+    string Examples,
+    string Rules,
+    string CommonMistakes,
+    string Exercise,
+    string ContentStatus,
+    int EstimatedMinutes,
+    IReadOnlyList<QuizQuestionItem> Questions,
+    IReadOnlyList<LessonExerciseItem> Exercises,
+    IReadOnlyList<ResourceItem> Resources,
+    TopicProgressInfo Progress,
+    string Note)
+{
+    public bool IsReady => ContentStatus == "ready";
+}
+
+public sealed record ResourceFilter(
+    string Search = "",
+    string Subject = "Tümü",
+    string Topic = "Tümü",
+    string ExamType = "Tümü",
+    string Language = "Tümü",
+    string CefrLevel = "Tümü",
+    string ResourceType = "Tümü",
+    string AccessType = "Tümü",
+    bool FavoritesOnly = false);
+
+public sealed record QuizResult(bool IsCorrect, string CorrectOption, string Explanation);
+
+public sealed record OptionChoice(string Letter, string Text);
+
+public sealed record ReviewHistoryItem(
+    string TopicKey,
+    string Title,
+    string Action,
+    string? Note,
+    string CreatedAt,
+    string StatusLabel);
+
+/// <summary>Tohumlama için salt veri tanımları; kullanıcı verisi içermez.</summary>
+public sealed record TrackSeed(
+    string Key,
+    string Title,
+    string Description,
+    string ExamType,
+    string Language,
+    string CefrLevel,
+    int SortOrder);
+
+public sealed record ResourceSeed(
+    string Key,
+    string Title,
+    string Description,
+    string Provider,
+    string Url,
+    string Subject,
+    string Topic,
+    string ExamType,
+    string Language,
+    string CefrLevel,
+    string ResourceType,
+    string AccessType,
+    bool RequiresLogin,
+    string LicenseType,
+    string Attribution,
+    string ContentMode,
+    bool IsOfficial,
+    string LastVerifiedAt,
+    string VerificationStatus,
+    string Notes,
+    int SortOrder);
+
+public sealed record QuizSeed(
+    string Prompt,
+    string OptionA,
+    string OptionB,
+    string OptionC,
+    string OptionD,
+    string CorrectOption,
+    string Explanation);
+
+public sealed record ExerciseSeed(
+    string Prompt,
+    string Hint,
+    string Answer,
+    string Solution);
+
+public sealed record TopicSeed(
+    string Key,
+    string TrackKey,
+    string Title,
+    string Summary,
+    string Objectives,
+    string Prerequisites,
+    string Explanation,
+    string Examples,
+    string Rules,
+    string CommonMistakes,
+    string Exercise,
+    int SortOrder,
+    int EstimatedMinutes,
+    IReadOnlyList<QuizSeed> Questions,
+    IReadOnlyList<ExerciseSeed> Exercises,
+    IReadOnlyList<string> ResourceKeys,
+    string ContentStatus = "ready");

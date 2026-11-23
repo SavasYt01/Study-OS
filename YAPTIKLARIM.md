@@ -208,3 +208,16 @@ studyos_pre_v3_20261123_113827.db
 ```
 
 Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi.
+
+## Aşama 11 – Eğitim içerik sistemi (2026-11-23)
+
+- v4 şeması eklendi: konu/rota/alıştırma/mini test, kaynak kataloğu, favoriler, ilerleme, not ve tekrar geçmişi tabloları.
+- 3 rota, 15 özgün Türkçe konu, 45 mini test sorusu, 30 alıştırma ve 12 kaynak yüklendi. Seed iki kez çalıştırıldığında ikinci sefer 0 yeni kayıt eklendi.
+- İçerik Merkezi ve Kaynak Kataloğu ekranları eklendi; konu bazında not, durum, ilerleme ve tekrar ayrımı çalışıyor.
+- Kaynaklar için arama, ders/sınav/dil/CEFR/tür/erişim filtreleri ve favoriler eklendi. Doğrulanmayan kaynaklara “ücretsiz” etiketi verilmedi.
+- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; `dotnet test` **41/41** başarılı.
+- Gerçek WPF çalıştırmasında yeni ekranlar gezildi; `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png` alındı; `stderr` boş.
+- Üretim DB v4/WAL; içerik tabloları dolu, kullanıcı notu/favorisi/ilerlemesi ve hata kaydı 0. `onboarding_deferred` duman testi kaydı kaldırıldı.
+- Kaynak şeffaflığı `CONTENT_SOURCES.md` dosyasına yazıldı.
+
+Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi. Aşama 12'de A2+ ve AYT içerik paketleri planlanıyor.

@@ -9,7 +9,8 @@ public static class DatabaseSchema
     public const int Version1 = 1;
     public const int Version2 = 2;
     public const int Version3 = 3;
-    public const int CurrentVersion = Version3;
+    public const int Version4 = 4;
+    public const int CurrentVersion = Version4;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -255,6 +256,141 @@ public static class DatabaseSchema
         "topic_notes", "topic_resources", "questions", "question_attempts",
         "exam_subject_results", "ai_interactions", "flashcards", "learning_steps",
         "library_items", "app_errors"
+    ];
+
+    /// <summary>
+    /// Aşama 11: konu merkezli öğrenme içeriği, doğrulanmış kaynak kataloğu ve
+    /// kullanıcıya ait ilerleme/not verileri. Yalnızca eklemeli CREATE içerir.
+    /// </summary>
+    public const string Version4Script = """
+        CREATE TABLE IF NOT EXISTS content_tracks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            stable_key TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            exam_type TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'tr',
+            cefr_level TEXT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS content_topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            stable_key TEXT NOT NULL UNIQUE,
+            track_key TEXT NOT NULL REFERENCES content_tracks(stable_key) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            summary TEXT NOT NULL DEFAULT '',
+            objectives TEXT NOT NULL DEFAULT '',
+            prerequisites TEXT NOT NULL DEFAULT '',
+            explanation TEXT NOT NULL DEFAULT '',
+            examples TEXT NOT NULL DEFAULT '',
+            rules TEXT NOT NULL DEFAULT '',
+            common_mistakes TEXT NOT NULL DEFAULT '',
+            exercise TEXT NOT NULL DEFAULT '',
+            content_status TEXT NOT NULL DEFAULT 'ready',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            estimated_minutes INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS lesson_exercises (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            prompt TEXT NOT NULL,
+            hint TEXT NULL,
+            answer TEXT NOT NULL,
+            solution TEXT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (topic_key, prompt)
+        );
+
+        CREATE TABLE IF NOT EXISTS lesson_quiz_map (
+            question_id INTEGER PRIMARY KEY REFERENCES questions(id) ON DELETE CASCADE,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS resource_catalog (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            stable_key TEXT NOT NULL UNIQUE,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            provider TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL,
+            subject TEXT NOT NULL DEFAULT '',
+            topic TEXT NOT NULL DEFAULT '',
+            exam_type TEXT NOT NULL DEFAULT '',
+            language TEXT NOT NULL DEFAULT 'tr',
+            cefr_level TEXT NULL,
+            resource_type TEXT NOT NULL DEFAULT 'Lesson',
+            access_type TEXT NOT NULL DEFAULT 'Unknown',
+            requires_login INTEGER NOT NULL DEFAULT 0,
+            license_type TEXT NOT NULL DEFAULT '',
+            attribution TEXT NOT NULL DEFAULT '',
+            content_mode TEXT NOT NULL DEFAULT 'ExternalLink',
+            is_official INTEGER NOT NULL DEFAULT 0,
+            last_verified_at TEXT NULL,
+            verification_status TEXT NOT NULL DEFAULT 'Doğrulanmadı',
+            notes TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS resource_topic_links (
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            resource_id INTEGER NOT NULL REFERENCES resource_catalog(id) ON DELETE CASCADE,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (topic_key, resource_id)
+        );
+
+        CREATE TABLE IF NOT EXISTS resource_favorites (
+            resource_id INTEGER PRIMARY KEY REFERENCES resource_catalog(id) ON DELETE CASCADE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS resource_progress (
+            resource_id INTEGER PRIMARY KEY REFERENCES resource_catalog(id) ON DELETE CASCADE,
+            open_count INTEGER NOT NULL DEFAULT 0,
+            last_opened_at TEXT NULL,
+            completed INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS topic_progress (
+            topic_key TEXT PRIMARY KEY REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            status TEXT NOT NULL DEFAULT 'not_started'
+                CHECK (status IN ('not_started','in_progress','needs_review','learned')),
+            resource_opened INTEGER NOT NULL DEFAULT 0,
+            video_watched INTEGER NOT NULL DEFAULT 0,
+            quiz_solved INTEGER NOT NULL DEFAULT 0,
+            exercise_solved INTEGER NOT NULL DEFAULT 0,
+            learned_at TEXT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS content_topic_notes (
+            topic_key TEXT PRIMARY KEY REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            content TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS review_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            action TEXT NOT NULL,
+            note TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_content_topics_track ON content_topics(track_key, sort_order);
+        CREATE INDEX IF NOT EXISTS ix_lesson_exercises_topic ON lesson_exercises(topic_key, sort_order);
+        CREATE INDEX IF NOT EXISTS ix_lesson_quiz_topic ON lesson_quiz_map(topic_key, sort_order);
+        CREATE INDEX IF NOT EXISTS ix_resource_catalog_subject ON resource_catalog(subject, exam_type);
+        CREATE INDEX IF NOT EXISTS ix_review_history_topic ON review_history(topic_key, created_at);
+        """;
+
+    public static readonly string[] Version4Tables =
+    [
+        "content_tracks", "content_topics", "lesson_exercises", "lesson_quiz_map",
+        "resource_catalog", "resource_topic_links", "resource_favorites", "resource_progress",
+        "topic_progress", "content_topic_notes", "review_history"
     ];
 
     public static readonly string[] Version1Tables =

@@ -1,0 +1,248 @@
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Models;
+using StudyOS.App.Services;
+
+namespace StudyOS.App.ViewModels;
+
+public sealed partial class QuizQuestionViewModel(EducationContentService service, Action onAnswered) : ObservableObject
+{
+    public QuizQuestionItem Question { get; } = null!;
+
+    public IReadOnlyList<OptionChoice> Choices { get; } = [];
+
+    [ObservableProperty] private OptionChoice? selectedChoice;
+    [ObservableProperty] private string feedback = "";
+    [ObservableProperty] private bool isAnswered;
+
+    public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Action onAnswered)
+        : this(service, onAnswered)
+    {
+        Question = question;
+        Choices =
+        [
+            new("A", question.OptionA),
+            new("B", question.OptionB),
+            new("C", question.OptionC),
+            new("D", question.OptionD)
+        ];
+    }
+
+    [RelayCommand]
+    private async Task CheckAsync()
+    {
+        if (SelectedChoice is null || IsAnswered)
+        {
+            Feedback = "Önce bir seçenek işaretleyin.";
+            return;
+        }
+
+        var result = await service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
+        IsAnswered = true;
+        Feedback = result.IsCorrect
+            ? $"Doğru. {result.Explanation}"
+            : $"Doğru seçenek {result.CorrectOption}. {result.Explanation}";
+        onAnswered();
+    }
+}
+
+public sealed partial class ExerciseViewModel(LessonExerciseItem exercise) : ObservableObject
+{
+    public LessonExerciseItem Exercise { get; } = exercise;
+
+    [ObservableProperty] private bool isAnswerVisible;
+
+    [RelayCommand]
+    private void ToggleAnswer() => IsAnswerVisible = !IsAnswerVisible;
+
+    [RelayCommand]
+    private void CopyCode()
+    {
+        var text = string.IsNullOrWhiteSpace(Exercise.Solution)
+            ? Exercise.Answer
+            : Exercise.Answer + Environment.NewLine + Exercise.Solution;
+        Clipboard.SetText(text);
+    }
+}
+
+public sealed partial class LearningHubViewModel : ObservableObject
+{
+    private readonly EducationContentService _service;
+
+    public LearningHubViewModel(EducationContentService service)
+    {
+        _service = service;
+    }
+
+    [ObservableProperty] private IReadOnlyList<ContentTrackItem> tracks = [];
+    [ObservableProperty] private ContentTrackItem? selectedTrack;
+    [ObservableProperty] private IReadOnlyList<TopicListItem> topics = [];
+    [ObservableProperty] private TopicListItem? selectedTopic;
+    [ObservableProperty] private TopicDetail? detail;
+    [ObservableProperty] private IReadOnlyList<QuizQuestionViewModel> quizQuestions = [];
+    [ObservableProperty] private IReadOnlyList<ExerciseViewModel> exercises = [];
+    [ObservableProperty] private IReadOnlyList<ReviewHistoryItem> reviewHistory = [];
+    [ObservableProperty] private string note = "";
+    [ObservableProperty] private string statusMessage = "Bir konu seçerek başlayın.";
+    [ObservableProperty] private bool showReviewPanel;
+
+    public async Task LoadAsync()
+    {
+        Tracks = await _service.GetTracksAsync();
+        ReviewHistory = await _service.GetReviewHistoryAsync();
+        if (SelectedTrack is null && Tracks.Count > 0)
+        {
+            SelectedTrack = Tracks[0];
+        }
+
+        await LoadTopicsAsync();
+        if (SelectedTopic is not null)
+        {
+            await LoadDetailAsync(SelectedTopic.Key);
+            if (StatusMessage == "Bir konu seçerek başlayın.")
+            {
+                StatusMessage = "Konu hazır. Anlatımı inceleyip alıştırmaları çözebilirsiniz.";
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task SelectTrackAsync(ContentTrackItem track)
+    {
+        SelectedTrack = track;
+        SelectedTopic = null;
+        Detail = null;
+        ShowReviewPanel = false;
+        await LoadTopicsAsync();
+    }
+
+    [RelayCommand]
+    private async Task SelectTopicAsync(TopicListItem topic)
+    {
+        SelectedTopic = topic;
+        ShowReviewPanel = false;
+        await LoadDetailAsync(topic.Key);
+    }
+
+    [RelayCommand]
+    private async Task SetStatusAsync(string status)
+    {
+        if (SelectedTopic is null) return;
+        await _service.SetTopicStatusAsync(SelectedTopic.Key, status);
+        StatusMessage = status switch
+        {
+            "learned" => "Konu 'Öğrenildi' olarak işaretlendi.",
+            "needs_review" => "Konu tekrar listesine eklendi.",
+            "in_progress" => "Konu 'Çalışılıyor' olarak işaretlendi.",
+            _ => "İlerleme sıfırlandı."
+        };
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SaveNoteAsync()
+    {
+        if (SelectedTopic is null) return;
+        await _service.SaveNoteAsync(SelectedTopic.Key, Note);
+        StatusMessage = "Kişisel notunuz kaydedildi.";
+        await LoadReviewAsync();
+    }
+
+    [RelayCommand]
+    private async Task MarkExerciseAsync()
+    {
+        if (SelectedTopic is null) return;
+        await _service.MarkExerciseSolvedAsync(SelectedTopic.Key);
+        StatusMessage = "Alıştırma çalışıldı olarak kaydedildi.";
+        await LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task ToggleFavoriteAsync(ResourceItem resource)
+    {
+        await _service.ToggleFavoriteAsync(resource.Id);
+        StatusMessage = resource.IsFavorite
+            ? $"'{resource.Title}' favorilerden çıkarıldı."
+            : $"'{resource.Title}' favorilere eklendi.";
+        await LoadDetailAsync(SelectedTopic?.Key ?? "");
+        await LoadReviewAsync();
+    }
+
+    [RelayCommand]
+    private async Task OpenResourceAsync(ResourceItem resource)
+    {
+        if (!EducationLinkOpener.Open(resource.Url))
+        {
+            StatusMessage = "Bağlantı güvenli olmadığı için açılmadı (yalnızca http/https).";
+            return;
+        }
+
+        await _service.MarkResourceOpenedAsync(resource.Id, SelectedTopic?.Key);
+        StatusMessage = $"'{resource.Title}' tarayıcıda açıldı. İzlediyseniz ayrıca işaretleyin.";
+        await LoadDetailAsync(SelectedTopic?.Key ?? "");
+    }
+
+    [RelayCommand]
+    private async Task MarkVideoWatchedAsync(ResourceItem resource)
+    {
+        if (SelectedTopic is null)
+        {
+            StatusMessage = "Önce bir konu seçin.";
+            return;
+        }
+
+        await _service.MarkVideoWatchedAsync(SelectedTopic.Key);
+        StatusMessage = $"'{resource.Title}' için video izleme ayrıca kaydedildi.";
+        await LoadDetailAsync(SelectedTopic.Key);
+    }
+
+    [RelayCommand]
+    private async Task RefreshAsync() => await LoadAsync();
+
+    [RelayCommand]
+    private async Task ShowReviewAsync()
+    {
+        ShowReviewPanel = true;
+        await LoadReviewAsync();
+    }
+
+    private async Task LoadTopicsAsync()
+    {
+        Topics = SelectedTrack is null
+            ? []
+            : await _service.GetTopicsAsync(SelectedTrack.Key);
+        if (SelectedTopic is null && Topics.Count > 0)
+        {
+            SelectedTopic = Topics[0];
+        }
+    }
+
+    private async Task LoadDetailAsync(string topicKey)
+    {
+        if (string.IsNullOrEmpty(topicKey))
+        {
+            Detail = null;
+            return;
+        }
+
+        Detail = await _service.GetTopicAsync(topicKey);
+        if (Detail is null)
+        {
+            return;
+        }
+
+        Note = Detail.Note;
+        QuizQuestions = Detail.Questions
+            .Select(q => new QuizQuestionViewModel(q, _service, () => _ = RefreshAfterQuizAsync())).ToList();
+        Exercises = Detail.Exercises.Select(e => new ExerciseViewModel(e)).ToList();
+    }
+
+    private async Task RefreshAfterQuizAsync()
+    {
+        await LoadAsync();
+        StatusMessage = "Mini test yanıtı kaydedildi.";
+    }
+
+    private async Task LoadReviewAsync() => ReviewHistory = await _service.GetReviewHistoryAsync();
+}

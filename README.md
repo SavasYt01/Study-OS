@@ -12,7 +12,7 @@
   <img alt=".NET 10 LTS" src="https://img.shields.io/badge/.NET-10_LTS-512BD4?logo=dotnet&logoColor=white" />
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Windows_Desktop-0078D4?logo=windows&logoColor=white" />
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Local_DB-003B57?logo=sqlite&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-31_passed-2ea44f" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-41_passed-2ea44f" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey" />
   <img alt="Status" src="https://img.shields.io/badge/status-in_development-f2c94c" />
 </p>
@@ -24,6 +24,7 @@
 - [Study OS nedir?](#study-os-nedir)
 - [Amaç ve çözülen problemler](#amaç-ve-çözülen-problemler)
 - [Temel özellikler](#temel-özellikler)
+- [İçerik sistemi ve kaynak kataloğu](#içerik-sistemi-ve-kaynak-kataloğu)
 - [Planlanan özellikler](#planlanan-özellikler)
 - [Kullanılan teknolojiler](#kullanılan-teknolojiler)
 - [Proje mimarisi ve klasör yapısı](#proje-mimarisi-ve-klasör-yapısı)
@@ -60,12 +61,14 @@
 
 | Alan | Durum | Açıklama |
 |---|---|---|
-| Uygulama kabuğu | ✅ Uygulandı | Premium koyu tema, daraltılabilir sol menü, 12 bölümlü navigasyon, standart Windows pencere çerçevesi. |
+| Uygulama kabuğu | ✅ Uygulandı | Premium koyu tema, daraltılabilir sol menü, 14 bölümlü navigasyon (12 modül + 2 içerik ekranı), standart Windows pencere çerçevesi. |
 | UI altyapısı | ✅ Uygulandı | Merkezi tema; okunabilir ListBox/TextBox; normal/hover/selected/focus/disabled durumları; 1366×768 ve 1920×1080 doğrulaması. |
 | İlk kurulum sihirbazı | ✅ Uygulandı | Sınıf (9–12), hedef, beş kapsam alanı, AYT puan türü, İngilizce seviyesi, yazılım hedefi, okul programı, çalışma uygunluğu, özet. |
 | Erteleme akışı | ✅ Uygulandı | “Daha sonra” ana ekranda uyarı bırakır; sihirbaz X ile kapatılırsa uygulama çıkar. |
 | Yerel SQLite | ✅ Uygulandı | `%LOCALAPPDATA%\StudyOS\studyos.db`; sürümlü migration, otomatik yedek, WAL, `foreign_keys=ON`. |
 | Dersler ve Konular | ✅ Uygulandı (ana akış) | Konu CRUD, durum, ustalık yüzdesi; konu notu/kaynak tabloları şemada hazır. |
+| İçerik Merkezi | ✅ Tamamlandı | 15 özgün Türkçe konu; anlatım, örnek, kural, hata, alıştırma, mini test, not ve ilerleme. |
+| Kaynak Kataloğu | ✅ Tamamlandı | 12 doğrulanmış/doğrulanmamış kaynak; arama, dil/CEFR/erişim filtreleri, favoriler, güvenli dış açılış. |
 | Çalışma Planım | ✅ Uygulandı (ana akış) | Görev CRUD, tarih, süre, durum. |
 | Soru Merkezi | ✅ Uygulandı (ana akış) | Soru CRUD, A/B/C/D doğrulama, `question_attempts` tablosu. |
 | Yanlış Defterim | ✅ Uygulandı (ana akış) | Hata nedeni, çözüm notu, aralıklı tekrar. |
@@ -76,7 +79,7 @@
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği. |
-| Otomatik testler | ✅ Uygulandı | xUnit ile 35 test; geçici DB, üretim DB erişimi engelli. |
+| Otomatik testler | ✅ Uygulandı | xUnit ile 41 test; geçici DB, üretim DB erişimi engelli, v4 migration/seed/içerik akışları kapsanıyor. |
 
 ### Geliştirme planında / kısmi
 
@@ -84,22 +87,34 @@
 |---|---|---|
 | Haftalık takvim planlayıcı | 🟡 Planlandı | Şu an liste/form tabanlı görev yönetimi var. |
 | Süreli test çözüm ekranı | 🟡 Planlandı | Soru kaydı ve deneme kaydı var; tam çözüm oturumu yok. |
-| Konu notu/kaynak editörü | 🟡 Planlandı | `topic_notes` ve `topic_resources` tabloları var. |
+| Konu notu/kaynak editörü | 🟡 Kısmen | İçerik Merkezi'nde kişisel not ve doğrulanmış kaynak listesi var; eski modüldeki serbest kaynak ekleme editörü planlandı. |
 | Deneme ders kırılımı ve grafikler | 🟡 Planlandı | `exam_subject_results` tablosu ve metrikler var. |
 | İsteğe bağlı çevrim içi AI | 🟡 Planlandı | Sağlayıcı soyutlaması, güvenli anahtar saklama ve maliyet kontrolü eklenecek. |
 | PDF/görsel önizleme | 🟡 Planlandı | Kütüphane şu an metadata saklıyor. |
 | Yedek geri yükleme arayüzü | 🟡 Planlandı | Manuel yedek alma var. |
 | Kurulum paketi / dağıtım | 🟡 Planlandı | MSIX/installer ve sürümleme süreci planlanıyor. |
 
+## İçerik sistemi ve kaynak kataloğu
+
+**Tamamlandı:** Konu merkezli öğrenme akışı; TYT Matematik, İngilizce A1 ve C# Başlangıç rotalarında 15 özgün Türkçe konu; her konuda 3 mini test sorusu ve 2 alıştırma; kişisel not; `Başlanmadı / Çalışılıyor / Tekrar gerekiyor / Öğrenildi` durumları; kaynak açma, video izleme, quiz ve alıştırma ilerlemesinin ayrı kaydı; tekrar geçmişi; kaynak filtreleri ve favoriler.
+
+**Kısmen:** İngilizce rotası A1 ile sınırlıdır; A2/B1 ve üzeri, dinleme/konuşma alıştırmaları ve uzun okuma metinleri planlanmadı. C# rotası temel konsol kavramlarını kapsar; HTML/CSS/JS rotası kaynak kataloğunda hazır, içerik olarak eklenmedi. Otomatik kod çalıştırma yoktur.
+
+**Planlandı:** A2+ içerikleri, AYT sayısal konu paketleri, profil bazlı rota önerilerinin içerik ekranlarına bağlanması, yerel açık lisanslı materyal indirme, kaynak doğrulama durumu için yarı otomatik kontrol.
+
+Ayrıntılı kaynak listesi, lisans/atıf notları ve erişim durumları: [`CONTENT_SOURCES.md`](CONTENT_SOURCES.md). Doğrulanamayan kaynaklar ücretsiz olarak etiketlenmez; oturum gerektiren sitelerde oturum atlanmaz.
+
 ## Planlanan özellikler
 
-Roadmap'e göre sonraki derinleştirme adımları (Aşama 10):
+Roadmap'e göre sonraki derinleştirme adımları (Aşama 10 ve 12):
 
 - Haftalık takvim görünümü, öncelik ve otomatik yeniden planlama.
 - Soru Merkezi'nde süreli/süresiz test çözüm ekranı; `question_attempts` kaydını UI akışından üretme.
 - Soru görseli/PDF sayfa bağlantısı, deneme ders kırılımı ve net grafikleri.
 - İsteğe bağlı çevrim içi AI sağlayıcısı; API anahtarını DPAPI veya Windows Credential Manager ile güvenli saklama.
 - Ayarlar'a geri yükleme; Windows kurulum paketi ve sürümleme.
+- İngilizce A2+ ve AYT sayısal içerik paketleri; profil hedefine göre otomatik rota önerisi.
+- Açık lisansı doğrulanmış materyallerin yerel kopyası ve kaynak doğrulama aracı.
 
 Uzun vadeli ürün vizyonu:
 
@@ -143,6 +158,7 @@ Planlanan teknolojiler: MSIX/installer, uzak AI sağlayıcısı, DPAPI/Credentia
 StudyOS_Starter/
 ├── .gitignore
 ├── CHANGELOG.md
+├── CONTENT_SOURCES.md
 ├── CONTRIBUTING.md
 ├── LICENSE
 ├── README.md
@@ -165,18 +181,20 @@ StudyOS_Starter/
 │       ├── 06-ai-tutor.png
 │       ├── 07-planner.png
 │       ├── 08-questions.png
-│       └── 09-settings.png
+│       ├── 09-settings.png
+│       ├── 10-icerik-merkezi.png
+│       └── 11-kaynak-katalogu.png
 ├── src/
 │   └── StudyOS.App/
 │       ├── App.xaml / App.xaml.cs
 │       ├── MainWindow.xaml
 │       ├── Converters/
 │       ├── Data/                 # DatabaseContext, Schema, Migration, EntityRepository
-│       ├── Models/               # Profile, slots, module models
+│       ├── Models/               # Profil, slot, modül ve içerik okuma modelleri
 │       ├── Resources/Theme.xaml
-│       ├── Services/             # Profile, onboarding, seed, backup, module catalog, window preferences
-│       ├── ViewModels/           # Dashboard, onboarding, module, analytics, AI, settings
-│       └── Views/                # Dashboard, module, analytics, AI, settings, onboarding
+│       ├── Services/             # Profil, onboarding, seed, içerik kataloğu/servisleri, yedekleme
+│       ├── ViewModels/           # Dashboard, onboarding, modül, içerik merkezi, katalog, analiz, AI, ayarlar
+│       └── Views/                # Dashboard, modül, içerik merkezi, kaynak kataloğu, analiz, AI, ayarlar, onboarding
 └── tests/
     └── StudyOS.Tests/            # xUnit, geçici DB testleri
 ```
@@ -223,6 +241,10 @@ Gerçek uygulama ekranlarından alınan görüntüler:
 |---|---|
 | ![Çalışma Planım](docs/images/07-planner.png) | ![Soru Merkezi](docs/images/08-questions.png) |
 
+| İçerik Merkezi | Kaynak Kataloğu |
+|---|---|
+| ![İçerik Merkezi](docs/images/10-icerik-merkezi.png) | ![Kaynak Kataloğu](docs/images/11-kaynak-katalogu.png) |
+
 | Ayarlar |
 |---|
 | ![Ayarlar](docs/images/09-settings.png) |
@@ -239,7 +261,7 @@ Gerçek uygulama ekranlarından alınan görüntüler:
 ## Windows 11 üzerinde çalıştırma
 
 ```powershell
-git clone https://github.com/<owner>/Study-OS.git
+git clone https://github.com/SavasYt01/Study-OS.git
 cd Study-OS
 
 dotnet restore .\StudyOS.sln
@@ -248,13 +270,13 @@ dotnet test .\StudyOS.sln --no-restore
 dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 ```
 
-> Not: Depo henüz GitHub'da oluşturulmadıysa `<owner>` kısmını kendi GitHub kullanıcı/ad alanınla değiştir.
+> Depo özeldir; erişim için repo sahibinin yetkisi gerekir.
 
 ## Veritabanı altyapısı
 
 - **Konum:** `%LOCALAPPDATA%\StudyOS\studyos.db`
 - **Motor:** SQLite (`Microsoft.Data.Sqlite`)
-- **Şema sürümü:** v3
+- **Şema sürümü:** v4
 - **Migration yaklaşımı:** Eklemeli, yıkıcı olmayan; mevcut tabloda DROP/DELETE/ALTER yok.
 - **Güvenlik/sağlamlık:** Migration öncesi `VACUUM INTO` yedeği, transaction, `integrity_check`, `foreign_key_check`, satır sayısı doğrulaması.
 - **Çalışma modu:** WAL migration sonrası transaction dışında açılır; her bağlantıda `foreign_keys=ON`.
@@ -266,11 +288,13 @@ Ana tablo grupları:
 | v1 | `app_settings`, `subjects`, `topics`, `study_tasks`, `study_sessions`, `question_errors`, `exam_results` |
 | v2 | `student_profile`, `school_schedule`, `study_availability`, `schema_version`, `ux_subjects_name_category` |
 | v3 | `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` |
+| v4 | `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history` |
 
 ## Çevrimdışı çalışma yaklaşımı
 
 - Temel veriler yerelde SQLite'ta tutulur.
-- Görev, konu, soru, yanlış, deneme, kelime kartı ve kütüphane akışları ağ bağlantısı gerektirmez.
+- Görev, konu, soru, yanlış, deneme, kelime kartı, kütüphane ve özgün içerik akışları ağ bağlantısı gerektirmez.
+- Ders metinleri, alıştırmalar ve mini testler yerel veritabanındadır; dış kaynak bağlantıları yalnızca kullanıcı açtığında tarayıcıda çalışır.
 - Dashboard örnek verileri demo amaçlıdır; gerçek kişisel plan verisi yokken gerçekmiş gibi gösterilmez.
 - Kullanıcıya ait DB dosyaları `.gitignore` ile repoya alınmaz.
 
@@ -302,11 +326,11 @@ Son gerçek yerel doğrulama:
 dotnet build .\StudyOS.sln --no-restore
 → 0 uyarı, 0 hata
 
-dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"
-→ Başarısız: 0, Başarılı: 35, Atlanan: 0, Toplam: 35
+dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"
+→ Başarısız: 0, Başarılı: 41, Atlanan: 0, Toplam: 41
 ```
 
-Gerçek UI doğrulaması: 12 menüye navigasyon, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş.
+Gerçek UI doğrulaması: 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. Yeni ekranların gerçek görüntüleri `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png`.
 
 CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. Gerçek CI çalışmaları başarılı oldu: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve `checkout@v5` / `setup-dotnet@v5` güncellemesinin ardından [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758) (uyarı yok).
 
@@ -324,9 +348,10 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | 35 test, manuel yedek; geri yükleme/installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | 41 test, manuel yedek; geri yükleme/installer sonraya. |
 | 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
+| 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar, 41 test. |
 
 ## Sürüm geçmişi
 
@@ -334,6 +359,7 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 
 | Sürüm | Tarih | Özet |
 |---|---:|---|
+| 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, 41 test. |
 | 0.3.1 | 2026-11-23 | UI altyapısı, ListBox/TextBox görünürlüğü, pencere davranışı, responsive düzen, 35 test, Windows CI. |
 | 0.3.0 | 2026-11-23 | v3 şema, modül CRUD'ları, analiz, çevrimdışı AI, yedekleme, 31 test. |
 | 0.2.0 | 2026-11-23 | Aşama 1 gerçek doğrulama, v2 migration, ilk kurulum sihirbazı, profil/erteleme akışı. |

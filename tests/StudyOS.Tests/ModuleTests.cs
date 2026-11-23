@@ -15,7 +15,7 @@ public class ModuleTests
         using var temp = new TempDatabase();
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.Equal(3, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         var repository = new EntityRepository(temp.Context);
         foreach (var table in DatabaseSchema.Version3Tables)
         {
@@ -33,7 +33,7 @@ public class ModuleTests
 
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.Equal(3, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
         var rows = await new EntityRepository(temp.Context).QueryAsync("SELECT name FROM subjects");
         Assert.Single(rows);

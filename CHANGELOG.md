@@ -1,5 +1,31 @@
 # Değişiklik günlüğü
 
+## 0.4.0 – Eğitim içerik sistemi, kaynak kataloğu ve v4 şema
+
+### Eklemeler
+
+- `DatabaseSchema` v4 eklendi: `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history`. Mevcut tablolara DROP/DELETE/ALTER uygulanmadı.
+- `EducationContentCatalog`, `EducationContentSeedService` ve `EducationContentService` eklendi. Seed `stable_key` üzerinden idempotenttir; kullanıcı notu, ilerlemesi ve favorileri sıfırlanmaz.
+- 15 özgün Türkçe konu: TYT Matematik, İngilizce A1 ve C# Başlangıç. Her konuda anlatım, örnek, kural, yaygın hata, 2 alıştırma ve 3 mini test sorusu var.
+- Yeni ekranlar: **İçerik Merkezi** ve **Kaynak Kataloğu**. Konu merkezli akış; arama, dil/CEFR/erişim/tür filtreleri, favoriler, kişisel not, durum işaretleri ve tekrar geçmişi.
+- Dış bağlantılar yalnızca `http`/`https` şemasıyla varsayılan tarayıcıda açılır. Kaynak açma, video izleme, mini test ve alıştırma ilerlemesi ayrı kaydedilir; bağlantıyı açmak izleme sayılmaz.
+- `CONTENT_SOURCES.md` eklendi: 12 kaynağın erişim durumu, oturum gereksinimi, dil, lisans/atıf, doğrulama tarihi ve uygulama içi açılış yolu.
+- `EducationContentTests.cs` ile 6 yeni entegrasyon testi eklendi; toplam test sayısı 35'ten 41'e çıktı.
+
+### Değişiklikler ve hata düzeltmeleri
+
+- Ana navigasyona iki bölüm eklendi; uygulama sürüm etiketi v0.4 olarak güncellendi.
+- Doğrulanamayan kaynaklara ücretsiz etiketi verilmedi; freeCodeCamp kaydı `Unknown` olarak düzeltildi.
+- Kaynak kataloğu konu filtresi sabit liste yerine veritabanındaki gerçek değerlerden oluşturuluyor.
+- Dashboard demo verileri ve “ÖRNEK VERİ” rozeti korundu.
+
+### Doğrulama sonuçları (gerçek çıktılar)
+
+- `dotnet build .\StudyOS.sln --no-restore --configuration Release` → **0 uyarı, 0 hata**.
+- `dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"` → **Başarısız: 0, Başarılı: 41, Atlanan: 0, Toplam: 41**.
+- Gerçek WPF çalıştırmasında yeni ekranlar gezildi; `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png` gerçek uygulamadan alındı; `stderr` boş.
+- Üretim veritabanı v4'e yükseldi: `schema_version=4`, `journal_mode=wal`, 3 rota, 15 konu, 12 kaynak, 45 soru, 30 alıştırma, 31 kaynak-konu bağlantısı. Kullanıcı notu/favorisi/ilerlemesi 0; uygulama hata kaydı 0. Duman testi ayarı temizlendi.
+
 ## 0.3.1 – UI profesyonelleştirme, Windows pencere davranışı, CI
 
 ### Eklemeler

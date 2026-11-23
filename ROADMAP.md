@@ -7,6 +7,9 @@ TYT + AYT + okul dersleri + İngilizce + yazılım öğrenimini tek masaüstü u
 ## Tasarım ilkeleri
 
 - Koyu ve premium görünüm; sade, dikkat dağıtmayan ekranlar.
+- Kaynağa göre değil konuya göre öğrenme: her konu kendi anlatımı, örnekleri, alıştırması ve mini testiyle açılır.
+- Türkçe öğrenme deneyimi; yabancı dilde örnek ve teknik terimler Türkçe açıklamayla verilir.
+- Boş ekran bırakmamak; veri yokken açıklayıcı durum mesajı gösterilir.
 - Arka plan `#0D0F12`, yüzey `#171B21`, yükseltilmiş yüzey `#1C222A`, ana metin `#F2F4F7`, ikincil metin `#A1A8B3`.
 - Renk yalnızca durum ve öncelik için kullanılmalı; neon ve gereksiz animasyon yok.
 - Klavye ve fare ile rahat kullanım; okunabilir tipografi ve yeterli tıklama alanı.
@@ -26,6 +29,8 @@ TYT + AYT + okul dersleri + İngilizce + yazılım öğrenimini tek masaüstü u
 10. Yazılım Öğrenimi
 11. Kütüphanem
 12. Ayarlar
+13. İçerik Merkezi (Aşama 11)
+14. Kaynak Kataloğu (Aşama 11)
 
 ## Modül tasarımı
 
@@ -163,6 +168,8 @@ Aşama 2'de eklendi: `schema_version`, `student_profile`, `school_schedule`, `st
 
 Aşama 3'te v3 ile eklendi: `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` ve ilgili indeksler. Mevcut tablolara hiçbir yerde DROP/ALTER uygulanmadı.
 
+Aşama 11'de v4 ile eklendi: `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history`. Mevcut tablolara DROP/ALTER uygulanmadı.
+
 Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süreli test çözüm ekranı, soru görselleri, net grafikleri, uzak AI sağlayıcısı ve geri yükleme/kurulum paketi.
 
 ## Geliştirme aşamaları
@@ -224,16 +231,27 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 ### Aşama 9 – Test, yedekleme ve dağıtım ✅ tamamlandı (test + yedekleme)
 
-- xUnit testleri: 35 test, yalnızca geçici veritabanları.
+- xUnit testleri: 35 test (Aşama 11 ile 41'e çıkarıldı), yalnızca geçici veritabanları.
 - `app_errors` hata kaydı ve kullanıcı tarafından tetiklenen `VACUUM INTO` yedeği.
-- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 35/35. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 sonrası 41/41. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
 
 ### Aşama 10.5 – UI profesyonelleştirme ✅ tamamlandı ve doğrulandı
 
 - Merkezi koyu tema; TextBox/PasswordBox/ComboBox/ListBox/CheckBox/RadioButton/ScrollBar/ProgressBar/ToolTip için okunabilir normal, hover, selected, focus ve disabled durumları.
 - Standart Windows pencere çerçevesi, minimize/maximize/close, sistem menüsü, kenar sürükleme ve daraltılabilir sol menü.
 - Pencere boyutu/büyütülmüş durum `app_settings` içinde saklanır; küçük ekranlarda minimum ölçü ve kaydırma düzeni uygulanır.
-- **Kabul ölçütleri:** 12 bölüm gerçek uygulamada gezildi; ListBox satırı ve TextBox Türkçe yazı doğrulandı; 1366×768 ve 1920×1080 boyutları, pencere stilleri ve boş `stderr` doğrulandı. `dotnet build` 0 uyarı/0 hata; `dotnet test` 35/35.
+- **Kabul ölçütleri:** 12 bölüm gerçek uygulamada gezildi; ListBox satırı ve TextBox Türkçe yazı doğrulandı; 1366×768 ve 1920×1080 boyutları, pencere stilleri ve boş `stderr` doğrulandı. `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 ile 14 bölüm ve 41/41 doğrulandı.
+
+### Aşama 11 – Eğitim içerik sistemi ✅ tamamlandı ve doğrulandı
+
+- v4 eklemeli şema: konu/rota/alıştırma/mini test eşlemesi, kaynak kataloğu, kaynak-konu bağlantıları, favoriler, kaynak ilerlemesi, konu ilerlemesi, kişisel not ve tekrar geçmişi.
+- Idempotent seed: `stable_key` ve `UNIQUE` anahtarlarla içerik güncellenir; kullanıcı notu, favorisi ve ilerlemesi korunur.
+- 15 özgün Türkçe konu: TYT Matematik 5, İngilizce A1 5, C# Başlangıç 5. Her konuda 3 mini test sorusu ve 2 alıştırma.
+- Konu ekranı: giriş/özet, öğrenme hedefleri, ön koşullar, anlatım, örnekler, kurallar, yaygın hatalar, alıştırmalar, mini değerlendirme, ilgili kaynaklar, kişisel not, tamamlandı/tekrar durumları.
+- Kaynak kataloğu: arama, ders/konu/sınav/dil/CEFR/tür/erişim filtreleri, favoriler ve yalnızca `http`/`https` ile güvenli tarayıcı açılışı.
+- Erişim şeffaflığı: `Free`, `FreeWithAccount`, `Freemium`, `Unknown` ayrımı; doğrulanmayan kaynak “ücretsiz” etiketi almaz. Ayrıntılar `CONTENT_SOURCES.md` dosyasındadır.
+- İlerleme ayrımı: kaynak açma, video izleme, mini test ve alıştırma ayrı alanlardır; bağlantıyı açmak izleme sayılmaz.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 41/41; v3→v4 migration ve yeniden seed kullanıcı verisini korudu; gerçek WPF çalıştırmasında yeni ekranlar gezildi ve ekran görüntüleri alındı.
 
 ### Aşama 10 – Derinleştirme ve dağıtım (sonraki adım)
 

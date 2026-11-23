@@ -42,8 +42,11 @@ public partial class App : Application
 
         try
         {
-            var seedService = new SeedDataService(new EntityRepository(_databaseContext));
+            var entities = new EntityRepository(_databaseContext);
+            var seedService = new SeedDataService(entities);
             await seedService.SeedAsync();
+            var contentSeed = new EducationContentSeedService(entities);
+            await contentSeed.SeedAsync();
         }
         catch (Exception ex)
         {

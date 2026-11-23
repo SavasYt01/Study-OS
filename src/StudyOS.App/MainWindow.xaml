@@ -70,6 +70,11 @@
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="wrongbook" ToolTip="Yanlış Defterim"><StackPanel Orientation="Horizontal"><TextBlock Text="⌑" Width="25" FontSize="16"/><TextBlock Text="Yanlış Defterim" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="exams" ToolTip="Denemeler"><StackPanel Orientation="Horizontal"><TextBlock Text="▣" Width="25" FontSize="15"/><TextBlock Text="Denemeler" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
 
+                        <TextBlock Text="İÇERİK" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,18,0,7"
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                        <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="learning-hub" ToolTip="İçerik Merkezi"><StackPanel Orientation="Horizontal"><TextBlock Text="◫" Width="25" FontSize="15"/><TextBlock Text="İçerik Merkezi" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
+                        <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="resource-catalog" ToolTip="Kaynak Kataloğu"><StackPanel Orientation="Horizontal"><TextBlock Text="◇" Width="25" FontSize="15"/><TextBlock Text="Kaynak Kataloğu" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
+
                         <TextBlock Text="GELİŞİM" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,18,0,7"
                                    Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="analytics" ToolTip="Gelişim Analizi"><StackPanel Orientation="Horizontal"><TextBlock Text="⌁" Width="25" FontSize="17"/><TextBlock Text="Gelişim Analizi" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
@@ -98,7 +103,7 @@
                             <TextBlock Text="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToToggleText}}" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="STUDY OS • v0.3" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
+                    <TextBlock Text="STUDY OS • v0.4" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                 </StackPanel>
             </Grid>

@@ -17,6 +17,12 @@
             <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
                 <views:PlaceholderPageView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:LearningHubViewModel}">
+                <views:LearningHubView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ResourceCatalogViewModel}">
+                <views:ResourceCatalogView />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

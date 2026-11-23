@@ -14,6 +14,8 @@ public partial class MainViewModel : ObservableObject
     private readonly AnalyticsViewModel _analytics;
     private readonly AiTutorViewModel _aiTutor;
     private readonly SettingsViewModel _settings;
+    private readonly LearningHubViewModel _learning;
+    private readonly ResourceCatalogViewModel _resourceCatalog;
 
     public MainViewModel(
         IStudentProfileRepository repository,
@@ -30,6 +32,9 @@ public partial class MainViewModel : ObservableObject
 
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
+        var educationContent = new EducationContentService(entities);
+        _learning = new LearningHubViewModel(educationContent);
+        _resourceCatalog = new ResourceCatalogViewModel(educationContent);
         _settings = new SettingsViewModel(repository, backupService);
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
 
@@ -92,6 +97,18 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageTitle = "AI Öğretmen";
                 CurrentPageKey = key;
                 CurrentPage = new AiTutorView { DataContext = _aiTutor };
+                break;
+            case "learning-hub":
+                CurrentPageTitle = "İçerik Merkezi";
+                CurrentPageKey = key;
+                CurrentPage = _learning;
+                _ = _learning.LoadAsync();
+                break;
+            case "resource-catalog":
+                CurrentPageTitle = "Kaynak Kataloğu";
+                CurrentPageKey = key;
+                CurrentPage = _resourceCatalog;
+                _ = _resourceCatalog.LoadAsync();
                 break;
             case "settings":
                 CurrentPageTitle = "Ayarlar";

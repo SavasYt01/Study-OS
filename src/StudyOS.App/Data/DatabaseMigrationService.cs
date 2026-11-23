@@ -45,12 +45,16 @@ public sealed class DatabaseMigrationService
             return;
         }
 
-        // v2 -> v3 yalnızca eklemeli CREATE içerir; dosya değişimi gerekmeden
-        // yedek alıp tek transaction içinde uygulanır.
-        if (existingVersion == DatabaseSchema.Version2)
+        // v2/v3 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
+        // gerekmeden yedek alıp tek transaction içinde uygulanır. Mevcut tablolara
+        // DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
+        if (existingVersion is DatabaseSchema.Version2 or DatabaseSchema.Version3)
         {
             await CreateBackupAsync(context, cancellationToken);
-            await UpgradeV2ToV3InPlaceAsync(context, cancellationToken);
+            var scripts = existingVersion == DatabaseSchema.Version2
+                ? new[] { DatabaseSchema.Version3Script, DatabaseSchema.Version4Script }
+                : new[] { DatabaseSchema.Version4Script };
+            await UpgradeInPlaceAsync(context, scripts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
@@ -128,13 +132,18 @@ public sealed class DatabaseMigrationService
         return backupPath;
     }
 
-    private async Task UpgradeV2ToV3InPlaceAsync(DatabaseContext context, CancellationToken cancellationToken)
+    private async Task UpgradeInPlaceAsync(
+        DatabaseContext context, IReadOnlyList<string> scripts, CancellationToken cancellationToken)
     {
         await using var connection = await context.CreateConnectionAsync(cancellationToken);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
         try
         {
-            await ExecuteAsync(connection, transaction, DatabaseSchema.Version3Script, cancellationToken);
+            foreach (var script in scripts)
+            {
+                await ExecuteAsync(connection, transaction, script, cancellationToken);
+            }
+
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
                 cancellationToken);
@@ -177,6 +186,7 @@ public sealed class DatabaseMigrationService
 
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version2Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version3Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version4Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
@@ -208,6 +218,7 @@ public sealed class DatabaseMigrationService
                 $"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});", cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version2Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version3Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version4Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
