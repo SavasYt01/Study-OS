@@ -12,6 +12,7 @@ public partial class App : Application
     private IOnboardingService? _onboardingService;
     private DatabaseContext? _databaseContext;
     private BackupService? _backupService;
+    private WindowPreferencesService? _windowPreferences;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -37,6 +38,7 @@ public partial class App : Application
         _repository = new StudentProfileRepository(_databaseContext);
         _onboardingService = new OnboardingService(_repository);
         _backupService = new BackupService(_databaseContext);
+        _windowPreferences = new WindowPreferencesService(_databaseContext);
 
         try
         {
@@ -84,7 +86,9 @@ public partial class App : Application
     {
         var mainViewModel = new MainViewModel(_repository!, _databaseContext!, _backupService!);
         await mainViewModel.InitializeAsync();
-        var mainWindow = new MainWindow { DataContext = mainViewModel };
+        var preferences = await _windowPreferences!.LoadAsync();
+        var mainWindow = new MainWindow(preferences) { DataContext = mainViewModel };
+        mainWindow.Closing += (_, _) => SaveWindowPreferences(mainWindow);
         mainViewModel.RequestSetup += async () =>
         {
             await ShowOnboardingAsync();
@@ -94,6 +98,21 @@ public partial class App : Application
         MainWindow = mainWindow;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         mainWindow.Show();
+    }
+
+    private void SaveWindowPreferences(MainWindow window)
+    {
+        try
+        {
+            _windowPreferences!.Save(new WindowPreferences(
+                window.ActualWidth,
+                window.ActualHeight,
+                window.WindowState == WindowState.Maximized));
+        }
+        catch
+        {
+            // Pencere tercihi yazılamadı; uygulama kapanışı etkilenmesin.
+        }
     }
 
     private async Task<OnboardingResult> ShowOnboardingAsync()

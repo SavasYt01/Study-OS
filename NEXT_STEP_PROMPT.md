@@ -13,12 +13,13 @@ Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak
 - Eğitim platformlarının arayüzünü, markasını veya telifli ders/soru içeriklerini kopyalama.
 - Dashboard örnek verisi demo olarak kalmalı; gerçek kişisel plan verisi olmadan “gerçek” gibi gösterilmemeli.
 
-## Tamamlananlar (Aşama 1–9)
+## Tamamlananlar (Aşama 1–9 ve 10.5 UI)
 
 - Aşama 1 gerçek SDK ile derlendi, çalıştırıldı ve doğrulandı.
 - Aşama 2: v2 migration, profil/slot tabloları, beş kapsam, altı adımlı sihirbaz, erteleme akışı.
 - Aşama 3–9: v3 migration, modül CRUD'ları, net hesabı, aralıklı tekrar, metrikler, çevrimdışı AI, manuel yedekleme, hata kaydı.
-- `StudyOS.Tests`: **31 test** geçiyor; testler yalnızca geçici veritabanı kullanır.
+- Aşama 10.5: merkezi tema, okunabilir ListBox/TextBox, standart Windows pencere çerçevesi, daraltılabilir menü, 1366×768/1920×1080 doğrulaması, Windows CI.
+- `StudyOS.Tests`: **35 test** geçiyor; testler yalnızca geçici veritabanı kullanır.
 - Üretim veritabanı v3/WAL; profil yok, deferred kaydı yok, ilk kuruluma hazır.
 
 Her değişiklikten sonra gerçek komutları çalıştır:

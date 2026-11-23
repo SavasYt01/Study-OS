@@ -39,6 +39,7 @@ public sealed partial class ModuleViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
 
     public bool CanEdit => SelectedItem is not null && !IsBusy;
+    public bool IsEmpty => Items.Count == 0;
 
     partial void OnSelectedItemChanged(ModuleItem? value)
     {
@@ -70,6 +71,7 @@ public sealed partial class ModuleViewModel : ObservableObject
             var rows = await _repository.QueryAsync(
                 $"SELECT * FROM {Definition.Table} {where} ORDER BY {Definition.OrderBy}");
             Items.Clear();
+            OnPropertyChanged(nameof(IsEmpty));
             foreach (var row in rows)
             {
                 var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -86,6 +88,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 });
             }
             SelectedItem = null;
+            OnPropertyChanged(nameof(IsEmpty));
         }
         catch (Exception ex)
         {

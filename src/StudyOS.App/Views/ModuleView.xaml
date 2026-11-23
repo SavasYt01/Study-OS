@@ -4,97 +4,87 @@
              Background="Transparent">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="330" />
-            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="320" MinWidth="250" MaxWidth="420" />
+            <ColumnDefinition Width="*" MinWidth="360" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,18,0">
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0" Padding="16">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="KAYITLAR" Style="{StaticResource FieldLabelStyle}" />
-                <ListBox Grid.Row="1" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
-                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemContainerStyle>
-                        <Style TargetType="ListBoxItem">
-                            <Setter Property="Padding" Value="10,9" />
-                            <Setter Property="Margin" Value="0,0,0,4" />
-                            <Setter Property="Background" Value="#151A20" />
-                            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="ListBoxItem">
-                                        <Border x:Name="ItemBorder" Background="{TemplateBinding Background}"
-                                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
-                                                CornerRadius="8" Padding="{TemplateBinding Padding}" Margin="{TemplateBinding Margin}">
-                                            <ContentPresenter />
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="#8D96A3" />
-                                                <Setter TargetName="ItemBorder" Property="Background" Value="#1E252E" />
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </ListBox.ItemContainerStyle>
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel>
-                                <TextBlock Text="{Binding DisplayText}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding DetailText}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"
-                                           TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <Button Grid.Row="2" Content="Yenile" Style="{StaticResource SecondaryActionButtonStyle}"
-                        Command="{Binding LoadCommand}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="KAYITLAR" Style="{StaticResource FieldLabelStyle}" Margin="0" />
+                    <TextBlock Grid.Column="1" Text="{Binding Items.Count}" Foreground="{StaticResource TextMutedBrush}" FontSize="11" />
+                </Grid>
+
+                <Grid Grid.Row="1">
+                    <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="Transparent" Padding="10,9" MinHeight="52">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DisplayText}" FontSize="13" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding DetailText}" FontSize="11" Margin="0,4,0,0"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="Henüz kayıt yok. Sağdaki formdan ilk kaydını ekle."
+                               Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
+                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Güncelle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,8"
+                            Command="{Binding UpdateCommand}" Margin="0,0,8,0" />
+                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,8"
+                            Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
+                </StackPanel>
             </Grid>
         </Border>
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
-                <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" />
-                <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}"
-                           FontSize="12" TextWrapping="Wrap" Margin="0,8,0,16" />
-                <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
-                           FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" />
-                <Border Style="{StaticResource CardStyle}">
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" FontSize="18" />
+                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
+                               TextWrapping="Wrap" Margin="0,7,0,18" />
+
                     <ItemsControl ItemsSource="{Binding Fields}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <WrapPanel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Width="260" Margin="0,0,16,14">
+                                <StackPanel Margin="0,0,0,10">
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                             ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" />
+                                    <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                             ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" Margin="0" />
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </Border>
-                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                    <Button Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
-                            Command="{Binding AddCommand}" Margin="0,0,8,0" />
-                    <Button Content="Güncelle" Style="{StaticResource SecondaryActionButtonStyle}"
-                            Command="{Binding UpdateCommand}" Margin="0,0,8,0" />
-                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}"
-                            Command="{Binding DeleteCommand}" />
+
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                        <Button Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding AddCommand}" />
+                        <Button Content="Yenile" Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding LoadCommand}" Margin="8,0,0,0" />
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock Text="Bir kaydı düzenlemek için listeden seç; alanlar otomatik dolar."
-                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" Margin="0,10,0,0" />
-            </StackPanel>
+            </Border>
         </ScrollViewer>
     </Grid>
 </UserControl>

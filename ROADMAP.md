@@ -224,9 +224,16 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 ### Aşama 9 – Test, yedekleme ve dağıtım ✅ tamamlandı (test + yedekleme)
 
-- xUnit testleri: 31 test, yalnızca geçici veritabanları.
+- xUnit testleri: 35 test, yalnızca geçici veritabanları.
 - `app_errors` hata kaydı ve kullanıcı tarafından tetiklenen `VACUUM INTO` yedeği.
-- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 31/31. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 35/35. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+
+### Aşama 10.5 – UI profesyonelleştirme ✅ tamamlandı ve doğrulandı
+
+- Merkezi koyu tema; TextBox/PasswordBox/ComboBox/ListBox/CheckBox/RadioButton/ScrollBar/ProgressBar/ToolTip için okunabilir normal, hover, selected, focus ve disabled durumları.
+- Standart Windows pencere çerçevesi, minimize/maximize/close, sistem menüsü, kenar sürükleme ve daraltılabilir sol menü.
+- Pencere boyutu/büyütülmüş durum `app_settings` içinde saklanır; küçük ekranlarda minimum ölçü ve kaydırma düzeni uygulanır.
+- **Kabul ölçütleri:** 12 bölüm gerçek uygulamada gezildi; ListBox satırı ve TextBox Türkçe yazı doğrulandı; 1366×768 ve 1920×1080 boyutları, pencere stilleri ve boş `stderr` doğrulandı. `dotnet build` 0 uyarı/0 hata; `dotnet test` 35/35.
 
 ### Aşama 10 – Derinleştirme ve dağıtım (sonraki adım)
 

@@ -1,5 +1,36 @@
 # Değişiklik günlüğü
 
+## 0.3.1 – UI profesyonelleştirme, Windows pencere davranışı, CI
+
+### Eklemeler
+
+- `Resources/Theme.xaml` merkezi koyu tema genişletildi: TextBox, PasswordBox, ComboBox, ListBox/ListBoxItem, CheckBox, RadioButton, ScrollBar, ProgressBar ve ToolTip için okunabilir normal/hover/selected/focus/disabled durumları.
+- `Converters/UiConverters.cs` eklendi: daraltılabilir menü genişliği, aktif navigasyon durumu, düğme metni ve boş liste görünürlüğü dönüşümleri.
+- `Services/WindowPreferencesService.cs` eklendi; son pencere boyutu ve büyütülmüş durum `app_settings.window_preferences` anahtarında saklanır ve açılışta geri yüklenir. Geçersiz değerler güvenli aralığa kırpılır.
+- `UiInfrastructureTests.cs` ile 4 yeni test eklendi: tercih round-trip, senkron kayıt, geçersiz boyut kırpma ve modül listesinin boş durum/satır eşlemesi.
+- `.github/workflows/dotnet-windows.yml` eklendi: Windows runner üzerinde .NET 10 restore/build/test.
+- `SECURITY.md` eklendi; README ve CONTRIBUTING güvenlik/veri koruma bölümleriyle güncellendi.
+
+### Değişiklikler ve hata düzeltmeleri
+
+- `MainWindow` artık standart Windows çerçevesi kullanıyor: `WindowStyle="SingleBorderWindow"`, `ResizeMode="CanResize"`, `ShowInTaskbar="True"`. Özel başlık çubuğu veya `WindowStyle=None` kullanılmıyor; sistem menüsü, snap ve Alt+Space korunuyor.
+- Sol menü daraltılabilir ve aktif bölüm görsel olarak işaretleniyor; daraltılmış durumda ikonlar ve tooltipler kalıyor.
+- `ModuleView`: ListBox satırları artık okunabilir, seçili/hover/focus kontrastı net; form alanları görünür ve boş liste açıklaması gösteriliyor. `IsEmpty` durumu ViewModel'den yayınlanıyor.
+- TextBox şablonunda `PART_ContentHost` padding'i template binding ile bağlandı; içerik kenarlara yapışmıyor.
+- Ana düzen ve Ayarlar ekranı yeniden düzenlendi; minimum pencere boyutu 1000×600, kaydırma ve esnek grid davranışı eklendi.
+- Dashboard örnek verileri ve “ÖRNEK VERİ” rozeti korundu; gerçekleştirilmeyen geri yükleme, PDF önizleme, süreli test ve uzak AI özellikleri “planlandı” olarak işaretlendi.
+
+### Doğrulama sonuçları (gerçek çıktılar)
+
+- `dotnet build .\StudyOS.sln --no-restore` → **0 uyarı, 0 hata**.
+- `dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"` → **Başarısız: 0, Başarılı: 35, Atlanan: 0, Toplam: 35**.
+- Gerçek WPF uçtan uca: 12 navigasyon bölümünün tamamı başarıyla gezildi; TextBox'a Türkçe karakterli metin yazıldı ve UI Automation değeri okundu; ListBox satırının görünürlüğü geçici bir görev kaydıyla doğrulanıp kayıt temizlendi.
+- Pencere stilleri Win32 üzerinden doğrulandı: `WS_MINIMIZEBOX=True`, `WS_MAXIMIZEBOX=True`, `WS_THICKFRAME=True`, sistem menüsünde 7 öğe. Minimize/maximize/restore çağrıları hatasız; `stderr` boş.
+- 1366×768 ve 1920×1080 boyutlarında gerçek pencere ölçüleri doğrulandı. Pencereyi `WindowPattern.Close()` ile nazikçe kapatıp `app_settings.window_preferences` yazımı ve yeniden açılışta geri yükleme doğrulandı (DIP/fiziksel piksel ölçeklemesi nedeniyle 1024×600 DIP → 1280×750 fiziksel). Farklı fiziksel DPI/çoklu monitör testi bu ortamda yapılamadı; WPF DPI ölçeği Windows ayarlarında bırakıldı.
+- Gerçek uygulamadan 8 ekran görüntüsü yeniden alındı (`docs/images/02`–`09`); `01-first-run.png` önceki gerçek çalıştırmadan korundu. Eski yinelenen analiz/AI görselleri güncel görüntülerle değiştirildi.
+- Üretim veritabanı korundu: `schema_version=3`, WAL, profil 0, ders 0, öğrenme adımı 10, görev 0, hata kaydı 0. Duman testi için eklenen `onboarding_deferred` ayarı kaldırıldı; yedekler korundu.
+- GitHub Actions iş akışı dosyası eklendi; ilk CI çalışması henüz doğrulanmadı. Yerel sonuçlar yukarıdadır.
+
 ## 0.3.0 – Aşama 3–9: modüller, analiz, çevrimdışı AI, test ve yedekleme
 
 ### Eklemeler

@@ -22,6 +22,8 @@ dotnet test .\StudyOS.sln --no-restore
 dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 ```
 
+> WPF hedefi `net10.0-windows` olduğu için geliştirme ve CI Windows gerektirir. `.github/workflows/dotnet-windows.yml` aynı restore/build/test komutlarını `windows-latest` üzerinde çalıştırır.
+
 ## Değişiklik akışı
 
 1. Küçük bir kapsam seç (tek modül / tek hata / tek doküman).

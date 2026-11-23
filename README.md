@@ -33,6 +33,8 @@
 - [Veritabanı altyapısı](#veritabanı-altyapısı)
 - [Çevrimdışı çalışma yaklaşımı](#çevrimdışı-çalışma-yaklaşımı)
 - [Yapay zekâ entegrasyonunun planı](#yapay-zekâ-entegrasyonunun-planı)
+- [Güvenlik ve veri koruma](#güvenlik-ve-veri-koruma)
+- [Test sonuçları ve CI](#test-sonuçları-ve-ci)
 - [Geliştirme yol haritası](#geliştirme-yol-haritası)
 - [Sürüm geçmişi](#sürüm-geçmişi)
 - [Katkıda bulunma](#katkıda-bulunma)
@@ -58,7 +60,8 @@
 
 | Alan | Durum | Açıklama |
 |---|---|---|
-| Uygulama kabuğu | ✅ Uygulandı | Premium koyu tema, sol menü, 12 bölümlü navigasyon. |
+| Uygulama kabuğu | ✅ Uygulandı | Premium koyu tema, daraltılabilir sol menü, 12 bölümlü navigasyon, standart Windows pencere çerçevesi. |
+| UI altyapısı | ✅ Uygulandı | Merkezi tema; okunabilir ListBox/TextBox; normal/hover/selected/focus/disabled durumları; 1366×768 ve 1920×1080 doğrulaması. |
 | İlk kurulum sihirbazı | ✅ Uygulandı | Sınıf (9–12), hedef, beş kapsam alanı, AYT puan türü, İngilizce seviyesi, yazılım hedefi, okul programı, çalışma uygunluğu, özet. |
 | Erteleme akışı | ✅ Uygulandı | “Daha sonra” ana ekranda uyarı bırakır; sihirbaz X ile kapatılırsa uygulama çıkar. |
 | Yerel SQLite | ✅ Uygulandı | `%LOCALAPPDATA%\StudyOS\studyos.db`; sürümlü migration, otomatik yedek, WAL, `foreign_keys=ON`. |
@@ -73,7 +76,7 @@
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği. |
-| Otomatik testler | ✅ Uygulandı | xUnit ile 31 test; geçici DB, üretim DB erişimi engelli. |
+| Otomatik testler | ✅ Uygulandı | xUnit ile 35 test; geçici DB, üretim DB erişimi engelli. |
 
 ### Geliştirme planında / kısmi
 
@@ -115,15 +118,20 @@ Uzun vadeli ürün vizyonu:
 
 ## Kullanılan teknolojiler
 
-| Katman | Teknoloji | Durum |
-|---|---|---|
-| UI | WPF, XAML | Kullanılıyor |
-| Dil / Runtime | C#, .NET 10 LTS (`net10.0-windows`) | Kullanılıyor |
-| MVVM | CommunityToolkit.Mvvm 8.4.2 | Kullanılıyor |
-| Veri | SQLite, Microsoft.Data.Sqlite 10.0.15 | Kullanılıyor |
-| Test | xUnit 2.9.2, Microsoft.NET.Test.Sdk 17.12.0 | Kullanılıyor |
-| Paketleme | MSIX / installer | Planlandı |
-| Uzak AI | Sağlayıcı soyutlaması + güvenli anahtar saklama | Planlandı |
+Sürümler `.csproj`, `global.json` ve çözülmüş bağımlılıklar üzerinden doğrulandı; kullanılmayan teknolojiler tabloda yer almaz.
+
+| Teknoloji | Gerçek sürüm | Projedeki kullanım | Resmî kaynak |
+|---|---|---|---|
+| C# | SDK 10.0.404 ile gelen C# sürümü | Uygulama dili | [Microsoft Learn – C#](https://learn.microsoft.com/dotnet/csharp/) |
+| .NET | 10 (`net10.0-windows`), SDK 10.0.404 | Runtime, SDK ve WPF hedefi | [.NET 10](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/overview) · [Destek süreleri](https://learn.microsoft.com/dotnet/core/releases-and-support) |
+| WPF | .NET 10 WPF | Windows masaüstü UI, XAML, stiller | [WPF](https://learn.microsoft.com/dotnet/desktop/wpf/) · [Stil ve şablonlar](https://learn.microsoft.com/dotnet/desktop/wpf/controls/styles-templates-overview) · [Pencere yönetimi](https://learn.microsoft.com/dotnet/desktop/wpf/windows/) |
+| MVVM Toolkit | CommunityToolkit.Mvvm 8.4.2 | `ObservableObject`, `RelayCommand` | [MVVM Toolkit](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) |
+| SQLite | Microsoft.Data.Sqlite 10.0.15 ile kullanılan SQLite | Yerel veri, migration, transaction, WAL | [SQLite](https://www.sqlite.org/docs.html) · [WAL](https://www.sqlite.org/wal.html) |
+| Microsoft.Data.Sqlite | 10.0.15 | Bağlantı, parametreli SQL, transaction | [Microsoft.Data.Sqlite](https://learn.microsoft.com/dotnet/standard/data/sqlite/) · [Transaction](https://learn.microsoft.com/dotnet/standard/data/sqlite/transactions) · [Connection strings](https://learn.microsoft.com/dotnet/standard/data/sqlite/connection-strings) |
+| xUnit | 2.9.2 (`Microsoft.NET.Test.Sdk` 17.12.0) | Test otomasyonu | [xUnit](https://xunit.net/) |
+| GitHub Actions | `actions/checkout@v4`, `actions/setup-dotnet@v4` | Windows runner build/test | [GitHub Actions .NET rehberi](https://docs.github.com/en/actions/tutorials/build-and-test-code/net) |
+
+Planlanan teknolojiler: MSIX/installer, uzak AI sağlayıcısı, DPAPI/Credential Manager tabanlı güvenli anahtar saklama. Bunlar henüz kullanılmıyor.
 
 ## Proje mimarisi ve klasör yapısı
 
@@ -139,8 +147,10 @@ StudyOS_Starter/
 ├── LICENSE
 ├── README.md
 ├── ROADMAP.md
+├── SECURITY.md
 ├── YAPTIKLARIM.md
 ├── NEXT_STEP_PROMPT.md
+├── .github/workflows/dotnet-windows.yml
 ├── global.json
 ├── StudyOS.sln
 ├── docs/
@@ -152,7 +162,10 @@ StudyOS_Starter/
 │       ├── 03-learning.png
 │       ├── 04-exams.png
 │       ├── 05-analytics.png
-│       └── 06-ai-tutor.png
+│       ├── 06-ai-tutor.png
+│       ├── 07-planner.png
+│       ├── 08-questions.png
+│       └── 09-settings.png
 ├── src/
 │   └── StudyOS.App/
 │       ├── App.xaml / App.xaml.cs
@@ -161,7 +174,7 @@ StudyOS_Starter/
 │       ├── Data/                 # DatabaseContext, Schema, Migration, EntityRepository
 │       ├── Models/               # Profile, slots, module models
 │       ├── Resources/Theme.xaml
-│       ├── Services/             # Profile, onboarding, seed, backup, module catalog
+│       ├── Services/             # Profile, onboarding, seed, backup, module catalog, window preferences
 │       ├── ViewModels/           # Dashboard, onboarding, module, analytics, AI, settings
 │       └── Views/                # Dashboard, module, analytics, AI, settings, onboarding
 └── tests/
@@ -205,6 +218,16 @@ Gerçek uygulama ekranlarından alınan görüntüler:
 | Gelişim Analizi | AI Öğretmen |
 |---|---|
 | ![Gelişim Analizi](docs/images/05-analytics.png) | ![AI Öğretmen](docs/images/06-ai-tutor.png) |
+
+| Çalışma Planım | Soru Merkezi |
+|---|---|
+| ![Çalışma Planım](docs/images/07-planner.png) | ![Soru Merkezi](docs/images/08-questions.png) |
+
+| Ayarlar |
+|---|
+| ![Ayarlar](docs/images/09-settings.png) |
+
+> Tüm görseller gerçek uygulama çalıştırılarak alınmıştır; mockup değildir.
 
 ## Kurulum gereksinimleri
 
@@ -263,6 +286,30 @@ Ana tablo grupları:
 - Maliyet/kota kontrolü, bağlantı durumu ve açık kullanıcı onayı.
 - AI çıktılarının “kesin otorite” gibi sunulmaması; kaynak/konu bağlamı gösterilmesi.
 
+## Güvenlik ve veri koruma
+
+- Veritabanı, yedekler ve kişisel profil bilgileri repoya alınmaz; `.gitignore` DB, WAL, şifre, token ve secret dosyalarını engeller.
+- Testler yalnızca geçici veritabanları kullanır; üretim DB'sine erişim testlerde bilinçli olarak reddedilir.
+- Migration işlemleri eklemeli ve yedeklidir; mevcut kullanıcı verisi silinmez.
+- Çevrimdışı AI ağ isteği yapmaz, API anahtarı saklamaz.
+- Ayrıntılar: [`SECURITY.md`](SECURITY.md) ve [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Test sonuçları ve CI
+
+Son gerçek yerel doğrulama:
+
+```text
+dotnet build .\StudyOS.sln --no-restore
+→ 0 uyarı, 0 hata
+
+dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"
+→ Başarısız: 0, Başarılı: 35, Atlanan: 0, Toplam: 35
+```
+
+Gerçek UI doğrulaması: 12 menüye navigasyon, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş.
+
+CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. İlk CI çalışması henüz doğrulanmadı; yerel sonuçlar yukarıdadır.
+
 ## Geliştirme yol haritası
 
 Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
@@ -277,8 +324,9 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | 31 test, manuel yedek; geri yükleme/installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | 35 test, manuel yedek; geri yükleme/installer sonraya. |
 | 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
+| 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
 
 ## Sürüm geçmişi
 
@@ -286,13 +334,14 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 
 | Sürüm | Tarih | Özet |
 |---|---:|---|
+| 0.3.1 | 2026-11-23 | UI altyapısı, ListBox/TextBox görünürlüğü, pencere davranışı, responsive düzen, 35 test, Windows CI. |
 | 0.3.0 | 2026-11-23 | v3 şema, modül CRUD'ları, analiz, çevrimdışı AI, yedekleme, 31 test. |
 | 0.2.0 | 2026-11-23 | Aşama 1 gerçek doğrulama, v2 migration, ilk kurulum sihirbazı, profil/erteleme akışı. |
 | 0.1.0 | 2026-11-23 | Başlangıç WPF kabuğu, tema, navigasyon, dashboard örnekleri, ilk SQLite şeması. |
 
 ## Katkıda bulunma
 
-Katkı rehberi: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+Katkı rehberi: [`CONTRIBUTING.md`](CONTRIBUTING.md) · GitHub README rehberi: [About READMEs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes)
 
 Kısa özet:
 

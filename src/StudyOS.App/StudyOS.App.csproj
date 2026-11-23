@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>StudyOS.App</RootNamespace>
     <AssemblyName>StudyOS</AssemblyName>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Authors>Study OS</Authors>
     <Description>Personal offline-first learning workspace.</Description>
   </PropertyGroup>
