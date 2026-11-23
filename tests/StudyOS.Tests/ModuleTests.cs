@@ -1,0 +1,246 @@
+using System.IO;
+using Microsoft.Data.Sqlite;
+using StudyOS.App.Data;
+using StudyOS.App.Services;
+using StudyOS.App.ViewModels;
+using Xunit;
+
+namespace StudyOS.Tests;
+
+public class ModuleTests
+{
+    [Fact]
+    public async Task FreshDatabase_CreatesVersionThreeTables()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        Assert.Equal(3, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        var repository = new EntityRepository(temp.Context);
+        foreach (var table in DatabaseSchema.Version3Tables)
+        {
+            var rows = await repository.QueryAsync(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", table));
+            Assert.Single(rows);
+        }
+    }
+
+    [Fact]
+    public async Task VersionTwoDatabase_UpgradesInPlaceWithoutDataLoss()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionTwoDatabase(temp.DatabasePath);
+
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        Assert.Equal(3, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        var rows = await new EntityRepository(temp.Context).QueryAsync("SELECT name FROM subjects");
+        Assert.Single(rows);
+        Assert.Equal("Matematik", rows[0].Text("name"));
+    }
+
+    [Fact]
+    public async Task TopicCrud_WorksThroughRepository()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        await InsertSubjectAsync(temp, "Matematik");
+        var repository = new EntityRepository(temp.Context);
+
+        var id = await repository.InsertAsync("topics", new Dictionary<string, object?>
+        {
+            ["subject_id"] = 1, ["name"] = "Üslü ifadeler", ["status"] = "studying", ["mastery_percent"] = 40d
+        });
+        await repository.UpdateAsync("topics", id, new Dictionary<string, object?> { ["mastery_percent"] = 75d });
+        var rows = await repository.QueryAsync("SELECT * FROM topics WHERE id = $id", ("$id", id));
+
+        Assert.Equal("Üslü ifadeler", rows[0].Text("name"));
+        Assert.Equal(75, rows[0].Number("mastery_percent"));
+        await repository.DeleteAsync("topics", id);
+        Assert.Empty(await repository.QueryAsync("SELECT id FROM topics WHERE id = $id", ("$id", id)));
+    }
+
+    [Fact]
+    public async Task SeedData_IsIdempotent()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        await InsertSubjectAsync(temp, "Matematik");
+        var seed = new SeedDataService(new EntityRepository(temp.Context));
+
+        var first = await seed.SeedAsync();
+        var second = await seed.SeedAsync();
+
+        Assert.True(first > 0);
+        Assert.Equal(0, second);
+        Assert.Equal(3, await CountAsync(temp, "SELECT COUNT(*) AS n FROM topics"));
+        Assert.Equal(10, await CountAsync(temp, "SELECT COUNT(*) AS n FROM learning_steps"));
+    }
+
+    [Fact]
+    public async Task ExamModule_CalculatesNetAutomatically()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var definition = ModuleCatalog.All["exams"];
+        var viewModel = new ModuleViewModel(definition, new EntityRepository(temp.Context));
+        Set(viewModel, "exam_name", "TTY 1");
+        Set(viewModel, "exam_type", "tyt");
+        Set(viewModel, "exam_date", "2026-11-23");
+        Set(viewModel, "correct_count", "60");
+        Set(viewModel, "wrong_count", "12");
+        Set(viewModel, "blank_count", "3");
+
+        await viewModel.AddCommand.ExecuteAsync(null);
+        var rows = await new EntityRepository(temp.Context).QueryAsync("SELECT * FROM exam_results");
+
+        Assert.Single(rows);
+        Assert.Equal(57, rows[0].Number("net_score"));
+    }
+
+    [Fact]
+    public async Task WrongBook_MasteryAdvancesReviewInterval()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var id = await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = "Üslü ifade sorusu",
+            ["review_interval_days"] = 3,
+            ["next_review_at"] = "2026-11-20",
+            ["is_mastered"] = 0
+        });
+
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["wrongbook"], repository);
+        await viewModel.LoadAsync();
+        Assert.NotNull(viewModel.SelectedItem = viewModel.Items.Single());
+        Set(viewModel, "is_mastered", "1");
+        Assert.Equal("3", viewModel.SelectedItem!.Values["review_interval_days"]);
+        await viewModel.UpdateCommand.ExecuteAsync(null);
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+
+        var rows = await repository.QueryAsync("SELECT * FROM question_errors WHERE id = $id", ("$id", id));
+        Assert.Equal(7, Convert.ToInt32(rows[0].Text("review_interval_days")));
+        Assert.Equal(1, Convert.ToInt32(rows[0].Text("is_mastered")));
+        Assert.NotEqual("2026-11-20", rows[0].Text("next_review_at"));
+    }
+
+    [Fact]
+    public async Task QuestionModule_RecordsAttemptAndAccuracy()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var questionId = await repository.InsertAsync("questions", new Dictionary<string, object?>
+        {
+            ["prompt"] = "2 + 2 = ?", ["option_a"] = "3", ["option_b"] = "4",
+            ["option_c"] = "5", ["option_d"] = "6", ["correct_option"] = "B"
+        });
+        await repository.InsertAsync("question_attempts", new Dictionary<string, object?>
+        {
+            ["question_id"] = questionId, ["chosen_option"] = "B", ["is_correct"] = 1
+        });
+        await repository.InsertAsync("question_attempts", new Dictionary<string, object?>
+        {
+            ["question_id"] = questionId, ["chosen_option"] = "A", ["is_correct"] = 0
+        });
+
+        var analytics = new AnalyticsViewModel(repository);
+        await analytics.LoadAsync();
+
+        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && m.Value == "1/2");
+    }
+
+    [Fact]
+    public async Task Analytics_ShowsDataThresholdWhenSparse()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var analytics = new AnalyticsViewModel(new EntityRepository(temp.Context));
+
+        await analytics.LoadAsync();
+
+        Assert.True(analytics.IsSparse);
+        Assert.Contains(analytics.Notes, n => n.Contains("Yeterli veri yok"));
+    }
+
+    [Fact]
+    public async Task OfflineTutor_UsesLocalDataAndSavesInteraction()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = "Test", ["is_mastered"] = 0
+        });
+        var tutor = new AiTutorViewModel(repository);
+
+        tutor.Prompt = "yanlış sorularımı nasıl tekrar ederim?";
+        await tutor.AskCommand.ExecuteAsync(null);
+
+        Assert.Contains("1 kayıt", tutor.Response);
+        Assert.Single(await repository.QueryAsync("SELECT id FROM ai_interactions"));
+        Assert.Single(tutor.History);
+    }
+
+    [Fact]
+    public async Task ManualBackup_CreatesFileInBackupsDirectory()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var service = new BackupService(temp.Context);
+
+        var path = await service.CreateBackupAsync();
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(temp.BackupDirectory, Path.GetDirectoryName(path));
+    }
+
+    private static void Set(ModuleViewModel viewModel, string key, string value)
+    {
+        viewModel.Fields.Single(f => f.Key == key).Value = value;
+    }
+
+    private static Task InitializeAsync(TempDatabase temp) =>
+        DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+    private static async Task<long> CountAsync(TempDatabase temp, string sql)
+    {
+        var rows = await new EntityRepository(temp.Context).QueryAsync(sql);
+        return Convert.ToInt64(rows[0].Values.First().Value);
+    }
+
+    private static async Task InsertSubjectAsync(TempDatabase temp, string name)
+    {
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "INSERT INTO subjects (name, category, sort_order) VALUES ($name, 'school', 1);";
+        command.Parameters.AddWithValue("$name", name);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    private static void CreateVersionTwoDatabase(string path)
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false
+        }.ToString();
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+        void Run(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+        Run(DatabaseSchema.Version1Script);
+        Run(DatabaseSchema.SchemaVersionTableScript);
+        Run("INSERT INTO schema_version (version) VALUES (1);");
+        Run(DatabaseSchema.Version2Script);
+        Run("INSERT INTO subjects (name, category) VALUES ('Matematik', 'school');");
+        Run($"UPDATE schema_version SET version = {DatabaseSchema.Version2};");
+    }
+}

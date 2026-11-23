@@ -1,0 +1,210 @@
+# Yaptıklarım – Study OS uygulama kaydı
+
+Bu dosya, Aşama 1'den Aşama 9'a kadar yapılan işleri, verilen kararları ve **gerçek doğrulama sonuçlarını** tek yerde toplar. Üretim veritabanına ait son durum en alttadır.
+
+---
+
+## 1. Aşama 1 – Temel kabuğun doğrulanması
+
+- `global.json` eklenip .NET SDK `10.0.404` sabitlendi (`rollForward: latestPatch`).
+- `dotnet restore .\StudyOS.sln` gerçek SDK ile başarılı.
+- İlk derlemede `Data/DatabaseInitializer.cs` içinde eksik `using System.IO;` vardı; düzeltildi.
+- İlk gerçek çalıştırmada `DashboardView.xaml` içindeki `ProgressBar.Value` bağlamaları TwoWay olduğu için `InvalidOperationException` çıktı; bağlamalar `Mode=OneWay` yapıldı.
+- Uygulama gerçekten başlatıldı; pencere açıldı, sol menü navigasyonu çalıştı, görev kutuları değişti, `%LOCALAPPDATA%\StudyOS\studyos.db` oluştu.
+- Dashboard örnek verileri ve “ÖRNEK VERİ” rozeti bilinçli olarak korundu.
+
+**Sonuç:** 0 uyarı / 0 hata, gerçek çalışma doğrulandı.
+
+---
+
+## 2. Aşama 2 – İlk kurulum ve öğrenci profili
+
+### Veri katmanı
+
+- Sürümlü şema eklendi:
+  - v1: mevcut 7 tablo (`app_settings`, `subjects`, `topics`, `study_tasks`, `study_sessions`, `question_errors`, `exam_results`).
+  - v2: `student_profile`, `school_schedule`, `study_availability`, `schema_version`, `ux_subjects_name_category`.
+- `DatabaseMigrationService` yazıldı:
+  - Mevcut dosyada **DROP / DELETE / ALTER yok**.
+  - Önce `VACUUM INTO` ile yedek alınır.
+  - Geçici dosyada v1 şeması + satırlar + v2 şeması tek transaction içinde kurulur.
+  - `PRAGMA integrity_check`, `foreign_key_check` ve tablo bazlı satır sayısı doğrulaması yapılır.
+  - Kontrollü dosya değişimi sonrası WAL, transaction dışında açılır.
+  - Her bağlantıda `foreign_keys=ON`.
+- Yinelenen ders adları varsa benzersiz indeks kurulmaz, kullanıcı uyarılır, hiçbir veri silinmez.
+
+### Profil ve akış
+
+- `StudentProfile`, `SchoolSlot`, `StudyAvailabilitySlot`, `LookupItem`, `SubjectCatalog`.
+- `StudentProfileRepository` + `OnboardingService` + `OnboardingFlowDecider`.
+- Beş bağımsız kapsam: Okul, TYT, AYT, İngilizce, Yazılım. Beşi aynı anda seçilebilir.
+- `score_type` yalnızca AYT açıkken geçerli; AYT kapatılırsa kayıt sırasında temizlenir.
+- Sınıf 9–12, varsayılan 12. Ad ve hedef isteğe bağlı.
+- 6 adımlı sihirbaz: sınıf/hedef → kapsam → İngilizce/yazılım → okul programı → uygun çalışma blokları → özet.
+- Erteleme kuralları:
+  - profil yok + `onboarding_deferred=0` → sihirbaz;
+  - “Daha sonra” → `deferred=1` + ana ekranda “Kurulumu tamamla” banner'ı;
+  - banner sihirbazı yeniden açar;
+  - sihirbazı X ile kapatmak uygulamayı bitirir, erteleme durumunu değiştirmez.
+- WPF'in ilk pencereyi otomatik `MainWindow` sanıp kapanınca uygulamayı sonlandırması `ShutdownMode.OnExplicitShutdown` ile düzeltildi.
+- Sync-over-async başlatma kaldırıldı; `OnStartup` async akışa geçirildi.
+- Ders tohumlama `INSERT ... WHERE NOT EXISTS` + benzersiz indeks ile idempotent.
+
+### Testler
+
+- `StudyOS.Tests` xUnit projesi eklendi.
+- Geçici veritabanı koruması: testler üretim DB'sine erişemez.
+
+**Sonuç (0.2.0 anı):** 21/21 test geçti, gerçek v1→v2 migration ve tüm erteleme dalları doğrulandı.
+
+---
+
+## 3. Aşama 3 – Ders ve konu motoru
+
+- v3 şeması eklendi; mevcut tablolara yine dokunulmadı:
+  - `topic_notes(topic_id, content, created_at)`
+  - `topic_resources(topic_id, title, path_or_url, kind, created_at)`
+  - ilgili indeksler.
+- `Dersler ve Konular` ekranı `ModuleView` üzerinden çalışıyor:
+  - konu ekleme, listeleme, düzenleme, silme;
+  - `status` (`not_started` / `studying` / `done`);
+  - `mastery_percent` (0–100).
+- `SeedDataService`: her derse 3 konu şablonu (“Temel kavramlar”, “Uygulama ve alıştırma”, “Tekrar ve pekiştirme”) ekler. İkinci çağrıda 0 satır ekler; kopya oluşmaz.
+- v3'te not/kaynak tabloları hazır; ileri düzey not/kaynak editörü ve arama/filtre Aşama 10'da.
+
+---
+
+## 4. Aşama 4 – Planlama motoru
+
+- `Çalışma Planım` ekranı gerçek `study_tasks` kayıtları üzerinde çalışır.
+- Alanlar: görev adı, ders ID (isteğe bağlı), planlanan tarih, süre (dk), durum.
+- UI’dan ekleme/düzenleme/silme; tümü parametreli SQL ile `EntityRepository` üzerinden.
+- Uçtan uca doğrulamada bir görev eklenip DB'de görüldü, ardından silindi.
+- Haftalık takvim, öncelik ve otomatik yeniden planlama Aşama 10'da.
+
+---
+
+## 5. Aşama 5 – Soru, yanlış defteri ve tekrar
+
+- `questions` ve `question_attempts` tabloları eklendi.
+- `Soru Merkezi`: soru metni, dört seçenek, `correct_option` A/B/C/D doğrulaması, açıklama.
+- `Yanlış Defterim`: soru/hatırlatma, hata nedeni, çözüm notu, sonraki tekrar tarihi, aralık, ustalık.
+- Tekrar aralığı: doğru tekrarda 1 → 3 → 7 → 14 → 30 gün.
+- Gelişim Analizi, `question_attempts` üzerinden doğruluk oranını okur.
+- Soru görseli/PDF ve süreli test çözüm ekranı Aşama 10'da.
+
+---
+
+## 6. Aşama 6 – Denemeler ve analiz
+
+- `Denemeler` ekranı: ad, tür, tarih, doğru, yanlış, boş, not.
+- Otomatik net formülü: `net = doğru − yanlış / 4`.
+  - Test örneği: 60 doğru, 12 yanlış → **57 net**.
+- `exam_subject_results` tablosu ders bazlı kırılım için hazır.
+- `Gelişim Analizi`: ders, konu, görev tamamlama, soru doğruluğu, deneme, bekleyen tekrar, ortalama ustalık.
+- Az veri varken “Yeterli veri yok. Kesin öneri vermek için …” uyarısı gösterilir; çalışma süresi tek başına başarı sayılmaz.
+- Net grafikleri Aşama 10'da.
+
+---
+
+## 7. Aşama 7 – AI Öğretmen (çevrimdışı)
+
+- `AI Öğretmen` ekranı kural tabanlı, tamamen yerel çalışır.
+- Yanlış soru, plan, İngilizce kelime, TYT/AYT/yazılım konuları ve AI hakkında sorulara yerel veriyle yanıt üretir.
+- Her etkileşim `ai_interactions` tablosuna yazılır.
+- API anahtarı, düz metin saklama ve ağ isteği **yok**; temel uygulama internetsiz çalışır.
+- Uzak sağlayıcı ve güvenli anahtar yönetimi Aşama 10'da.
+
+---
+
+## 8. Aşama 8 – İngilizce, yazılım ve kütüphane
+
+- `İngilizce`: seviye, ön yüz, arka yüz, sonraki tekrar, aralık, ustalık; aynı aralıklı tekrar mantığı.
+- `Yazılım Öğrenimi`: `learning_steps` tablosunda `track='coding'` ile C# rotası; `track='english'` ile A1/A2 adımları.
+- Başlangıç rotaları idempotent: 6 C# adımı + 4 İngilizce adımı, toplam 10 satır.
+- `Kütüphanem`: başlık, tür, dosya yolu/URL, ders kategorisi. Dosya içeriği veritabanına kopyalanmaz; yalnızca yol/metadata tutulur.
+
+---
+
+## 9. Aşama 9 – Test, hata kaydı ve yedekleme
+
+- Test sayısı 21'den **31'e** çıkarıldı.
+- Yeni testler:
+  - temiz DB v3 tablolarını kuruyor mu?
+  - v2→v3 yükseltmesi veri kaybettiriyor mu?
+  - konu CRUD;
+  - seed idempotent mi?
+  - net hesabı;
+  - yanlış defteri aralığı;
+  - soru denemesi/analiz;
+  - analiz eşiği;
+  - çevrimdışı AI kaydı;
+  - manuel yedek dosyası.
+- `app_errors` tablosu ve `EntityRepository.LogErrorAsync` eklendi; hatalar kullanıcıya Türkçe mesaj olarak da gösteriliyor.
+- Ayarlar ekranından `VACUUM INTO` ile manuel yedek alınabiliyor.
+- Geri yükleme arayüzü ve kurulum paketi Aşama 10'da.
+
+---
+
+## 10. Ortak altyapı ve mimari kararlar
+
+- `EntityRepository`: parametreli `Query/Insert/Update/Delete/Execute`; tablo ve sütun adları kod içindeki sabitlerden gelir.
+- `ModuleDefinition` + `ModuleCatalog`: tek bir generik `ModuleView`, her modül için farklı alan tanımı.
+- `ModuleViewModel`: Ekle / Güncelle / Sil / Yenile; alan doğrulama; sayı ve zorunlu alan kontrolleri.
+- ViewModel doğrudan SQL çalıştırmaz; tüm erişim repository/service katmanındadır.
+- Async DB işlemleri kullanılır; UI thread sync-over-async ile bloklanmaz.
+- `BooleanToVisibilityConverter` başta sadece `MainWindow.Resources` içindeydi; Gelişim Analizi'ne geçişte `StaticResource bulunamadı` hatası çıktı. Converter `App.xaml` içine taşındı, gerçek çalıştırmada doğrulandı.
+- Boş isteğe bağlı sayısal alanlar `''` yerine `NULL` yazılacak şekilde düzeltildi; yanlış defteri güncellemesindeki foreign key hatası giderildi.
+- Yeni/boş veritabanı oluşturulurken v3 betiğinin çalıştırılmadığı hata bulunup düzeltildi.
+
+---
+
+## 11. Gerçek doğrulama çıktıları
+
+### Derleme ve testler
+
+```text
+dotnet build .\StudyOS.sln --no-restore
+Oluşturma başarılı oldu.
+    0 Uyarı
+    0 Hata
+
+dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"
+Başarılı! - Başarısız: 0, Başarılı: 31, Atlanan: 0, Toplam: 31
+```
+
+### Gerçek WPF uçtan uca
+
+1. Uygulama ilk açılışta **ilk kurulum sihirbazını** açtı.
+2. “Daha sonra” tıklandı: uygulama kapanmadı, ana ekran açıldı, `deferred=1` yazıldı, “Kurulumu tamamla” banner'ı göründü.
+3. v2→v3 migration gerçek üretim DB'sinde tamamlandı; yedek:
+   `%LOCALAPPDATA%\StudyOS\backups\studyos_pre_v3_20261123_113827.db`.
+4. 11 bölüm gezildi ve başlık değişimi doğrulandı:
+   Çalışma Planım, Dersler ve Konular, Soru Merkezi, Yanlış Defterim, Denemeler, Gelişim Analizi, AI Öğretmen, İngilizce, Yazılım Öğrenimi, Kütüphanem, Ayarlar.
+5. İlk gezintide Gelişim Analizi XAML'i `BoolToVisibility` kaynağını bulamadı; düzeltildi ve tüm ekranlar tekrar hatasız gezildi.
+6. UI’dan “Çalışma Planım” alanına görev yazılıp **Ekle** tıklandı; DB'de satır oluştu. Ardından test kaydı temizlendi.
+7. `stderr` çıktısı boş; bağlama/XAML hatası kalmadı.
+
+---
+
+## 12. Üretim veritabanının son durumu
+
+```text
+version:        3
+journal:        wal
+profile rows:   0
+subjects:       0
+learning_steps: 10   (kasıtlı idempotent seed)
+deferred:       None (kayıt yok -> ilk açılışta sihirbaz açılır)
+study_tasks:    0
+app_errors:     0
+```
+
+Eski yedekler korundu:
+
+```text
+studyos_pre_v2_20261123_111518.db
+studyos_pre_v3_20261123_113827.db
+```
+
+Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi.

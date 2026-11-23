@@ -1,0 +1,32 @@
+<UserControl x:Class="StudyOS.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <StackPanel>
+        <TextBlock Text="Ayarlar" Style="{StaticResource SectionTitleStyle}" />
+        <TextBlock Text="Profil, yerel veri ve yedekleme." Foreground="{StaticResource TextSecondaryBrush}"
+                   FontSize="12" Margin="0,8,0,16" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <TextBlock Text="ÖĞRENCİ PROFİLİ" Style="{StaticResource FieldLabelStyle}" />
+                <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap" LineHeight="23" />
+                <Button Content="Profili düzenle" Style="{StaticResource SecondaryActionButtonStyle}"
+                        Command="{Binding EditProfileCommand}" HorizontalAlignment="Left" Margin="0,14,0,0" />
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource CardStyle}" Margin="0,14,0,0">
+            <StackPanel>
+                <TextBlock Text="YEDEKLEME" Style="{StaticResource FieldLabelStyle}" />
+                <TextBlock Text="Yerel veritabanının anlık kopyası %LOCALAPPDATA%\StudyOS\backups klasörüne yazılır."
+                           FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                <Button Content="Yedek oluştur" Style="{StaticResource PrimaryActionButtonStyle}"
+                        Command="{Binding BackupCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                <TextBlock Text="{Binding LastBackupPath}" FontSize="10" Foreground="{StaticResource SuccessBrush}"
+                           TextWrapping="Wrap" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding ErrorMessage}" FontSize="11" Foreground="{StaticResource DangerBrush}"
+                           TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

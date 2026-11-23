@@ -1,0 +1,276 @@
+namespace StudyOS.App.Data;
+
+/// <summary>
+/// Sürümlü şema betikleri. Mevcut tablolar hiçbir zaman DROP/ALTER edilmez;
+/// yeni sürümler yalnızca eklemeli CREATE ile uygulanır.
+/// </summary>
+public static class DatabaseSchema
+{
+    public const int Version1 = 1;
+    public const int Version2 = 2;
+    public const int Version3 = 3;
+    public const int CurrentVersion = Version3;
+
+    public const string Version1Script = """
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY NOT NULL,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS subjects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            category TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS topics (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NOT NULL,
+            parent_topic_id INTEGER NULL,
+            name TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'not_started',
+            mastery_percent REAL NOT NULL DEFAULT 0,
+            FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE CASCADE,
+            FOREIGN KEY(parent_topic_id) REFERENCES topics(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS study_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            subject_id INTEGER NULL,
+            topic_id INTEGER NULL,
+            planned_start TEXT NULL,
+            planned_minutes INTEGER NOT NULL DEFAULT 25,
+            status TEXT NOT NULL DEFAULT 'planned',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            completed_at TEXT NULL,
+            FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL,
+            FOREIGN KEY(topic_id) REFERENCES topics(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS study_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NULL,
+            topic_id INTEGER NULL,
+            started_at TEXT NOT NULL,
+            ended_at TEXT NULL,
+            duration_seconds INTEGER NOT NULL DEFAULT 0,
+            notes TEXT NULL,
+            FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL,
+            FOREIGN KEY(topic_id) REFERENCES topics(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS question_errors (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NULL,
+            topic_id INTEGER NULL,
+            image_path TEXT NULL,
+            question_text TEXT NULL,
+            mistake_reason TEXT NULL,
+            solution_note TEXT NULL,
+            next_review_at TEXT NULL,
+            review_interval_days INTEGER NOT NULL DEFAULT 1,
+            is_mastered INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(subject_id) REFERENCES subjects(id) ON DELETE SET NULL,
+            FOREIGN KEY(topic_id) REFERENCES topics(id) ON DELETE SET NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS exam_results (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            exam_name TEXT NOT NULL,
+            exam_type TEXT NOT NULL,
+            exam_date TEXT NOT NULL,
+            correct_count REAL NOT NULL DEFAULT 0,
+            wrong_count REAL NOT NULL DEFAULT 0,
+            blank_count REAL NOT NULL DEFAULT 0,
+            net_score REAL NOT NULL DEFAULT 0,
+            notes TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_topics_subject_id ON topics(subject_id);
+        CREATE INDEX IF NOT EXISTS ix_tasks_planned_start ON study_tasks(planned_start);
+        CREATE INDEX IF NOT EXISTS ix_errors_review_at ON question_errors(next_review_at);
+        CREATE INDEX IF NOT EXISTS ix_exams_exam_date ON exam_results(exam_date);
+        """;
+
+    public const string SchemaVersionTableScript = """
+        CREATE TABLE IF NOT EXISTS schema_version (
+            version INTEGER NOT NULL,
+            applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        """;
+
+    public const string Version2Script = """
+        CREATE TABLE IF NOT EXISTS student_profile (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            display_name TEXT NULL,
+            grade_level INTEGER NOT NULL DEFAULT 12,
+            target_program TEXT NULL,
+            scope_school INTEGER NOT NULL DEFAULT 0,
+            scope_tyt INTEGER NOT NULL DEFAULT 0,
+            scope_ayt INTEGER NOT NULL DEFAULT 0,
+            scope_english INTEGER NOT NULL DEFAULT 0,
+            scope_coding INTEGER NOT NULL DEFAULT 0,
+            score_type TEXT NULL,
+            english_level TEXT NULL,
+            coding_goal TEXT NULL,
+            daily_target_minutes INTEGER NOT NULL DEFAULT 90,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS school_schedule (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            profile_id INTEGER NOT NULL REFERENCES student_profile(id) ON DELETE CASCADE,
+            day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            subject_name TEXT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS study_availability (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            profile_id INTEGER NOT NULL REFERENCES student_profile(id) ON DELETE CASCADE,
+            day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 1 AND 7),
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        """;
+
+    public const string SubjectUniqueIndexScript =
+        "CREATE UNIQUE INDEX IF NOT EXISTS ux_subjects_name_category ON subjects(name, category);";
+
+    /// <summary>
+    /// Aşama 3–9 için eklemeli şema. Hiçbir mevcut tablo DROP/ALTER edilmez.
+    /// </summary>
+    public const string Version3Script = """
+        CREATE TABLE IF NOT EXISTS topic_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+            content TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS topic_resources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            path_or_url TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'link',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            subject_id INTEGER NULL REFERENCES subjects(id) ON DELETE SET NULL,
+            topic_id INTEGER NULL REFERENCES topics(id) ON DELETE SET NULL,
+            prompt TEXT NOT NULL,
+            option_a TEXT NOT NULL,
+            option_b TEXT NOT NULL,
+            option_c TEXT NOT NULL,
+            option_d TEXT NOT NULL,
+            correct_option TEXT NOT NULL CHECK (correct_option IN ('A','B','C','D')),
+            explanation TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS question_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+            chosen_option TEXT NULL,
+            is_correct INTEGER NOT NULL,
+            attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS exam_subject_results (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            exam_result_id INTEGER NOT NULL REFERENCES exam_results(id) ON DELETE CASCADE,
+            subject_name TEXT NOT NULL,
+            correct REAL NOT NULL DEFAULT 0,
+            wrong REAL NOT NULL DEFAULT 0,
+            blank REAL NOT NULL DEFAULT 0,
+            net REAL NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS ai_interactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            prompt TEXT NOT NULL,
+            response TEXT NOT NULL,
+            context_key TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS flashcards (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            level TEXT NOT NULL DEFAULT 'A1',
+            front TEXT NOT NULL,
+            back TEXT NOT NULL,
+            next_review_at TEXT NULL,
+            review_interval_days INTEGER NOT NULL DEFAULT 1,
+            is_mastered INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS learning_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            track TEXT NOT NULL CHECK (track IN ('english','coding')),
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'not_started',
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS library_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'link',
+            path_or_url TEXT NOT NULL,
+            subject_category TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS app_errors (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message TEXT NOT NULL,
+            source TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_topic_notes_topic_id ON topic_notes(topic_id);
+        CREATE INDEX IF NOT EXISTS ix_topic_resources_topic_id ON topic_resources(topic_id);
+        CREATE INDEX IF NOT EXISTS ix_questions_subject_id ON questions(subject_id);
+        CREATE INDEX IF NOT EXISTS ix_attempts_question_id ON question_attempts(question_id);
+        CREATE INDEX IF NOT EXISTS ix_exam_subject_exam_id ON exam_subject_results(exam_result_id);
+        CREATE INDEX IF NOT EXISTS ix_flashcards_next_review ON flashcards(next_review_at);
+        CREATE INDEX IF NOT EXISTS ix_learning_steps_track ON learning_steps(track);
+        """;
+
+    public static readonly string[] Version3Tables =
+    [
+        "topic_notes", "topic_resources", "questions", "question_attempts",
+        "exam_subject_results", "ai_interactions", "flashcards", "learning_steps",
+        "library_items", "app_errors"
+    ];
+
+    public static readonly string[] Version1Tables =
+    [
+        "app_settings", "subjects", "topics", "study_tasks",
+        "study_sessions", "question_errors", "exam_results"
+    ];
+
+    public static readonly string[] Version1TableColumns =
+    [
+        "key, value, updated_at",
+        "id, name, category, sort_order, is_active",
+        "id, subject_id, parent_topic_id, name, status, mastery_percent",
+        "id, title, subject_id, topic_id, planned_start, planned_minutes, status, created_at, completed_at",
+        "id, subject_id, topic_id, started_at, ended_at, duration_seconds, notes",
+        "id, subject_id, topic_id, image_path, question_text, mistake_reason, solution_note, next_review_at, review_interval_days, is_mastered, created_at",
+        "id, exam_name, exam_type, exam_date, correct_count, wrong_count, blank_count, net_score, notes"
+    ];
+}

@@ -1,0 +1,242 @@
+# Study OS – mimari ve geliştirme yol haritası
+
+## Ürün hedefi
+
+TYT + AYT + okul dersleri + İngilizce + yazılım öğrenimini tek masaüstü uygulamasında birleştirmek. Sistem öğrencinin yalnızca çalışma süresini değil, konu hâkimiyetini ve tekrar ihtiyacını da takip etmeli.
+
+## Tasarım ilkeleri
+
+- Koyu ve premium görünüm; sade, dikkat dağıtmayan ekranlar.
+- Arka plan `#0D0F12`, yüzey `#171B21`, yükseltilmiş yüzey `#1C222A`, ana metin `#F2F4F7`, ikincil metin `#A1A8B3`.
+- Renk yalnızca durum ve öncelik için kullanılmalı; neon ve gereksiz animasyon yok.
+- Klavye ve fare ile rahat kullanım; okunabilir tipografi ve yeterli tıklama alanı.
+- İnternet kesildiğinde ders verileri, plan, notlar, yanlış defteri ve analizler kullanılabilir kalmalı.
+
+## Ana navigasyon
+
+1. Genel Bakış
+2. Çalışma Planım
+3. Dersler ve Konular
+4. Soru Merkezi
+5. Yanlış Defterim
+6. Denemeler
+7. Gelişim Analizi
+8. AI Öğretmen
+9. İngilizce
+10. Yazılım Öğrenimi
+11. Kütüphanem
+12. Ayarlar
+
+## Modül tasarımı
+
+### 1. Genel Bakış
+
+- Bugünkü görevler ve tamamlanma oranı.
+- Günlük/haftalık çalışma hedefi.
+- Sıradaki çalışma önerisi.
+- Son deneme özeti.
+- Zayıf konu uyarıları.
+- Tekrarı gelen sorular.
+
+### 2. Çalışma Planım
+
+- Haftalık takvim ve günlük liste görünümü.
+- Okul saatleri ve kişisel uygunluk blokları.
+- Görev süreleri, öncelik, ders ve konu bağlantısı.
+- Ertelenen görevi yeniden planlama.
+- Planlanan süre / gerçekleşen süre farkı.
+
+### 3. Dersler ve Konular
+
+Beş ana öğrenme alanı:
+
+- TYT: Türkçe, Matematik, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya, Felsefe, Din Kültürü.
+- AYT: seçilen puan türüne göre Matematik, Geometri, Fizik, Kimya, Biyoloji, Edebiyat, Tarih, Coğrafya ve diğer alanlar.
+- Okul: 12. sınıf dersleri ve yazılı hazırlığı.
+- İngilizce: kelime, dil bilgisi, okuma, dinleme ve yazma.
+- Yazılım: aynı anda tek ana dil; başlangıçta C# temelleri, sonra proje odaklı ilerleme.
+
+Her konu için: öğrenme durumu, ustalık yüzdesi, son çalışma tarihi, doğru/yanlış sayısı, tekrar tarihi, kaynak bağlantıları ve ön koşul konuları tutulur.
+
+### 4. Soru Merkezi
+
+- Konu ve zorluk seviyesine göre test oluşturma.
+- Süreli / süresiz çözüm.
+- Doğru, yanlış ve boş kaydı.
+- Çözüm açıklaması ve kaynak bağlantısı.
+- Tekrar testi oluşturma.
+
+### 5. Yanlış Defterim
+
+- Fotoğraf, metin veya PDF sayfa bağlantısı ekleme.
+- Ders/konu ve hata nedeni seçme.
+- Kendi çözüm notunu ekleme.
+- Tekrar aralığı: ilk tekrar 1 gün; doğru yanıtlarla 3, 7, 14 ve 30 güne açılabilen basit algoritma.
+- Aynı soruyu tekrar çözme ve ustalık işaretleme.
+
+### 6. Denemeler
+
+- TYT, AYT, okul yazılısı ve kişisel deneme türleri.
+- Ders bazında doğru/yanlış/boş/net.
+- Tarihe göre net grafiği.
+- Deneme sonrası yanlışları konuya bağlama.
+- Deneme karşılaştırma.
+
+### 7. Gelişim Analizi
+
+- Çalışma süresi tek başına başarı kabul edilmez.
+- Konu ustalığı, soru doğruluğu, tekrar başarısı ve deneme trendi ayrı gösterilir.
+- Az veri varken kesin öneri verilmez; yeterli veri oluşana kadar “veri toplanıyor” uyarısı gösterilir.
+
+### 8. AI Öğretmen – hibrit
+
+**Çevrimdışı çekirdek:** Müfredat kayıtları, hazır konu açıklamaları, kural tabanlı ipuçları, tekrar önerileri ve yerel kaynak arama.
+
+**İsteğe bağlı çevrim içi AI:** Kullanıcının seçtiği sağlayıcı; konu anlatımı, örnek üretimi, çözüm adımlarını açıklama ve çalışma önerileri. API anahtarı düz metin olarak veritabanına yazılmaz; Windows DPAPI veya Windows Credential Manager benzeri güvenli saklama tercih edilir.
+
+AI cevapları kaynak/konu etiketi taşımalı; matematiksel cevaplar mümkün olduğunda ara adımlarla doğrulanmalı. AI, öğretmen veya resmî cevap anahtarı yerine kesin otorite gibi sunulmamalı.
+
+### 9. İngilizce
+
+- A1'den başlayarak seviye takibi.
+- Kelime kartları ve aralıklı tekrar.
+- Dil bilgisi konuları.
+- Kısa okuma parçaları ve anlama soruları.
+- Telaffuz/dinleme bağlantıları (ses paketleri yerel eklenebilir).
+
+### 10. Yazılım Öğrenimi
+
+- Tek seferde tek ana dil.
+- Konu → örnek → alıştırma → mini proje akışı.
+- Kod notları ve proje bağlantıları.
+- Öğrenme hedefleri ve hata günlüğü.
+- Başlangıç rotası: C# temelleri.
+
+### 11. Kütüphane
+
+- PDF, resim, video ve web bağlantısı.
+- Ders/konu etiketleri.
+- Favoriler ve son açılanlar.
+- Dosyalar kullanıcı klasörlerinde tutulur; veritabanı yalnızca yol ve metadata saklar.
+
+### 12. Ayarlar
+
+- Öğrenci profili, sınıf, hedef bölüm/puan türü.
+- Okul programı ve uygun çalışma saatleri.
+- Tema, yazı boyutu ve bildirimler.
+- AI sağlayıcısı ve bağlantı durumu.
+- Veritabanı yedekleme ve geri yükleme.
+
+## Katmanlı mimari
+
+Şu an tek WPF projesi + `StudyOS.Tests` projesiyle ilerlenir (Aşama 1–9'un ana akışları tamamlandı ve doğrulandı). Büyüme başladığında çözüm şu projelere ayrılır:
+
+```text
+StudyOS.sln
+├── StudyOS.App              # WPF görünüm ve uygulama başlangıcı
+├── StudyOS.Core             # Domain modelleri, kurallar, arayüzler
+├── StudyOS.Application      # Use case'ler ve doğrulamalar
+├── StudyOS.Infrastructure   # SQLite, dosya depolama, AI sağlayıcıları
+└── StudyOS.Tests            # Birim ve entegrasyon testleri
+```
+
+Kurallar:
+
+- View: yalnızca görünüm ve binding.
+- ViewModel: ekran durumu ve kullanıcı komutları.
+- Application: “çalışma görevi oluştur”, “yanlış soruyu tekrar planla” gibi kullanım senaryoları.
+- Core: `Subject`, `Topic`, `StudyTask`, `StudySession`, `QuestionError`, `ExamResult` gibi modeller ve iş kuralları.
+- Infrastructure: SQLite ve dosya erişimi, dış AI entegrasyonu.
+- UI hiçbir zaman SQL çalıştırmaz ve API anahtarını doğrudan tutmaz.
+
+## Başlangıç veri modeli
+
+- `app_settings`
+- `subjects`
+- `topics`
+- `study_tasks`
+- `study_sessions`
+- `question_errors`
+- `exam_results`
+
+Aşama 2'de eklendi: `schema_version`, `student_profile`, `school_schedule`, `study_availability` ve `subjects(name, category)` benzersiz indeksi. Beş kapsam alanı (`scope_school`, `scope_tyt`, `scope_ayt`, `scope_english`, `scope_coding`) profil tablosunda bağımsız 0/1 sütunlarıdır; `score_type` yalnızca AYT açıkken kullanılır.
+
+Aşama 3'te v3 ile eklendi: `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` ve ilgili indeksler. Mevcut tablolara hiçbir yerde DROP/ALTER uygulanmadı.
+
+Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süreli test çözüm ekranı, soru görselleri, net grafikleri, uzak AI sağlayıcısı ve geri yükleme/kurulum paketi.
+
+## Geliştirme aşamaları
+
+### Aşama 1 – Temel kabuk ✅ tamamlandı ve doğrulandı
+
+- WPF uygulama başlangıcı ve tema.
+- Sol menü, ana içerik alanı ve sayfa navigasyonu.
+- Dashboard örnek verileri ve görev işaretleme.
+- SQLite ilk şema.
+
+**Kabul ölçütleri:** Uygulama açılır, pencere boyutlandırılır, navigasyon çalışır, görev kutusu değişir, veritabanı ilk açılışta oluşur. Gerçek SDK (`10.0.404`) ile derleme 0 uyarı/0 hata; gerçek çalıştırma ve ProgressBar bağlama düzeltmesi doğrulandı.
+
+### Aşama 2 – İlk kurulum ve gerçek profil ✅ tamamlandı ve doğrulandı
+
+- Ad göstermeden profil oluşturma (kullanıcı isterse ad ekler).
+- Sınıf 9–12 (varsayılan 12), hedef, TYT/AYT kapsamı ve AYT puan türü.
+- Okul haftalık programı ve uygun çalışma saatleri.
+- Ders başlangıç verisi (idempotent tohumlama).
+- Beş bağımsız alan: Okul, TYT, AYT, İngilizce, Yazılım; aynı anda seçilebilir.
+- Erteleme ve yıkıcı olmayan migration akışı.
+
+**Kabul ölçütleri:** İlk açılışta sihirbaz açılır; “Daha sonra” ana ekranda uyarı bırakır; kayıt profili ve dersleri yazar; yeniden açılışta profil geri yüklenir; mevcut v1 verisi kaybolmaz. `dotnet test` 21/21 geçti; gerçek v1→v2 migration ve tüm erteleme dalları uçtan uca doğrulandı.
+
+### Aşama 3 – Ders ve konu motoru ✅ tamamlandı (ana akış)
+
+- Konu CRUD, durum ve ustalık yüzdesi; v3'te `topic_notes` ve `topic_resources` tabloları.
+- Ders başına idempotent konu tohumlama; kopya oluşmaz.
+- **Kabul ölçütleri:** konu ekleme/düzenleme/silme gerçek SQLite üzerinde çalışır; testlerle doğrulandı. Gelişmiş arama/filtreleme ve konu detayındaki not/kaynak editörü Aşama 10'da.
+
+### Aşama 4 – Planlama motoru ✅ tamamlandı (ana akış)
+
+- `study_tasks` üzerinde gerçek görev CRUD; tarih, süre ve durum alanları.
+- **Kabul ölçütleri:** UI'dan görev eklenip silindi, DB satırı doğrulandı. Haftalık takvim, öncelik ve otomatik yeniden planlama Aşama 10'da.
+
+### Aşama 5 – Soru, yanlış defteri ve tekrar ✅ tamamlandı (ana akış)
+
+- `questions` + `question_attempts`; A/B/C/D doğrulaması ve deneme kayıtları.
+- Yanlış defterinde hata nedeni, çözüm notu ve 1→3→7→14→30 gün aralıklı tekrar.
+- **Kabul ölçütleri:** testlerle doğrulandı. Soru görseli/PDF ve süreli test çözüm ekranı Aşama 10'da.
+
+### Aşama 6 – Denemeler ve analiz ✅ tamamlandı (ana akış)
+
+- Deneme CRUD ve otomatik net hesabı; `exam_subject_results` tablosu hazır.
+- Gelişim Analizi metrikleri ve az veri eşiği uyarısı.
+- **Kabul ölçütleri:** net hesabı 60 doğru / 12 yanlış için 57 olarak test edildi; 11 ekran uçtan uca gezildi. Ders kırılımı grafiği Aşama 10'da.
+
+### Aşama 7 – AI Öğretmen ✅ tamamlandı (çevrimdışı çekirdek)
+
+- Yerel verileri okuyan kural tabanlı öğretmen; `ai_interactions` kaydı.
+- API anahtarı, düz metin saklama veya ağ isteği yok.
+- **Kabul ölçütleri:** çevrimdışı yanıt ve kayıt testlerle doğrulandı. İsteğe bağlı uzak model/güvenli anahtar yönetimi Aşama 10'da.
+
+### Aşama 8 – İngilizce, yazılım ve kütüphane ✅ tamamlandı (ana akış)
+
+- Kelime kartları (`flashcards`) ve aralıklı tekrar; C# rotası (`learning_steps`).
+- Kütüphane yalnızca dosya yolu/metadata saklar; dosya içeriği kopyalanmaz.
+- **Kabul ölçütleri:** seed idempotent, rotalar ve CRUD testlerle doğrulandı. Telaffuz/dinleme paketleri Aşama 10'da.
+
+### Aşama 9 – Test, yedekleme ve dağıtım ✅ tamamlandı (test + yedekleme)
+
+- xUnit testleri: 31 test, yalnızca geçici veritabanları.
+- `app_errors` hata kaydı ve kullanıcı tarafından tetiklenen `VACUUM INTO` yedeği.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 31/31. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+
+### Aşama 10 – Derinleştirme ve dağıtım (sonraki adım)
+
+- Takvim/öncelik/otomatik yeniden planlama.
+- Süreli test çözümü, soru görseli ve deneme grafikleri.
+- İsteğe bağlı uzak AI + DPAPI/Credential Manager ile güvenli anahtar saklama.
+- Geri yükleme arayüzü, sürümleme ve Windows kurulum paketi.
+
+## Önemli ürün sınırları
+
+- Müfredat, soru ve video içerikleri otomatik olarak ücretsiz/serbest kabul edilmez. Kendi notlarımız, açık lisanslı içerikler ve kullanıcının yasal erişimi olan kaynak bağlantıları kullanılmalı.
+- İlk sürümde Doping/Raunt/Kunduz içeriklerini kopyalamak değil, benzer işlevleri özgün kodla kurmak hedeflenir.
+- AI özellikleri internet gerektirebilir ve sağlayıcı maliyet doğurabilir. Temel uygulama abonelik veya AI olmadan da işe yaramalı.

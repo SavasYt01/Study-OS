@@ -1,0 +1,49 @@
+<UserControl x:Class="StudyOS.App.Views.AnalyticsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Gelişim Analizi" Style="{StaticResource SectionTitleStyle}" />
+            <TextBlock Text="Çalışma süresi tek başına başarı değildir. Konu ustalığı, soru doğruluğu ve tekrar başarısı birlikte gösterilir."
+                       Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,16" />
+            <Border Background="#262019" BorderBrush="#6B5638" BorderThickness="1" CornerRadius="10"
+                    Padding="14,11" Margin="0,0,0,16"
+                    Visibility="{Binding IsSparse, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Veri toplanıyor. Kesin öneri için yeterli kayıt yok." Foreground="#D7A86E" FontSize="12" />
+            </Border>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Metrics}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="180" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="70" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" />
+                                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay}"
+                                             Height="8" Margin="10,0" />
+                                <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="13" TextAlignment="Right"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl ItemsSource="{Binding Notes}" Margin="0,8,0,0">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource SlotBorderStyle}">
+                            <TextBlock Text="{Binding}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Content="Yenile" Style="{StaticResource SecondaryActionButtonStyle}" HorizontalAlignment="Left"
+                    Command="{Binding LoadCommand}" Margin="0,12,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
