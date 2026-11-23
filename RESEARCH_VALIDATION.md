@@ -30,7 +30,7 @@ Study OS deposu özeldir: kimliksiz GitHub isteği `404` döner. Yerel `git remo
 
 ## Seçilen özellikler ve gerekçe
 
-Öncelik sırası, “tek bir konuyu baştan sona kusursuz öğretme” ilkesine göre belirlendi. Hepsi mevcut v4 şemasına eklemeli olmalı; mevcut kullanıcı verisi korunmalı.
+Öncelik sırası, “tek bir konuyu baştan sona kusursuz öğretme” ilkesine göre belirlendi. Hepsi eklemeli olmalı; mevcut kullanıcı verisi korunmalı. Bu kararlar alındığında taban v4'tü; Aşama 12 sonrası güncel şema v5'tir ve ilk üç madde kısmen/ana akış olarak uygulanmıştır.
 
 1. **Ortak aralıklı tekrar (SRS) motoru** — İngilizce kelimeler, yazılım kavramları, matematik formülleri ve yanlış sorular için tek bir servis. Kaynak: Anki yaklaşımı, `englitune`, `word-puzzle`. Yeni eklemeli tablo + birim testleri; mevcut `flashcards` verisi migration ile taşınır, silinmez.
 2. **Hata nedeni analizi** — Yanlış defterinde `Bilgi eksikliği / İşlem hatası / Dikkat hatası / Soruyu yanlış anlama / Zaman yönetimi / Formül unutma` kategorileri; yanlış soru tekrar çözülmeden “öğrenildi” sayılmaz. Kaynak: `yks-deneme-analiz-ai`, `yksresults`. Doc: yanlışların konu bazında toplanması zaten mevcut altyapıya uyuyor.

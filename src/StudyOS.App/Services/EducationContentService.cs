@@ -270,6 +270,18 @@ public sealed class EducationContentService(EntityRepository repository)
             throw new ArgumentException("Geçersiz ilerleme durumu.", nameof(status));
         }
 
+        if (status == "learned")
+        {
+            var open = await repository.QueryAsync(
+                "SELECT COUNT(*) AS n FROM learning_review_items WHERE topic_key = $key AND is_mastered = 0;",
+                ("$key", topicKey));
+            if (Convert.ToInt32(open[0].Number("n")) > 0)
+            {
+                throw new InvalidOperationException(
+                    "Bu konuda çözülmemiş yanlışlar var. Önce tekrar listesindeki soruları doğru çözerek kayıtları tamamlayın.");
+            }
+        }
+
         await EnsureProgressAsync(topicKey);
         await repository.ExecuteAsync(
             """
@@ -320,6 +332,8 @@ public sealed class EducationContentService(EntityRepository repository)
             throw new InvalidOperationException("Soru bulunamadı.");
         }
 
+        var prompt = rows[0].Text("prompt") ?? "";
+        var explanation = rows[0].Text("explanation") ?? "";
         var correct = rows[0].Text("correct_option") ?? "";
         var isCorrect = correct == normalized;
         await repository.InsertAsync("question_attempts", new Dictionary<string, object?>
@@ -331,31 +345,177 @@ public sealed class EducationContentService(EntityRepository repository)
 
         var links = await repository.QueryAsync(
             "SELECT topic_key FROM lesson_quiz_map WHERE question_id = $id;", ("$id", questionId));
-        if (links.Count > 0)
+        var topicKey = links.Count > 0 ? links[0].Text("topic_key") ?? "" : "";
+        if (!string.IsNullOrEmpty(topicKey))
         {
-            var topicKey = links[0].Text("topic_key") ?? "";
             await EnsureProgressAsync(topicKey);
-            await repository.ExecuteAsync(
-                """
-                UPDATE topic_progress SET
-                    quiz_solved = CASE WHEN $correct = 1 THEN 1 ELSE quiz_solved END,
-                    status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE topic_key = $key;
-                """,
-                ("$key", topicKey), ("$correct", isCorrect ? 1 : 0));
-            if (!isCorrect)
+            var statusSql = isCorrect
+                ? """
+                  UPDATE topic_progress SET
+                      quiz_solved = 1,
+                      status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END,
+                      updated_at = CURRENT_TIMESTAMP
+                  WHERE topic_key = $key;
+                  """
+                : """
+                  UPDATE topic_progress SET
+                      status = 'needs_review',
+                      updated_at = CURRENT_TIMESTAMP
+                  WHERE topic_key = $key;
+                  """;
+            await repository.ExecuteAsync(statusSql, ("$key", topicKey));
+        }
+
+        var itemKey = $"quiz:{questionId}";
+        var existing = await repository.QueryAsync(
+            "SELECT id, is_mastered, error_reason FROM learning_review_items WHERE item_key = $key;",
+            ("$key", itemKey));
+        var hadOpenReview = existing.Count > 0 && existing[0].Number("is_mastered") == 0;
+        var savedReason = existing.Count > 0 ? existing[0].Text("error_reason") ?? "Bilinmiyor" : "Bilinmiyor";
+        var reason = savedReason == "Bilinmiyor" ? "Bilinmiyor" : savedReason;
+
+        if (!isCorrect && !string.IsNullOrEmpty(topicKey))
+        {
+            await UpsertReviewItemAsync(itemKey, "quiz_question", topicKey, questionId, prompt, reason);
+            await UpsertWrongBookAsync(prompt, reason, explanation);
+            await repository.InsertAsync("review_history", new Dictionary<string, object?>
+            {
+                ["topic_key"] = topicKey,
+                ["action"] = "quiz_wrong",
+                ["note"] = prompt
+            });
+        }
+        else if (isCorrect && hadOpenReview)
+        {
+            await MasterReviewItemAsync(itemKey);
+            if (!string.IsNullOrEmpty(topicKey))
             {
                 await repository.InsertAsync("review_history", new Dictionary<string, object?>
                 {
                     ["topic_key"] = topicKey,
-                    ["action"] = "quiz_wrong",
-                    ["note"] = rows[0].Text("prompt")
+                    ["action"] = "quiz_retry_correct",
+                    ["note"] = prompt
                 });
             }
         }
 
-        return new QuizResult(isCorrect, correct, rows[0].Text("explanation") ?? "");
+        return new QuizResult(isCorrect, correct, explanation, !isCorrect, isCorrect && hadOpenReview);
+    }
+
+    /// <summary>Yanlış sorunun hata nedenini kaydeder; aynı kayıt yanlış defterine de işlenir.</summary>
+    public async Task RecordWrongAnswerReasonAsync(long questionId, string reason)
+    {
+        if (!ReviewSchedulingService.ErrorReasons.Contains(reason))
+        {
+            throw new ArgumentException("Geçerli bir hata nedeni seçin.", nameof(reason));
+        }
+
+        var itemKey = $"quiz:{questionId}";
+        var rows = await repository.QueryAsync(
+            "SELECT topic_key, prompt FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("Bu soru için açık bir yanlış kaydı bulunamadı.");
+        }
+
+        var topicKey = rows[0].Text("topic_key") ?? "";
+        var prompt = rows[0].Text("prompt") ?? "";
+        var guidance = ReviewSchedulingService.Guidance(reason);
+        await repository.ExecuteAsync(
+            """
+            UPDATE learning_review_items SET error_reason = $reason,
+                remediation = $guidance, updated_at = CURRENT_TIMESTAMP
+            WHERE item_key = $key;
+            """,
+            ("$key", itemKey), ("$reason", reason), ("$guidance", guidance));
+        await repository.ExecuteAsync(
+            """
+            UPDATE question_errors SET mistake_reason = $reason,
+                solution_note = CASE
+                    WHEN instr(COALESCE(solution_note, ''), $guidance) > 0 THEN solution_note
+                    ELSE COALESCE(solution_note, '') || char(10) || $guidance
+                END
+            WHERE question_text = $prompt;
+            """,
+            ("$prompt", prompt), ("$reason", reason), ("$guidance", guidance));
+        await repository.InsertAsync("review_history", new Dictionary<string, object?>
+        {
+            ["topic_key"] = topicKey,
+            ["action"] = "error_reason",
+            ["note"] = $"{prompt} • {reason}"
+        });
+    }
+
+    /// <summary>Bugün veya daha önce gelmiş, henüz tamamlanmamış tekrar kayıtları.</summary>
+    public async Task<IReadOnlyList<LearningReviewItem>> GetDueReviewsAsync(int take = 30)
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT i.*, c.title AS topic_title FROM learning_review_items i
+            JOIN content_topics c ON c.stable_key = i.topic_key
+            WHERE i.is_mastered = 0 AND i.due_at <= CURRENT_TIMESTAMP
+            ORDER BY i.due_at, i.id
+            LIMIT $take;
+            """,
+            ("$take", take));
+        return rows.Select(MapReviewItem).ToList();
+    }
+
+    /// <summary>Tekrar listesindeki soruyu yeniden çözer; doğru cevap kaydı kapatır.</summary>
+    public async Task<QuizResult> RetryReviewQuestionAsync(string itemKey, string chosenOption)
+    {
+        var rows = await repository.QueryAsync(
+            "SELECT question_id, is_mastered FROM learning_review_items WHERE item_key = $key;",
+            ("$key", itemKey));
+        if (rows.Count == 0 || rows[0].Number("question_id") == 0)
+        {
+            throw new InvalidOperationException("Tekrar kaydı bir soruya bağlı değil.");
+        }
+
+        var questionId = Convert.ToInt64(rows[0].Number("question_id"));
+        return await AnswerQuizAsync(questionId, chosenOption);
+    }
+
+    /// <summary>Konu kavramı için kaliteye göre sonraki tekrar tarihini hesaplar.</summary>
+    public async Task RateReviewItemAsync(string itemKey, int quality)
+    {
+        if (quality is < 0 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quality), "Tekrar kalitesi 0-3 arasında olmalıdır.");
+        }
+
+        var rows = await repository.QueryAsync(
+            "SELECT repetitions FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("Tekrar kaydı bulunamadı.");
+        }
+
+        var (interval, repetitions) = ReviewSchedulingService.Schedule(quality, Convert.ToInt32(rows[0].Number("repetitions")));
+        var due = DateTime.UtcNow.AddDays(interval).ToString("yyyy-MM-dd HH:mm:ss");
+        await repository.ExecuteAsync(
+            """
+            UPDATE learning_review_items SET interval_days = $interval,
+                repetitions = $repetitions, due_at = $due, last_quality = $quality,
+                last_reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+            WHERE item_key = $key;
+            """,
+            ("$key", itemKey), ("$interval", interval), ("$repetitions", repetitions),
+            ("$due", due), ("$quality", quality));
+        await repository.InsertAsync("learning_review_events", new Dictionary<string, object?>
+        {
+            ["item_key"] = itemKey,
+            ["quality"] = quality,
+            ["interval_days"] = interval,
+            ["due_at"] = due
+        });
+        await repository.InsertAsync("review_history", new Dictionary<string, object?>
+        {
+            ["topic_key"] = (await repository.QueryAsync(
+                "SELECT topic_key FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey)))[0].Text("topic_key") ?? "",
+            ["action"] = "srs_reviewed",
+            ["note"] = $"{ReviewSchedulingService.Ratings.First(r => r.Quality == quality).Label} • {interval} gün"
+        });
     }
 
     public async Task MarkExerciseSolvedAsync(string topicKey)
@@ -398,6 +558,118 @@ public sealed class EducationContentService(EntityRepository repository)
                 _ => "Başlanmadı"
             })).ToList();
     }
+
+    private async Task UpsertReviewItemAsync(
+        string itemKey, string itemType, string topicKey, long questionId, string prompt, string reason)
+    {
+        var guidance = ReviewSchedulingService.Guidance(reason);
+        await repository.ExecuteAsync(
+            """
+            INSERT INTO learning_review_items
+                (item_key, item_type, topic_key, question_id, prompt, error_reason, remediation,
+                 interval_days, repetitions, due_at)
+            VALUES ($key, $type, $topic, $question, $prompt, $reason, $guidance, 1, 0, CURRENT_TIMESTAMP)
+            ON CONFLICT(item_key) DO UPDATE SET
+                error_reason = CASE
+                    WHEN $reason = 'Bilinmiyor' AND error_reason <> 'Bilinmiyor'
+                        THEN error_reason ELSE excluded.error_reason END,
+                remediation = CASE
+                    WHEN $reason = 'Bilinmiyor' AND remediation IS NOT NULL
+                        THEN remediation ELSE excluded.remediation END,
+                interval_days = 1,
+                repetitions = 0,
+                due_at = CURRENT_TIMESTAMP,
+                is_mastered = 0,
+                updated_at = CURRENT_TIMESTAMP;
+            """,
+            ("$key", itemKey), ("$type", itemType), ("$topic", topicKey), ("$question", questionId),
+            ("$prompt", prompt), ("$reason", reason), ("$guidance", guidance));
+    }
+
+    private async Task UpsertWrongBookAsync(string prompt, string reason, string explanation)
+    {
+        var existing = await repository.QueryAsync(
+            "SELECT id FROM question_errors WHERE question_text = $prompt ORDER BY id DESC LIMIT 1;",
+            ("$prompt", prompt));
+        var guidance = ReviewSchedulingService.Guidance(reason);
+        if (existing.Count > 0)
+        {
+            await repository.ExecuteAsync(
+                """
+                UPDATE question_errors SET mistake_reason = $reason,
+                    solution_note = CASE
+                        WHEN COALESCE($explanation, '') = '' THEN $guidance
+                        ELSE $explanation || char(10) || $guidance
+                    END,
+                    next_review_at = datetime('now', '+1 day'),
+                    review_interval_days = 1, is_mastered = 0
+                WHERE id = $id;
+                """,
+                ("$id", existing[0].Id), ("$reason", reason),
+                ("$guidance", guidance), ("$explanation", explanation));
+            return;
+        }
+
+        await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = prompt,
+            ["mistake_reason"] = reason,
+            ["solution_note"] = string.IsNullOrWhiteSpace(explanation) ? guidance : explanation + Environment.NewLine + guidance,
+            ["next_review_at"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss"),
+            ["review_interval_days"] = 1,
+            ["is_mastered"] = 0
+        });
+    }
+
+    private async Task MasterReviewItemAsync(string itemKey)
+    {
+        var due = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd HH:mm:ss");
+        await repository.ExecuteAsync(
+            """
+            UPDATE learning_review_items SET is_mastered = 1,
+                repetitions = 4, interval_days = 30, due_at = $due,
+                last_quality = 3, last_reviewed_at = CURRENT_TIMESTAMP,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE item_key = $key;
+            """,
+            ("$key", itemKey), ("$due", due));
+        await repository.InsertAsync("learning_review_events", new Dictionary<string, object?>
+        {
+            ["item_key"] = itemKey,
+            ["quality"] = 3,
+            ["interval_days"] = 30,
+            ["due_at"] = due
+        });
+
+        var promptRow = await repository.QueryAsync(
+            "SELECT prompt FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+        if (promptRow.Count > 0)
+        {
+            await repository.ExecuteAsync(
+                """
+                UPDATE question_errors SET is_mastered = 1,
+                    next_review_at = $due, review_interval_days = 30
+                WHERE question_text = $prompt;
+                """,
+                ("$prompt", promptRow[0].Text("prompt") ?? ""), ("$due", due));
+        }
+    }
+
+    private static LearningReviewItem MapReviewItem(EntityRow row) => new(
+        row.Text("item_key") ?? "",
+        row.Text("item_type") ?? "quiz_question",
+        row.Text("topic_key") ?? "",
+        row.Text("topic_title") ?? "",
+        row.Number("question_id") == 0 ? null : Convert.ToInt64(row.Number("question_id")),
+        row.Text("prompt") ?? "",
+        row.Text("error_reason") ?? "Bilinmiyor",
+        row.Text("remediation"),
+        Convert.ToInt32(row.Number("interval_days")),
+        Convert.ToInt32(row.Number("repetitions")),
+        row.Text("due_at") ?? "",
+        row.Number("is_mastered") != 0,
+        row.Number("last_quality") == 0 ? null : Convert.ToInt32(row.Number("last_quality")),
+        row.Text("last_reviewed_at"));
 
     private async Task EnsureProgressAsync(string topicKey)
     {

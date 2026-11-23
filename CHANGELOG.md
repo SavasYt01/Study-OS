@@ -1,5 +1,39 @@
 # Değişiklik günlüğü
 
+## 0.5.0 – TYT Matematik öğrenme döngüsü ve v5 tekrar şeması
+
+### Tamamlandı
+
+- **TYT Matematik dikey dilim:** konu → mini test → yanlış kaydı → hata nedeni → tekrar listesi → doğru yeniden çözüm → `Öğrenildi` akışı uçtan uca çalışıyor.
+- `DatabaseSchema` v5 eklendi: `learning_review_items` ve `learning_review_events`. Yalnızca eklemeli `CREATE`; mevcut tablolara DROP/DELETE/ALTER uygulanmadı. v2/v3/v4 → v5 migration yedekli ve transaction içinde.
+- `ReviewSchedulingService`: deterministik 1→3→7→14→30 gün merdiveni, yedi hata nedeni ve dört kalite değerlendirmesi. Ağ isteği, rastgelelik veya gizli durum yok.
+- Yanlış mini test cevabı artık aynı anda tekrar kaydı ve yanlış defteri kaydı oluşturuyor. Hata nedeni seçildiğinde öğrenciye özel yönlendirici çözüm notu ekleniyor; yeniden yanlış çözülse bile kaydedilen neden korunuyor.
+- Doğru yeniden çözüm tekrar kaydını ve yanlış defteri kaydını ustalık olarak işaretliyor. Açık tekrar kaydı olan konu `Öğrenildi` yapılamıyor; ViewModel bu durumu Türkçe mesajla engelliyor.
+- İçerik Merkezi'nde hata nedeni seçici, sayılı **Tekrar listesi** düğmesi, tekrar kartları ve son tarih görünümü eklendi.
+- UI duman testleri için `STUDYOS_DATABASE_PATH` ortam değişkeni eklendi; varsayılan üretim yolu değişmedi. Böylece gerçek WPF testleri geçici DB üzerinde çalışabiliyor.
+
+### Kısmen / yayılım bekliyor
+
+- Ortak SRS motoru ilk olarak TYT Matematik mini testlerine bağlandı. İngilizce kelime kartları ve yazılım kavramları aynı tabloya taşınmadı; mevcut `flashcards` verisi korunuyor.
+- Hata nedeni analizi TYT Matematik akışında aktif; diğer rotalara yayılımı sonraki adım.
+
+### Planlandı
+
+- Yapılandırılmış ön koşul grafiği, C# mini proje görevleri, kaynak kataloğu genişletmesi ve deneme konu grafikleri.
+
+### Hata düzeltmeleri
+
+- “Kontrol et” düğmesinin `CheckQuizCommand` yerine üretilmeyen `CheckCommand` bağlaması nedeniyle çalışmaması düzeltildi; gerçek WPF tıklamasıyla doğrulandı.
+- Tekrar listesi düğmesinde `StringFormat` yerine açık bir ViewModel etiketi kullanıldı; UIA ve görsel doğrulamada sayı doğru görünüyor.
+
+### Doğrulama sonuçları (gerçek çıktılar)
+
+- `dotnet build .\StudyOS.sln --no-restore --configuration Release` → **0 uyarı, 0 hata**.
+- `dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"` → **Başarısız: 0, Başarılı: 50, Atlanan: 0, Toplam: 50**.
+- Gerçek WPF çalıştırmasında izole DB üzerinde yanlış cevap → hata nedeni → tekrar listesi → doğru cevap akışı tıklandı; `stderr` boş. Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; ayrıca 10/11 numaralı mevcut ekran görüntüleri v0.5'ten yenilendi.
+- Üretim veritabanı v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo; içerik seed'i korundu (3 rota, 15 konu, 45 soru, 30 alıştırma, 12 kaynak, 31 bağlantı). Smoke sırasında oluşan geçici kullanıcı kayıtları tam eşleşen koşullarla temizlendi; kullanıcı verisi ve `app_errors` 0.
+- Uygulama alt bilgisi ve derleme sürümü `v0.5` / `0.5.0` olarak doğrulandı.
+
 ## 0.4.0 – Eğitim içerik sistemi, kaynak kataloğu ve v4 şema
 
 ### Eklemeler

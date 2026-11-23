@@ -170,6 +170,8 @@ Aşama 3'te v3 ile eklendi: `topic_notes`, `topic_resources`, `questions`, `ques
 
 Aşama 11'de v4 ile eklendi: `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history`. Mevcut tablolara DROP/ALTER uygulanmadı.
 
+Aşama 12'de v5 ile eklendi: `learning_review_items`, `learning_review_events`. Mevcut tablolara DROP/DELETE/ALTER uygulanmadı; v2/v3/v4 → v5 yedekli ve transaction içinde.
+
 Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süreli test çözüm ekranı, soru görselleri, net grafikleri, uzak AI sağlayıcısı ve geri yükleme/kurulum paketi.
 
 ## Geliştirme aşamaları
@@ -231,16 +233,16 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 ### Aşama 9 – Test, yedekleme ve dağıtım ✅ tamamlandı (test + yedekleme)
 
-- xUnit testleri: 35 test (Aşama 11 ile 41'e çıkarıldı), yalnızca geçici veritabanları.
+- xUnit testleri: 35 test ile başladı; Aşama 11'de 41'e, Aşama 12'de 50'ye çıktı. Yalnızca geçici veritabanları.
 - `app_errors` hata kaydı ve kullanıcı tarafından tetiklenen `VACUUM INTO` yedeği.
-- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 sonrası 41/41. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 sonrası 41/41, Aşama 12 sonrası 50/50. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
 
 ### Aşama 10.5 – UI profesyonelleştirme ✅ tamamlandı ve doğrulandı
 
 - Merkezi koyu tema; TextBox/PasswordBox/ComboBox/ListBox/CheckBox/RadioButton/ScrollBar/ProgressBar/ToolTip için okunabilir normal, hover, selected, focus ve disabled durumları.
 - Standart Windows pencere çerçevesi, minimize/maximize/close, sistem menüsü, kenar sürükleme ve daraltılabilir sol menü.
 - Pencere boyutu/büyütülmüş durum `app_settings` içinde saklanır; küçük ekranlarda minimum ölçü ve kaydırma düzeni uygulanır.
-- **Kabul ölçütleri:** 12 bölüm gerçek uygulamada gezildi; ListBox satırı ve TextBox Türkçe yazı doğrulandı; 1366×768 ve 1920×1080 boyutları, pencere stilleri ve boş `stderr` doğrulandı. `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 ile 14 bölüm ve 41/41 doğrulandı.
+- **Kabul ölçütleri:** 12 bölüm gerçek uygulamada gezildi; ListBox satırı ve TextBox Türkçe yazı doğrulandı; 1366×768 ve 1920×1080 boyutları, pencere stilleri ve boş `stderr` doğrulandı. `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 ile 14 bölüm ve 41/41, Aşama 12 ile 50/50 doğrulandı.
 
 ### Aşama 11 – Eğitim içerik sistemi ✅ tamamlandı ve doğrulandı
 
@@ -251,9 +253,20 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 - Kaynak kataloğu: arama, ders/konu/sınav/dil/CEFR/tür/erişim filtreleri, favoriler ve yalnızca `http`/`https` ile güvenli tarayıcı açılışı.
 - Erişim şeffaflığı: `Free`, `FreeWithAccount`, `Freemium`, `Unknown` ayrımı; doğrulanmayan kaynak “ücretsiz” etiketi almaz. Ayrıntılar `CONTENT_SOURCES.md` dosyasındadır.
 - İlerleme ayrımı: kaynak açma, video izleme, mini test ve alıştırma ayrı alanlardır; bağlantıyı açmak izleme sayılmaz.
-- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 41/41; v3→v4 migration ve yeniden seed kullanıcı verisini korudu; gerçek WPF çalıştırmasında yeni ekranlar gezildi ve ekran görüntüleri alındı.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 41/41; v3→v4 migration ve yeniden seed kullanıcı verisini korudu; gerçek WPF çalıştırmasında yeni ekranlar gezildi ve ekran görüntüleri alındı.
 
-### Aşama 10 – Derinleştirme ve dağıtım (sonraki adım)
+### Aşama 12 – TYT Matematik öğrenme döngüsü ✅ tamamlandı (dikey dilim)
+
+- v5 eklemeli şema: `learning_review_items`, `learning_review_events`; v2/v3/v4 verisi korunuyor, migration yedekli ve transaction içinde.
+- Tek bir deterministik SRS servisi: 1→3→7→14→30 gün; yedi hata nedeni ve dört kalite değerlendirmesi; ağ isteği/rastgelelik yok.
+- Mini test yanlışı aynı anda tekrar kaydı ve yanlış defteri kaydı üretir. Hata nedeni kaydedilir, nedene özel çözüm notu yazılır; tekrar yanlış çözülse bile neden korunur.
+- Doğru yeniden çözüm tekrar kaydını ve yanlış defteri kaydını ustalık olarak işaretler. Açık tekrar kaydı varken `Öğrenildi` durumu engellenir.
+- İçerik Merkezi'nde hata nedeni seçici, sayılı tekrar listesi tekrar kartları ve son tarih görünümü eklendi.
+- Kısmen: aynı motor İngilizce kelime kartlarına ve yazılım kavramlarına henüz bağlanmadı; hata nedeni analizi TYT Matematik ile sınırlı.
+- Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi ve deneme konu grafikleri.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 50/50; izole DB üzerinde gerçek WPF tıklamalarıyla yanlış cevap → hata nedeni → tekrar → doğru cevap akışı; üretim DB v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, smoke kayıtları temizlendi.
+
+### Aşama 10 ve sonrası – Derinleştirme ve dağıtım (sonraki adım)
 
 - Takvim/öncelik/otomatik yeniden planlama.
 - Süreli test çözümü, soru görseli ve deneme grafikleri.

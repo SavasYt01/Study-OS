@@ -133,7 +133,34 @@ public sealed record ResourceFilter(
     string AccessType = "Tümü",
     bool FavoritesOnly = false);
 
-public sealed record QuizResult(bool IsCorrect, string CorrectOption, string Explanation);
+public sealed record QuizResult(
+    bool IsCorrect,
+    string CorrectOption,
+    string Explanation,
+    bool RequiresReason = false,
+    bool RetryCompleted = false);
+
+public sealed record LearningReviewItem(
+    string ItemKey,
+    string ItemType,
+    string TopicKey,
+    string TopicTitle,
+    long? QuestionId,
+    string Prompt,
+    string ErrorReason,
+    string? Remediation,
+    int IntervalDays,
+    int Repetitions,
+    string DueAt,
+    bool IsMastered,
+    int? LastQuality,
+    string? LastReviewedAt)
+{
+    public bool HasQuestion => QuestionId.HasValue;
+
+    public string DueLabel =>
+        DateTime.TryParse(DueAt, out var date) ? date.ToString("dd.MM.yyyy HH:mm") : DueAt;
+}
 
 public sealed record OptionChoice(string Letter, string Text);
 

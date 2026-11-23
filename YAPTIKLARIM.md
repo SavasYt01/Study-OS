@@ -205,6 +205,8 @@ Eski yedekler korundu:
 ```text
 studyos_pre_v2_20261123_111518.db
 studyos_pre_v3_20261123_113827.db
+studyos_pre_v4_20261123_135423.db
+studyos_pre_v5_20261123_151229.db
 ```
 
 Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi.
@@ -215,9 +217,20 @@ Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme 
 - 3 rota, 15 özgün Türkçe konu, 45 mini test sorusu, 30 alıştırma ve 12 kaynak yüklendi. Seed iki kez çalıştırıldığında ikinci sefer 0 yeni kayıt eklendi.
 - İçerik Merkezi ve Kaynak Kataloğu ekranları eklendi; konu bazında not, durum, ilerleme ve tekrar ayrımı çalışıyor.
 - Kaynaklar için arama, ders/sınav/dil/CEFR/tür/erişim filtreleri ve favoriler eklendi. Doğrulanmayan kaynaklara “ücretsiz” etiketi verilmedi.
-- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; `dotnet test` **41/41** başarılı.
+- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` **41/41** başarılı (güncel toplam 50 test).
 - Gerçek WPF çalıştırmasında yeni ekranlar gezildi; `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png` alındı; `stderr` boş.
 - Üretim DB v4/WAL; içerik tabloları dolu, kullanıcı notu/favorisi/ilerlemesi ve hata kaydı 0. `onboarding_deferred` duman testi kaydı kaldırıldı.
 - Kaynak şeffaflığı `CONTENT_SOURCES.md` dosyasına yazıldı.
 
-Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi. Aşama 12'de A2+ ve AYT içerik paketleri planlanıyor.
+## Aşama 12 – TYT Matematik öğrenme döngüsü (2026-11-23)
+
+- v5 eklemeli şeması eklendi: `learning_review_items` ve `learning_review_events`; mevcut veri korundu, migration yedeği `studyos_pre_v5_20261123_151229.db`.
+- Deterministik SRS motoru tamamlandı: 1→3→7→14→30 gün, yedi hata nedeni, dört kalite değerlendirmesi. Testte bulunan iki hata düzeltildi: kalite 0 yanlış tekrarda 14 gün dönmesi ve tekrar yanlışta kayıtlı hata nedeninin silinmesi.
+- Mini test yanlışı artık hem tekrar listesine hem yanlış defterine yazılıyor. Hata nedeni seçilince öğrenciye özel çözüm notu ekleniyor; doğru yeniden çözüm her iki kaydı da ustalık olarak kapatıyor. Açık tekrar varken `Öğrenildi` engelleniyor.
+- “Kontrol et” düğmesinin bağlama hatası gerçek WPF tıklamasıyla bulunup düzeltildi; tekrar listesi düğmesindeki sayı da gerçek ekranda doğrulandı.
+- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; `dotnet test` **50/50** başarılı. İzole DB ile yanlış cevap → hata nedeni → tekrar listesi → doğru cevap akışı tıklandı; `stderr` boş.
+- Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; 10/11 numaralı görüntüler v0.5'ten yenilendi.
+- Üretim DB v5/WAL, 35 tablo, `integrity_check=ok`, `foreign_key_check=[]`; içerik sayıları korundu. Smoke sırasında oluşan geçici kullanıcı kayıtları temizlendi; kullanıcı verisi ve `app_errors` 0.
+- UI duman testleri için `STUDYOS_DATABASE_PATH` eklendi; varsayılan üretim yolu değişmedi.
+
+Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni analizi tüm konulara açılmadı. Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi, deneme grafikleri. Aşama 10 takvim/öncelik, süreli test, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi olarak bekliyor.

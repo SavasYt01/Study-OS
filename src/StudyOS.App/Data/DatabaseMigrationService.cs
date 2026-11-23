@@ -45,15 +45,23 @@ public sealed class DatabaseMigrationService
             return;
         }
 
-        // v2/v3 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
+        // v2/v3/v4 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
         // gerekmeden yedek alıp tek transaction içinde uygulanır. Mevcut tablolara
         // DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
+        if (existingVersion == DatabaseSchema.Version4)
+        {
+            await CreateBackupAsync(context, cancellationToken);
+            await UpgradeInPlaceAsync(context, [DatabaseSchema.Version5Script], cancellationToken);
+            await EnableWalAsync(_databasePath, cancellationToken);
+            return;
+        }
+
         if (existingVersion is DatabaseSchema.Version2 or DatabaseSchema.Version3)
         {
             await CreateBackupAsync(context, cancellationToken);
             var scripts = existingVersion == DatabaseSchema.Version2
-                ? new[] { DatabaseSchema.Version3Script, DatabaseSchema.Version4Script }
-                : new[] { DatabaseSchema.Version4Script };
+                ? new[] { DatabaseSchema.Version3Script, DatabaseSchema.Version4Script, DatabaseSchema.Version5Script }
+                : new[] { DatabaseSchema.Version4Script, DatabaseSchema.Version5Script };
             await UpgradeInPlaceAsync(context, scripts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
@@ -187,6 +195,7 @@ public sealed class DatabaseMigrationService
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version2Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version3Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version4Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version5Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
@@ -219,6 +228,7 @@ public sealed class DatabaseMigrationService
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version2Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version3Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version4Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version5Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",

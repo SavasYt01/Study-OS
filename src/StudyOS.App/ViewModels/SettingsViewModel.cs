@@ -20,7 +20,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string? lastBackupPath;
 
-    public string AppVersion => typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.4.0";
+    public string AppVersion => typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "0.5.0";
     public string DatabasePath => DatabaseInitializer.DatabasePath;
 
     public event Action? RequestEditProfile;

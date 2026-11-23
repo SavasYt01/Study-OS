@@ -103,7 +103,7 @@
                             <TextBlock Text="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToToggleText}}" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="STUDY OS • v0.4" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
+                    <TextBlock Text="STUDY OS • v0.5" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                 </StackPanel>
             </Grid>

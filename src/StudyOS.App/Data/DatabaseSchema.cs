@@ -10,7 +10,8 @@ public static class DatabaseSchema
     public const int Version2 = 2;
     public const int Version3 = 3;
     public const int Version4 = 4;
-    public const int CurrentVersion = Version4;
+    public const int Version5 = 5;
+    public const int CurrentVersion = Version5;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -391,6 +392,50 @@ public static class DatabaseSchema
         "content_tracks", "content_topics", "lesson_exercises", "lesson_quiz_map",
         "resource_catalog", "resource_topic_links", "resource_favorites", "resource_progress",
         "topic_progress", "content_topic_notes", "review_history"
+    ];
+
+    /// <summary>
+    /// Aşama 12: tek bir aralıklı tekrar motoru. Yanlış mini test soruları,
+    /// konu kavramları ve hata nedenleri bu tablolarda tutulur. Yalnızca
+    /// eklemeli CREATE içerir; mevcut question_errors/flashcards verisi korunur.
+    /// </summary>
+    public const string Version5Script = """
+        CREATE TABLE IF NOT EXISTS learning_review_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_key TEXT NOT NULL UNIQUE,
+            item_type TEXT NOT NULL CHECK (item_type IN ('quiz_question','topic')),
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            question_id INTEGER NULL REFERENCES questions(id) ON DELETE CASCADE,
+            prompt TEXT NOT NULL,
+            error_reason TEXT NOT NULL DEFAULT 'Bilinmiyor',
+            remediation TEXT NULL,
+            interval_days INTEGER NOT NULL DEFAULT 1,
+            repetitions INTEGER NOT NULL DEFAULT 0,
+            due_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            is_mastered INTEGER NOT NULL DEFAULT 0,
+            last_quality INTEGER NULL,
+            last_reviewed_at TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS learning_review_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            item_key TEXT NOT NULL REFERENCES learning_review_items(item_key) ON DELETE CASCADE,
+            quality INTEGER NOT NULL CHECK (quality BETWEEN 0 AND 3),
+            interval_days INTEGER NOT NULL,
+            due_at TEXT NOT NULL,
+            reviewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_review_items_due ON learning_review_items(due_at, is_mastered);
+        CREATE INDEX IF NOT EXISTS ix_review_items_topic ON learning_review_items(topic_key, is_mastered);
+        CREATE INDEX IF NOT EXISTS ix_review_events_item ON learning_review_events(item_key, reviewed_at);
+        """;
+
+    public static readonly string[] Version5Tables =
+    [
+        "learning_review_items", "learning_review_events"
     ];
 
     public static readonly string[] Version1Tables =

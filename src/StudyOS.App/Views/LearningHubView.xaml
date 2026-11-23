@@ -64,7 +64,8 @@
                 </Grid>
 
                 <StackPanel Grid.Row="3" Margin="0,10,0,0">
-                    <Button Content="Tekrar listesi" Style="{StaticResource SecondaryActionButtonStyle}"
+                    <Button Content="{Binding ReviewButtonLabel}"
+                            Style="{StaticResource SecondaryActionButtonStyle}"
                             Padding="10,8" Command="{Binding ShowReviewCommand}" />
                     <TextBlock Text="{Binding StatusMessage}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"
                                TextWrapping="Wrap" Margin="0,9,0,0" />
@@ -205,6 +206,20 @@
                                                     Command="{Binding CheckQuizCommand}" />
                                             <TextBlock Text="{Binding Feedback}" FontSize="11.5" Foreground="{StaticResource SuccessBrush}"
                                                        TextWrapping="Wrap" Margin="0,8,0,0" />
+                                            <StackPanel Margin="0,10,0,0"
+                                                        Visibility="{Binding ShowReasonPicker, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="HATA NEDENİ" Style="{StaticResource FieldLabelStyle}" />
+                                                <ComboBox ItemsSource="{Binding ErrorReasons}"
+                                                          SelectedItem="{Binding SelectedErrorReason}"
+                                                          Style="{StaticResource FieldComboBoxStyle}"
+                                                          HorizontalAlignment="Left" MinWidth="240" />
+                                                <Button Content="Hata nedenini kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" HorizontalAlignment="Left"
+                                                        Command="{Binding SaveReasonCommand}" />
+                                                <TextBlock Text="{Binding ReasonFeedback}" FontSize="11"
+                                                           Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                                                           Margin="0,6,0,0" />
+                                            </StackPanel>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>
@@ -261,6 +276,64 @@
                                  MinHeight="90" VerticalContentAlignment="Top" />
                         <Button Content="Notu kaydet" Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
                                 HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SaveNoteCommand}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0"
+                        Visibility="{Binding ShowReviewPanel, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <TextBlock Text="TEKRAR LİSTESİ" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="Yanlış çözülen sorular burada bekler. Doğru yeniden çözülene kadar konu 'Öğrenildi' işaretlenemez."
+                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="0,6,0,12" />
+                        <ItemsControl ItemsSource="{Binding DueReviews}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SlotBorderStyle}">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Item.ErrorReason}" FontSize="10"
+                                                           Foreground="{StaticResource WarningBrush}" Margin="8,0,0,0" />
+                                                <TextBlock Text="{Binding Item.TopicTitle}" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Item.Prompt}" FontSize="12.5"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"
+                                                       Margin="0,7,0,0" />
+                                            <TextBlock Text="{Binding Item.Remediation}" FontSize="11"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                                       Margin="0,5,0,0" />
+                                            <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10"
+                                                       Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                                        Visibility="{Binding Item.HasQuestion, Converter={StaticResource BoolToVisibility}}">
+                                                <Button Content="A" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="A" />
+                                                <Button Content="B" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="B" />
+                                                <Button Content="C" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="C" />
+                                                <Button Content="D" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Command="{Binding AnswerCommand}" CommandParameter="D" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                                        Visibility="{Binding ShowRatings, Converter={StaticResource BoolToVisibility}}">
+                                                <Button Content="Tekrar edemedim" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="0,0,6,0" Command="{Binding RateCommand}" CommandParameter="0" />
+                                                <Button Content="Zorlandım" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="0,0,6,0" Command="{Binding RateCommand}" CommandParameter="1" />
+                                                <Button Content="Hatırladım" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="0,0,6,0" Command="{Binding RateCommand}" CommandParameter="2" />
+                                                <Button Content="Kolay hatırladım" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Command="{Binding RateCommand}" CommandParameter="3" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Feedback}" FontSize="11" Foreground="{StaticResource SuccessBrush}"
+                                                       TextWrapping="Wrap" Margin="0,7,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 

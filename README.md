@@ -12,7 +12,7 @@
   <img alt=".NET 10 LTS" src="https://img.shields.io/badge/.NET-10_LTS-512BD4?logo=dotnet&logoColor=white" />
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Windows_Desktop-0078D4?logo=windows&logoColor=white" />
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Local_DB-003B57?logo=sqlite&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-41_passed-2ea44f" />
+  <img alt="Tests" src="https://img.shields.io/badge/tests-50_passed-2ea44f" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey" />
   <img alt="Status" src="https://img.shields.io/badge/status-in_development-f2c94c" />
 </p>
@@ -68,6 +68,7 @@
 | Yerel SQLite | ✅ Uygulandı | `%LOCALAPPDATA%\StudyOS\studyos.db`; sürümlü migration, otomatik yedek, WAL, `foreign_keys=ON`. |
 | Dersler ve Konular | ✅ Uygulandı (ana akış) | Konu CRUD, durum, ustalık yüzdesi; konu notu/kaynak tabloları şemada hazır. |
 | İçerik Merkezi | ✅ Tamamlandı | 15 özgün Türkçe konu; anlatım, örnek, kural, hata, alıştırma, mini test, not ve ilerleme. |
+| TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | Yanlış mini test → hata nedeni → tekrar listesi → doğru yeniden çözüm; açık yanlış varken `Öğrenildi` engellenir. |
 | Kaynak Kataloğu | ✅ Tamamlandı | 12 doğrulanmış/doğrulanmamış kaynak; arama, dil/CEFR/erişim filtreleri, favoriler, güvenli dış açılış. |
 | Çalışma Planım | ✅ Uygulandı (ana akış) | Görev CRUD, tarih, süre, durum. |
 | Soru Merkezi | ✅ Uygulandı (ana akış) | Soru CRUD, A/B/C/D doğrulama, `question_attempts` tablosu. |
@@ -79,7 +80,7 @@
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği. |
-| Otomatik testler | ✅ Uygulandı | xUnit ile 41 test; geçici DB, üretim DB erişimi engelli, v4 migration/seed/içerik akışları kapsanıyor. |
+| Otomatik testler | ✅ Uygulandı | xUnit ile 50 test; geçici DB, üretim DB erişimi engelli, v4/v5 migration/seed/içerik/tekrar akışları kapsanıyor. |
 
 ### Geliştirme planında / kısmi
 
@@ -98,7 +99,9 @@
 
 **Tamamlandı:** Konu merkezli öğrenme akışı; TYT Matematik, İngilizce A1 ve C# Başlangıç rotalarında 15 özgün Türkçe konu; her konuda 3 mini test sorusu ve 2 alıştırma; kişisel not; `Başlanmadı / Çalışılıyor / Tekrar gerekiyor / Öğrenildi` durumları; kaynak açma, video izleme, quiz ve alıştırma ilerlemesinin ayrı kaydı; tekrar geçmişi; kaynak filtreleri ve favoriler.
 
-**Kısmen:** İngilizce rotası A1 ile sınırlıdır; A2/B1 ve üzeri, dinleme/konuşma alıştırmaları ve uzun okuma metinleri planlanmadı. C# rotası temel konsol kavramlarını kapsar; HTML/CSS/JS rotası kaynak kataloğunda hazır, içerik olarak eklenmedi. Otomatik kod çalıştırma yoktur.
+**Tamamlandı (TYT Matematik dikey dilim):** Mini testte yanlış cevap verildiğinde soru hem tekrar listesine hem yanlış defterine kaydedilir. Öğrenci hata nedenini seçer; uygulama nedene özel çözüm notu üretir. Tekrar listesindeki soru doğru yeniden çözülene kadar konu `Öğrenildi` işaretlenemez. Doğru çözüm tekrar ve yanlış defteri kayıtlarını birlikte kapatır. Aralıklı tekrar merdiveni deterministiktir: 1→3→7→14→30 gün.
+
+**Kısmen:** Aynı tekrar motoru henüz İngilizce kelime kartlarına ve yazılım kavramlarına bağlanmadı; v5 tabloları bu yayılım için hazırdır. İngilizce rotası A1 ile sınırlıdır; A2/B1 ve üzeri, dinleme/konuşma alıştırmaları ve uzun okuma metinleri planlanmadı. C# rotası temel konsol kavramlarını kapsar; HTML/CSS/JS rotası kaynak kataloğunda hazır, içerik olarak eklenmedi. Otomatik kod çalıştırma yoktur.
 
 **Planlandı:** A2+ içerikleri, AYT sayısal konu paketleri, profil bazlı rota önerilerinin içerik ekranlarına bağlanması, yerel açık lisanslı materyal indirme, kaynak doğrulama durumu için yarı otomatik kontrol.
 
@@ -106,13 +109,14 @@ Ayrıntılı kaynak listesi, lisans/atıf notları ve erişim durumları: [`CONT
 
 ## Planlanan özellikler
 
-Roadmap'e göre sonraki derinleştirme adımları (Aşama 10 ve 12):
+Roadmap'e göre sonraki derinleştirme adımları (Aşama 10 ve sonrası):
 
 - Haftalık takvim görünümü, öncelik ve otomatik yeniden planlama.
 - Soru Merkezi'nde süreli/süresiz test çözüm ekranı; `question_attempts` kaydını UI akışından üretme.
 - Soru görseli/PDF sayfa bağlantısı, deneme ders kırılımı ve net grafikleri.
 - İsteğe bağlı çevrim içi AI sağlayıcısı; API anahtarını DPAPI veya Windows Credential Manager ile güvenli saklama.
 - Ayarlar'a geri yükleme; Windows kurulum paketi ve sürümleme.
+- Ortak SRS motorunun İngilizce ve yazılım rotalarına yayılımı; hata nedeni analizinin tüm konulara açılması.
 - İngilizce A2+ ve AYT sayısal içerik paketleri; profil hedefine göre otomatik rota önerisi.
 - Açık lisansı doğrulanmış materyallerin yerel kopyası ve kaynak doğrulama aracı.
 
@@ -276,7 +280,8 @@ dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 
 - **Konum:** `%LOCALAPPDATA%\StudyOS\studyos.db`
 - **Motor:** SQLite (`Microsoft.Data.Sqlite`)
-- **Şema sürümü:** v4
+- **Şema sürümü:** v5
+- **Test/UI yolu:** varsayılan `%LOCALAPPDATA%\StudyOS\studyos.db`; yalnızca açıkça ayarlanan `STUDYOS_DATABASE_PATH` ortam değişkeni farklı bir DB dosyasına yönlendirir.
 - **Migration yaklaşımı:** Eklemeli, yıkıcı olmayan; mevcut tabloda DROP/DELETE/ALTER yok.
 - **Güvenlik/sağlamlık:** Migration öncesi `VACUUM INTO` yedeği, transaction, `integrity_check`, `foreign_key_check`, satır sayısı doğrulaması.
 - **Çalışma modu:** WAL migration sonrası transaction dışında açılır; her bağlantıda `foreign_keys=ON`.
@@ -289,6 +294,7 @@ Ana tablo grupları:
 | v2 | `student_profile`, `school_schedule`, `study_availability`, `schema_version`, `ux_subjects_name_category` |
 | v3 | `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` |
 | v4 | `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history` |
+| v5 | `learning_review_items`, `learning_review_events` |
 
 ## Çevrimdışı çalışma yaklaşımı
 
@@ -323,14 +329,14 @@ Ana tablo grupları:
 Son gerçek yerel doğrulama:
 
 ```text
-dotnet build .\StudyOS.sln --no-restore
+dotnet build .\StudyOS.sln --no-restore --configuration Release
 → 0 uyarı, 0 hata
 
 dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"
-→ Başarısız: 0, Başarılı: 41, Atlanan: 0, Toplam: 41
+→ Başarısız: 0, Başarılı: 50, Atlanan: 0, Toplam: 50
 ```
 
-Gerçek UI doğrulaması: 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. Yeni ekranların gerçek görüntüleri `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png`.
+Gerçek UI doğrulaması: 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png` ve `docs/images/14-tekrar-cozuldu-v5.png`.
 
 CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. Gerçek CI çalışmaları başarılı oldu: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve `checkout@v5` / `setup-dotnet@v5` güncellemesinin ardından [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758) (uyarı yok).
 
@@ -348,10 +354,11 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | 41 test, manuel yedek; geri yükleme/installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 50 test, manuel yedek; geri yükleme/installer sonraya. |
 | 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
-| 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar, 41 test. |
+| 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
+| 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık; güncel 50 test. |
 
 ## Sürüm geçmişi
 
@@ -359,7 +366,8 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 
 | Sürüm | Tarih | Özet |
 |---|---:|---|
-| 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, 41 test. |
+| 0.5.0 | 2026-11-23 | v5 eklemeli tekrar şeması, TYT Matematik yanlış/hata nedeni/SRS döngüsü, izole UI test yolu, 50 test. |
+| 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, o dönemde 41 test. |
 | 0.3.1 | 2026-11-23 | UI altyapısı, ListBox/TextBox görünürlüğü, pencere davranışı, responsive düzen, 35 test, Windows CI. |
 | 0.3.0 | 2026-11-23 | v3 şema, modül CRUD'ları, analiz, çevrimdışı AI, yedekleme, 31 test. |
 | 0.2.0 | 2026-11-23 | Aşama 1 gerçek doğrulama, v2 migration, ilk kurulum sihirbazı, profil/erteleme akışı. |

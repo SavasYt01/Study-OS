@@ -8,13 +8,21 @@ namespace StudyOS.App.ViewModels;
 
 public sealed partial class QuizQuestionViewModel(EducationContentService service, Action onAnswered) : ObservableObject
 {
+    private readonly EducationContentService _service = service;
+    private readonly Action _onAnswered = onAnswered;
+
     public QuizQuestionItem Question { get; } = null!;
 
     public IReadOnlyList<OptionChoice> Choices { get; } = [];
 
+    public IReadOnlyList<string> ErrorReasons => ReviewSchedulingService.ErrorReasons;
+
     [ObservableProperty] private OptionChoice? selectedChoice;
     [ObservableProperty] private string feedback = "";
     [ObservableProperty] private bool isAnswered;
+    [ObservableProperty] private bool showReasonPicker;
+    [ObservableProperty] private string selectedErrorReason = "Bilinmiyor";
+    [ObservableProperty] private string reasonFeedback = "";
 
     public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Action onAnswered)
         : this(service, onAnswered)
@@ -30,7 +38,7 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
     }
 
     [RelayCommand]
-    private async Task CheckAsync()
+    private async Task CheckQuizAsync()
     {
         if (SelectedChoice is null || IsAnswered)
         {
@@ -38,12 +46,22 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
             return;
         }
 
-        var result = await service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
+        var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
         IsAnswered = true;
+        ShowReasonPicker = result.RequiresReason;
         Feedback = result.IsCorrect
             ? $"Doğru. {result.Explanation}"
-            : $"Doğru seçenek {result.CorrectOption}. {result.Explanation}";
-        onAnswered();
+            : $"Doğru seçenek {result.CorrectOption}. {result.Explanation} Hata nedenini seçerek kaydı tamamla.";
+        _onAnswered();
+    }
+
+    [RelayCommand]
+    private async Task SaveReasonAsync()
+    {
+        await _service.RecordWrongAnswerReasonAsync(Question.Id, SelectedErrorReason);
+        ShowReasonPicker = false;
+        ReasonFeedback = $"Hata nedeni kaydedildi: {SelectedErrorReason}. Tekrar listesinde görünecek.";
+        _onAnswered();
     }
 }
 
@@ -66,6 +84,56 @@ public sealed partial class ExerciseViewModel(LessonExerciseItem exercise) : Obs
     }
 }
 
+public sealed partial class DueReviewViewModel(EducationContentService service, Func<Task> onChanged) : ObservableObject
+{
+    public LearningReviewItem Item { get; } = null!;
+
+    public IReadOnlyList<OptionChoice> Choices { get; } = [];
+
+    [ObservableProperty] private string feedback = "";
+    [ObservableProperty] private bool showRatings;
+    [ObservableProperty] private bool isDone;
+
+    public DueReviewViewModel(LearningReviewItem item, EducationContentService service, Func<Task> onChanged)
+        : this(service, onChanged)
+    {
+        Item = item;
+        ShowRatings = !item.HasQuestion;
+        Choices =
+        [
+            new("A", "A seçeneği"),
+            new("B", "B seçeneği"),
+            new("C", "C seçeneği"),
+            new("D", "D seçeneği")
+        ];
+    }
+
+    [RelayCommand]
+    private async Task AnswerAsync(string letter)
+    {
+        var result = await service.RetryReviewQuestionAsync(Item.ItemKey, letter);
+        Feedback = result.IsCorrect
+            ? "Doğru. Tekrar kaydı tamamlandı; artık konu öğrenildi olarak işaretlenebilir."
+            : $"Doğru seçenek {result.CorrectOption}. {result.Explanation}";
+        if (result.IsCorrect)
+        {
+            IsDone = true;
+            await onChanged();
+        }
+    }
+
+    [RelayCommand]
+    private async Task RateAsync(string qualityText)
+    {
+        var quality = int.Parse(qualityText);
+        await service.RateReviewItemAsync(Item.ItemKey, quality);
+        var interval = ReviewSchedulingService.Schedule(quality, Item.Repetitions).IntervalDays;
+        Feedback = $"Kaydedildi. Sonraki tekrar {interval} gün sonra.";
+        IsDone = true;
+        await onChanged();
+    }
+}
+
 public sealed partial class LearningHubViewModel : ObservableObject
 {
     private readonly EducationContentService _service;
@@ -83,6 +151,9 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<QuizQuestionViewModel> quizQuestions = [];
     [ObservableProperty] private IReadOnlyList<ExerciseViewModel> exercises = [];
     [ObservableProperty] private IReadOnlyList<ReviewHistoryItem> reviewHistory = [];
+    [ObservableProperty] private IReadOnlyList<DueReviewViewModel> dueReviews = [];
+    [ObservableProperty] private int dueCount;
+    [ObservableProperty] private string reviewButtonLabel = "Tekrar listesi (0)";
     [ObservableProperty] private string note = "";
     [ObservableProperty] private string statusMessage = "Bir konu seçerek başlayın.";
     [ObservableProperty] private bool showReviewPanel;
@@ -91,6 +162,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
     {
         Tracks = await _service.GetTracksAsync();
         ReviewHistory = await _service.GetReviewHistoryAsync();
+        await LoadDueReviewsAsync();
         if (SelectedTrack is null && Tracks.Count > 0)
         {
             SelectedTrack = Tracks[0];
@@ -129,7 +201,16 @@ public sealed partial class LearningHubViewModel : ObservableObject
     private async Task SetStatusAsync(string status)
     {
         if (SelectedTopic is null) return;
-        await _service.SetTopicStatusAsync(SelectedTopic.Key, status);
+        try
+        {
+            await _service.SetTopicStatusAsync(SelectedTopic.Key, status);
+        }
+        catch (InvalidOperationException ex)
+        {
+            StatusMessage = ex.Message;
+            return;
+        }
+
         StatusMessage = status switch
         {
             "learned" => "Konu 'Öğrenildi' olarak işaretlendi.",
@@ -205,6 +286,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
     {
         ShowReviewPanel = true;
         await LoadReviewAsync();
+        await LoadDueReviewsAsync();
     }
 
     private async Task LoadTopicsAsync()
@@ -240,8 +322,35 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
     private async Task RefreshAfterQuizAsync()
     {
-        await LoadAsync();
+        await RefreshProgressAsync();
         StatusMessage = "Mini test yanıtı kaydedildi.";
+    }
+
+    private async Task RefreshProgressAsync()
+    {
+        await LoadTopicsAsync();
+        var key = SelectedTopic?.Key;
+        if (!string.IsNullOrEmpty(key))
+        {
+            var fresh = await _service.GetTopicAsync(key);
+            if (fresh is not null && Detail is not null)
+            {
+                Detail = Detail with { Progress = fresh.Progress };
+            }
+        }
+
+        ReviewHistory = await _service.GetReviewHistoryAsync();
+        await LoadDueReviewsAsync();
+    }
+
+    private async Task LoadDueReviewsAsync()
+    {
+        var items = await _service.GetDueReviewsAsync();
+        DueReviews = items
+            .Select(item => new DueReviewViewModel(item, _service, () => _ = RefreshProgressAsync()))
+            .ToList();
+        DueCount = DueReviews.Count;
+        ReviewButtonLabel = $"Tekrar listesi ({DueCount})";
     }
 
     private async Task LoadReviewAsync() => ReviewHistory = await _service.GetReviewHistoryAsync();
