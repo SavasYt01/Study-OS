@@ -308,7 +308,7 @@ dotnet test .\StudyOS.sln --no-restore --logger "console;verbosity=minimal"
 
 Gerçek UI doğrulaması: 12 menüye navigasyon, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş.
 
-CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. İlk gerçek CI çalışması başarılı oldu: [build-and-test-windows #45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123). Aksiyonlar `checkout@v5` / `setup-dotnet@v5` olarak güncellendi.
+CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. Gerçek CI çalışmaları başarılı oldu: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve `checkout@v5` / `setup-dotnet@v5` güncellemesinin ardından [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758) (uyarı yok).
 
 ## Geliştirme yol haritası
 

@@ -29,7 +29,7 @@
 - 1366×768 ve 1920×1080 boyutlarında gerçek pencere ölçüleri doğrulandı. Pencereyi `WindowPattern.Close()` ile nazikçe kapatıp `app_settings.window_preferences` yazımı ve yeniden açılışta geri yükleme doğrulandı (DIP/fiziksel piksel ölçeklemesi nedeniyle 1024×600 DIP → 1280×750 fiziksel). Farklı fiziksel DPI/çoklu monitör testi bu ortamda yapılamadı; WPF DPI ölçeği Windows ayarlarında bırakıldı.
 - Gerçek uygulamadan 8 ekran görüntüsü yeniden alındı (`docs/images/02`–`09`); `01-first-run.png` önceki gerçek çalıştırmadan korundu. Eski yinelenen analiz/AI görselleri güncel görüntülerle değiştirildi.
 - Üretim veritabanı korundu: `schema_version=3`, WAL, profil 0, ders 0, öğrenme adımı 10, görev 0, hata kaydı 0. Duman testi için eklenen `onboarding_deferred` ayarı kaldırıldı; yedekler korundu.
-- GitHub Actions iş akışı eklendi ve ilk gerçek CI çalışması başarılı oldu (restore/build/test, 1m42s). Node 20 uyarısı nedeniyle aksiyonlar `checkout@v5` / `setup-dotnet@v5` olarak güncellendi; ikinci doğrulama bekleniyor.
+- GitHub Actions iş akışı eklendi ve ilk gerçek CI çalışması başarılı oldu (restore/build/test, 1m42s). Node 20 uyarısı nedeniyle aksiyonlar `checkout@v5` / `setup-dotnet@v5` olarak güncellendi; ikinci gerçek CI çalışması da başarılı oldu (1m14s, uyarı yok).
 
 ## 0.3.0 – Aşama 3–9: modüller, analiz, çevrimdışı AI, test ve yedekleme
 
