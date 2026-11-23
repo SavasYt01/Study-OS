@@ -43,6 +43,7 @@ public partial class MainViewModel : ObservableObject
 
     [ObservableProperty] private object currentPage;
     [ObservableProperty] private string currentPageTitle = "Genel Bakış";
+    public string AppVersion => AppVersionInfo.Current;
     [ObservableProperty] private bool needsSetup;
     [ObservableProperty] private string currentPageKey = "dashboard";
     [ObservableProperty] private bool isSidebarCollapsed;
