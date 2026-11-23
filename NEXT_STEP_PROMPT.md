@@ -1,6 +1,6 @@
 # Study OS – kodlama ajanı için devam talimatı
 
-Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak kodudur. Önce `README.md`, `ROADMAP.md`, `CHANGELOG.md` ve `YAPTIKLARIM.md` dosyalarını oku. Mevcut kodu incelemeden yeni mimari kurma veya çalışan kabuğu baştan yazma.
+Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak kodudur. Önce `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `YAPTIKLARIM.md`, `PROJECT_AUDIT.md` ve `DEVELOPMENT_PLAN.md` dosyalarını oku. Mevcut kodu incelemeden yeni mimari kurma veya çalışan kabuğu baştan yazma. Kullanıcı onayı olmadan commit/push yapma.
 
 ## Değişmez ürün kararları
 
@@ -23,6 +23,7 @@ Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak
 - Aşama 12: v5 eklemeli şema, deterministik SRS, TYT Matematik mini test → hata nedeni → tekrar → doğru çözüm → ustalık döngüsü; `Öğrenildi` kilidi.
 - `StudyOS.Tests`: **50 test** geçiyor; testler yalnızca geçici veritabanı kullanır. Gerçek WPF UI testleri `STUDYOS_DATABASE_PATH` ile izole DB kullanmalı; varsayılan üretim yolu değiştirilmez.
 - Üretim veritabanı v5/WAL, `integrity_check=ok`, 35 tablo; profil yok, deferred kaydı yok, ilk kuruluma hazır; içerik seed'i ve smoke sonrası temizlik doğrulandı.
+- Aşama 0 yeniden doğrulaması: sürüm tek kaynağa (`AppVersionInfo`) bağlandı; boş izole DB ile gerçek 6 adımlı onboarding tamamlandı; `RESEARCH_VALIDATION.md` lisans/idAA açısından yeniden doğrulandı; `DEVELOPMENT_PLAN.md` oluşturuldu.
 
 Her değişiklikten sonra gerçek komutları çalıştır:
 
@@ -31,17 +32,17 @@ dotnet build .\StudyOS.sln --no-restore
 dotnet test .\StudyOS.sln --no-restore
 ```
 
-## Sonraki görev: Aşama 10 – Derinleştirme ve dağıtım + v5 yayılımı
+## Sonraki görev: Aşama 1 — Ders ve konu sistemi
 
-Yalnızca bu kapsamı geliştir; çalışan CRUD ve migration altyapısını bozma:
+Ayrıntılı sıralama `DEVELOPMENT_PLAN.md` içinde. Şimdi yalnızca bu kapsamı geliştir; çalışan CRUD ve migration altyapısını bozma:
 
-- Çalışma Planım'da haftalık takvim görünümü, öncelik ve otomatik yeniden planlama.
-- Soru Merkezi'nde süreli/süresiz test çözüm ekranı; `question_attempts` kaydını UI'dan üret.
-- Soru görseli/PDF sayfa bağlantısı ve deneme ders kırılımı (`exam_subject_results`) ekranı; net grafikleri.
-- İsteğe bağlı çevrim içi AI sağlayıcısı; API anahtarını DPAPI veya Windows Credential Manager ile sakla, düz metin yazma.
-- Ayarlar'a veritabanı geri yükleme; Windows kurulum paketi ve sürümleme.
-- v5 ortak SRS motorunu İngilizce kelime kartlarına ve yazılım kavramlarına bağla; hata nedeni analizini diğer rotalara yay; ön koşul grafiği, C# mini projeler, kaynak genişletmesi ve deneme konu grafiklerini ekle.
-- Yeni davranışlar için geçici veritabanı kullanan testler ekle; üretim veritabanına erişme. Gerçek WPF duman testlerinde `STUDYOS_DATABASE_PATH` kullan.
+- Bağımsız ders yönetim ekranı: ekleme/düzenleme/silme; ad, kategori, TYT/AYT kapsamı, renk/simge.
+- Konular ekranındaki serbest `subject_id` girişini kaldır; DB'den gelen gerçek ders seçimini kullan.
+- Konu ağacı, alt konular ve yapılandırılmış ön koşul grafiği.
+- Silmede ilişkili kullanıcı verisini koru; varsayılan davranış arşiv/pasifleştirme olsun.
+- Ders CRUD, ders-konu ilişkisi, ön koşul döngüsü ve veri koruma için yeni testler ekle.
+- Gerçek WPF duman testlerinde `STUDYOS_DATABASE_PATH` ile izole DB kullan; üretim veritabanına erişme.
+- Commit/push yalnızca kullanıcı açıkça onayladığında.
 
 ## Mimari kalite kuralları
 

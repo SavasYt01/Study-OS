@@ -266,6 +266,14 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 - Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi ve deneme konu grafikleri.
 - **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; `dotnet test` 50/50; izole DB üzerinde gerçek WPF tıklamalarıyla yanlış cevap → hata nedeni → tekrar → doğru cevap akışı; üretim DB v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, smoke kayıtları temizlendi.
 
+### Aşama 0 – Doğrulama ve sürüm birliği ✅ doğrulandı
+
+- `RESEARCH_VALIDATION.md` 10 depo üzerinden GitHub API ile yeniden doğrulandı; GPL-3.0 / `NOASSERTION` / lisanssız kaynaklardan kod kopyalanmıyor.
+- Sürüm tek kaynağa bağlandı: `csproj <Version>` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi aynı değeri okur. Gerçek WPF'te `STUDY OS • v0.5.0` doğrulandı.
+- Boş izole DB ile 6 adımlı ilk kurulum gerçek UI'da tamamlandı; profil + 19 ders, `onboarding_deferred=0`, `stderr` boş. Kanıt: `docs/images/15-onboarding-tamamlandi.png`.
+- Üretim DB salt-okunur doğrulandı: v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo, kullanıcı verisi 0.
+- Ayrıntılı durum ve sıralama `DEVELOPMENT_PLAN.md` içindedir.
+
 ### Aşama 10 ve sonrası – Derinleştirme ve dağıtım (sonraki adım)
 
 - Takvim/öncelik/otomatik yeniden planlama.

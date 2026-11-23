@@ -30,9 +30,9 @@
 
 - `dotnet build .\StudyOS.sln --no-restore --configuration Release` → **0 uyarı, 0 hata**.
 - `dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"` → **Başarısız: 0, Başarılı: 50, Atlanan: 0, Toplam: 50**.
-- Gerçek WPF çalıştırmasında izole DB üzerinde yanlış cevap → hata nedeni → tekrar listesi → doğru cevap akışı tıklandı; `stderr` boş. Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; ayrıca 10/11 numaralı mevcut ekran görüntüleri v0.5'ten yenilendi.
+- Gerçek WPF çalıştırmasında izole DB üzerinde yanlış cevap → hata nedeni → tekrar listesi → doğru cevap akışı tıklandı; `stderr` boş. Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; ayrıca 10/11 numaralı mevcut ekran görüntüleri 0.5.0 sürümünden yenilendi.
 - Üretim veritabanı v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo; içerik seed'i korundu (3 rota, 15 konu, 45 soru, 30 alıştırma, 12 kaynak, 31 bağlantı). Smoke sırasında oluşan geçici kullanıcı kayıtları tam eşleşen koşullarla temizlendi; kullanıcı verisi ve `app_errors` 0.
-- Uygulama alt bilgisi ve derleme sürümü `v0.5` / `0.5.0` olarak doğrulandı.
+- Uygulama alt bilgisi ve derleme sürümü tek kaynaktan `0.5.0` olarak doğrulandı.
 
 ## 0.4.0 – Eğitim içerik sistemi, kaynak kataloğu ve v4 şema
 

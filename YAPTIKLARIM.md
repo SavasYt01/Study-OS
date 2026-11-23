@@ -229,7 +229,7 @@ Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme 
 - Mini test yanlışı artık hem tekrar listesine hem yanlış defterine yazılıyor. Hata nedeni seçilince öğrenciye özel çözüm notu ekleniyor; doğru yeniden çözüm her iki kaydı da ustalık olarak kapatıyor. Açık tekrar varken `Öğrenildi` engelleniyor.
 - “Kontrol et” düğmesinin bağlama hatası gerçek WPF tıklamasıyla bulunup düzeltildi; tekrar listesi düğmesindeki sayı da gerçek ekranda doğrulandı.
 - Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; `dotnet test` **50/50** başarılı. İzole DB ile yanlış cevap → hata nedeni → tekrar listesi → doğru cevap akışı tıklandı; `stderr` boş.
-- Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; 10/11 numaralı görüntüler v0.5'ten yenilendi.
+- Ekran görüntüleri: `docs/images/12-icerik-merkezi-v5.png`, `13-tekrar-listesi-v5.png`, `14-tekrar-cozuldu-v5.png`; 10/11 numaralı görüntüler 0.5.0 sürümünden yenilendi.
 - Üretim DB v5/WAL, 35 tablo, `integrity_check=ok`, `foreign_key_check=[]`; içerik sayıları korundu. Smoke sırasında oluşan geçici kullanıcı kayıtları temizlendi; kullanıcı verisi ve `app_errors` 0.
 - UI duman testleri için `STUDYOS_DATABASE_PATH` eklendi; varsayılan üretim yolu değişmedi.
 

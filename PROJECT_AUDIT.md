@@ -2,6 +2,27 @@
 
 Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Bu oturumda denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
 
+## Aşama 0 yeniden doğrulama (2026-11-23, güncel durum)
+
+Aşağıdaki maddeler kullanıcı tarafından paylaşılan yeni master prompt gereği yeniden kontrol edildi. Parantez içindeki eski değerler denetim anına aittir; güncel değerler gerçek komut çıktılarıdır.
+
+| Kontrol | Güncel sonuç |
+|---|---|
+| Git branch / remote | `main...origin/main`, remote `https://github.com/SavasYt01/Study-OS.git` (özel repo). |
+| Git status | Doğrulama başlangıcında temizdi; son `commit 2612eca`. Bu Aşama 0 çalışması yereldir, commit edilmemiştir. |
+| Son commit'ler | `2612eca` (v5 TYT döngüsü), `11b6217` (denetim + araştırma), `d6e178b` (içerik sistemi). |
+| Solution / projeler | `StudyOS.sln`; `src/StudyOS.App` (`net10.0-windows`, WPF, `Version=0.5.0`) ve `tests/StudyOS.Tests` (xUnit); SDK `10.0.404`. |
+| Şema | `DatabaseSchema.CurrentVersion = Version5`; üretim DB `schema_version=5`. (Denetimde v4'tü.) |
+| Üretim DB | WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo; kullanıcı verisi ve `app_errors` 0; içerik seed'i korundu. Migration yedeği `studyos_pre_v5_20261123_151229.db`. |
+| Test | `dotnet test --no-restore --configuration Release` → **50/50 başarılı**. (Denetimde 41/41'ti.) Not: build ile paralel başlatılan ilk test denemesi `VBCSCompiler` dosya kilidi nedeniyle `CS2012` verdi; tek başına yeniden çalıştırıldığında 50/50 geçti. |
+| Sürüm | `csproj=0.5.0`, `AppVersionInfo.Current=0.5.0`, Ayarlar ve pencere alt bilgisi aynı kaynaktan `0.5.0`. (Denetimde 0.3.1/v0.4/0.4.0 tutarsızlığı vardı.) |
+| Belgeler | README, ROADMAP, CHANGELOG, YAPTIKLARIM, NEXT_STEP_PROMPT ve PROJECT_AUDIT `0.5.0 / v5 / 50 test` ile eşitlendi; `DEVELOPMENT_PLAN.md` bu adımda oluşturuldu. |
+| RESEARCH_VALIDATION.md | 10 depo GitHub REST API ile yeniden doğrulandı: lisans/SPDX ve son güncelleme tarihleri dosyayla uyumlu (yalnızca `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi). Dosya zaten izleniyor ve commit'te; ek onay bekleyen içerik yok. GPL-3.0 / `NOASSERTION` / lisanssız projelerden kod kopyalanmıyor. |
+| İlk açılış | Boş, izole DB ile gerçek Windows WPF sihirbazı 6 adım boyunca tıklandı; ana pencere açıldı, alt bilgi `STUDY OS • v0.5.0`, `stderr` boş. DB: profil 1, ders 19, `onboarding_deferred=0`, `app_errors=0`. Üretim DB'ye dokunulmadı. Ekran görüntüsü: `docs/images/15-onboarding-tamamlandi.png`. |
+| Build | `dotnet build --no-restore --configuration Release` → **0 uyarı, 0 hata**. |
+
+**Sonuç:** kullanıcı değerlendirmesindeki “csproj 0.3.1 / alt bilgi v0.4 / doküman 0.4.0 / v4 / 41 test / RESEARCH_VALIDATION untracked” tespitleri denetim anı için doğruydu; ancak bu oturumdaki 0.5.0 çalışması bunları çözmüş ve normal push ile yayımlamıştır. Yeni Aşama 0 kapsamında yalnızca sürüm tek kaynağa bağlanmış, belgeler güncellenmiş ve onboarding gerçek UI'da doğrulanmıştır. Kalan gerçek riskler `DEVELOPMENT_PLAN.md` içinde sıralanmıştır.
+
 ## 1. Depo ve sürüm durumu
 
 - Branch: `main`, tracking `## main...origin/main`. Remote: `https://github.com/SavasYt01/Study-OS.git`.
@@ -20,7 +41,7 @@ Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Star
 
 ## 3. Çalışan özellikler (koddan doğrulandı)
 
-- **Uygulama kabuğu:** standart Windows çerçevesi (`WindowStyle=SingleBorderWindow`, `ResizeMode=CanResize`, `ShowInTaskbar=True`), daraltılabilir sol menü, 14 navigasyon girişi, pencere konumu/boyutu `app_settings` içinde saklanıyor. Alt bilgi denetim anında `STUDY OS • v0.4` idi; Aşama 12 sonrası `STUDY OS • v0.5` olarak doğrulandı.
+- **Uygulama kabuğu:** standart Windows çerçevesi (`WindowStyle=SingleBorderWindow`, `ResizeMode=CanResize`, `ShowInTaskbar=True`), daraltılabilir sol menü, 14 navigasyon girişi, pencere konumu/boyutu `app_settings` içinde saklanıyor. Alt bilgi denetim anında `STUDY OS • v0.4` idi; güncel `AppVersionInfo` üzerinden `STUDY OS • v0.5.0` olarak bağlanmıştır.
 - **İlk kurulum:** 6 adımlı sihirbaz, 5 kapsam seçeneği, AYT'ye bağlı puan türü, okul/uygunluk saatleri, günlük hedef (15–480 dk), doğrulama ve “Daha sonra” akışı. `onboarding_deferred` kaydı yok; üretim DB ilk kuruluma hazır.
 - **Genel modüller:** 8 jenerik CRUD modülü (`learning`, `planner`, `questions`, `wrongbook`, `exams`, `english`, `coding`, `library`) `ModuleCatalog.cs` içinde tanımlı. Konu, görev, soru, yanlış, deneme, kelime kartı, kodlama adımı ve kütüphane öğeleri için Ekle/Güncelle/Sil/Yenile çalışıyor.
 - **Deneme:** `net_score = doğru − yanlış/4` hesabı kodda var (`ModuleCatalog.cs` 114–119).
@@ -67,7 +88,7 @@ Sonuç: master prompttaki Aşama 1 (UI düzeltmeleri) büyük ölçüde **önced
 
 ## 7. Bilinen hatalar ve eksiklikler
 
-1. ~~**Sürüm etiketi tutarsızlığı:**~~ **Düzeltildi.** Denetim sırasında `StudyOS.App.csproj` `Version=0.3.1` iken `MainWindow.xaml` alt bilgisi `v0.4` ve `CHANGELOG.md` 0.4.0 diyordu. Önce `csproj`/`SettingsViewModel`/alt bilgi 0.4.0'a çekildi; Aşama 12 sonrası `Version=0.5.0`, `SettingsViewModel` yedeği `0.5.0`, alt bilgi `STUDY OS • v0.5` olarak güncellendi.
+1. ~~**Sürüm etiketi tutarsızlığı:**~~ **Düzeltildi.** Denetim sırasında `StudyOS.App.csproj` `Version=0.3.1` iken `MainWindow.xaml` alt bilgisi `v0.4` ve `CHANGELOG.md` 0.4.0 diyordu. Önce 0.4.0'a, Aşama 12 sonrası 0.5.0'a çekildi. Aşama 0 yeniden doğrulamasında `AppVersionInfo` eklendi; `csproj` tek kaynak, Ayarlar ve pencere alt bilgisi assembly'den `0.5.0` okuyor.
 2. **Konu bazlı kaynak doğrulaması kısmen:** kaynak kataloğu filtreleri var; bir kaynağın belirli bir konuyu gerçekten kapsadığı doğrulanmadan bağlanmamalı. Mevcut 31 bağlantı doğrulanmış kaynaklarla sınırlı.
 3. **Soru denemeleri:** `question_attempts` şemada var, ancak arayüzden mini test dışında süreli test akışı yok.
 4. **Deneme analizi:** `exam_subject_results` tablosu var; ders bazında döküm ekranı ve net grafikleri yok.

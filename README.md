@@ -62,6 +62,7 @@
 | Alan | Durum | Açıklama |
 |---|---|---|
 | Uygulama kabuğu | ✅ Uygulandı | Premium koyu tema, daraltılabilir sol menü, 14 bölümlü navigasyon (12 modül + 2 içerik ekranı), standart Windows pencere çerçevesi. |
+| Sürüm kaynağı | ✅ Tek kaynak | `StudyOS.App.csproj` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi aynı değeri okur. |
 | UI altyapısı | ✅ Uygulandı | Merkezi tema; okunabilir ListBox/TextBox; normal/hover/selected/focus/disabled durumları; 1366×768 ve 1920×1080 doğrulaması. |
 | İlk kurulum sihirbazı | ✅ Uygulandı | Sınıf (9–12), hedef, beş kapsam alanı, AYT puan türü, İngilizce seviyesi, yazılım hedefi, okul programı, çalışma uygunluğu, özet. |
 | Erteleme akışı | ✅ Uygulandı | “Daha sonra” ana ekranda uyarı bırakır; sihirbaz X ile kapatılırsa uygulama çıkar. |
