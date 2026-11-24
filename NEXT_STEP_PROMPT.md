@@ -21,7 +21,7 @@ Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak
 - Aşama 10.5: merkezi tema, okunabilir ListBox/TextBox, standart Windows pencere çerçevesi, daraltılabilir menü, 1366×768/1920×1080 doğrulaması, Windows CI.
 - Aşama 11: v4 şema, 15 özgün konu, İçerik Merkezi, Kaynak Kataloğu, idempotent seed, ilerleme/tekrar ve kaynak filtreleri.
 - Aşama 12: v5 eklemeli şema, deterministik SRS, TYT Matematik mini test → hata nedeni → tekrar → doğru çözüm → ustalık döngüsü; `Öğrenildi` kilidi.
-- `StudyOS.Tests`: **50 test** geçiyor; testler yalnızca geçici veritabanı kullanır. Gerçek WPF UI testleri `STUDYOS_DATABASE_PATH` ile izole DB kullanmalı; varsayılan üretim yolu değiştirilmez.
+- `StudyOS.Tests`: **55 test** geçiyor; testler yalnızca geçici veritabanı kullanır. Gerçek WPF UI testleri `STUDYOS_DATABASE_PATH` ile izole DB kullanmalı; varsayılan üretim yolu değiştirilmez.
 - Üretim veritabanı v5/WAL, `integrity_check=ok`, 35 tablo; profil yok, deferred kaydı yok, ilk kuruluma hazır; içerik seed'i ve smoke sonrası temizlik doğrulandı.
 - Aşama 0 yeniden doğrulaması: sürüm tek kaynağa (`AppVersionInfo`) bağlandı; boş izole DB ile gerçek 6 adımlı onboarding tamamlandı; `RESEARCH_VALIDATION.md` lisans/idAA açısından yeniden doğrulandı; `DEVELOPMENT_PLAN.md` oluşturuldu.
 

@@ -67,7 +67,8 @@
 | İlk kurulum sihirbazı | ✅ Uygulandı | Sınıf (9–12), hedef, beş kapsam alanı, AYT puan türü, İngilizce seviyesi, yazılım hedefi, okul programı, çalışma uygunluğu, özet. |
 | Erteleme akışı | ✅ Uygulandı | “Daha sonra” ana ekranda uyarı bırakır; sihirbaz X ile kapatılırsa uygulama çıkar. |
 | Yerel SQLite | ✅ Uygulandı | `%LOCALAPPDATA%\StudyOS\studyos.db`; sürümlü migration, otomatik yedek, WAL, `foreign_keys=ON`. |
-| Dersler ve Konular | ✅ Uygulandı (ana akış) | Konu CRUD, durum, ustalık yüzdesi; konu notu/kaynak tabloları şemada hazır. |
+| Derslerim | ✅ Uygulandı | Ders ekle/düzenle/arşivle/geri al; sabit kategori (okul/TYT/AYT/İngilizce/Yazılım), sıra. Arşivleme konuları silmez. |
+| Dersler ve Konular | ✅ Uygulandı (ana akış) | Konu CRUD, durum, ustalık yüzdesi; `subject_id` artık gerçek ders listesinden seçiliyor; üst konu döngü kontrolü. |
 | İçerik Merkezi | ✅ Tamamlandı | 15 özgün Türkçe konu; anlatım, örnek, kural, hata, alıştırma, mini test, not ve ilerleme. |
 | TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | Yanlış mini test → hata nedeni → tekrar listesi → doğru yeniden çözüm; açık yanlış varken `Öğrenildi` engellenir. |
 | Kaynak Kataloğu | ✅ Tamamlandı | 12 doğrulanmış/doğrulanmamış kaynak; arama, dil/CEFR/erişim filtreleri, favoriler, güvenli dış açılış. |
@@ -81,7 +82,7 @@
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği. |
-| Otomatik testler | ✅ Uygulandı | xUnit ile 50 test; geçici DB, üretim DB erişimi engelli, v4/v5 migration/seed/içerik/tekrar akışları kapsanıyor. |
+| Otomatik testler | ✅ Uygulandı | xUnit ile 55 test; geçici DB, üretim DB erişimi engelli, v4/v5 migration/seed/içerik/tekrar akışları ve ders/konu güvenli CRUD kapsanıyor. |
 
 ### Geliştirme planında / kısmi
 
@@ -355,11 +356,12 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 50 test, manuel yedek; geri yükleme/installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 55 test, manuel yedek; geri yükleme/installer sonraya. |
 | 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
 | 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
-| 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık; güncel 50 test. |
+| 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık. |
+| 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; güncel 55 test. |
 
 ## Sürüm geçmişi
 
@@ -367,6 +369,7 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 
 | Sürüm | Tarih | Özet |
 |---|---:|---|
+| 0.6.0 | 2026-11-24 | Ders yönetimi ve gerçek ders seçimi; yumuşak arşivleme, güvenli konu silme, 55 test. |
 | 0.5.0 | 2026-11-23 | v5 eklemeli tekrar şeması, TYT Matematik yanlış/hata nedeni/SRS döngüsü, izole UI test yolu, 50 test. |
 | 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, o dönemde 41 test. |
 | 0.3.1 | 2026-11-23 | UI altyapısı, ListBox/TextBox görünürlüğü, pencere davranışı, responsive düzen, 35 test, Windows CI. |

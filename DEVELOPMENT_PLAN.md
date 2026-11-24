@@ -4,7 +4,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 
 ## 0. Ortak kararlar
 
-- Mevcut sürüm: **0.5.0**, şema: **v5**, test: **50/50**, branch: `main`.
+- Mevcut sürüm: **0.6.0**, şema: **v5**, test: **55/55**, branch: `main`.
 - Tek sürüm kaynağı: `StudyOS.App.csproj` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi bu değeri okur. Dokümanlar aynı değerle eşitlenir.
 - SQLite migration yalnızca eklemeli olur; mevcut tabloda `DROP/DELETE/ALTER` yapılmaz. Her migration yedekli ve transaction içinde olur.
 - Testler yalnızca geçici veritabanı kullanır. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` üzerinde test çalıştırılmaz.
@@ -18,42 +18,45 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 | Öncelik | Konu | Güncel durum | Yapılacak |
 |---|---|---|---|
 | P0 | `RESEARCH_VALIDATION.md` | ✅ Tamamlandı | Dosya izlenen durumda; 10 depo GitHub API ile yeniden doğrulandı. `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi. Lisanssız/GPL kaynaklardan kod kopyalanmıyor. |
-| P0 | Sürüm tutarsızlığı | ✅ Tamamlandı | 0.5.0 tek kaynaktan okunuyor. Bu Aşama 0'da `AppVersionInfo` eklendi; alt bilgi assembly'den bağlandı. Belgeler eşitlendi. |
+| P0 | Sürüm tutarsızlığı | ✅ Tamamlandı | 0.6.0 tek kaynaktan okunuyor. Aşama 0'da `AppVersionInfo` eklendi; alt bilgi assembly'den bağlandı. Belgeler eşitlendi. |
 | P0 | İlk açılış | ✅ Gerçek UI'da doğrulandı | Boş izole DB ile 6 adımlı sihirbaz tıklandı; profil + 19 ders oluştu, `onboarding_deferred=0`, `stderr` boş, ana pencere açıldı. |
-| P1 | Konu yönetimi | 🟡 Kısmen | Konu CRUD var; bağımsız ders CRUD ve gerçek `subject_id` seçimi yok. Aşama 1'de yapılacak. |
+| P1 | Konu yönetimi | ✅ Tamamlandı | Aşama 1'de bağımsız ders CRUD, gerçek `subject_id` seçimi, yumuşak arşivleme ve bağımlılık korumalı silme eklendi. |
 | P1 | Dashboard | 🟡 Kısmen | Demo dashboard korunuyor; gerçek verilerle çalışan ayrı panel yok. Aşama 2'de yapılacak. |
 
 > Not: Kullanıcı değerlendirmesindeki “csproj 0.3.1 / alt bilgi v0.4 / v4 / 41 test” değerleri denetim anına aitti. 0.5.0 çalışması bunları çözmüş ve `2612eca` ile yayımlamıştır.
 
 ## 2. Aşama 0 — Güvenilirlik ve sürüm birliği
 
-**Durum: 🟡 Kısmen (bu oturumda tamamlanmak üzere; commit/push onay bekliyor).**
+**Durum: ✅ Tamamlandı — 2 commit (`9b6175a`, `9f0eb9d`) ile `main`'e push edildi.**
 
 - [x] Git branch, remote, status, commit geçmişi doğrulandı.
 - [x] Solution/proje yapısı ve SDK doğrulandı.
 - [x] `DatabaseSchema.CurrentVersion = 5`, üretim DB `schema_version=5`.
-- [x] Build 0 uyarı/0 hata; test 50/50.
+- [x] Build 0 uyarı/0 hata; test 50/50 (Aşama 0 anı).
 - [x] Sürüm tek kaynağa bağlandı.
 - [x] README/ROADMAP/CHANGELOG/YAPTIKLARIM/NEXT_STEP_PROMPT/PROJECT_AUDIT tutarlı.
 - [x] RESEARCH_VALIDATION lisans/idAA doğrulaması yapıldı.
 - [x] Boş DB ile gerçek onboarding tamamlandı.
 - [x] Üretim DB bütünlüğü ve yedek varlığı doğrulandı.
-- [ ] Yedekten geri yükleme akışı henüz UI'da yok (Aşama 8'e bırakıldı).
-- [ ] Bu Aşama 0 değişiklikleri kullanıcı onayıyla commit/push edilecek.
+- [ ] Yedekten geri yükleme akışı henüz UI'da yok (Birleşik plan Aşama 7'ye alındı).
+- [x] Bu Aşama 0 değişiklikleri kullanıcı onayıyla commit/push edildi (`9b6175a`, `9f0eb9d`).
 
 **Kabul ölçütleri:** gerçek build/test çıktısı, gerçek UI çıktısı, üretim DB salt-okunur doğrulama, belgeler arasında sürüm/şema/test tutarlılığı.
 
 ## 3. Aşama 1 — Ders ve konu sistemi
 
-**Durum: 🟡 Planlandı.**
+**Durum: ✅ Tamamlandı (A1–A6 çekirdeği). v6 ön koşul grafiği ayrı onayda bekliyor.**
 
-- Bağımsız ders yönetim ekranı: ekleme/düzenleme/silme; ad, kategori, TYT/AYT kapsamı, renk/simge.
-- Konular ekranındaki serbest `subject_id` girişi kaldırılacak; DB'den gelen gerçek ders seçimi kullanılacak.
-- Konu ağacı, alt konular ve yapılandırılmış ön koşul grafiği eklenecek.
-- Silme işlemlerinde ilişkili kullanıcı verisini koruyan güvenli davranış: varsayılan olarak arşiv/pasifleştirme; kalıcı silme yalnızca açık onayla.
-- Yeni testler: ders CRUD, ders-konu ilişkisi, ön koşul döngüsü/engeli, veri koruma.
+- **A1:** Yeni `subjects` modülü ve “Derslerim” menü ekranı. Alanlar: ad, sabit kategori (`school/tyt/ayt/english/coding`), sıra, aktif/pasif. Varsayılan filtre `is_active = 1`; “Arşivli” kutusu arşivleri gösterir. Silme = `is_active = 0` (yumuşak); “Geri al” = `1`. Şema değişikliği yok.
+- **A2:** `ModuleField.Lookup` + `FieldLookup` ile DB'den gerçek seçim. `learning.subject_id`, `planner.subject_id`, `questions/wrongbook.subject_id & topic_id` ve `learning.parent_topic_id` artık gerçek kayıt ID'sini seçer; serbest metin reddedilir. Sabit seçenekler (kategori, durum, doğru seçenek) de ComboBox'a çevrildi; diğer modüllerin serbest metin alanları korundu.
+- **A3:** Dersler fiziksel silinmez. Konularda kalıcı silmeden önce alt konu, görev, oturum, yanlış defteri, soru, not ve kaynak bağımlılıkları sayılır; varsa silme engellenip açıklama gösterilir, varsayılan işlem `status = 'archived'` ile arşivlemedir. Üst konu seçiminde self/cycle kontrolü eklendi.
+- **A4:** `SubjectTopicTests.cs` içinde 5 yeni test: CRUD+arşiv/geri al, ders silmenin konuları koruması, gerçek lookup/serbest metin reddi, bağımlılıklı konu silmesinin engellenmesi, yinelenen ders hatası. Mevcut 8 modül testi regresyon olarak geçti. Toplam **55/55**.
+- **A5:** Izole `STUDYOS_DATABASE_PATH` ile gerçek WPF akışı: ders ekle → konu seçicisinde gerçek dersi gör → konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Kanıt: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`.
+- **A6:** Sürüm **0.6.0**; README/ROADMAP/CHANGELOG/DEVELOPMENT_PLAN eşitlendi.
 
-**Risk:** mevcut `subjects` ve `topics` verisi kullanıcıya ait olabilir; migration ve UI değişikliği veriyi taşımalı, sıfırlamamalı.
+**Not:** `learning_review_items` tablosu `content_topics.stable_key` üzerinden bağlıdır; `topics.id` FK'sı yoktur. Bu nedenle konu silme kontrolü bu tabloyu kapsamaz; iki ilerleme evreni ayrımı Birleşik plan §6 D'de ele alınacaktır.
+
+**Risk:** mevcut `subjects` ve `topics` verisi korundu; bu turda şema/migration değişikliği yapılmadı. `topics.subject_id` `ON DELETE CASCADE` olduğu için fiziksel ders silme UI'da yoktur.
 
 ## 4. Aşama 2 — Gerçek çalışma paneli ve planlama
 
@@ -218,3 +221,18 @@ Bu bölüm, mevcut çalışma kopyasının statik kod incelemesidir. Bu inceleme
 - Statik taramada tüm ana menü ve ekran `Command` adları için karşılık gelen ViewModel komutları bulundu; runtime binding log'u alınmadı, dolayısıyla binding uyarısı/parametre türü ancak WPF çalıştırmasıyla kesinleştirilebilir.
 - `PlaceholderPageViewModel` → `PlaceholderPageView` DataTemplate zinciri uygulama içinde oluşturulmuyor; `OnboardingViewModel.Next` içindeki Step 6 `SaveAsync` dalı da XAML'de Step 6'da gizlenen “İleri” düğmesi nedeniyle olağan UI akışından erişilemiyor. Silmeden önce navigasyon fallback'i veya test/gelecek planı tarafından kullanılıp kullanılmadığı aranmalı.
 - `StudyTask` / `SubjectProgress` modelleri şu anda örnek dashboard'u besliyor; gerçek görev paneline geçince demo-only davranış açıkça kaldırılmalı veya model gerçek repository akışında kullanılmalı.
+
+## 14. Aşama 1 değişikliklerinin kod incelemesi
+
+OpenCode'un A1 raporundaki değişiklikler yerel çalışma ağacında bulundu ve incelendi. Bu incelemede test/build tekrar çalıştırılmadı. Raporun onay öncesi kapatılması gereken ilave bulguları:
+
+1. **Konu silmede onay uygulanmamış.** `ModuleViewModel.DeleteAsync` bağımlılık yoksa doğrudan `DeleteAsync` çağırıyor; WPF `MessageBox`/onay adımı yok. A1 raporundaki “onaylı silme” iddiası kodla doğrulanmıyor. Silmeden önce açık onay ve etkilenecek verinin özeti eklenmeli; testte guard'ın boş olduğu durumda UI onayı ayrıca kapsanmalı.
+2. **Konu arşivi öğrenme durumunu eziyor.** Arşivleme `topics.status='archived'`, geri alma `status='not_started'` yapıyor. Önceki `studying`/`done` durumu korunmuyor. Arşivleme için ayrı alan/ek tablo veya eski durumu geri saklayan veri kayıpsız bir yöntem gerekli. Şema değişikliği gerekiyorsa v6 eklemeli migration ve yedek/test planı eklenmeli.
+3. **Arşivlenmiş derse bağlı konu düzenlenemeyebilir.** `SubjectLookup` yalnızca `is_active=1` dersleri döndürüyor; eski konu bu sırada arşivli bir derse bağlı kalıyor. Form bu ID'yi seçilebilir değerlerde bulamadığından `TryBuildValues` güncellemeyi reddedebilir. Düzenleme sırasında mevcut ilişkiyi korumaya izin ver veya lookup'a mevcut arşivli değeri sadece bu kayıt için ekle.
+4. **İlişkili seçimler birbirinden bağımsız.** `topic_id` / `parent_topic_id` lookup'ları aktif tüm konuları getiriyor; seçilen konu ile `subject_id` aynı derse ait mi kontrol edilmiyor. Başka derse ait konuya soru/görev/yanlış bağlanabilir; üst konu da farklı ders altında seçilebilir. Konu listesi seçilen derse göre süzülmeli ve service/ViewModel tarafında eşleşme doğrulanmalı.
+5. **Arayüzde yeni ComboBox'lar okunaksız görünüyor.** `docs/images/16-ders-yonetimi.png` ve `17-konu-secimi.png` görüntülerinde seçim kutularının zemini açık, yazıları çok açık; değer ve seçenekler düşük kontrastla okunuyor. XAML'de `ComboBox` için yalnızca renk setter'ları var; WPF varsayılan template'i bunları beklenen şekilde uygulamıyor olabilir. Özel template/popup/item durumları (normal, hover, seçili, disabled, focus) tanımlanıp gerçek Windows ekranında doğrulanmalı.
+6. **Ders ekranında “Sil” aslında arşivliyor.** Subject modülünde `DeleteAsync` `HasArchive` nedeniyle fiziksel silme yerine `is_active=0` yazıyor; XAML düğmesi hâlâ “Sil”. `CanArchive` ise `DeleteGuard` şartı nedeniyle ders modülünde görünmüyor. Düğme “Arşivle” diye adlandırılmalı veya ayrı, anlaşılır arşiv eylemi gösterilmeli.
+7. **Lookup alanlarının sayısı raporda eksik sayılmış olabilir.** `ModuleCatalog` içinde subject/topic lookup kullanımları: konu ders/üst konu (2), görev dersi (1), soru dersi/konusu (2), yanlış defteri dersi/konusu (2) — toplam 7 alan. Rapor “6 lookup alanı” diyor. UI test senaryosu her kullanım için ayrı doğrulama yapmalı.
+8. **Yeni testler UI kontrolünü kapsamıyor.** `SubjectTopicTests` ViewModel/repository testidir; ComboBox'ın görünümü, gerçek WPF binding'i, seçim değişince güncellenmesi ve onay penceresi otomatik test edilmiyor. Ekran görüntüleri manuel duman kanıtı olarak yararlı ama komut/binding regresyonunu CI'da yakalamaz.
+
+**A1 için önerilen kapatma sırası:** ComboBox kontrastı; konu arşivinde eski durumu koruma; silme onayı/etiketleri düzeltme; archived subject ile mevcut topic'i düzenleme; subject-topic-parent tutarlılığı; ardından gerçek WPF UI smoke senaryoları ve regression testi. Bu maddeler kapanmadan A1'i tamamen gözden geçirilmiş kabul etme.

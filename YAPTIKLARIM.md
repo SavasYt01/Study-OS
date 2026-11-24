@@ -234,3 +234,12 @@ Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme 
 - UI duman testleri için `STUDYOS_DATABASE_PATH` eklendi; varsayılan üretim yolu değişmedi.
 
 Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni analizi tüm konulara açılmadı. Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi, deneme grafikleri. Aşama 10 takvim/öncelik, süreli test, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi olarak bekliyor.
+
+## Birleşik plan Aşama 1 – Ders ve konu sistemi (2026-11-24, v0.6.0)
+
+- Yeni “Derslerim” ekranı: ders ekle/düzenle, sabit kategori (okul/TYT/AYT/İngilizce/Yazılım), sıra, aktif filtresi. “Sil” dersi pasifleştirir (yumuşak arşiv); “Geri al” ile etkinleşir. Fiziksel ders silme yok — `topics.subject_id` `ON DELETE CASCADE` olduğu için konu kaybı riski ortadan kaldırıldı.
+- `subject_id`, `topic_id` ve `parent_topic_id` alanları gerçek DB kayıtlarından ComboBox ile seçiliyor; elle ID/input serbest metin reddediliyor. Sabit seçenekler (kategori, durum, doğru seçenek) de listeye çevrildi; diğer modüllerin serbest metin alanları değişmedi.
+- Konu silmede bağımlılık kontrolü: alt konu, görev, oturum, yanlış defteri, soru, not, kaynak varsa silme engellenip açıklama gösteriliyor. Varsayılan işlem `status='archived'` ile arşiv. Üst konu self/cycle kontrolü eklendi.
+- 5 yeni test (`SubjectTopicTests`) ile toplam **55/55**; 50 mevcut test regresyon olarak geçti. Şema/migration değişikliği yok.
+- Gerçek WPF doğrulaması: izole DB ile ders ekle → gerçek ders seçimi → konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Ekran görüntüleri: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`.
+- Sürüm tek kaynaktan **0.6.0**; Ayarlar ve alt bilgi aynı assembly değerini okuyor (gerçek UI'da `STUDY OS • v0.6.0`).

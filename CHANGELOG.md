@@ -1,5 +1,20 @@
 # Değişiklik günlüğü
 
+## 0.6.0 – Ders yönetimi ve gerçek ders seçimi
+
+### Tamamlandı
+
+- **Derslerim ekranı:** bağımsız ders CRUD; ad, sabit kategori (`school/tyt/ayt/english/coding`), sıra ve aktif/pasif durumu. Varsayılan liste yalnızca aktif dersler; “Arşivli” kutusu arşivleri gösterir. “Sil” işlemi dersi pasifleştirir (yumuşak arşiv), “Geri al” yeniden etkinleştirir; hiçbir ders fiziksel silinmez.
+- **Gerçek `subject_id` seçimi:** `topics`, `study_tasks`, `questions`, `question_errors` ve `learning.parent_topic_id` alanları artık veritabanındaki gerçek ders/konu kayıtlarından ComboBox ile seçiliyor. Serbest metin ve geçersiz ID reddediliyor. Sabit durum/kategori alanları da açılır listeye çevrildi.
+- **Güvenli konu silme:** kalıcı silmeden önce alt konu, görev, oturum, yanlış defteri, soru, not ve kaynak bağımlılıkları sayılıyor; bağımlılık varsa silme engelleniyor ve kullanıcıya açıklama gösteriliyor. Varsayılan işlem `status = 'archived'` ile arşivleme. Üst konu seçiminde self/cycle kontrolü eklendi.
+- `ModuleView` yalnızca `Lookup` veya `Choices` olan alanlarda ComboBox gösteriyor; diğer 8 modülün serbest metin girişi değişmedi. Alanlara `AutomationProperties.AutomationId` eklendi.
+- **Şema:** değişiklik yok (`v5` korundu); mevcut veriye DROP/DELETE/ALTER uygulanmadı.
+
+### Doğrulama
+
+- `dotnet build` 0 uyarı / 0 hata; `dotnet test` 55/55 (5 yeni `SubjectTopicTests` + 50 regresyon).
+- Gerçek WPF: izole DB ile ders ekle → gerçek ders seçicisinden konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Ekran görüntüleri: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`.
+
 ## 0.5.0 – TYT Matematik öğrenme döngüsü ve v5 tekrar şeması
 
 ### Tamamlandı

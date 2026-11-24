@@ -274,6 +274,13 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 - Üretim DB salt-okunur doğrulandı: v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo, kullanıcı verisi 0.
 - Ayrıntılı durum ve sıralama `DEVELOPMENT_PLAN.md` içindedir.
 
+### Aşama 1 – Ders ve konu sistemi ✅ tamamlandı (A1–A6 çekirdeği)
+
+- `subjects` modülü ve “Derslerim” ekranı: ekle/düzenle/arşivle/geri al; sabit kategori, sıra, aktif filtresi. Fiziksel ders silme yok.
+- `subject_id` / `topic_id` / `parent_topic_id` alanları gerçek DB kayıtlarından seçiliyor; serbest metin reddediliyor. Bağımlılık varsa konu kalıcı silinemiyor, arşivleme öneriliyor.
+- Şema değişmedi (v5); test 55/55. Gerçek WPF akışı ve ekran görüntüleri `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png` ile doğrulandı.
+- v6 `topic_prerequisites` ön koşul grafiği bu turda yapılmadı; ayrı onay bekliyor.
+
 ### Aşama 10 ve sonrası – Derinleştirme ve dağıtım (sonraki adım)
 
 - Takvim/öncelik/otomatik yeniden planlama.

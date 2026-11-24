@@ -9,14 +9,14 @@ Aşağıdaki maddeler kullanıcı tarafından paylaşılan yeni master prompt ge
 | Kontrol | Güncel sonuç |
 |---|---|
 | Git branch / remote | `main...origin/main`, remote `https://github.com/SavasYt01/Study-OS.git` (özel repo). |
-| Git status | Doğrulama başlangıcında temizdi; son `commit 2612eca`. Bu Aşama 0 çalışması yereldir, commit edilmemiştir. |
-| Son commit'ler | `2612eca` (v5 TYT döngüsü), `11b6217` (denetim + araştırma), `d6e178b` (içerik sistemi). |
-| Solution / projeler | `StudyOS.sln`; `src/StudyOS.App` (`net10.0-windows`, WPF, `Version=0.5.0`) ve `tests/StudyOS.Tests` (xUnit); SDK `10.0.404`. |
+| Git status | Aşama 0 değişiklikleri `9b6175a` ve `9f0eb9d` ile commit/push edildi; Aşama 1 değişiklikleri bu doğrulama sonrası commit bekliyor. |
+| Son commit'ler | `9f0eb9d` (Aşama 0 belgeleri), `9b6175a` (tek sürüm kaynağı), `2612eca` (v5 TYT döngüsü). |
+| Solution / projeler | `StudyOS.sln`; `src/StudyOS.App` (`net10.0-windows`, WPF, `Version=0.6.0`) ve `tests/StudyOS.Tests` (xUnit); SDK `10.0.404`. |
 | Şema | `DatabaseSchema.CurrentVersion = Version5`; üretim DB `schema_version=5`. (Denetimde v4'tü.) |
 | Üretim DB | WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo; kullanıcı verisi ve `app_errors` 0; içerik seed'i korundu. Migration yedeği `studyos_pre_v5_20261123_151229.db`. |
-| Test | `dotnet test --no-restore --configuration Release` → **50/50 başarılı**. (Denetimde 41/41'ti.) Not: build ile paralel başlatılan ilk test denemesi `VBCSCompiler` dosya kilidi nedeniyle `CS2012` verdi; tek başına yeniden çalıştırıldığında 50/50 geçti. |
-| Sürüm | `csproj=0.5.0`, `AppVersionInfo.Current=0.5.0`, Ayarlar ve pencere alt bilgisi aynı kaynaktan `0.5.0`. (Denetimde 0.3.1/v0.4/0.4.0 tutarsızlığı vardı.) |
-| Belgeler | README, ROADMAP, CHANGELOG, YAPTIKLARIM, NEXT_STEP_PROMPT ve PROJECT_AUDIT `0.5.0 / v5 / 50 test` ile eşitlendi; `DEVELOPMENT_PLAN.md` bu adımda oluşturuldu. |
+| Test | `dotnet test --no-restore --configuration Release` → **55/55 başarılı** (50 regresyon + 5 yeni `SubjectTopicTests`). Aşama 0 anında 50/50, denetim anında 41/41'ti. Not: build ile paralel başlatılan bir test denemesi `VBCSCompiler` dosya kilidi nedeniyle `CS2012` verdi; build ve test her zaman sırayla çalıştırıldı. |
+| Sürüm | `csproj=0.6.0`, `AppVersionInfo.Current=0.6.0`, Ayarlar ve pencere alt bilgisi aynı kaynaktan `0.6.0`. Gerçek UI alt bilgisi `STUDY OS • v0.6.0` doğrulandı. (Denetimde 0.3.1/v0.4/0.4.0 tutarsızlığı vardı.) |
+| Belgeler | README, ROADMAP, CHANGELOG, YAPTIKLARIM, NEXT_STEP_PROMPT ve PROJECT_AUDIT `0.6.0 / v5 / 55 test` ile eşitlendi; `DEVELOPMENT_PLAN.md` Aşama 1 sonucuyla güncellendi. |
 | RESEARCH_VALIDATION.md | 10 depo GitHub REST API ile yeniden doğrulandı: lisans/SPDX ve son güncelleme tarihleri dosyayla uyumlu (yalnızca `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi). Dosya zaten izleniyor ve commit'te; ek onay bekleyen içerik yok. GPL-3.0 / `NOASSERTION` / lisanssız projelerden kod kopyalanmıyor. |
 | İlk açılış | Boş, izole DB ile gerçek Windows WPF sihirbazı 6 adım boyunca tıklandı; ana pencere açıldı, alt bilgi `STUDY OS • v0.5.0`, `stderr` boş. DB: profil 1, ders 19, `onboarding_deferred=0`, `app_errors=0`. Üretim DB'ye dokunulmadı. Ekran görüntüsü: `docs/images/15-onboarding-tamamlandi.png`. |
 | Build | `dotnet build --no-restore --configuration Release` → **0 uyarı, 0 hata**. |
@@ -130,7 +130,7 @@ Prompttaki 10 aşamanın bugünkü karşılığı:
 
 **İlk dikey dilim (Aşama 12'de tamamlandı):** “TYT Matematik konusu → mini test → yanlış kaydı (hata nedeniyle) → SRS tekrarı → doğru çözümden sonra öğrenildi”. Aynı altyapı daha sonra İngilizce ve C#'a genişletilecek. v5 eklemeli şemayla `question_attempts`, `question_errors`, `review_history` verisi korundu.
 
-**Denetim sonrası güncel durum (2026-11-23, Aşama 12):** Sürüm 0.5.0, şema v5, 50 test, gerçek WPF duman testinde izole DB ile tüm döngü doğrulandı. Kalan işler Aşama 10 derinleştirmesi ve v5'in diğer rotalara yayılımıdır.
+**Denetim sonrası güncel durum (2026-11-24, Birleşik plan Aşama 1):** Sürüm 0.6.0, şema v5, 55 test. Aşama 0 değişiklikleri `9b6175a` + `9f0eb9d` ile push edildi. Aşama 1 kapsamında bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme ve bağımlılık korumalı konu silme tamamlandı; gerçek WPF akışı izole DB üzerinde doğrulandı (`docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`). Şema değişmedi; migration/cascade riski doğrulandı. Kalan işler: v6 ön koşul grafiği (ayrı onay),Birleşik plan §6 A–E ve Aşama 2–7.
 
 ## 10. Denetim sınırları
 
