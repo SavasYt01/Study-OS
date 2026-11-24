@@ -65,7 +65,7 @@
                     <Button Content="Geri al" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
                             Command="{Binding RestoreCommand}" Margin="0,0,6,0"
                             Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}" />
-                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
+                    <Button Content="{Binding DeleteLabel}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
                             Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
                 </StackPanel>
             </Grid>
@@ -89,6 +89,7 @@
                                                  ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" Margin="0"
                                                  Visibility="{Binding IsLookup, Converter={StaticResource InverseBoolToVisibility}}" />
                                         <ComboBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
+                                                  Style="{StaticResource FieldComboBoxStyle}"
                                                   ItemsSource="{Binding LookupItems}" DisplayMemberPath="Label"
                                                   SelectedValuePath="Value" ToolTip="{Binding Placeholder}"
                                                   SelectedValue="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

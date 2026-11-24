@@ -243,3 +243,12 @@ Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni
 - 5 yeni test (`SubjectTopicTests`) ile toplam **55/55**; 50 mevcut test regresyon olarak geçti. Şema/migration değişikliği yok.
 - Gerçek WPF doğrulaması: izole DB ile ders ekle → gerçek ders seçimi → konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Ekran görüntüleri: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`.
 - Sürüm tek kaynaktan **0.6.0**; Ayarlar ve alt bilgi aynı assembly değerini okuyor (gerçek UI'da `STUDY OS • v0.6.0`).
+
+## Birleşik plan §6 A / P1-7 kapanışı (2026-11-24, v0.7.0)
+
+- v6 eklemeli şema eklendi: `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule`. v1–v5 tablolarına `DROP/DELETE/ALTER` uygulanmadı; backup + transaction + bütünlük/FK/satır sayısı kontrolleri korundu. `topic_prerequisites` ayrı onayda bekliyor.
+- Tekrar listesi artık tüm `due_at <= now` kayıtlarını gösteriyor; `is_mastered=1` açık hatanın kapandığı anlamına geliyor, gelecek bakım tarihi tekrar listesini engellemiyor. `learned` kilidi açık hata varken kapalı. SRS `[1, 3, 7, 14, 30]` korundu.
+- Gerçek soru seçenekleri tekrar kartlarına taşındı; yanlış/doğru geri bildirimi renk ve erişilebilir metinle ayrılıyor. Eski `legacy_review_schedule` kuyruğu da aynı listede derecelendirilebiliyor.
+- Yanlış defteri güncellemeleri soru metni yerine kalıcı link kaydını kullanıyor; aynı prompt'lu iki soru birbirini bozmuyor. Quiz + hata nedeni + SRS + yanlış defteri yazımları tek transaction; hata durumunda birlikte geri alınıyor.
+- Silme onayı (`IDeleteConfirmation`), arşivli dersi koruyan 7 bağımlı lookup, konu arşivinde önceki durumun saklanması, ComboBox kontrastı ve liste yenilemesinde seçim kaybı düzeltildi.
+- 13 yeni testle toplam **68/68**; build 0 uyarı / 0 hata. Gerçek WPF izole DB akışı tamamlandı: `stderr`/`stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, `schema_version=6`, 38 tablo. Ekran görüntüleri `docs/images/18-v6-baslangic.png` – `21-v6-tekrar-secenekleri.png` arası. Üretim DB'ye dokunulmadı.

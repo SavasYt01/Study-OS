@@ -4,7 +4,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 
 ## 0. Ortak kararlar
 
-- Mevcut sürüm: **0.6.0**, şema: **v5**, test: **55/55**, branch: `main`.
+- Mevcut sürüm: **0.7.0**, kod şeması: **v6**, test: **68/68**, branch: `main`. Üretim DB son salt-okunur kontrolde v5; v6 migration bir sonraki gerçek açılışta yedekli uygulanır.
 - Tek sürüm kaynağı: `StudyOS.App.csproj` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi bu değeri okur. Dokümanlar aynı değerle eşitlenir.
 - SQLite migration yalnızca eklemeli olur; mevcut tabloda `DROP/DELETE/ALTER` yapılmaz. Her migration yedekli ve transaction içinde olur.
 - Testler yalnızca geçici veritabanı kullanır. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` üzerinde test çalıştırılmaz.
@@ -18,7 +18,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 | Öncelik | Konu | Güncel durum | Yapılacak |
 |---|---|---|---|
 | P0 | `RESEARCH_VALIDATION.md` | ✅ Tamamlandı | Dosya izlenen durumda; 10 depo GitHub API ile yeniden doğrulandı. `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi. Lisanssız/GPL kaynaklardan kod kopyalanmıyor. |
-| P0 | Sürüm tutarsızlığı | ✅ Tamamlandı | 0.6.0 tek kaynaktan okunuyor. Aşama 0'da `AppVersionInfo` eklendi; alt bilgi assembly'den bağlandı. Belgeler eşitlendi. |
+| P0 | Sürüm tutarsızlığı | ✅ Tamamlandı | 0.7.0 tek kaynaktan okunuyor. Aşama 0'da `AppVersionInfo` eklendi; alt bilgi assembly'den bağlandı. Belgeler eşitlendi. |
 | P0 | İlk açılış | ✅ Gerçek UI'da doğrulandı | Boş izole DB ile 6 adımlı sihirbaz tıklandı; profil + 19 ders oluştu, `onboarding_deferred=0`, `stderr` boş, ana pencere açıldı. |
 | P1 | Konu yönetimi | ✅ Tamamlandı | Aşama 1'de bağımsız ders CRUD, gerçek `subject_id` seçimi, yumuşak arşivleme ve bağımlılık korumalı silme eklendi. |
 | P1 | Dashboard | 🟡 Kısmen | Demo dashboard korunuyor; gerçek verilerle çalışan ayrı panel yok. Aşama 2'de yapılacak. |
@@ -50,9 +50,9 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 - **A1:** Yeni `subjects` modülü ve “Derslerim” menü ekranı. Alanlar: ad, sabit kategori (`school/tyt/ayt/english/coding`), sıra, aktif/pasif. Varsayılan filtre `is_active = 1`; “Arşivli” kutusu arşivleri gösterir. Silme = `is_active = 0` (yumuşak); “Geri al” = `1`. Şema değişikliği yok.
 - **A2:** `ModuleField.Lookup` + `FieldLookup` ile DB'den gerçek seçim. `learning.subject_id`, `planner.subject_id`, `questions/wrongbook.subject_id & topic_id` ve `learning.parent_topic_id` artık gerçek kayıt ID'sini seçer; serbest metin reddedilir. Sabit seçenekler (kategori, durum, doğru seçenek) de ComboBox'a çevrildi; diğer modüllerin serbest metin alanları korundu.
 - **A3:** Dersler fiziksel silinmez. Konularda kalıcı silmeden önce alt konu, görev, oturum, yanlış defteri, soru, not ve kaynak bağımlılıkları sayılır; varsa silme engellenip açıklama gösterilir, varsayılan işlem `status = 'archived'` ile arşivlemedir. Üst konu seçiminde self/cycle kontrolü eklendi.
-- **A4:** `SubjectTopicTests.cs` içinde 5 yeni test: CRUD+arşiv/geri al, ders silmenin konuları koruması, gerçek lookup/serbest metin reddi, bağımlılıklı konu silmesinin engellenmesi, yinelenen ders hatası. Mevcut 8 modül testi regresyon olarak geçti. Toplam **55/55**.
-- **A5:** Izole `STUDYOS_DATABASE_PATH` ile gerçek WPF akışı: ders ekle → konu seçicisinde gerçek dersi gör → konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Kanıt: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`.
-- **A6:** Sürüm **0.6.0**; README/ROADMAP/CHANGELOG/DEVELOPMENT_PLAN eşitlendi.
+- **A4:** `SubjectTopicTests.cs` içinde 5 yeni test: CRUD+arşiv/geri al, ders silmenin konuları koruması, gerçek lookup/serbest metin reddi, bağımlılıklı konu silmesinin engellenmesi, yinelenen ders hatası. Mevcut 8 modül testi regresyon olarak geçti. Aşama 1 anında toplam **55/55**; §6 A kapanışıyla güncel toplam **68/68**.
+- **A5:** Izole `STUDYOS_DATABASE_PATH` ile gerçek WPF akışı: ders ekle → konu seçicisinde gerçek dersi gör → konu ekle → dersi arşivle → konunun korunduğunu gör. `stderr` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`. Kanıt: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`; v6 kapanış kanıtları `18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`.
+- **A6:** Aşama 1'de sürüm **0.6.0** idi; §6 A kapanışıyla **0.7.0** ve v6 belgelerle eşitlendi.
 
 **Not:** `learning_review_items` tablosu `content_topics.stable_key` üzerinden bağlıdır; `topics.id` FK'sı yoktur. Bu nedenle konu silme kontrolü bu tabloyu kapsamaz; iki ilerleme evreni ayrımı Birleşik plan §6 D'de ele alınacaktır.
 
@@ -131,7 +131,7 @@ Bu bölüm, mevcut çalışma kopyasının statik kod incelemesidir. Bu inceleme
 
 1. **Tekrar listesinde seçenekler görünmüyor.** Tekrar kartı soru kökünü gösteriyor ve yalnızca A/B/C/D düğmeleri sunuyor. İlk sorudaki seçenek metinleri tekrar modeline/arayüzüne aktarılmıyor; dolayısıyla öğrenci soruyu yeniden çözmek için gerekli bilgiyi göremiyor. `DueReviewViewModel` gerçek soru seçeneklerini yükleyip aynı seçenek `ListBox`'ını göstermeli. Yanlış/doğru geri bildirimi renkleri de sonuca göre ayrılmalı; şu an mini test geri bildirimi XAML'de daima başarı rengiyle çiziliyor.
 2. **SRS “öğrenildi” ve tekrar tarihini aynı anda tutarsız kullanıyor.** Doğru yeniden çözüm, `learning_review_items.is_mastered=1` yapıp tarihi 30 gün ileri alıyor. `GetDueReviewsAsync` ise yalnızca `is_mastered=0` kayıtları alıyor. Bu nedenle 30 günlük kontrol tekrar listesine geri dönmüyor. Ürün kuralı netleştirilmeli: 30 günlük kontrol de yapılacaksa “öğrenildi” ile “tekrar bekliyor” ayrı kavramlar olmalı; değilse `is_mastered` kayıt için son durum olmalı ve 30 günlük tarih kullanıcıya tekrar sözü vermemeli.
-3. **Eski İngilizce/yanlış defteri SRS'si tekrar kuyruğunu yeniden açmıyor.** `ModuleViewModel.ApplySpacedRepetition` aralığı ve tarihi ilerletirken `is_mastered=1` değerini koruyor. Bu kaydın tekrar listesine ne zaman ve hangi koşulla döneceği tanımlı değil. İngilizce ve yanlış defteri v5 ortak SRS'ye taşınmalı; eski kayıtlar için veri kayıpsız geçiş yapılmalı.
+3. ✅ **Kapatıldı — eski SRS kuyruğu.** v6 `legacy_review_schedule` ile eski İngilizce/yanlış defteri kayıtları ortak due listesine alındı. `is_mastered=1` “açık hata kapandı” olarak yorumlanıyor; gelecek `due_at` bakım tarihi olarak kuyruğa giriyor. İngilizce/yazılım içerik eşlemesi ayrı içerik kapsamı olarak duruyor (bkz. §15).
 4. **Hata nedeni soru metniyle eşleştiriliyor.** `EducationContentService` içindeki `question_errors` güncellemesi `WHERE question_text = $prompt` kullanıyor. Aynı metinli iki soru/yanlış birden fazla kaydı etkileyebilir. SRS kaydıyla yanlış defteri arasında kalıcı `question_id` veya açık bir `review_item_id` ilişkisi kurulmalı; mevcut satırlar migration sırasında olabildiğince güvenli eşleştirilmeli, eşleşmeyenler silinmemeli.
 5. **Çok adımlı quiz yazımı transaction değil.** Bir cevap; `question_attempts`, `topic_progress`, `learning_review_items`, `question_errors` ve `review_history` tablolarına art arda yazıyor. İşlem ortasında hata olursa kısmi durum kalabilir. Bir cevap/tekrar işlemi tek transaction olmalı; hata kullanıcıya gösterilmeli ve hiçbir alt kayıt yarım kalmamalı.
 
@@ -176,13 +176,13 @@ Bu bölüm, mevcut çalışma kopyasının statik kod incelemesidir. Bu inceleme
 
 ## 12. Önerilen uygulama sırası ve kabul ölçütleri
 
-### A — Önce veri ve tekrar doğruluğu
+### A — Önce veri ve tekrar doğruluğu ✅ Tamamlandı (v0.7.0 / v6)
 
-- Tekrar kartlarında gerçek soru seçenekleri gösterilir; doğru/yanlış sonuçları doğru renkte ve tekrar edilebilir biçimde görünür.
-- v5 `is_mastered` ile 30 günlük tekrarın ürün anlamı netleştirilir; yanlış defteri/flashcard akışı tek SRS modeline taşınır.
-- SRS ile `question_errors` eşlemesi metin yerine kalıcı kimlik kullanır.
-- Quiz cevabı/yanlış nedeni/doğru tekrar tek transaction'dır.
-- Kabul: aynı prompt'lu iki soru birbirini değiştirmez; yeniden başlatma sonrası due listesi doğru; doğru/yanlış tekrar aralıkları beklenen tarihte.
+- [x] Tekrar kartlarında gerçek soru seçenekleri gösterilir; doğru/yanlış sonuçları `FeedbackIsError` ile farklı renkte ve erişilebilir durum metniyle görünür.
+- [x] `is_mastered=1` = açık hata kapandı; `due_at` gelecek bakım tarihi. Tüm `due_at <= now` kayıtları due listesinde; eski `legacy_review_schedule` kuyruğu da dahil. `learned` kilidi açık hata varken devam eder; SRS `[1, 3, 7, 14, 30]` korundu.
+- [x] SRS ↔ `question_errors` eşlemesi `question_error_review_links` ile kalıcı; aynı prompt'lu sorular birbirini etkilemez.
+- [x] Quiz cevabı/yanlış nedeni/doğru tekrar/yanlış defteri yazımı tek transaction; hata durumunda toplu geri alma test edildi.
+- [x] Kabul: build 0 uyarı/0 hata, test 68/68, izole WPF smoke `stderr` boş, DB `schema_version=6`, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`. Kanıt: `docs/images/18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`.
 
 ### B — Ders ve güvenli CRUD
 
@@ -209,7 +209,7 @@ Bu bölüm, mevcut çalışma kopyasının statik kod incelemesidir. Bu inceleme
 ### E — Planlama, deneme ve dağıtım
 
 - Takvim, süreli soru oturumu, ders bazlı deneme analizi, güvenli yedek geri yükleme ve installer ayrı teslimler halinde yapılır.
-- Her teslimde geçici DB testleri, v1–v5 migration koruması, WPF gerçek tıklama duman testi, ekran görüntüsü/çıktı ve doküman güncellemesi gerekir.
+- Her teslimde geçici DB testleri, v1–v6 migration koruması, WPF gerçek tıklama duman testi, ekran görüntüsü/çıktı ve doküman güncellemesi gerekir.
 
 ## 13. Bu denetimde buton/binding taraması
 
@@ -224,15 +224,26 @@ Bu bölüm, mevcut çalışma kopyasının statik kod incelemesidir. Bu inceleme
 
 ## 14. Aşama 1 değişikliklerinin kod incelemesi
 
-OpenCode'un A1 raporundaki değişiklikler yerel çalışma ağacında bulundu ve incelendi. Bu incelemede test/build tekrar çalıştırılmadı. Raporun onay öncesi kapatılması gereken ilave bulguları:
+OpenCode'un A1 raporundaki değişiklikler yerel çalışma ağacında bulundu ve incelendi. İlk incelemede test/build tekrar çalıştırılmamıştı; aşağıdaki 1–8 maddeleri v0.7.0 / v6 turunda kapatıldı ve gerçek komut/UI çıktılarıyla doğrulandı.
 
-1. **Konu silmede onay uygulanmamış.** `ModuleViewModel.DeleteAsync` bağımlılık yoksa doğrudan `DeleteAsync` çağırıyor; WPF `MessageBox`/onay adımı yok. A1 raporundaki “onaylı silme” iddiası kodla doğrulanmıyor. Silmeden önce açık onay ve etkilenecek verinin özeti eklenmeli; testte guard'ın boş olduğu durumda UI onayı ayrıca kapsanmalı.
-2. **Konu arşivi öğrenme durumunu eziyor.** Arşivleme `topics.status='archived'`, geri alma `status='not_started'` yapıyor. Önceki `studying`/`done` durumu korunmuyor. Arşivleme için ayrı alan/ek tablo veya eski durumu geri saklayan veri kayıpsız bir yöntem gerekli. Şema değişikliği gerekiyorsa v6 eklemeli migration ve yedek/test planı eklenmeli.
-3. **Arşivlenmiş derse bağlı konu düzenlenemeyebilir.** `SubjectLookup` yalnızca `is_active=1` dersleri döndürüyor; eski konu bu sırada arşivli bir derse bağlı kalıyor. Form bu ID'yi seçilebilir değerlerde bulamadığından `TryBuildValues` güncellemeyi reddedebilir. Düzenleme sırasında mevcut ilişkiyi korumaya izin ver veya lookup'a mevcut arşivli değeri sadece bu kayıt için ekle.
-4. **İlişkili seçimler birbirinden bağımsız.** `topic_id` / `parent_topic_id` lookup'ları aktif tüm konuları getiriyor; seçilen konu ile `subject_id` aynı derse ait mi kontrol edilmiyor. Başka derse ait konuya soru/görev/yanlış bağlanabilir; üst konu da farklı ders altında seçilebilir. Konu listesi seçilen derse göre süzülmeli ve service/ViewModel tarafında eşleşme doğrulanmalı.
-5. **Arayüzde yeni ComboBox'lar okunaksız görünüyor.** `docs/images/16-ders-yonetimi.png` ve `17-konu-secimi.png` görüntülerinde seçim kutularının zemini açık, yazıları çok açık; değer ve seçenekler düşük kontrastla okunuyor. XAML'de `ComboBox` için yalnızca renk setter'ları var; WPF varsayılan template'i bunları beklenen şekilde uygulamıyor olabilir. Özel template/popup/item durumları (normal, hover, seçili, disabled, focus) tanımlanıp gerçek Windows ekranında doğrulanmalı.
-6. **Ders ekranında “Sil” aslında arşivliyor.** Subject modülünde `DeleteAsync` `HasArchive` nedeniyle fiziksel silme yerine `is_active=0` yazıyor; XAML düğmesi hâlâ “Sil”. `CanArchive` ise `DeleteGuard` şartı nedeniyle ders modülünde görünmüyor. Düğme “Arşivle” diye adlandırılmalı veya ayrı, anlaşılır arşiv eylemi gösterilmeli.
-7. **Lookup alanlarının sayısı raporda eksik sayılmış olabilir.** `ModuleCatalog` içinde subject/topic lookup kullanımları: konu ders/üst konu (2), görev dersi (1), soru dersi/konusu (2), yanlış defteri dersi/konusu (2) — toplam 7 alan. Rapor “6 lookup alanı” diyor. UI test senaryosu her kullanım için ayrı doğrulama yapmalı.
-8. **Yeni testler UI kontrolünü kapsamıyor.** `SubjectTopicTests` ViewModel/repository testidir; ComboBox'ın görünümü, gerçek WPF binding'i, seçim değişince güncellenmesi ve onay penceresi otomatik test edilmiyor. Ekran görüntüleri manuel duman kanıtı olarak yararlı ama komut/binding regresyonunu CI'da yakalamaz.
+1. ✅ **Kapatıldı — Konu silmede onay.** `IDeleteConfirmation` + `WpfDeleteConfirmation` eklendi; `ModuleViewModel` silmeden önce onay alıyor, bağımlılık varsa açıklama gösteriyor. `DeleteConfirmation_Cancel_KeepsSubjectActive` regresyon testi var; izole WPF'te Hayır/Evet akışı tıklandı.
+2. ✅ **Kapatıldı — Konu arşivi durum eziyor.** v6 `topic_archive_states` tablosu eski `status` değerini saklıyor; geri alma aynı duruma döndürüyor. `TopicArchiveState_RestoresPreviousStatus` ve WPF arşiv/geri al akışı kanıtı var (`20-v6-konu-secimi.png`).
+3. ✅ **Kapatıldı — Arşivli ders seçilemiyor.** `SubjectLookup.IncludeCurrentSql` mevcut arşivli dersi yalnızca düzenlenen kayıt için `— arşivli` etiketiyle ekliyor. WPF'te arşivli dersin konu formunda korunduğu görüldü; `TopicLookups_AreDependentAndKeepArchivedCurrentSubject` testi var.
+4. ✅ **Kapatıldı — Bağımsız seçimler.** 7 DB lookup'ı bağımlı: `topic_id`/`parent_topic_id` seçili derse göre süzülüyor, config'de eşleşme zorunlu; eski/arşivli mevcut değer korunuyor. `ModuleCatalog_HasSevenDatabaseLookups_AndArchiveAwareDeleteLabels` ve ilgili testler var.
+5. ✅ **Kapatıldı — ComboBox kontrastı.** `Theme.xaml` açık ComboBox template'i, popup kontrastı, item hover/seçili/focus durumları eklendi; gerçek Windows ekran görüntülerinde okunabilirlik doğrulandı (`19-v6-derslerim.png`, `20-v6-konu-secimi.png`).
+6. ✅ **Kapatıldı — “Sil” etiketi.** `ModuleDefinition.DeleteLabel` eklendi; ders modülü “Arşivle”, konu modülü “Sil” gösteriyor. WPF'te ders arşivleme onayı ve etiketi doğrulandı.
+7. ✅ **Kapatıldı — Lookup sayısı.** Katalogda tam 7 DB lookup'ı var; test sayıyı ve etiketleri doğruluyor. WPF smoke her bağımlı listede gerçek kayıt seçimini kapsıyor.
+8. ✅ **Kapatıldı — UI test eksikliği.** `LearningHubFeedback_TracksCorrectness_AndDueChoicesComeFromDatabase`, `LearningHubXaml_UsesAccessibleColoredFeedback_AndModuleXamlUsesExplicitComboBoxStyle` ve ComboBox null-binding/seçim kaybı regresyon testleri eklendi. Gerçek WPF smoke: onay iptali/kabul, arşiv/geri al, arşivli lookup, yanlış cevap → hata nedeni → gerçek seçenekli tekrar (`17/20`). 4 yeni ekran görüntüsü alındı.
 
-**A1 için önerilen kapatma sırası:** ComboBox kontrastı; konu arşivinde eski durumu koruma; silme onayı/etiketleri düzeltme; archived subject ile mevcut topic'i düzenleme; subject-topic-parent tutarlılığı; ardından gerçek WPF UI smoke senaryoları ve regression testi. Bu maddeler kapanmadan A1'i tamamen gözden geçirilmiş kabul etme.
+**A1 kapanış kararı:** 1–8 kapatıldı; A1 tamamen gözden geçirilmiş kabul edilir. v0.7.0 çalışması commit/push onayı bekliyor.
+
+## 15. v0.7.0 / v6 kapanış kaydı (2026-11-24)
+
+- **Kapsam:** yalnızca Birleşik plan §6 A (veri/tekrar doğruluğu) ve §14/A1 kapanış maddeleri. `topic_prerequisites` / ön koşul grafiği bu turda **eklenmedi**, ayrı onay bekliyor.
+- **Şema:** `DatabaseSchema.Version6 = 6`, `CurrentVersion = 6`. Eklemeli tablolar: `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule`. v1–v5 tablolarına `DROP/DELETE/ALTER` yok. Migration yedek (`VACUUM INTO`), transaction, `integrity_check`, `foreign_key_check` ve satır sayısı doğrulaması korundu; v5→v6, v4→v6, v2/v3→v6 ve yeni DB yolları test edildi.
+- **SRS:** `is_mastered=1` = açık hata kapandı; `due_at` sonraki bakım tarihi. `GetDueReviewsAsync` tüm `due_at <= now` satırlarını döndürüyor; `learned` yalnızca açık hata yoksa mümkün. Merdiven `[1, 3, 7, 14, 30]` sabit.
+- **Yazım bütünlüğü:** quiz cevabı, `topic_progress`, SRS kaydı, hata nedeni ve yanlış defteri güncellemesi paylaşılan connection/transaction içinde; hata durumunda tümü geri alınıyor. Yanlış defteri eşlemesi `question_text` yerine `question_error_review_links.review_item_key` kullanıyor.
+- **UI:** gerçek seçenek metinleri, `FeedbackIsError` renkli/erişilebilir geri bildirim, eski+yeni kuyrukta birleşik derecelendirme, onaylı silme, arşiv/geri al durum koruması, 7 bağımlı lookup, ComboBox kontrastı ve liste yenilemesinde seçim kaybına karşı regresyon düzeltmesi.
+- **Doğrulama:** `dotnet clean` → `build --no-restore -c Release` → `test --no-restore -c Release` sırayla; build 0 uyarı/0 hata, test **68/68**. İzole WPF smoke `STUDYOS_DATABASE_PATH` ile, `stderr`/`stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, `schema_version=6`, 38 tablo, WAL. Kanıt: `docs/images/18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`.
+- **ENV-1:** `STUDYOS_DATABASE_PATH` yönlendirmesi gerçek WPF çalıştırmasında doğrulandı; smoke yalnızca `%TEMP%\opencode\studyos_v6_isolated` altındaki DB'ye yazdı. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` bu turda salt okundu/yazılmadı, v5/WAL durumunda kaldı.
+- **Dağıtım:** commit/push kullanıcı onayı olmadan yapılmadı; onay sonrası normal `git push origin main` planlandı (force push/tag/public release yok).

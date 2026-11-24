@@ -281,6 +281,13 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 - Şema değişmedi (v5); test 55/55. Gerçek WPF akışı ve ekran görüntüleri `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png` ile doğrulandı.
 - v6 `topic_prerequisites` ön koşul grafiği bu turda yapılmadı; ayrı onay bekliyor.
 
+### Aşama 1 kapanışı – v6 veri doğruluğu (§6 A / P1-7) ✅ tamamlandı
+
+- v6 eklemeli tablolar: `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule`. v1–v5 tablolarına yıkıcı işlem yok; migration yedekli ve transaction içinde.
+- Tekrar kartları gerçek soru seçeneklerini gösteriyor; tüm `due_at <= now` kayıtları tek kuyrukta. `is_mastered=1` açık hata kapandı demek; gelecek bakım tarihi `learned` kilidini açmıyor.
+- Yanlış defteri metin yerine kalıcı link ile güncelleniyor; quiz/hata nedeni/SRS/yanlış defteri yazımları tek transaction. Onaylı silme, arşivli ders lookup'ı, eski durumun geri alınması ve kontrastlı ComboBox tamamlandı.
+- `dotnet build` 0 uyarı/0 hata; `dotnet test` 68/68. İzole WPF smoke: `schema_version=6`, 38 tablo, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`, `stderr`/`stdout` boş. Kanıt: `docs/images/18-v6-baslangic.png` – `21-v6-tekrar-secenekleri.png`.
+
 ### Aşama 10 ve sonrası – Derinleştirme ve dağıtım (sonraki adım)
 
 - Takvim/öncelik/otomatik yeniden planlama.

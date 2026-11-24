@@ -11,7 +11,8 @@ public static class DatabaseSchema
     public const int Version3 = 3;
     public const int Version4 = 4;
     public const int Version5 = 5;
-    public const int CurrentVersion = Version5;
+    public const int Version6 = 6;
+    public const int CurrentVersion = Version6;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -436,6 +437,77 @@ public static class DatabaseSchema
     public static readonly string[] Version5Tables =
     [
         "learning_review_items", "learning_review_events"
+    ];
+
+    /// <summary>
+    /// A1 arşiv durumu, SRS-yanlış defteri kimlik bağlantısı ve eski SRS
+    /// kuyruğu için eklemeli tablolar. Mevcut tablolara DROP/DELETE/ALTER yok.
+    /// </summary>
+    public const string Version6Script = """
+        CREATE TABLE IF NOT EXISTS topic_archive_states (
+            topic_id INTEGER PRIMARY KEY REFERENCES topics(id) ON DELETE CASCADE,
+            previous_status TEXT NOT NULL,
+            archived_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS question_error_review_links (
+            question_error_id INTEGER PRIMARY KEY REFERENCES question_errors(id) ON DELETE CASCADE,
+            question_id INTEGER NULL REFERENCES questions(id) ON DELETE SET NULL,
+            review_item_key TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS legacy_review_schedule (
+            source_table TEXT NOT NULL,
+            source_id INTEGER NOT NULL,
+            is_open INTEGER NOT NULL DEFAULT 1,
+            due_at TEXT NOT NULL,
+            interval_days INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (source_table, source_id)
+        );
+        """;
+
+    /// <summary>
+    /// Yalnızca güvenli, tek anlamlı eşleşmeleri bağlar. Eşleşmeyen veya
+    /// çakışan satırlar silinmez; eski davranış prompt üzerinden fallback olur.
+    /// </summary>
+    public const string Version6BackfillScript = """
+        INSERT OR IGNORE INTO topic_archive_states (topic_id, previous_status, archived_at)
+        SELECT id, 'not_started', CURRENT_TIMESTAMP FROM topics WHERE status = 'archived';
+
+        INSERT OR IGNORE INTO question_error_review_links
+            (question_error_id, question_id, review_item_key)
+        SELECT e.id, q.id, 'quiz:' || q.id
+        FROM question_errors e
+        JOIN questions q ON q.prompt = e.question_text
+        WHERE e.question_text IS NOT NULL
+          AND (SELECT COUNT(*) FROM questions q2 WHERE q2.prompt = e.question_text) = 1
+          AND (SELECT COUNT(*) FROM question_errors e2 WHERE e2.question_text = e.question_text) = 1;
+
+        INSERT OR REPLACE INTO legacy_review_schedule
+            (source_table, source_id, is_open, due_at, interval_days)
+        SELECT 'question_errors', id,
+               CASE WHEN COALESCE(is_mastered, 0) = 0 THEN 1 ELSE 0 END,
+               COALESCE(next_review_at, CURRENT_TIMESTAMP),
+               COALESCE(review_interval_days, 1)
+        FROM question_errors
+        WHERE COALESCE(is_mastered, 0) = 0
+           OR (next_review_at IS NOT NULL AND next_review_at <= CURRENT_TIMESTAMP);
+
+        INSERT OR REPLACE INTO legacy_review_schedule
+            (source_table, source_id, is_open, due_at, interval_days)
+        SELECT 'flashcards', id,
+               CASE WHEN COALESCE(is_mastered, 0) = 0 THEN 1 ELSE 0 END,
+               COALESCE(next_review_at, CURRENT_TIMESTAMP),
+               COALESCE(review_interval_days, 1)
+        FROM flashcards
+        WHERE COALESCE(is_mastered, 0) = 0
+           OR (next_review_at IS NOT NULL AND next_review_at <= CURRENT_TIMESTAMP);
+        """;
+
+    public static readonly string[] Version6Tables =
+    [
+        "topic_archive_states", "question_error_review_links", "legacy_review_schedule"
     ];
 
     public static readonly string[] Version1Tables =

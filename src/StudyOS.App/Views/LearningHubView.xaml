@@ -204,8 +204,10 @@
                                             <Button Content="Kontrol et" Style="{StaticResource PrimaryActionButtonStyle}"
                                                     Padding="10,6" HorizontalAlignment="Left"
                                                     Command="{Binding CheckQuizCommand}" />
-                                            <TextBlock Text="{Binding Feedback}" FontSize="11.5" Foreground="{StaticResource SuccessBrush}"
-                                                       TextWrapping="Wrap" Margin="0,8,0,0" />
+                                            <TextBlock Text="{Binding Feedback}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       AutomationProperties.Name="Mini test sonucu"
+                                                       AutomationProperties.HelpText="{Binding Feedback}"
+                                                       AutomationProperties.LiveSetting="Polite" />
                                             <StackPanel Margin="0,10,0,0"
                                                         Visibility="{Binding ShowReasonPicker, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock Text="HATA NEDENİ" Style="{StaticResource FieldLabelStyle}" />
@@ -306,15 +308,19 @@
                                             <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
-                                                        Visibility="{Binding Item.HasQuestion, Converter={StaticResource BoolToVisibility}}">
-                                                <Button Content="A" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="A" />
-                                                <Button Content="B" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="B" />
-                                                <Button Content="C" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}" CommandParameter="C" />
-                                                <Button Content="D" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Command="{Binding AnswerCommand}" CommandParameter="D" />
+                                                        Visibility="{Binding CanAnswerQuestion, Converter={StaticResource BoolToVisibility}}">
+                                                <Button Content="{Binding Choices[0].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
+                                                        CommandParameter="{Binding Choices[0].Letter}" />
+                                                <Button Content="{Binding Choices[1].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
+                                                        CommandParameter="{Binding Choices[1].Letter}" />
+                                                <Button Content="{Binding Choices[2].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
+                                                        CommandParameter="{Binding Choices[2].Letter}" />
+                                                <Button Content="{Binding Choices[3].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Command="{Binding AnswerCommand}"
+                                                        CommandParameter="{Binding Choices[3].Letter}" />
                                             </StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
                                                         Visibility="{Binding ShowRatings, Converter={StaticResource BoolToVisibility}}">
@@ -327,8 +333,10 @@
                                                 <Button Content="Kolay hatırladım" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Command="{Binding RateCommand}" CommandParameter="3" />
                                             </StackPanel>
-                                            <TextBlock Text="{Binding Feedback}" FontSize="11" Foreground="{StaticResource SuccessBrush}"
-                                                       TextWrapping="Wrap" Margin="0,7,0,0" />
+                                            <TextBlock Text="{Binding Feedback}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       AutomationProperties.Name="Tekrar sonucu"
+                                                       AutomationProperties.HelpText="{Binding Feedback}"
+                                                       AutomationProperties.LiveSetting="Polite" />
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

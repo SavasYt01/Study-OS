@@ -1,3 +1,4 @@
+using System.IO;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
 using StudyOS.App.ViewModels;
@@ -80,5 +81,59 @@ public class UiInfrastructureTests
 
         viewModel.SelectedItem = viewModel.Items[0];
         Assert.Equal("Matematik tekrarı", viewModel.Fields.First(f => f.Key == "title").Value);
+    }
+
+    [Fact]
+    public async Task LearningHubFeedback_TracksCorrectness_AndDueChoicesComeFromDatabase()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+        var service = new EducationContentService(repository);
+        var question = (await service.GetTopicAsync("tyt-mat-01"))!.Questions[0];
+        var correct = (await repository.QueryAsync(
+            "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
+        var wrong = correct == "A" ? "B" : "A";
+
+        var rightQuiz = new QuizQuestionViewModel(question, service, () => { })
+        {
+            SelectedChoice = new StudyOS.App.Models.OptionChoice(correct, "doğru")
+        };
+        await rightQuiz.CheckQuizCommand.ExecuteAsync(null);
+        Assert.False(rightQuiz.FeedbackIsError);
+
+        var wrongQuiz = new QuizQuestionViewModel(question, service, () => { })
+        {
+            SelectedChoice = new StudyOS.App.Models.OptionChoice(wrong, "yanlış")
+        };
+        await wrongQuiz.CheckQuizCommand.ExecuteAsync(null);
+        Assert.True(wrongQuiz.FeedbackIsError);
+
+        var review = Assert.Single(await service.GetDueReviewsAsync());
+        var due = new DueReviewViewModel(review, service, () => Task.CompletedTask);
+        await due.InitializeAsync();
+        Assert.Equal(4, due.Choices.Count);
+        Assert.Equal(question.OptionA, due.Choices[0].Text);
+        Assert.Equal(question.OptionB, due.Choices[1].Text);
+    }
+
+    [Fact]
+    public void LearningHubXaml_UsesAccessibleColoredFeedback_AndModuleXamlUsesExplicitComboBoxStyle()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var theme = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Resources", "Theme.xaml"));
+        var learning = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "LearningHubView.xaml"));
+        var module = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "ModuleView.xaml"));
+
+        Assert.Contains("FeedbackTextBlockStyle", theme);
+        Assert.Contains("ControlTemplate TargetType=\"ComboBox\"", theme);
+        Assert.Contains("FeedbackIsError", theme);
+        Assert.Contains("Style=\"{StaticResource FeedbackTextBlockStyle}\"", learning);
+        Assert.Contains("AutomationProperties.Name=\"Mini test sonucu\"", learning);
+        Assert.Contains("AutomationProperties.Name=\"Tekrar sonucu\"", learning);
+        Assert.Contains("Choices[0].Text", learning);
+        Assert.Contains("Style=\"{StaticResource FieldComboBoxStyle}\"", module);
+        Assert.DoesNotContain("Content=\"A seçeneği\"", learning);
     }
 }

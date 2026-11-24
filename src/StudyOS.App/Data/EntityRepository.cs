@@ -5,75 +5,165 @@ namespace StudyOS.App.Data;
 /// <summary>
 /// Modüllerin ortak kullandığı küçük, parametreli SQLite erişim katmanı.
 /// Tablo ve sütun adları yalnızca kod içindeki sabitlerden gelir; kullanıcı girdisi
-/// her zaman parametre olarak bağlanır.
+/// her zaman parametre olarak bağlanır. Bir transaction içinde kullanıldığında
+/// aynı connection/transaction örneği tüm komutlara bağlanır.
 /// </summary>
-public sealed class EntityRepository(DatabaseContext context)
+public sealed class EntityRepository
 {
+    private readonly DatabaseContext _context;
+    private readonly SqliteConnection? _sharedConnection;
+    private readonly SqliteTransaction? _transaction;
+
+    public EntityRepository(DatabaseContext context) : this(context, null, null)
+    {
+    }
+
+    private EntityRepository(
+        DatabaseContext context, SqliteConnection? sharedConnection, SqliteTransaction? transaction)
+    {
+        _context = context;
+        _sharedConnection = sharedConnection;
+        _transaction = transaction;
+    }
+
+    /// <summary>
+    /// Verilen işlemleri tek connection/transaction içinde çalıştırır. Hata olursa
+    /// hiçbir alt kayıt yarım kalmaz; transaction geri alınır.
+    /// </summary>
+    public async Task ExecuteInTransactionAsync(
+        Func<EntityRepository, Task> action, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await _context.CreateConnectionAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        var scoped = new EntityRepository(_context, connection, transaction);
+        try
+        {
+            await action(scoped);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    /// <summary>Paylaşılan transaction bağlantısı varsa onu, yoksa yeni bir bağlantı açar.</summary>
+    private async Task<(SqliteConnection Connection, bool OwnsConnection)> OpenConnectionAsync(
+        CancellationToken cancellationToken = default)
+    {
+        if (_sharedConnection is not null)
+        {
+            return (_sharedConnection, false);
+        }
+        return (await _context.CreateConnectionAsync(cancellationToken), true);
+    }
+
     public async Task<IReadOnlyList<EntityRow>> QueryAsync(
         string sql, params (string Name, object? Value)[] parameters)
     {
-        await using var connection = await context.CreateConnectionAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        AddParameters(command, parameters);
-        var rows = new List<EntityRow>();
-        await using var reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        var (connection, ownsConnection) = await OpenConnectionAsync();
+        try
         {
-            var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-            for (var i = 0; i < reader.FieldCount; i++)
+            await using var command = connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = sql;
+            AddParameters(command, parameters);
+            var rows = new List<EntityRow>();
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                values[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                for (var i = 0; i < reader.FieldCount; i++)
+                {
+                    values[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                }
+                rows.Add(new EntityRow(values));
             }
-            rows.Add(new EntityRow(values));
+            return rows;
         }
-        return rows;
+        finally
+        {
+            if (ownsConnection) await connection.DisposeAsync();
+        }
     }
 
     public async Task<long> InsertAsync(string table, IReadOnlyDictionary<string, object?> values)
     {
         var columns = string.Join(", ", values.Keys);
         var names = string.Join(", ", values.Keys.Select(k => "$" + k));
-        await using var connection = await context.CreateConnectionAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"INSERT INTO {table} ({columns}) VALUES ({names}); SELECT last_insert_rowid();";
-        foreach (var (key, value) in values)
+        var (connection, ownsConnection) = await OpenConnectionAsync();
+        try
         {
-            command.Parameters.AddWithValue("$" + key, value ?? DBNull.Value);
+            await using var command = connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"INSERT INTO {table} ({columns}) VALUES ({names}); SELECT last_insert_rowid();";
+            foreach (var (key, value) in values)
+            {
+                command.Parameters.AddWithValue("$" + key, value ?? DBNull.Value);
+            }
+            return Convert.ToInt64(await command.ExecuteScalarAsync());
         }
-        return Convert.ToInt64(await command.ExecuteScalarAsync());
+        finally
+        {
+            if (ownsConnection) await connection.DisposeAsync();
+        }
     }
 
     public async Task<int> UpdateAsync(string table, long id, IReadOnlyDictionary<string, object?> values)
     {
         var assignments = string.Join(", ", values.Keys.Select(k => $"{k} = ${k}"));
-        await using var connection = await context.CreateConnectionAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"UPDATE {table} SET {assignments} WHERE id = $id;";
-        command.Parameters.AddWithValue("$id", id);
-        foreach (var (key, value) in values)
+        var (connection, ownsConnection) = await OpenConnectionAsync();
+        try
         {
-            command.Parameters.AddWithValue("$" + key, value ?? DBNull.Value);
+            await using var command = connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"UPDATE {table} SET {assignments} WHERE id = $id;";
+            command.Parameters.AddWithValue("$id", id);
+            foreach (var (key, value) in values)
+            {
+                command.Parameters.AddWithValue("$" + key, value ?? DBNull.Value);
+            }
+            return await command.ExecuteNonQueryAsync();
         }
-        return await command.ExecuteNonQueryAsync();
+        finally
+        {
+            if (ownsConnection) await connection.DisposeAsync();
+        }
     }
 
     public async Task<int> DeleteAsync(string table, long id)
     {
-        await using var connection = await context.CreateConnectionAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"DELETE FROM {table} WHERE id = $id;";
-        command.Parameters.AddWithValue("$id", id);
-        return await command.ExecuteNonQueryAsync();
+        var (connection, ownsConnection) = await OpenConnectionAsync();
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = $"DELETE FROM {table} WHERE id = $id;";
+            command.Parameters.AddWithValue("$id", id);
+            return await command.ExecuteNonQueryAsync();
+        }
+        finally
+        {
+            if (ownsConnection) await connection.DisposeAsync();
+        }
     }
 
     public async Task<int> ExecuteAsync(string sql, params (string Name, object? Value)[] parameters)
     {
-        await using var connection = await context.CreateConnectionAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = sql;
-        AddParameters(command, parameters);
-        return await command.ExecuteNonQueryAsync();
+        var (connection, ownsConnection) = await OpenConnectionAsync();
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.Transaction = _transaction;
+            command.CommandText = sql;
+            AddParameters(command, parameters);
+            return await command.ExecuteNonQueryAsync();
+        }
+        finally
+        {
+            if (ownsConnection) await connection.DisposeAsync();
+        }
     }
 
     public async Task LogErrorAsync(string message, string source)

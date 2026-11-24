@@ -26,7 +26,8 @@ public sealed record ModuleDefinition(
     string ArchiveArchivedValue = "",
     string ArchiveActiveFilter = "",
     string ArchiveRestoreValue = "1",
-    Func<EntityRepository, long, Task<string?>>? DeleteGuard = null);
+    Func<EntityRepository, long, Task<string?>>? DeleteGuard = null,
+    string DeleteLabel = "Sil");
 
 public static class ModuleCatalog
 {
@@ -57,15 +58,25 @@ public static class ModuleCatalog
     private static readonly FieldChoice[] LibraryKindChoices =
     [new("pdf", "PDF"), new("note", "Not"), new("link", "Bağlantı"), new("video", "Video")];
 
-    /// <summary>Yalnızca aktif dersler; FK doğrulaması da aynı kaynaktan yapılır.</summary>
-    private static readonly FieldLookup SubjectLookup =
-        new("SELECT id AS value, name AS display FROM subjects WHERE is_active = 1 ORDER BY category, sort_order, name");
+    /// <summary>
+    /// Aktif dersler. Düzenlenen kayıt arşivli bir derse bağlıysa mevcut değer
+    /// yalnızca o kayıt için "(arşivli)" etiketiyle listeye eklenir.
+    /// </summary>
+    private static readonly FieldLookup SubjectLookup = new(
+        "SELECT id AS value, name AS display FROM subjects WHERE is_active = 1 ORDER BY category, sort_order, name",
+        IncludeCurrentSql: "SELECT id AS value, name || ' — arşivli' AS display FROM subjects WHERE id = $current");
 
-    /// <summary>Arşivlenmemiş konular; ders adı display'a eklenir.</summary>
-    private static readonly FieldLookup TopicLookup =
-        new("SELECT t.id AS value, t.name || ' — ' || COALESCE(s.name, '') AS display " +
-            "FROM topics t LEFT JOIN subjects s ON s.id = t.subject_id " +
-            "WHERE t.status <> 'archived' ORDER BY t.name");
+    /// <summary>Seçili derse ait, arşivlenmemiş konular.</summary>
+    private static readonly FieldLookup TopicLookup = new(
+        "SELECT t.id AS value, t.name || ' — ' || COALESCE(s.name, '') AS display " +
+        "FROM topics t LEFT JOIN subjects s ON s.id = t.subject_id " +
+        "WHERE t.status <> 'archived' ORDER BY t.name",
+        DependsOnField: "subject_id",
+        FilteredSql: "SELECT t.id AS value, t.name || ' — ' || COALESCE(s.name, '') AS display " +
+                     "FROM topics t LEFT JOIN subjects s ON s.id = t.subject_id " +
+                     "WHERE t.status <> 'archived' AND t.subject_id = $subjectId ORDER BY t.name",
+        IncludeCurrentSql: "SELECT t.id AS value, t.name || ' — arşivli' AS display " +
+                           "FROM topics t WHERE t.id = $current");
 
     public static readonly IReadOnlyDictionary<string, ModuleDefinition> All = Build().ToDictionary(m => m.Key);
 
@@ -86,7 +97,8 @@ public static class ModuleCatalog
                  (r.Text("is_active") == "0" ? " · arşivli" : ""),
             ["sort_order", "is_active"], [], ["name", "category"],
             ArchiveColumn: "is_active", ArchiveArchivedValue: "0",
-            ArchiveActiveFilter: "is_active = 1", ArchiveRestoreValue: "1");
+            ArchiveActiveFilter: "is_active = 1", ArchiveRestoreValue: "1",
+            DeleteLabel: "Arşivle");
 
         yield return new ModuleDefinition(
             "learning", "Dersler ve Konular",

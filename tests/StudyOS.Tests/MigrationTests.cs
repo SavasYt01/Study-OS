@@ -75,6 +75,66 @@ public class MigrationTests
         Assert.Empty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
     }
 
+    [Fact]
+    public async Task VersionFiveDatabase_UpgradesToSix_WithAdditiveTablesAndBackfill()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionFiveDatabase(temp.DatabasePath);
+
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        foreach (var table in DatabaseSchema.Version6Tables)
+        {
+            Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+                $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
+        }
+
+        Assert.Equal("not_started", (await ScalarAsync(connection,
+            "SELECT previous_status FROM topic_archive_states;"))?.ToString());
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM question_error_review_links WHERE question_id = 1;")));
+        Assert.Equal(2, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM legacy_review_schedule;")));
+
+        await using var fkCommand = connection.CreateCommand();
+        fkCommand.CommandText = "PRAGMA foreign_key_check;";
+        await using var fkReader = await fkCommand.ExecuteReaderAsync();
+        Assert.False(await fkReader.ReadAsync());
+    }
+
+    private static void CreateVersionFiveDatabase(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path}");
+        connection.Open();
+        void Execute(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        Execute(DatabaseSchema.Version1Script);
+        Execute(DatabaseSchema.SchemaVersionTableScript);
+        Execute($"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});");
+        Execute(DatabaseSchema.Version2Script);
+        Execute(DatabaseSchema.Version3Script);
+        Execute(DatabaseSchema.Version4Script);
+        Execute(DatabaseSchema.Version5Script);
+        Execute("""
+            INSERT INTO subjects (id, name, category) VALUES (1, 'Matematik', 'school');
+            INSERT INTO topics (id, subject_id, name, status) VALUES (1, 1, 'Eski konu', 'archived');
+            INSERT INTO questions (id, prompt, option_a, option_b, option_c, option_d, correct_option)
+                VALUES (1, 'Benzersiz soru', 'A', 'B', 'C', 'D', 'A');
+            INSERT INTO question_errors (question_text, is_mastered) VALUES ('Benzersiz soru', 0);
+            INSERT INTO flashcards (front, back, is_mastered) VALUES ('word', 'kelime', 0);
+            UPDATE schema_version SET version = 5;
+            """);
+        connection.Close();
+    }
+
     private static void CreateVersionOneDatabase(string path)
     {
         var connectionString = new SqliteConnectionStringBuilder

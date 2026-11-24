@@ -18,7 +18,17 @@ public sealed partial class FormField : ObservableObject
     public string Label { get; }
     public string Placeholder { get; }
 
-    [ObservableProperty] private string value = string.Empty;
+    private string value = string.Empty;
+
+    /// <summary>
+    /// WPF ComboBox SelectedValue bağlaması liste yenilenirken null yazabilir.
+    /// Form alanı her zaman boş string döndürerek TryBuildValues çökmesini önler.
+    /// </summary>
+    public string Value
+    {
+        get => value;
+        set => SetProperty(ref this.value, value ?? string.Empty);
+    }
 
     /// <summary>Bu alan serbest metin yerine seçim kutusuyla mı doldurulacak?</summary>
     [ObservableProperty] private bool isLookup;
@@ -41,9 +51,14 @@ public sealed record FieldChoice(string Value, string Display);
 
 /// <summary>
 /// Veritabanından gelen gerçek seçenekler. SQL yalnızca kod içindeki sabitlerden oluşur;
-/// "value" ve "display" adlı iki kolon döndürmelidir.
+/// "value" ve "display" adlı iki kolon döndürmelidir. Bağımlı alanlar seçilen üst
+/// alana göre süzülür; mevcut arşivli değer yalnızca düzenlenen kayıt için eklenir.
 /// </summary>
-public sealed record FieldLookup(string SelectSql);
+public sealed record FieldLookup(
+    string SelectSql,
+    string DependsOnField = "",
+    string FilteredSql = "",
+    string IncludeCurrentSql = "");
 
 /// <summary>Generic modül formundaki alan tanımı.</summary>
 public sealed record ModuleField(

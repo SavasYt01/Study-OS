@@ -1,5 +1,22 @@
 # Değişiklik günlüğü
 
+## 0.7.0 – v6 veri doğruluğu, gerçek tekrar seçenekleri ve güvenli CRUD
+
+### Tamamlandı
+
+- **v6 eklemeli şema:** `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule` eklendi. v1–v5 tablolarında `DROP/DELETE/ALTER` yok; migration yedekli ve transaction içinde, integrity/FK/satır sayısı kontrollü. `topic_prerequisites` bu kapsamda eklenmedi (ayrı onay).
+- **Tekrar doğruluğu:** due listesi `due_at <= now` olan tüm kayıtları döndürüyor; `is_mastered=1` “açık hata kapandı” anlamına geliyor, bakım tekrarı gelecek tarihe alınıyor. SRS merdiveni `[1, 3, 7, 14, 30]` korundu; `learned` kilidi açık hata varsa devam ediyor.
+- **Gerçek seçenekler ve geri bildirim:** tekrar kartları sorunun gerçek A/B/C/D metinlerini gösteriyor; yanlış/doğru geri bildirimi `FeedbackIsError` ile renklendiriliyor ve erişilebilir durum metni taşıyor. Eski v5 ve yeni v6 kuyruğu tek listede birleşti.
+- **Yanlış defteri bağlantısı:** hata nedeni güncellemesi soru metni yerine kalıcı `question_error_review_links` kaydını kullanıyor; aynı metinli sorular birbirini etkilemiyor. Quiz, hata nedeni, SRS ve yanlış defteri yazımları tek transaction; hata durumunda toplu geri alma test edildi.
+- **Güvenli CRUD ve UI:** silmede `IDeleteConfirmation` onayı ve doğru “Arşivle/Sil” etiketleri; konu arşivinde önceki durum `topic_archive_states` ile korunuyor. 7 DB lookup'ı bağımlı çalışıyor, arşivli ders mevcut kayıt için seçilebilir kalıyor. ComboBox açık kontrastlı özel template aldı; WPF'in liste yenilemesinde `SelectedValue` kaybı/regresyonu düzeltildi.
+- Sürüm tek kaynaktan **0.7.0**; alt bilgi ve Ayarlar aynı assembly değerini okuyor.
+
+### Doğrulama
+
+- `dotnet clean --configuration Release` → 0 uyarı / 0 hata; `dotnet build --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test --no-restore --configuration Release` → **68/68 başarılı** (13 yeni test + 55 regresyon).
+- Gerçek WPF duman testi izole `STUDYOS_DATABASE_PATH` ile tamamlandı: ders/konu arşiv-onay-geri al, arşivli ders lookup'ı, yanlış cevap → hata nedeni → gerçek seçenekli tekrar listesi. `stderr` ve `stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, izole DB `schema_version=6`, 38 tablo.
+- Ekran görüntüleri: `docs/images/18-v6-baslangic.png`, `19-v6-derslerim.png`, `20-v6-konu-secimi.png`, `21-v6-tekrar-secenekleri.png`. Üretim DB'ye dokunulmadı.
+
 ## 0.6.0 – Ders yönetimi ve gerçek ders seçimi
 
 ### Tamamlandı

@@ -23,7 +23,7 @@ public class SubjectTopicTests
             ["subject_id"] = subjectId, ["name"] = "Üslü ifadeler"
         });
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["subjects"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
         Assert.Single(viewModel.Items);
 
@@ -68,7 +68,7 @@ public class SubjectTopicTests
             ["subject_id"] = subjectId, ["name"] = "Enerji"
         });
 
-        var subjects = new ModuleViewModel(ModuleCatalog.All["subjects"], repository);
+        var subjects = new ModuleViewModel(ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation());
         await subjects.LoadAsync();
         subjects.SelectedItem = subjects.Items[0];
         await subjects.DeleteCommand.ExecuteAsync(null);
@@ -76,7 +76,7 @@ public class SubjectTopicTests
         Assert.Equal(2, await CountAsync(repository, "SELECT COUNT(*) AS n FROM topics"));
         Assert.Equal(2, await CountAsync(repository, "SELECT COUNT(*) AS n FROM topics WHERE subject_id = $id",
             ("$id", subjectId)));
-        var topicView = new ModuleViewModel(ModuleCatalog.All["learning"], repository);
+        var topicView = new ModuleViewModel(ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
         await topicView.LoadAsync();
         Assert.Equal(2, topicView.Items.Count);
     }
@@ -90,7 +90,7 @@ public class SubjectTopicTests
         await InsertSubjectAsync(repository, "Türkçe", "tyt");
         await InsertSubjectAsync(repository, "Matematik", "tyt");
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
 
         var subjectField = Assert.Single(viewModel.Fields, f => f.Key == "subject_id");
@@ -130,7 +130,7 @@ public class SubjectTopicTests
             ["title"] = "Türev tekrarı", ["topic_id"] = topicId
         });
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
         await viewModel.DeleteCommand.ExecuteAsync(null);
@@ -155,7 +155,7 @@ public class SubjectTopicTests
         var repository = new EntityRepository(temp.Context);
         await InsertSubjectAsync(repository, "Matematik", "school");
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["subjects"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
         Set(viewModel, "name", "Matematik");
         Set(viewModel, "category", "school");
@@ -165,6 +165,159 @@ public class SubjectTopicTests
         Assert.Contains("zaten var", viewModel.ErrorMessage!);
         Assert.Equal(1, await CountAsync(repository, "SELECT COUNT(*) AS n FROM subjects"));
         Assert.True(await CountAsync(repository, "SELECT COUNT(*) AS n FROM app_errors") > 0);
+    }
+
+    [Fact]
+    public async Task DeleteConfirmation_Cancel_KeepsSubjectActive()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var subjectId = await InsertSubjectAsync(repository, "Tarih", "school");
+
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation(false));
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = Assert.Single(viewModel.Items);
+        await viewModel.DeleteCommand.ExecuteAsync(null);
+
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+        var row = Assert.Single(await repository.QueryAsync(
+            "SELECT is_active FROM subjects WHERE id = $id", ("$id", subjectId)));
+        Assert.Equal(1, Convert.ToInt32(row.Number("is_active")));
+    }
+
+    [Fact]
+    public async Task TopicArchiveState_RestoresPreviousStatus()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var subjectId = await InsertSubjectAsync(repository, "Matematik", "tyt");
+        var topicId = await repository.InsertAsync("topics", new Dictionary<string, object?>
+        {
+            ["subject_id"] = subjectId, ["name"] = "Parabol", ["status"] = "studying"
+        });
+
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = Assert.Single(viewModel.Items);
+        await viewModel.ArchiveCommand.ExecuteAsync(null);
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+
+        var state = Assert.Single(await repository.QueryAsync(
+            "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id", ("$id", topicId)));
+        Assert.Equal("studying", state.Text("previous_status"));
+
+        viewModel.ShowArchived = true;
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = Assert.Single(viewModel.Items);
+        await viewModel.RestoreCommand.ExecuteAsync(null);
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+
+        var restored = Assert.Single(await repository.QueryAsync(
+            "SELECT status FROM topics WHERE id = $id", ("$id", topicId)));
+        Assert.Equal("studying", restored.Text("status"));
+    }
+
+    [Fact]
+    public async Task TopicLookups_AreDependentAndKeepArchivedCurrentSubject()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var mathId = await InsertSubjectAsync(repository, "Matematik", "tyt");
+        var physicsId = await InsertSubjectAsync(repository, "Fizik", "tyt");
+        await repository.ExecuteAsync("UPDATE subjects SET is_active = 0 WHERE id = $id", ("$id", physicsId));
+        await repository.InsertAsync("topics", new Dictionary<string, object?>
+        {
+            ["subject_id"] = mathId, ["name"] = "Parabol"
+        });
+        await repository.InsertAsync("topics", new Dictionary<string, object?>
+        {
+            ["subject_id"] = physicsId, ["name"] = "Kuvvet"
+        });
+
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
+        await viewModel.LoadAsync();
+        var archivedTopic = viewModel.Items.Single(i => i.DisplayText.Contains("Kuvvet"));
+        viewModel.SelectedItem = archivedTopic;
+        await viewModel.WaitForLookupRefreshAsync();
+        var subjectField = viewModel.Fields.Single(f => f.Key == "subject_id");
+        Assert.Contains(subjectField.LookupItems,
+            i => i.Value == physicsId.ToString() && i.Label.Contains("arşivli", StringComparison.OrdinalIgnoreCase));
+
+        Set(viewModel, "subject_id", mathId.ToString());
+        await viewModel.WaitForLookupRefreshAsync();
+        await viewModel.LoadAsync();
+        var topicField = viewModel.Fields.Single(f => f.Key == "parent_topic_id");
+        Assert.Contains(topicField.LookupItems, i => i.Label.Contains("Parabol"));
+        Assert.DoesNotContain(topicField.LookupItems, i => i.Label.Contains("Kuvvet"));
+
+        Set(viewModel, "subject_id", physicsId.ToString());
+        await viewModel.WaitForLookupRefreshAsync();
+        await viewModel.LoadAsync();
+        Assert.Contains(topicField.LookupItems, i => i.Label.Contains("Kuvvet"));
+        Assert.DoesNotContain(topicField.LookupItems, i => i.Label.Contains("Parabol"));
+    }
+
+    [Fact]
+    public void ModuleCatalog_HasSevenDatabaseLookups_AndArchiveAwareDeleteLabels()
+    {
+        var lookupCount = ModuleCatalog.All.Values.Sum(d => d.Fields.Count(f => f.Lookup is not null));
+        Assert.Equal(7, lookupCount);
+        Assert.Equal("Arşivle", ModuleCatalog.All["subjects"].DeleteLabel);
+        Assert.Equal("Sil", ModuleCatalog.All["learning"].DeleteLabel);
+    }
+
+    [Fact]
+    public void FormField_NullBindingValue_BecomesEmptyString()
+    {
+        var field = new StudyOS.App.Models.FormField("subject_id", "Ders", defaultValue: "1");
+
+        field.Value = null!;
+
+        Assert.Equal(string.Empty, field.Value);
+    }
+
+    [Fact]
+    public async Task LookupRefreshRestoresSelection_WhenComboBoxClearsItems()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var subjectId = await InsertSubjectAsync(repository, "Matematik", "tyt");
+
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
+        await viewModel.LoadAsync();
+        var subjectField = viewModel.Fields.Single(f => f.Key == "subject_id");
+
+        // WPF ComboBox davranışını taklit et: liste sıfırlanınca SelectedValue null yazılır.
+        subjectField.LookupItems.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                subjectField.Value = null!;
+        };
+
+        Set(viewModel, "subject_id", subjectId.ToString());
+        Set(viewModel, "status", "studying");
+        await viewModel.WaitForLookupRefreshAsync();
+
+        Assert.Equal(subjectId.ToString(), subjectField.Value);
+        Set(viewModel, "name", "Üslü ifadeler");
+        await viewModel.AddCommand.ExecuteAsync(null);
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+        var topic = Assert.Single(await repository.QueryAsync(
+            "SELECT subject_id FROM topics WHERE name = $name", ("$name", "Üslü ifadeler")));
+        Assert.Equal(subjectId.ToString(), topic.Text("subject_id"));
+    }
+
+    private sealed class TestDeleteConfirmation(bool confirm = true) : IDeleteConfirmation
+    {
+        public bool Confirm(string title, string message) => confirm;
     }
 
     private static void Set(ModuleViewModel viewModel, string key, string value) =>

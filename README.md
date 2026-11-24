@@ -82,7 +82,15 @@
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği. |
-| Otomatik testler | ✅ Uygulandı | xUnit ile 55 test; geçici DB, üretim DB erişimi engelli, v4/v5 migration/seed/içerik/tekrar akışları ve ders/konu güvenli CRUD kapsanıyor. |
+| Otomatik testler | ✅ Uygulandı | xUnit ile 68 test; geçici DB, üretim DB erişimi engelli, v1–v6 migration/seed/içerik/tekrar akışları, link tabanlı yanlış defteri ve ders/konu güvenli CRUD kapsanıyor. |
+
+### v0.7.0 / v6 kapanışı
+
+- **Veri doğruluğu:** tekrar kartları gerçek soru seçeneklerini gösterir; doğru/yanlış geri bildirimi renkli ve erişilebilir metinlidir. Tüm `due_at <= now` kayıtları (eski v6 `legacy_review_schedule` dahil) tek kuyruktadır.
+- **SRS:** `is_mastered=1` açık hata kapandı demektir; `due_at` sonraki bakım tarihidir. `learned` yalnızca açık hata yoksa işaretlenebilir. Merdiven `[1, 3, 7, 14, 30]` sabittir.
+- **Yazım bütünlüğü:** quiz cevabı, hata nedeni, SRS ve yanlış defteri güncellemesi `question_error_review_links` üzerinden tek transaction'da yapılır; aynı metinli sorular birbirini etkilemez.
+- **CRUD/UI:** onaylı silme, arşivlemede eski durumun korunması, arşivli ders için bağımlı lookup, 7 gerçek DB seçim alanı, okunaklı ComboBox ve seçim kaybı düzeltmesi tamamlandı.
+- **Şema:** uygulama v6'yı destekler; üretim DB son salt-okunur kontrolde v5'tir ve v6 migration bir sonraki gerçek açılışta yedekli uygulanır. `topic_prerequisites` bu turda eklenmedi.
 
 ### Geliştirme planında / kısmi
 
@@ -103,7 +111,7 @@
 
 **Tamamlandı (TYT Matematik dikey dilim):** Mini testte yanlış cevap verildiğinde soru hem tekrar listesine hem yanlış defterine kaydedilir. Öğrenci hata nedenini seçer; uygulama nedene özel çözüm notu üretir. Tekrar listesindeki soru doğru yeniden çözülene kadar konu `Öğrenildi` işaretlenemez. Doğru çözüm tekrar ve yanlış defteri kayıtlarını birlikte kapatır. Aralıklı tekrar merdiveni deterministiktir: 1→3→7→14→30 gün.
 
-**Kısmen:** Aynı tekrar motoru henüz İngilizce kelime kartlarına ve yazılım kavramlarına bağlanmadı; v5 tabloları bu yayılım için hazırdır. İngilizce rotası A1 ile sınırlıdır; A2/B1 ve üzeri, dinleme/konuşma alıştırmaları ve uzun okuma metinleri planlanmadı. C# rotası temel konsol kavramlarını kapsar; HTML/CSS/JS rotası kaynak kataloğunda hazır, içerik olarak eklenmedi. Otomatik kod çalıştırma yoktur.
+**Kısmen:** v6 `legacy_review_schedule` ile eski İngilizce/yanlış defteri kayıtları ortak tekrar kuyruğuna alındı; ancak İngilizce kelime kartları ve yazılım kavramları için tam içerik/SRS eşlemesi henüz tamamlanmadı. İngilizce rotası A1 ile sınırlıdır; A2/B1 ve üzeri, dinleme/konuşma alıştırmaları ve uzun okuma metinleri planlanmadı. C# rotası temel konsol kavramlarını kapsar; HTML/CSS/JS rotası kaynak kataloğunda hazır, içerik olarak eklenmedi. Otomatik kod çalıştırma yoktur.
 
 **Planlandı:** A2+ içerikleri, AYT sayısal konu paketleri, profil bazlı rota önerilerinin içerik ekranlarına bağlanması, yerel açık lisanslı materyal indirme, kaynak doğrulama durumu için yarı otomatik kontrol.
 
@@ -282,7 +290,7 @@ dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 
 - **Konum:** `%LOCALAPPDATA%\StudyOS\studyos.db`
 - **Motor:** SQLite (`Microsoft.Data.Sqlite`)
-- **Şema sürümü:** v5
+- **Şema sürümü:** v6 (uygulama destekler; üretim DB son salt-okunur kontrolde v5, migration bir sonraki gerçek açılışta yedekli uygulanır)
 - **Test/UI yolu:** varsayılan `%LOCALAPPDATA%\StudyOS\studyos.db`; yalnızca açıkça ayarlanan `STUDYOS_DATABASE_PATH` ortam değişkeni farklı bir DB dosyasına yönlendirir.
 - **Migration yaklaşımı:** Eklemeli, yıkıcı olmayan; mevcut tabloda DROP/DELETE/ALTER yok.
 - **Güvenlik/sağlamlık:** Migration öncesi `VACUUM INTO` yedeği, transaction, `integrity_check`, `foreign_key_check`, satır sayısı doğrulaması.
@@ -297,6 +305,7 @@ Ana tablo grupları:
 | v3 | `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` |
 | v4 | `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history` |
 | v5 | `learning_review_items`, `learning_review_events` |
+| v6 | `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule` |
 
 ## Çevrimdışı çalışma yaklaşımı
 
@@ -335,10 +344,10 @@ dotnet build .\StudyOS.sln --no-restore --configuration Release
 → 0 uyarı, 0 hata
 
 dotnet test .\StudyOS.sln --no-restore --configuration Release --logger "console;verbosity=minimal"
-→ Başarısız: 0, Başarılı: 50, Atlanan: 0, Toplam: 50
+→ Başarısız: 0, Başarılı: 68, Atlanan: 0, Toplam: 68
 ```
 
-Gerçek UI doğrulaması: 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png` ve `docs/images/14-tekrar-cozuldu-v5.png`.
+Gerçek UI doğrulaması: 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. v6 doğrulamasında onaylı ders arşivleme, arşivli dersin bağımlı lookup'da korunması, konu arşiv/geri alma ve gerçek seçenekli tekrar listesi de tıklandı; izole DB `schema_version=6`, 38 tablo, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`, `stderr`/`stdout` boş. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png`, `docs/images/14-tekrar-cozuldu-v5.png`, `docs/images/16-ders-yonetimi.png`, `docs/images/17-konu-secimi.png`, `docs/images/18-v6-baslangic.png`, `docs/images/19-v6-derslerim.png`, `docs/images/20-v6-konu-secimi.png` ve `docs/images/21-v6-tekrar-secenekleri.png`.
 
 CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. Gerçek CI çalışmaları başarılı oldu: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve `checkout@v5` / `setup-dotnet@v5` güncellemesinin ardından [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758) (uyarı yok).
 
@@ -356,12 +365,13 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 55 test, manuel yedek; geri yükleme/installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 68 test, manuel yedek; geri yükleme/installer sonraya. |
 | 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
 | 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
 | 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık. |
-| 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; güncel 55 test. |
+| 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; Aşama 1 anında 55 test. |
+| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; güncel 68 test. |
 
 ## Sürüm geçmişi
 
@@ -369,6 +379,7 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 
 | Sürüm | Tarih | Özet |
 |---|---:|---|
+| 0.7.0 | 2026-11-24 | v6 eklemeli şema, gerçek tekrar seçenekleri, link tabanlı yanlış defteri, transaction'lı quiz, onaylı/arşivli CRUD, 68 test. |
 | 0.6.0 | 2026-11-24 | Ders yönetimi ve gerçek ders seçimi; yumuşak arşivleme, güvenli konu silme, 55 test. |
 | 0.5.0 | 2026-11-23 | v5 eklemeli tekrar şeması, TYT Matematik yanlış/hata nedeni/SRS döngüsü, izole UI test yolu, 50 test. |
 | 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, o dönemde 41 test. |

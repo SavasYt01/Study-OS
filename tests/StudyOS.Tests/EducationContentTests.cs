@@ -17,8 +17,10 @@ public class EducationContentTests
         var repository = new EntityRepository(temp.Context);
         var seed = new EducationContentSeedService(repository);
 
-        Assert.Equal(5, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
-        foreach (var table in DatabaseSchema.Version4Tables.Concat(DatabaseSchema.Version5Tables))
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        foreach (var table in DatabaseSchema.Version4Tables
+                     .Concat(DatabaseSchema.Version5Tables)
+                     .Concat(DatabaseSchema.Version6Tables))
         {
             var rows = await repository.QueryAsync(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", table));
@@ -38,14 +40,14 @@ public class EducationContentTests
     }
 
     [Fact]
-    public async Task VersionThreeDatabase_UpgradesToFive_WithoutDataLoss()
+    public async Task VersionThreeDatabase_UpgradesToCurrent_WithoutDataLoss()
     {
         using var temp = new TempDatabase();
         CreateVersionThreeDatabase(temp.DatabasePath);
 
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.Equal(5, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
         var repository = new EntityRepository(temp.Context);
         var subjects = await repository.QueryAsync("SELECT name FROM subjects");
@@ -220,8 +222,8 @@ public class EducationContentTests
         Assert.False(wrongResult.IsCorrect);
         Assert.True(wrongResult.RequiresReason);
 
-        var due = await service.GetDueReviewsAsync();
-        var review = Assert.Single(due, d => d.ItemKey == itemKey);
+        var dueItems = await service.GetDueReviewsAsync();
+        var review = Assert.Single(dueItems, d => d.ItemKey == itemKey);
         Assert.Equal(topicKey, review.TopicKey);
         Assert.Equal("Bilinmiyor", review.ErrorReason);
         Assert.False(review.IsMastered);
@@ -253,7 +255,14 @@ public class EducationContentTests
         var retry = await service.RetryReviewQuestionAsync(itemKey, correct);
         Assert.True(retry.IsCorrect);
         Assert.True(retry.RetryCompleted);
-        Assert.Empty(await service.GetDueReviewsAsync());
+        var maintenance = Assert.Single(await repository.QueryAsync(
+            "SELECT is_mastered, interval_days, due_at FROM learning_review_items WHERE item_key = $key",
+            ("$key", itemKey)));
+        Assert.Equal(1, Convert.ToInt32(maintenance.Number("is_mastered")));
+        Assert.Equal(30, Convert.ToInt32(maintenance.Number("interval_days")));
+        Assert.True(DateTime.TryParse(maintenance.Text("due_at"), out var maintenanceDue) &&
+                    maintenanceDue > DateTime.UtcNow.AddDays(20));
+        Assert.DoesNotContain(await service.GetDueReviewsAsync(), d => d.ItemKey == itemKey);
         var masteredWrongBook = Assert.Single(await repository.QueryAsync("SELECT * FROM question_errors"));
         Assert.Equal(1, Convert.ToInt32(masteredWrongBook.Number("is_mastered")));
         Assert.Contains(guidanceText, masteredWrongBook.Text("solution_note"), StringComparison.Ordinal);
@@ -291,16 +300,16 @@ public class EducationContentTests
     }
 
     [Fact]
-    public async Task VersionFourDatabase_UpgradesToFive_WithoutDataLoss()
+    public async Task VersionFourDatabase_UpgradesToCurrent_WithoutDataLoss()
     {
         using var temp = new TempDatabase();
         CreateVersionFourDatabase(temp.DatabasePath);
 
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.Equal(5, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         var repository = new EntityRepository(temp.Context);
-        foreach (var table in DatabaseSchema.Version5Tables)
+        foreach (var table in DatabaseSchema.Version5Tables.Concat(DatabaseSchema.Version6Tables))
         {
             Assert.Single(await repository.QueryAsync(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", table)));
@@ -310,6 +319,141 @@ public class EducationContentTests
         Assert.Equal("Korunacak not", note.Text("content"));
         var progress = Assert.Single(await repository.QueryAsync("SELECT status FROM topic_progress"));
         Assert.Equal("learned", progress.Text("status"));
+    }
+
+    [Fact]
+    public async Task DueReview_UsesRealQuestionOptions_AndKeepsMasteredMaintenance()
+    {
+        using var temp = new TempDatabase();
+        var service = await CreateSeededServiceAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        const string topicKey = "tyt-mat-01";
+        var question = (await service.GetTopicAsync(topicKey))!.Questions[0];
+        var correct = (await repository.QueryAsync(
+            "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
+        var wrong = correct == "A" ? "B" : "A";
+        var itemKey = $"quiz:{question.Id}";
+
+        await service.AnswerQuizAsync(question.Id, wrong);
+        var review = Assert.Single(await service.GetDueReviewsAsync(), d => d.ItemKey == itemKey);
+        var choices = await service.GetQuestionChoicesAsync(question.Id);
+        Assert.Equal(4, choices.Count);
+        Assert.Equal(question.OptionA, choices[0].Text);
+        Assert.Equal(question.OptionB, choices[1].Text);
+        Assert.Equal(question.OptionC, choices[2].Text);
+        Assert.Equal(question.OptionD, choices[3].Text);
+
+        await service.RetryReviewQuestionAsync(itemKey, correct);
+        var maintenance = Assert.Single(await repository.QueryAsync(
+            "SELECT is_mastered, interval_days, due_at FROM learning_review_items WHERE item_key = $key",
+            ("$key", itemKey)));
+        Assert.Equal(1, Convert.ToInt32(maintenance.Number("is_mastered")));
+        Assert.Equal(30, Convert.ToInt32(maintenance.Number("interval_days")));
+        Assert.True(DateTime.TryParse(maintenance.Text("due_at"), out var maintenanceDue) &&
+                    maintenanceDue > DateTime.UtcNow.AddDays(20));
+        Assert.DoesNotContain(await service.GetDueReviewsAsync(), d => d.ItemKey == itemKey);
+        await service.SetTopicStatusAsync(topicKey, "learned");
+    }
+
+    [Fact]
+    public async Task LegacyReviewSchedule_JoinsDueQueue_AndRatingMovesItForward()
+    {
+        using var temp = new TempDatabase();
+        var service = await CreateSeededServiceAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var past = DateTime.UtcNow.AddDays(-1).ToString("yyyy-MM-dd HH:mm:ss");
+
+        var errorId = await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = "Eski yanlış soru", ["next_review_at"] = past,
+            ["review_interval_days"] = 1, ["is_mastered"] = 0
+        });
+        var cardId = await repository.InsertAsync("flashcards", new Dictionary<string, object?>
+        {
+            ["front"] = "word", ["back"] = "kelime", ["next_review_at"] = past,
+            ["review_interval_days"] = 1, ["is_mastered"] = 0
+        });
+        await repository.ExecuteAsync(
+            "INSERT INTO legacy_review_schedule (source_table, source_id, is_open, due_at, interval_days) VALUES " +
+            "('question_errors', $error, 1, $due, 1), ('flashcards', $card, 1, $due, 1);",
+            ("$error", errorId), ("$card", cardId), ("$due", past));
+
+        var dueItems = await service.GetDueReviewsAsync();
+        var legacyError = Assert.Single(dueItems, d => d.ItemKey == $"legacy:question_errors:{errorId}");
+        var legacyCard = Assert.Single(dueItems, d => d.ItemKey == $"legacy:flashcards:{cardId}");
+        Assert.False(legacyError.HasQuestion);
+        Assert.False(legacyCard.HasQuestion);
+
+        Assert.Equal(14, await service.RateReviewAsync(legacyError.ItemKey, 3));
+        Assert.Equal(14, await service.RateReviewAsync(legacyCard.ItemKey, 3));
+
+        var remaining = await service.GetDueReviewsAsync();
+        Assert.DoesNotContain(remaining, d => d.ItemKey == legacyError.ItemKey);
+        Assert.DoesNotContain(remaining, d => d.ItemKey == legacyCard.ItemKey);
+        Assert.Equal(1, Convert.ToInt32((await repository.QueryAsync(
+            "SELECT is_mastered FROM question_errors WHERE id = $id", ("$id", errorId)))[0].Number("is_mastered")));
+        Assert.Equal(1, Convert.ToInt32((await repository.QueryAsync(
+            "SELECT is_mastered FROM flashcards WHERE id = $id", ("$id", cardId)))[0].Number("is_mastered")));
+    }
+
+    [Fact]
+    public async Task WrongBookUpdates_UseStableLink_NotAmbiguousPrompt()
+    {
+        using var temp = new TempDatabase();
+        var service = await CreateSeededServiceAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        const string topicKey = "tyt-mat-01";
+        var question = (await service.GetTopicAsync(topicKey))!.Questions[0];
+        var correct = (await repository.QueryAsync(
+            "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
+        var wrong = correct == "A" ? "B" : "A";
+        var itemKey = $"quiz:{question.Id}";
+
+        await service.AnswerQuizAsync(question.Id, wrong);
+        var linkedId = Convert.ToInt64(Assert.Single(await repository.QueryAsync(
+            "SELECT question_error_id FROM question_error_review_links WHERE review_item_key = $key",
+            ("$key", itemKey))).Number("question_error_id"));
+        var duplicateId = await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = question.Prompt, ["is_mastered"] = 0
+        });
+
+        await service.RecordWrongAnswerReasonAsync(question.Id, "Formül unutma");
+        var linked = Assert.Single(await repository.QueryAsync(
+            "SELECT mistake_reason FROM question_errors WHERE id = $id", ("$id", linkedId)));
+        var duplicate = Assert.Single(await repository.QueryAsync(
+            "SELECT mistake_reason FROM question_errors WHERE id = $id", ("$id", duplicateId)));
+        Assert.Equal("Formül unutma", linked.Text("mistake_reason"));
+        Assert.True(string.IsNullOrEmpty(duplicate.Text("mistake_reason")));
+
+        await service.RetryReviewQuestionAsync(itemKey, correct);
+        Assert.Equal(1, Convert.ToInt32((await repository.QueryAsync(
+            "SELECT is_mastered FROM question_errors WHERE id = $id", ("$id", linkedId)))[0].Number("is_mastered")));
+        Assert.Equal(0, Convert.ToInt32((await repository.QueryAsync(
+            "SELECT is_mastered FROM question_errors WHERE id = $id", ("$id", duplicateId)))[0].Number("is_mastered")));
+    }
+
+    [Fact]
+    public async Task QuizWrites_RollBackTogether_WhenWrongBookInsertFails()
+    {
+        using var temp = new TempDatabase();
+        var service = await CreateSeededServiceAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var question = (await service.GetTopicAsync("tyt-mat-01"))!.Questions[0];
+        var correct = (await repository.QueryAsync(
+            "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
+        var wrong = correct == "A" ? "B" : "A";
+        await repository.ExecuteAsync(
+            "CREATE TRIGGER fail_wrongbook BEFORE INSERT ON question_errors " +
+            "BEGIN SELECT RAISE(ABORT, 'forced wrongbook failure'); END;");
+
+        await Assert.ThrowsAsync<Microsoft.Data.Sqlite.SqliteException>(
+            () => service.AnswerQuizAsync(question.Id, wrong));
+
+        Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM question_attempts"));
+        Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM learning_review_items"));
+        Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM review_history"));
+        Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM question_errors"));
     }
 
     private static async Task<EducationContentService> CreateSeededServiceAsync(TempDatabase temp)
