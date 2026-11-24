@@ -1,0 +1,157 @@
+using System.IO;
+using Microsoft.Data.Sqlite;
+using StudyOS.App.Data;
+using StudyOS.App.Models;
+using StudyOS.App.Services;
+using StudyOS.App.ViewModels;
+using Xunit;
+
+namespace StudyOS.Tests;
+
+public class BackupTests
+{
+    [Fact]
+    public async Task ManualBackups_AreValidatedAndGetUniqueNames()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var service = new BackupService(temp.Context);
+
+        var first = await service.CreateBackupAsync();
+        var second = await service.CreateBackupAsync();
+
+        Assert.NotEqual(first, second);
+        Assert.True(new FileInfo(first).Length > 0);
+        Assert.True(new FileInfo(second).Length > 0);
+        await DatabaseMigrationService.VerifyBackupAsync(first, DatabaseSchema.CurrentVersion);
+        await DatabaseMigrationService.VerifyBackupAsync(second, DatabaseSchema.CurrentVersion);
+    }
+
+    [Fact]
+    public async Task Restore_RejectsNewerBackupWithoutTouchingDatabase()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var newerBackup = Path.Combine(temp.DirectoryPath, "future.db");
+        File.Copy(temp.DatabasePath, newerBackup);
+        await using (var connection = new SqliteConnection($"Data Source={newerBackup};Pooling=false"))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion + 1};";
+            await command.ExecuteNonQueryAsync();
+            command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            await command.ExecuteScalarAsync();
+        }
+
+        var service = new BackupService(temp.Context);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RestoreAsync(newerBackup));
+
+        Assert.Contains("daha yeni", exception.Message);
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Empty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+    }
+
+    [Fact]
+    public async Task Restore_ValidatesOldBackupThenMigratesItSafely()
+    {
+        using var temp = new TempDatabase();
+        var oldBackup = Path.Combine(temp.DirectoryPath, "v5-backup.db");
+        CreateVersionFiveBackup(oldBackup, temp.DirectoryPath, temp.BackupDirectory);
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        await new BackupService(temp.Context).RestoreAsync(oldBackup);
+
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal("Geri yüklenen", (await ScalarAsync(connection,
+            "SELECT name FROM subjects WHERE id = 7;"))?.ToString());
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM study_tasks WHERE id = 9;")));
+        Assert.True(Directory.GetFiles(temp.BackupDirectory, "*.db").Length >= 2);
+        foreach (var table in DatabaseSchema.Version6Tables)
+        {
+            Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+                $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
+        }
+    }
+
+    [Fact]
+    public async Task SettingsRestoreCommand_UsesConfirmationAndFilePicker()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var profiles = new StudentProfileRepository(temp.Context);
+        await profiles.SaveAsync(new StudentProfile
+        {
+            DisplayName = "Özgün profil", GradeLevel = 11, ScopeSchool = true, DailyTargetMinutes = 60
+        }, [], []);
+        var backupPath = await new BackupService(temp.Context).CreateBackupAsync();
+        await new EntityRepository(temp.Context).ExecuteAsync(
+            "UPDATE student_profile SET display_name = 'Sonradan değiştirildi';");
+
+        var confirmation = new AcceptingConfirmation();
+        var viewModel = new SettingsViewModel(profiles, new BackupService(temp.Context), confirmation);
+        viewModel.RequestRestoreFile += () => backupPath;
+
+        await viewModel.RestoreCommand.ExecuteAsync(null);
+
+        Assert.True(confirmation.WasCalled);
+        Assert.Null(viewModel.ErrorMessage);
+        Assert.Equal(backupPath, viewModel.LastBackupPath);
+        Assert.Contains("11. sınıf", viewModel.Summary);
+        Assert.Equal("Özgün profil", (await profiles.LoadAsync())!.DisplayName);
+    }
+
+    private sealed class AcceptingConfirmation : IDeleteConfirmation
+    {
+        public bool WasCalled { get; private set; }
+
+        public bool Confirm(string title, string message)
+        {
+            WasCalled = true;
+            return true;
+        }
+    }
+
+    private static void CreateVersionFiveBackup(string backupPath, string directoryPath, string backupDirectory)
+    {
+        Directory.CreateDirectory(backupDirectory);
+        var sourcePath = Path.Combine(directoryPath, "v5-source.db");
+        using var connection = new SqliteConnection($"Data Source={sourcePath};Pooling=false");
+        connection.Open();
+        void Execute(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        Execute(DatabaseSchema.Version1Script);
+        Execute(DatabaseSchema.SchemaVersionTableScript);
+        Execute($"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});");
+        Execute(DatabaseSchema.Version2Script);
+        Execute(DatabaseSchema.Version3Script);
+        Execute(DatabaseSchema.Version4Script);
+        Execute(DatabaseSchema.Version5Script);
+        Execute("""
+            INSERT INTO subjects (id, name, category) VALUES (7, 'Geri yüklenen', 'school');
+            INSERT INTO study_tasks (id, title, subject_id) VALUES (9, 'Geri görev', 7);
+            UPDATE schema_version SET version = 5;
+            """);
+        Execute($"VACUUM INTO '{backupPath.Replace("'", "''", StringComparison.Ordinal)}';");
+        connection.Close();
+        File.Delete(sourcePath);
+        foreach (var suffix in new[] { "-wal", "-shm" })
+        {
+            if (File.Exists(sourcePath + suffix)) File.Delete(sourcePath + suffix);
+        }
+    }
+
+    private static async Task<object?> ScalarAsync(SqliteConnection connection, string sql)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteScalarAsync();
+    }
+}

@@ -116,13 +116,62 @@ public class OnboardingFlowTests
         var repository = CreateRepository(temp);
         var viewModel = new OnboardingViewModel(repository, new OnboardingService(repository));
 
-        viewModel.NextCommand.Execute(null);
+        await viewModel.NextCommand.ExecuteAsync(null);
         Assert.Equal(2, viewModel.StepIndex);
         Assert.True(viewModel.IsStep2Visible);
 
         viewModel.BackCommand.Execute(null);
         Assert.Equal(1, viewModel.StepIndex);
         Assert.True(viewModel.IsStep1Visible);
+    }
+
+    [Fact]
+    public async Task OnboardingSave_IsLockedWhileSaveIsRunning()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var service = new BlockingOnboardingService(gate.Task);
+        var viewModel = new OnboardingViewModel(CreateRepository(temp), service);
+        PrepareProfileForTest(viewModel);
+
+        var saveTask = viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.True(viewModel.IsBusy);
+        Assert.False(viewModel.CanContinue);
+        await viewModel.SaveCommand.ExecuteAsync(null);
+        Assert.Equal(1, service.CallCount);
+
+        gate.SetResult();
+        await saveTask;
+        Assert.True(viewModel.CanContinue);
+    }
+
+    private static void PrepareProfileForTest(OnboardingViewModel viewModel)
+    {
+        viewModel.Profile.GradeLevel = 12;
+        viewModel.Profile.ScopeTyt = true;
+        viewModel.Profile.DailyTargetMinutes = 90;
+    }
+
+    private sealed class BlockingOnboardingService(Task pending) : IOnboardingService
+    {
+        public int CallCount { get; private set; }
+
+        public IReadOnlyList<string> Validate(
+            StudentProfile profile,
+            IReadOnlyList<SchoolSlot> schoolSlots,
+            IReadOnlyList<StudyAvailabilitySlot> availabilitySlots) => [];
+
+        public async Task SaveAsync(
+            StudentProfile profile,
+            IReadOnlyList<SchoolSlot> schoolSlots,
+            IReadOnlyList<StudyAvailabilitySlot> availabilitySlots,
+            CancellationToken cancellationToken = default)
+        {
+            CallCount++;
+            await pending.WaitAsync(cancellationToken);
+        }
     }
 
     private static StudentProfile CreateProfile() => new()

@@ -28,7 +28,8 @@ public sealed class WindowPreferencesService(DatabaseContext databaseContext)
             var root = document.RootElement;
             var width = root.TryGetProperty("width", out var w) && w.TryGetDouble(out var parsedWidth) ? parsedWidth : 1480;
             var height = root.TryGetProperty("height", out var h) && h.TryGetDouble(out var parsedHeight) ? parsedHeight : 900;
-            var maximized = root.TryGetProperty("maximized", out var m) && m.GetBoolean();
+            var maximized = root.TryGetProperty("maximized", out var m) &&
+                            m.ValueKind == JsonValueKind.True;
             return new WindowPreferences(
                 Math.Clamp(width, 1000, 3840),
                 Math.Clamp(height, 600, 2160),
@@ -65,10 +66,12 @@ public sealed class WindowPreferencesService(DatabaseContext databaseContext)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
             """;
         command.Parameters.AddWithValue("$key", SettingKey);
+        // Kayıt ve yükleme aynı sınırları kullanır; simge durumuna küçültülmüş
+        // pencere veya çoklu monitör boyutu bozuk tercih olarak kalıcılaşmaz.
         command.Parameters.AddWithValue("$value", JsonSerializer.Serialize(new
         {
-            width = preferences.Width,
-            height = preferences.Height,
+            width = Math.Clamp(preferences.Width, 1000, 3840),
+            height = Math.Clamp(preferences.Height, 600, 2160),
             maximized = preferences.Maximized
         }));
         return command;

@@ -40,6 +40,53 @@ public class EducationContentTests
     }
 
     [Fact]
+    public async Task SeedFailure_RollsBackAllPartialWrites()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TRIGGER fail_seed AFTER INSERT ON resource_catalog
+                BEGIN SELECT RAISE(ABORT, 'seed test failure'); END;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var seed = new EducationContentSeedService(new EntityRepository(temp.Context));
+        await Assert.ThrowsAnyAsync<Exception>(() => seed.SeedAsync());
+
+        Assert.Equal(0, await CountAsync(new EntityRepository(temp.Context),
+            "SELECT COUNT(*) AS n FROM content_tracks"));
+        Assert.Equal(0, await CountAsync(new EntityRepository(temp.Context),
+            "SELECT COUNT(*) AS n FROM resource_catalog"));
+    }
+
+    [Fact]
+    public async Task ExistingResourceLinkSortOrder_IsRefreshedWithoutNewInserts()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var seed = new EducationContentSeedService(repository);
+        await seed.SeedAsync();
+        await repository.ExecuteAsync("UPDATE resource_topic_links SET sort_order = 99;");
+
+        var inserted = await seed.SeedAsync();
+
+        Assert.Equal(0, inserted);
+        Assert.Equal(0, await CountAsync(repository,
+            "SELECT COUNT(*) AS n FROM resource_topic_links WHERE sort_order = 99;"));
+    }
+
+    [Fact]
+    public void ShippedCatalog_PassesPreWriteValidation()
+    {
+        EducationContentSeedService.ValidateCatalog();
+    }
+
+    [Fact]
     public async Task VersionThreeDatabase_UpgradesToCurrent_WithoutDataLoss()
     {
         using var temp = new TempDatabase();

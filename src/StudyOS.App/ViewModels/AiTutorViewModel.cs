@@ -20,10 +20,47 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [ObservableProperty] private string prompt = string.Empty;
     [ObservableProperty] private string response = "Yerel öğretmen hazır. Bir konu veya soru yaz.";
     [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private bool isBusy;
 
-    [RelayCommand]
+    public bool CanAsk => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value) => AskCommand.NotifyCanExecuteChanged();
+
+    /// <summary>Kayıtlı etkileşimler güvenli biçimde okunur; bozuk kayıtlar arayüzü düşürmez.</summary>
+    public async Task LoadHistoryAsync(int take = 20)
+    {
+        if (IsBusy) return;
+        ErrorMessage = null;
+        IsBusy = true;
+        try
+        {
+            var rows = await _repository.QueryAsync(
+                "SELECT prompt, response FROM ai_interactions ORDER BY id DESC LIMIT $take;",
+                ("$take", Math.Clamp(take, 1, 100)));
+            History.Clear();
+            foreach (var row in rows)
+            {
+                var question = row.Text("prompt");
+                var answer = row.Text("response");
+                if (string.IsNullOrWhiteSpace(question) && string.IsNullOrWhiteSpace(answer)) continue;
+                History.Add($"Sen: {question}\nYerel öğretmen: {answer}");
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Geçmiş yüklenemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.history");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanAsk))]
     public async Task AskAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         var question = Prompt.Trim();
         if (question.Length == 0)
@@ -32,23 +69,40 @@ public sealed partial class AiTutorViewModel : ObservableObject
             return;
         }
 
+        IsBusy = true;
         try
         {
             var answer = await BuildOfflineAnswerAsync(question);
-            Response = answer;
-            History.Insert(0, $"Sen: {question}\nYerel öğretmen: {answer}");
             await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
             {
                 ["prompt"] = question,
                 ["response"] = answer,
                 ["context_key"] = "offline"
             });
+            Response = answer;
+            History.Insert(0, $"Sen: {question}\nYerel öğretmen: {answer}");
             Prompt = string.Empty;
         }
         catch (Exception ex)
         {
             ErrorMessage = "Yanıt üretilemedi: " + ex.Message;
-            await _repository.LogErrorAsync(ex.Message, "ai.ask");
+            await TryLogAsync(ex, "ai.ask");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task TryLogAsync(Exception exception, string source)
+    {
+        try
+        {
+            await _repository.LogErrorAsync(exception.Message, source);
+        }
+        catch
+        {
+            // Hata kaydı yazılamadıysa kullanıcı mesajı korunur; ikincil hata yutulur.
         }
     }
 
@@ -95,6 +149,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private async Task<long> CountAsync(string sql)
     {
         var rows = await _repository.QueryAsync(sql);
-        return rows.Count == 0 ? 0 : Convert.ToInt64(rows[0].Values.First().Value);
+        if (rows.Count == 0 || !rows[0].Values.TryGetValue("n", out var value) || value is null)
+        {
+            return 0;
+        }
+        return Convert.ToInt64(value);
     }
 }

@@ -6,10 +6,10 @@ using StudyOS.App.Services;
 
 namespace StudyOS.App.ViewModels;
 
-public sealed partial class QuizQuestionViewModel(EducationContentService service, Action onAnswered) : ObservableObject
+public sealed partial class QuizQuestionViewModel(EducationContentService service, Func<Task> onAnswered) : ObservableObject
 {
     private readonly EducationContentService _service = service;
-    private readonly Action _onAnswered = onAnswered;
+    private readonly Func<Task> _onAnswered = onAnswered;
 
     public QuizQuestionItem Question { get; } = null!;
 
@@ -24,8 +24,21 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
     [ObservableProperty] private bool showReasonPicker;
     [ObservableProperty] private string selectedErrorReason = "Bilinmiyor";
     [ObservableProperty] private string reasonFeedback = "";
+    [ObservableProperty] private bool isBusy;
 
-    public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Action onAnswered)
+    public bool CanCheckQuiz => !IsBusy && SelectedChoice is not null && !IsAnswered;
+    public bool CanSaveReason => !IsBusy && ShowReasonPicker;
+
+    partial void OnSelectedChoiceChanged(OptionChoice? value) => CheckQuizCommand.NotifyCanExecuteChanged();
+    partial void OnIsAnsweredChanged(bool value) => CheckQuizCommand.NotifyCanExecuteChanged();
+    partial void OnShowReasonPickerChanged(bool value) => SaveReasonCommand.NotifyCanExecuteChanged();
+    partial void OnIsBusyChanged(bool value)
+    {
+        CheckQuizCommand.NotifyCanExecuteChanged();
+        SaveReasonCommand.NotifyCanExecuteChanged();
+    }
+
+    public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered)
         : this(service, onAnswered)
     {
         Question = question;
@@ -38,9 +51,10 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
         ];
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanCheckQuiz))]
     private async Task CheckQuizAsync()
     {
+        if (IsBusy) return;
         if (SelectedChoice is null || IsAnswered)
         {
             FeedbackIsError = true;
@@ -48,23 +62,51 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
             return;
         }
 
-        var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
-        IsAnswered = true;
-        ShowReasonPicker = result.RequiresReason;
-        FeedbackIsError = !result.IsCorrect;
-        Feedback = result.IsCorrect
-            ? $"Doğru. {result.Explanation}"
-            : $"Yanlış. Doğru seçenek {result.CorrectOption}. {result.Explanation} Hata nedenini seçerek kaydı tamamla.";
-        _onAnswered();
+        IsBusy = true;
+        try
+        {
+            var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
+            IsAnswered = true;
+            ShowReasonPicker = result.RequiresReason;
+            FeedbackIsError = !result.IsCorrect;
+            Feedback = result.IsCorrect
+                ? $"Doğru. {result.Explanation}"
+                : $"Yanlış. Doğru seçenek {result.CorrectOption}. {result.Explanation} Hata nedenini seçerek kaydı tamamla.";
+            await _onAnswered();
+        }
+        catch (Exception ex)
+        {
+            FeedbackIsError = true;
+            Feedback = "Yanıt kaydedilemedi: " + ex.Message;
+            await _service.LogErrorAsync(ex, "quiz.answer");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSaveReason))]
     private async Task SaveReasonAsync()
     {
-        await _service.RecordWrongAnswerReasonAsync(Question.Id, SelectedErrorReason);
-        ShowReasonPicker = false;
-        ReasonFeedback = $"Hata nedeni kaydedildi: {SelectedErrorReason}. Tekrar listesinde görünecek.";
-        _onAnswered();
+        if (IsBusy || !ShowReasonPicker) return;
+        IsBusy = true;
+        try
+        {
+            await _service.RecordWrongAnswerReasonAsync(Question.Id, SelectedErrorReason);
+            ShowReasonPicker = false;
+            ReasonFeedback = $"Hata nedeni kaydedildi: {SelectedErrorReason}. Tekrar listesinde görünecek.";
+            await _onAnswered();
+        }
+        catch (Exception ex)
+        {
+            ReasonFeedback = "Hata nedeni kaydedilemedi: " + ex.Message;
+            await _service.LogErrorAsync(ex, "quiz.reason");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }
 
@@ -98,6 +140,23 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
     [ObservableProperty] private bool showRatings;
     [ObservableProperty] private bool canAnswerQuestion;
     [ObservableProperty] private bool isDone;
+    [ObservableProperty] private bool isBusy;
+
+    public bool CanAnswer => !IsBusy && CanAnswerQuestion && !IsDone;
+    public bool CanRate => !IsBusy && ShowRatings && !IsDone;
+
+    partial void OnCanAnswerQuestionChanged(bool value) => AnswerCommand.NotifyCanExecuteChanged();
+    partial void OnShowRatingsChanged(bool value) => RateCommand.NotifyCanExecuteChanged();
+    partial void OnIsDoneChanged(bool value)
+    {
+        AnswerCommand.NotifyCanExecuteChanged();
+        RateCommand.NotifyCanExecuteChanged();
+    }
+    partial void OnIsBusyChanged(bool value)
+    {
+        AnswerCommand.NotifyCanExecuteChanged();
+        RateCommand.NotifyCanExecuteChanged();
+    }
 
     public DueReviewViewModel(LearningReviewItem item, EducationContentService service, Func<Task> onChanged)
         : this(service, onChanged)
@@ -126,9 +185,11 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanAnswer))]
     private async Task AnswerAsync(string letter)
     {
+        if (IsBusy || IsDone) return;
+        IsBusy = true;
         try
         {
             var result = await service.RetryReviewQuestionAsync(Item.ItemKey, letter);
@@ -146,12 +207,18 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         {
             FeedbackIsError = true;
             Feedback = "Yanıt kaydedilemedi: " + ex.Message;
+            await service.LogErrorAsync(ex, "review.answer");
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRate))]
     private async Task RateAsync(string qualityText)
     {
+        if (IsBusy || IsDone) return;
         if (!int.TryParse(qualityText, out var quality))
         {
             FeedbackIsError = true;
@@ -159,6 +226,7 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
             return;
         }
 
+        IsBusy = true;
         try
         {
             var interval = await service.RateReviewAsync(Item.ItemKey, quality);
@@ -171,6 +239,11 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         {
             FeedbackIsError = true;
             Feedback = "Tekrar kaydedilemedi: " + ex.Message;
+            await service.LogErrorAsync(ex, "review.rate");
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 }
@@ -178,6 +251,7 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
 public sealed partial class LearningHubViewModel : ObservableObject
 {
     private readonly EducationContentService _service;
+    private long _generation;
 
     public LearningHubViewModel(EducationContentService service)
     {
@@ -198,48 +272,108 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private string note = "";
     [ObservableProperty] private string statusMessage = "Bir konu seçerek başlayın.";
     [ObservableProperty] private bool showReviewPanel;
+    [ObservableProperty] private bool isBusy;
 
-    public async Task LoadAsync()
+    public bool CanInteract => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanInteract));
+        SelectTrackCommand.NotifyCanExecuteChanged();
+        SelectTopicCommand.NotifyCanExecuteChanged();
+        SetStatusCommand.NotifyCanExecuteChanged();
+        SaveNoteCommand.NotifyCanExecuteChanged();
+        MarkExerciseCommand.NotifyCanExecuteChanged();
+        ToggleFavoriteCommand.NotifyCanExecuteChanged();
+        OpenResourceCommand.NotifyCanExecuteChanged();
+        MarkVideoWatchedCommand.NotifyCanExecuteChanged();
+        RefreshCommand.NotifyCanExecuteChanged();
+        ShowReviewCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool IsCurrent(long generation) => generation == _generation;
+
+    /// <summary>Tüm komutlar tek kilitle çalışır; hatalar kullanıcıya ve hata kaydına yazılır.</summary>
+    private async Task RunGuardedAsync(Func<long, Task> action, string errorContext)
+    {
+        if (IsBusy) return;
+        var generation = ++_generation;
+        IsBusy = true;
+        try
+        {
+            await action(generation);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = errorContext + ": " + ex.Message;
+            await _service.LogErrorAsync(ex, "learninghub.command");
+        }
+        finally
+        {
+            if (IsCurrent(generation))
+            {
+                IsBusy = false;
+            }
+        }
+    }
+
+    public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "İçerik yüklenemedi");
+
+    private async Task LoadCoreAsync(long generation)
     {
         Tracks = await _service.GetTracksAsync();
+        if (!IsCurrent(generation)) return;
         ReviewHistory = await _service.GetReviewHistoryAsync();
-        await LoadDueReviewsAsync();
+        await LoadDueReviewsAsync(generation);
+        if (!IsCurrent(generation)) return;
         if (SelectedTrack is null && Tracks.Count > 0)
         {
             SelectedTrack = Tracks[0];
         }
 
-        await LoadTopicsAsync();
+        await LoadTopicsAsync(generation);
+        if (!IsCurrent(generation)) return;
         if (SelectedTopic is not null)
         {
-            await LoadDetailAsync(SelectedTopic.Key);
-            if (StatusMessage == "Bir konu seçerek başlayın.")
-            {
-                StatusMessage = "Konu hazır. Anlatımı inceleyip alıştırmaları çözebilirsiniz.";
-            }
+            await LoadDetailAsync(SelectedTopic.Key, generation);
+        }
+        if (IsCurrent(generation) && StatusMessage == "Bir konu seçerek başlayın.")
+        {
+            StatusMessage = "Konu hazır. Anlatımı inceleyip alıştırmaları çözebilirsiniz.";
         }
     }
 
-    [RelayCommand]
-    private async Task SelectTrackAsync(ContentTrackItem track)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SelectTrackAsync(ContentTrackItem track) =>
+        RunGuardedAsync(generation => SelectTrackCoreAsync(track, generation), "Rota seçilemedi");
+
+    private async Task SelectTrackCoreAsync(ContentTrackItem track, long generation)
     {
         SelectedTrack = track;
         SelectedTopic = null;
         Detail = null;
         ShowReviewPanel = false;
-        await LoadTopicsAsync();
+        await LoadTopicsAsync(generation);
+        if (!IsCurrent(generation) || SelectedTopic is null) return;
+        await LoadDetailAsync(SelectedTopic.Key, generation);
     }
 
-    [RelayCommand]
-    private async Task SelectTopicAsync(TopicListItem topic)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SelectTopicAsync(TopicListItem topic) =>
+        RunGuardedAsync(generation => SelectTopicCoreAsync(topic, generation), "Konu seçilemedi");
+
+    private Task SelectTopicCoreAsync(TopicListItem topic, long generation)
     {
         SelectedTopic = topic;
         ShowReviewPanel = false;
-        await LoadDetailAsync(topic.Key);
+        return LoadDetailAsync(topic.Key, generation);
     }
 
-    [RelayCommand]
-    private async Task SetStatusAsync(string status)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SetStatusAsync(string status) =>
+        RunGuardedAsync(generation => SetStatusCoreAsync(status, generation), "Durum kaydedilemedi");
+
+    private async Task SetStatusCoreAsync(string status, long generation)
     {
         if (SelectedTopic is null) return;
         try
@@ -259,40 +393,50 @@ public sealed partial class LearningHubViewModel : ObservableObject
             "in_progress" => "Konu 'Çalışılıyor' olarak işaretlendi.",
             _ => "İlerleme sıfırlandı."
         };
-        await LoadAsync();
+        await LoadCoreAsync(generation);
     }
 
-    [RelayCommand]
-    private async Task SaveNoteAsync()
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SaveNoteAsync() => RunGuardedAsync(SaveNoteCoreAsync, "Not kaydedilemedi");
+
+    private async Task SaveNoteCoreAsync(long generation)
     {
         if (SelectedTopic is null) return;
         await _service.SaveNoteAsync(SelectedTopic.Key, Note);
         StatusMessage = "Kişisel notunuz kaydedildi.";
-        await LoadReviewAsync();
+        await LoadReviewAsync(generation);
     }
 
-    [RelayCommand]
-    private async Task MarkExerciseAsync()
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task MarkExerciseAsync() => RunGuardedAsync(MarkExerciseCoreAsync, "Alıştırma kaydedilemedi");
+
+    private async Task MarkExerciseCoreAsync(long generation)
     {
         if (SelectedTopic is null) return;
         await _service.MarkExerciseSolvedAsync(SelectedTopic.Key);
-        StatusMessage = "Alıştırma çalışıldı olarak kaydedildi.";
-        await LoadAsync();
+        StatusMessage = "Bu konudaki alıştırmalar çalışıldı olarak kaydedildi.";
+        await LoadCoreAsync(generation);
     }
 
-    [RelayCommand]
-    private async Task ToggleFavoriteAsync(ResourceItem resource)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task ToggleFavoriteAsync(ResourceItem resource) =>
+        RunGuardedAsync(generation => ToggleFavoriteCoreAsync(resource, generation), "Favori güncellenemedi");
+
+    private async Task ToggleFavoriteCoreAsync(ResourceItem resource, long generation)
     {
         await _service.ToggleFavoriteAsync(resource.Id);
         StatusMessage = resource.IsFavorite
             ? $"'{resource.Title}' favorilerden çıkarıldı."
             : $"'{resource.Title}' favorilere eklendi.";
-        await LoadDetailAsync(SelectedTopic?.Key ?? "");
-        await LoadReviewAsync();
+        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation);
+        await LoadReviewAsync(generation);
     }
 
-    [RelayCommand]
-    private async Task OpenResourceAsync(ResourceItem resource)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task OpenResourceAsync(ResourceItem resource) =>
+        RunGuardedAsync(generation => OpenResourceCoreAsync(resource, generation), "Bağlantı açılamadı");
+
+    private async Task OpenResourceCoreAsync(ResourceItem resource, long generation)
     {
         if (!EducationLinkOpener.Open(resource.Url))
         {
@@ -302,11 +446,14 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
         await _service.MarkResourceOpenedAsync(resource.Id, SelectedTopic?.Key);
         StatusMessage = $"'{resource.Title}' tarayıcıda açıldı. İzlediyseniz ayrıca işaretleyin.";
-        await LoadDetailAsync(SelectedTopic?.Key ?? "");
+        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation);
     }
 
-    [RelayCommand]
-    private async Task MarkVideoWatchedAsync(ResourceItem resource)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task MarkVideoWatchedAsync(ResourceItem resource) =>
+        RunGuardedAsync(generation => MarkVideoCoreAsync(resource, generation), "Video durumu kaydedilemedi");
+
+    private async Task MarkVideoCoreAsync(ResourceItem resource, long generation)
     {
         if (SelectedTopic is null)
         {
@@ -315,89 +462,106 @@ public sealed partial class LearningHubViewModel : ObservableObject
         }
 
         await _service.MarkVideoWatchedAsync(SelectedTopic.Key);
-        StatusMessage = $"'{resource.Title}' için video izleme ayrıca kaydedildi.";
-        await LoadDetailAsync(SelectedTopic.Key);
+        StatusMessage = "Video izleme bu konu için kaydedildi (kaynak bazında ayrı kayıt tutulmaz).";
+        await LoadDetailAsync(SelectedTopic.Key, generation);
     }
 
-    [RelayCommand]
-    private async Task RefreshAsync() => await LoadAsync();
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task RefreshAsync() => LoadAsync();
 
-    [RelayCommand]
-    private async Task ShowReviewAsync()
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task ShowReviewAsync() => RunGuardedAsync(ShowReviewCoreAsync, "Tekrar listesi yüklenemedi");
+
+    private async Task ShowReviewCoreAsync(long generation)
     {
         ShowReviewPanel = true;
-        await LoadReviewAsync();
-        await LoadDueReviewsAsync();
+        await LoadReviewAsync(generation);
+        await LoadDueReviewsAsync(generation);
     }
 
-    private async Task LoadTopicsAsync()
+    private async Task LoadTopicsAsync(long generation)
     {
-        Topics = SelectedTrack is null
-            ? []
-            : await _service.GetTopicsAsync(SelectedTrack.Key);
+        var trackKey = SelectedTrack?.Key;
+        var topics = trackKey is null ? [] : await _service.GetTopicsAsync(trackKey);
+        if (!IsCurrent(generation)) return;
+        Topics = topics;
         if (SelectedTopic is null && Topics.Count > 0)
         {
             SelectedTopic = Topics[0];
         }
     }
 
-    private async Task LoadDetailAsync(string topicKey)
+    private async Task LoadDetailAsync(string topicKey, long generation)
     {
         if (string.IsNullOrEmpty(topicKey))
         {
-            Detail = null;
+            if (IsCurrent(generation)) Detail = null;
             return;
         }
 
-        Detail = await _service.GetTopicAsync(topicKey);
-        if (Detail is null)
-        {
-            return;
-        }
+        var detail = await _service.GetTopicAsync(topicKey);
+        if (!IsCurrent(generation) || SelectedTopic?.Key != topicKey) return;
+        Detail = detail;
+        if (detail is null) return;
 
-        Note = Detail.Note;
-        QuizQuestions = Detail.Questions
-            .Select(q => new QuizQuestionViewModel(q, _service, () => _ = RefreshAfterQuizAsync())).ToList();
-        Exercises = Detail.Exercises.Select(e => new ExerciseViewModel(e)).ToList();
+        Note = detail.Note;
+        QuizQuestions = detail.Questions
+            .Select(q => new QuizQuestionViewModel(q, _service, RefreshAfterQuizAsync)).ToList();
+        Exercises = detail.Exercises.Select(e => new ExerciseViewModel(e)).ToList();
     }
 
     private async Task RefreshAfterQuizAsync()
     {
-        await RefreshProgressAsync();
-        StatusMessage = "Mini test yanıtı kaydedildi.";
+        var generation = _generation;
+        try
+        {
+            await RefreshProgressAsync(generation);
+            StatusMessage = "Mini test yanıtı kaydedildi.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "Mini test durumu yenilenemedi: " + ex.Message;
+            await _service.LogErrorAsync(ex, "learninghub.quiz.refresh");
+        }
     }
 
-    private async Task RefreshProgressAsync()
+    private async Task RefreshProgressAsync(long generation)
     {
-        await LoadTopicsAsync();
+        await LoadTopicsAsync(generation);
         var key = SelectedTopic?.Key;
+        if (!IsCurrent(generation)) return;
         if (!string.IsNullOrEmpty(key))
         {
             var fresh = await _service.GetTopicAsync(key);
-            if (fresh is not null && Detail is not null)
+            if (IsCurrent(generation) && fresh is not null && Detail is not null)
             {
                 Detail = Detail with { Progress = fresh.Progress };
             }
         }
 
         ReviewHistory = await _service.GetReviewHistoryAsync();
-        await LoadDueReviewsAsync();
+        await LoadDueReviewsAsync(generation);
     }
 
-    private async Task LoadDueReviewsAsync()
+    private async Task LoadDueReviewsAsync(long generation)
     {
         var items = await _service.GetDueReviewsAsync();
         var reviews = new List<DueReviewViewModel>();
         foreach (var item in items)
         {
-            var review = new DueReviewViewModel(item, _service, () => _ = RefreshProgressAsync());
+            var review = new DueReviewViewModel(item, _service, RefreshAfterQuizAsync);
             await review.InitializeAsync();
             reviews.Add(review);
         }
+        if (!IsCurrent(generation)) return;
         DueReviews = reviews;
         DueCount = DueReviews.Count;
         ReviewButtonLabel = $"Tekrar listesi ({DueCount})";
     }
 
-    private async Task LoadReviewAsync() => ReviewHistory = await _service.GetReviewHistoryAsync();
+    private async Task LoadReviewAsync(long generation)
+    {
+        var history = await _service.GetReviewHistoryAsync();
+        if (IsCurrent(generation)) ReviewHistory = history;
+    }
 }

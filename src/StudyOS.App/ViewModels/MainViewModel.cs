@@ -64,7 +64,7 @@ public partial class MainViewModel : ObservableObject
     private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
 
     [RelayCommand]
-    private void Navigate(string? pageKey)
+    private async Task NavigateAsync(string? pageKey)
     {
         var key = pageKey?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(key)) return;
@@ -82,7 +82,7 @@ public partial class MainViewModel : ObservableObject
             CurrentPageTitle = module.Title;
             CurrentPageKey = key;
             CurrentPage = new ModuleView { DataContext = module };
-            _ = module.LoadAsync();
+            await module.LoadAsync();
             return;
         }
 
@@ -92,30 +92,31 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageTitle = "Gelişim Analizi";
                 CurrentPageKey = key;
                 CurrentPage = new AnalyticsView { DataContext = _analytics };
-                _ = _analytics.LoadAsync();
+                await _analytics.LoadAsync();
                 break;
             case "ai":
                 CurrentPageTitle = "AI Öğretmen";
                 CurrentPageKey = key;
                 CurrentPage = new AiTutorView { DataContext = _aiTutor };
+                await _aiTutor.LoadHistoryAsync();
                 break;
             case "learning-hub":
                 CurrentPageTitle = "İçerik Merkezi";
                 CurrentPageKey = key;
                 CurrentPage = _learning;
-                _ = _learning.LoadAsync();
+                await _learning.LoadAsync();
                 break;
             case "resource-catalog":
                 CurrentPageTitle = "Kaynak Kataloğu";
                 CurrentPageKey = key;
                 CurrentPage = _resourceCatalog;
-                _ = _resourceCatalog.LoadAsync();
+                await _resourceCatalog.LoadAsync();
                 break;
             case "settings":
                 CurrentPageTitle = "Ayarlar";
                 CurrentPageKey = key;
                 CurrentPage = new SettingsView { DataContext = _settings };
-                _ = _settings.LoadAsync();
+                await _settings.LoadAsync();
                 break;
         }
     }

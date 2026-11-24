@@ -100,6 +100,65 @@ public class ModuleTests
     }
 
     [Fact]
+    public async Task ExamModule_RejectsOutOfRangeCountAndNormalizesTurkishDate()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["exams"], repository);
+        Set(viewModel, "exam_name", "TTY 1");
+        Set(viewModel, "exam_type", "tyt");
+        Set(viewModel, "exam_date", "2026-11-23");
+        Set(viewModel, "correct_count", "-1");
+        Set(viewModel, "wrong_count", "0");
+        Set(viewModel, "blank_count", "0");
+
+        await viewModel.AddCommand.ExecuteAsync(null);
+        Assert.Contains("aralığında", viewModel.ErrorMessage);
+        Assert.Empty(await repository.QueryAsync("SELECT id FROM exam_results;"));
+
+        Set(viewModel, "correct_count", "60");
+        Set(viewModel, "exam_date", "24.11.2026");
+        await viewModel.AddCommand.ExecuteAsync(null);
+
+        var rows = await repository.QueryAsync("SELECT exam_date FROM exam_results;");
+        Assert.Equal("2026-11-24", rows[0].Text("exam_date"));
+    }
+
+    [Fact]
+    public async Task WrongBook_RejectsIntervalOutsideOneTo365Days()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["wrongbook"], repository);
+        Set(viewModel, "question_text", "Aralık testi");
+        Set(viewModel, "review_interval_days", "366");
+
+        await viewModel.AddCommand.ExecuteAsync(null);
+
+        Assert.Contains("1–365", viewModel.ErrorMessage);
+        Assert.Empty(await repository.QueryAsync("SELECT id FROM question_errors;"));
+    }
+
+    [Fact]
+    public async Task Library_RejectsUnsafeResourceLocation()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["library"], repository);
+        Set(viewModel, "title", "Kaynak");
+        Set(viewModel, "path_or_url", "file:///C:/secret.txt");
+        Set(viewModel, "kind", "link");
+
+        await viewModel.AddCommand.ExecuteAsync(null);
+
+        Assert.Contains("http(s)", viewModel.ErrorMessage);
+        Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+    }
+
+    [Fact]
     public async Task WrongBook_MasteryAdvancesReviewInterval()
     {
         using var temp = new TempDatabase();
@@ -125,6 +184,42 @@ public class ModuleTests
         Assert.Equal(7, Convert.ToInt32(rows[0].Text("review_interval_days")));
         Assert.Equal(1, Convert.ToInt32(rows[0].Text("is_mastered")));
         Assert.NotEqual("2026-11-20", rows[0].Text("next_review_at"));
+    }
+
+    [Fact]
+    public async Task ReviewScheduleFailure_RollsBackMasteryUpdate()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var id = await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = "İşlem testi",
+            ["review_interval_days"] = 3,
+            ["is_mastered"] = 0
+        });
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TRIGGER fail_schedule BEFORE INSERT ON legacy_review_schedule
+                BEGIN SELECT RAISE(ABORT, 'schedule test failure'); END;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["wrongbook"], repository);
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = viewModel.Items.Single();
+        Set(viewModel, "is_mastered", "1");
+        await viewModel.UpdateCommand.ExecuteAsync(null);
+
+        Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
+        var rows = await repository.QueryAsync(
+            "SELECT review_interval_days, is_mastered FROM question_errors WHERE id = $id", ("$id", id));
+        Assert.Equal("3", rows[0].Text("review_interval_days"));
+        Assert.Equal("0", rows[0].Text("is_mastered"));
+        Assert.Empty(await repository.QueryAsync("SELECT source_id FROM legacy_review_schedule;"));
     }
 
     [Fact]
@@ -167,6 +262,34 @@ public class ModuleTests
     }
 
     [Fact]
+    public async Task Analytics_CountRowsDoNotShowFabricatedPercentages()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        for (var i = 0; i < 6; i++)
+        {
+            await repository.InsertAsync("subjects", new Dictionary<string, object?>
+            {
+                ["name"] = $"Ders {i}", ["category"] = "TYT", ["sort_order"] = i
+            });
+        }
+
+        var analytics = new AnalyticsViewModel(repository);
+        await analytics.LoadAsync();
+
+        foreach (var label in new[] { "Ders", "Konu", "Deneme", "Bekleyen tekrar" })
+        {
+            var row = Assert.Single(analytics.Metrics, m => m.Label == label);
+            Assert.Equal(0, row.Percent);
+            Assert.False(row.ShowBar);
+        }
+        Assert.Contains(analytics.Metrics, m => m.Label == "Görev tamamlama" && m.ShowBar);
+        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && m.ShowBar);
+        Assert.True(analytics.IsSparse);
+    }
+
+    [Fact]
     public async Task OfflineTutor_UsesLocalDataAndSavesInteraction()
     {
         using var temp = new TempDatabase();
@@ -197,6 +320,58 @@ public class ModuleTests
 
         Assert.True(File.Exists(path));
         Assert.Equal(temp.BackupDirectory, Path.GetDirectoryName(path));
+    }
+
+    [Fact]
+    public async Task FormMode_AddUpdatesInsteadOfDuplicating_AndCancelResetsForm()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository);
+        Set(viewModel, "title", "İlk görev");
+        Set(viewModel, "status", "planned");
+
+        await viewModel.AddCommand.ExecuteAsync(null);
+        Assert.Equal("Ekle", viewModel.FormActionLabel);
+        Assert.False(viewModel.IsEditing);
+        Assert.Equal(1, await CountAsync(temp, "SELECT COUNT(*) AS n FROM study_tasks;"));
+
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = viewModel.Items.Single();
+        Assert.True(viewModel.IsEditing);
+        Assert.Equal("Değişiklikleri kaydet", viewModel.FormActionLabel);
+        Set(viewModel, "title", "Düzenlenen görev");
+        await viewModel.AddCommand.ExecuteAsync(null);
+
+        Assert.Equal(1, await CountAsync(temp, "SELECT COUNT(*) AS n FROM study_tasks;"));
+        Assert.Equal("Düzenlenen görev", (await repository.QueryAsync("SELECT title FROM study_tasks;"))[0].Text("title"));
+
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = viewModel.Items.Single();
+        viewModel.CancelEditCommand.Execute(null);
+        Assert.False(viewModel.IsEditing);
+        Assert.Equal("", viewModel.Fields.First(f => f.Key == "title").Value);
+        Assert.Equal(1, await CountAsync(temp, "SELECT COUNT(*) AS n FROM study_tasks;"));
+    }
+
+    [Fact]
+    public async Task Refresh_ClearsStaleFormValues()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository);
+        await viewModel.LoadAsync();
+        Set(viewModel, "title", "Yarım kalan taslak");
+
+        await viewModel.LoadAsync();
+
+        Assert.Null(viewModel.SelectedItem);
+        Assert.False(viewModel.IsEditing);
+        Assert.All(viewModel.Fields, field =>
+            Assert.Equal(ModuleCatalog.All["planner"].Fields.First(f => f.Key == field.Key).DefaultValue,
+                field.Value));
     }
 
     private static void Set(ModuleViewModel viewModel, string key, string value)

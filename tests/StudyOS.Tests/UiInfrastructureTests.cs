@@ -1,5 +1,6 @@
 using System.IO;
 using StudyOS.App.Data;
+using StudyOS.App.Models;
 using StudyOS.App.Services;
 using StudyOS.App.ViewModels;
 using Xunit;
@@ -96,14 +97,14 @@ public class UiInfrastructureTests
             "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
         var wrong = correct == "A" ? "B" : "A";
 
-        var rightQuiz = new QuizQuestionViewModel(question, service, () => { })
+        var rightQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask)
         {
             SelectedChoice = new StudyOS.App.Models.OptionChoice(correct, "doğru")
         };
         await rightQuiz.CheckQuizCommand.ExecuteAsync(null);
         Assert.False(rightQuiz.FeedbackIsError);
 
-        var wrongQuiz = new QuizQuestionViewModel(question, service, () => { })
+        var wrongQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask)
         {
             SelectedChoice = new StudyOS.App.Models.OptionChoice(wrong, "yanlış")
         };
@@ -119,21 +120,125 @@ public class UiInfrastructureTests
     }
 
     [Fact]
+    public async Task LearningHub_TrackChangeLoadsFirstTopicDetail()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+        var service = new EducationContentService(repository);
+        var viewModel = new LearningHubViewModel(service);
+
+        await viewModel.LoadAsync();
+        Assert.NotNull(viewModel.Detail);
+        Assert.Equal(viewModel.SelectedTopic!.Key, viewModel.Detail!.Key);
+
+        var secondTrack = viewModel.Tracks[1];
+        await viewModel.SelectTrackCommand.ExecuteAsync(secondTrack);
+
+        Assert.Equal(secondTrack.Key, viewModel.SelectedTrack!.Key);
+        Assert.NotNull(viewModel.SelectedTopic);
+        Assert.Equal(secondTrack.Key, viewModel.SelectedTopic.TrackKey);
+        Assert.NotNull(viewModel.Detail);
+        Assert.Equal(viewModel.SelectedTopic.Key, viewModel.Detail!.Key);
+        Assert.Equal(viewModel.SelectedTopic.Title, viewModel.Detail.Title);
+    }
+
+    [Fact]
+    public async Task WindowPreferences_SaveClampsOutOfRangeValues()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var service = new WindowPreferencesService(temp.Context);
+
+        await service.SaveAsync(new WindowPreferences(10, 20, true));
+        var loaded = await service.LoadAsync();
+
+        Assert.Equal(1000, loaded.Width);
+        Assert.Equal(600, loaded.Height);
+        Assert.True(loaded.Maximized);
+    }
+
+    [Fact]
+    public async Task AiTutor_LoadHistoryAsync_ShowsPersistedInteractionsSafely()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var first = new AiTutorViewModel(repository) { Prompt = "tekrar sorularım" };
+        await first.AskCommand.ExecuteAsync(null);
+
+        var second = new AiTutorViewModel(repository);
+        await second.LoadHistoryAsync();
+
+        Assert.Single(second.History);
+        Assert.Contains("tekrar sorularım", second.History[0]);
+        Assert.False(second.IsBusy);
+        Assert.True(second.CanAsk);
+    }
+
+    [Fact]
+    public async Task ResourceCatalog_CommandFailureShowsErrorAndStaysRetryable()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+        var service = new EducationContentService(repository);
+        var resource = (await service.GetResourcesAsync(new ResourceFilter()))[0];
+        await service.ToggleFavoriteAsync(resource.Id);
+        await repository.ExecuteAsync("""
+            CREATE TRIGGER fail_unfavorite BEFORE DELETE ON resource_favorites
+            BEGIN SELECT RAISE(ABORT, 'test failure'); END;
+            """);
+        var viewModel = new ResourceCatalogViewModel(service);
+        await viewModel.LoadAsync();
+        var errorsBefore = (await repository.QueryAsync("SELECT COUNT(*) AS n FROM app_errors;"))[0].Number("n");
+
+        await viewModel.ToggleFavoriteCommand.ExecuteAsync(resource);
+
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.ErrorMessage));
+        Assert.Equal(errorsBefore + 1,
+            (await repository.QueryAsync("SELECT COUNT(*) AS n FROM app_errors;"))[0].Number("n"));
+        Assert.True(viewModel.CanInteract);
+    }
+
+    [Fact]
     public void LearningHubXaml_UsesAccessibleColoredFeedback_AndModuleXamlUsesExplicitComboBoxStyle()
     {
         var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
         var theme = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Resources", "Theme.xaml"));
         var learning = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "LearningHubView.xaml"));
         var module = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "ModuleView.xaml"));
+        var dashboard = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "DashboardView.xaml"));
+        var analytics = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "AnalyticsView.xaml"));
+        var settings = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "SettingsView.xaml"));
+        var main = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "MainViewModel.cs"));
+        var onboarding = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "OnboardingViewModel.cs"));
+        var hubCode = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "LearningHubViewModel.cs"));
 
         Assert.Contains("FeedbackTextBlockStyle", theme);
         Assert.Contains("ControlTemplate TargetType=\"ComboBox\"", theme);
         Assert.Contains("FeedbackIsError", theme);
+        Assert.DoesNotContain("FocusVisualStyle\" Value=\"{x:Null}\"", theme);
+        Assert.Contains("Property=\"IsKeyboardFocused\"", theme);
         Assert.Contains("Style=\"{StaticResource FeedbackTextBlockStyle}\"", learning);
         Assert.Contains("AutomationProperties.Name=\"Mini test sonucu\"", learning);
         Assert.Contains("AutomationProperties.Name=\"Tekrar sonucu\"", learning);
         Assert.Contains("Choices[0].Text", learning);
-        Assert.Contains("Style=\"{StaticResource FieldComboBoxStyle}\"", module);
+        Assert.Contains("Bu konudaki alıştırmaları çalıştım olarak işaretle", learning);
+        Assert.Contains("Bu konunun videosunu izledim", learning);
         Assert.DoesNotContain("Content=\"A seçeneği\"", learning);
+        Assert.Contains("Style=\"{StaticResource FieldComboBoxStyle}\"", module);
+        Assert.Contains("Content=\"{Binding FormActionLabel}\"", module);
+        Assert.Contains("Command=\"{Binding NewCommand}\"", module);
+        Assert.Contains("Command=\"{Binding CancelEditCommand}\"", module);
+        Assert.Contains("IsEnabled=\"False\"", dashboard);
+        Assert.Contains("Örnek veri — işaretleme kaydedilmez.", dashboard);
+        Assert.Contains("Binding ShowBar", analytics);
+        Assert.Contains("Yedekten geri yükle", settings);
+        Assert.DoesNotContain("_ = ", main);
+        Assert.DoesNotContain("_ = ", onboarding);
+        Assert.DoesNotContain("_ = ", hubCode);
     }
 }

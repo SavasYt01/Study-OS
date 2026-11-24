@@ -70,9 +70,13 @@
                         <Button Content="Temizle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
                                 Command="{Binding ClearFiltersCommand}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="2" Text="{Binding StatusMessage}"
-                               FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
-                               VerticalAlignment="Center" HorizontalAlignment="Right" Margin="10,0,0,0" />
+                    <StackPanel Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="2" HorizontalAlignment="Right"
+                                Margin="10,0,0,0">
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Right" />
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="10.5" Foreground="{StaticResource DangerBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Right" />
+                    </StackPanel>
                 </Grid>
             </StackPanel>
         </Border>

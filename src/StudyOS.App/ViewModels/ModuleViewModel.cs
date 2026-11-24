@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
@@ -17,6 +18,7 @@ public sealed partial class ModuleViewModel : ObservableObject
     private readonly EntityRepository _repository;
     private readonly IDeleteConfirmation _confirmation;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
+    private Task _loadTask = Task.CompletedTask;
     private Task _lookupRefresh = Task.CompletedTask;
     private bool _refreshingLookups;
     private static readonly int[] ReviewLadder = [1, 3, 7, 14, 30];
@@ -71,6 +73,11 @@ public sealed partial class ModuleViewModel : ObservableObject
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private bool showArchived;
+    [ObservableProperty] private bool isEditing;
+
+    public bool CanSave => !IsBusy;
+    public bool CanLoad => !IsBusy;
+    public string FormActionLabel => IsEditing ? "Değişiklikleri kaydet" : "Ekle";
 
     public bool IsSelectedArchived => SelectedItem is not null && HasArchive &&
         SelectedItem.Values.TryGetValue(Definition.ArchiveColumn, out var value) &&
@@ -92,12 +99,24 @@ public sealed partial class ModuleViewModel : ObservableObject
         DeleteCommand.NotifyCanExecuteChanged();
         ArchiveCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
-        if (value is null) return;
+        CancelEditCommand.NotifyCanExecuteChanged();
+        if (value is null)
+        {
+            IsEditing = false;
+            return;
+        }
         foreach (var field in Fields)
         {
             field.Value = value.Values.TryGetValue(field.Key, out var text) ? text : string.Empty;
         }
+        IsEditing = true;
         TrackLookupRefresh(RefreshLookupsAsync);
+    }
+
+    partial void OnIsEditingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(FormActionLabel));
+        CancelEditCommand.NotifyCanExecuteChanged();
     }
 
     /// <summary>Olay kaynaklı liste yenilemelerinin bitmesini bekler (testler ve ardışık yüklemeler için).</summary>
@@ -116,6 +135,8 @@ public sealed partial class ModuleViewModel : ObservableObject
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanSave));
+        OnPropertyChanged(nameof(CanLoad));
         OnPropertyChanged(nameof(IsSelectedArchived));
         OnPropertyChanged(nameof(CanArchive));
         OnPropertyChanged(nameof(CanRestore));
@@ -123,11 +144,16 @@ public sealed partial class ModuleViewModel : ObservableObject
         DeleteCommand.NotifyCanExecuteChanged();
         ArchiveCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
+        AddCommand.NotifyCanExecuteChanged();
+        LoadCommand.NotifyCanExecuteChanged();
+        NewCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnShowArchivedChanged(bool value) => _ = LoadAsync();
+    partial void OnShowArchivedChanged(bool value) => TrackLoad();
 
-    [RelayCommand]
+    private void TrackLoad() => _loadTask = RunAfterAsync(_loadTask, LoadAsync);
+
+    [RelayCommand(CanExecute = nameof(CanLoad))]
     public async Task LoadAsync()
     {
         await _lookupRefresh.ConfigureAwait(false);
@@ -182,6 +208,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 });
             }
             SelectedItem = null;
+            ResetFields();
             OnPropertyChanged(nameof(IsEmpty));
         }
         catch (Exception ex)
@@ -293,28 +320,27 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private async Task AddAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
-        if (!TryBuildValues(out var values)) return;
-        var relationError = await ValidateRelationsAsync(values);
-        if (relationError is not null)
-        {
-            ErrorMessage = relationError;
-            return;
-        }
         IsBusy = true;
         try
         {
-            await _repository.InsertAsync(Definition.Table, values);
-            ResetFields();
-            await LoadAsync();
+            if (IsEditing)
+            {
+                await SaveCurrentRecordAsync();
+            }
+            else
+            {
+                await InsertCurrentRecordAsync();
+            }
         }
         catch (Exception ex)
         {
-            ErrorMessage = FriendlyError(ex, "eklenemedi");
-            await _repository.LogErrorAsync(ex.Message, Definition.Key + ".add");
+            ErrorMessage = FriendlyError(ex, IsEditing ? "güncellenemedi" : "eklenemedi");
+            await _repository.LogErrorAsync(ex.Message, Definition.Key + (IsEditing ? ".update" : ".add"));
         }
         finally
         {
@@ -322,10 +348,54 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
+    [RelayCommand(CanExecute = nameof(CanLoad))]
+    private void New()
+    {
+        if (IsBusy) return;
+        ErrorMessage = null;
+        SelectedItem = null;
+        ResetFields();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsEditing))]
+    private void CancelEdit() => New();
+
     [RelayCommand(CanExecute = nameof(CanEdit))]
     private async Task UpdateAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
+        IsBusy = true;
+        try
+        {
+            await SaveCurrentRecordAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = FriendlyError(ex, "güncellenemedi");
+            await _repository.LogErrorAsync(ex.Message, Definition.Key + ".update");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task InsertCurrentRecordAsync()
+    {
+        if (!TryBuildValues(out var values)) return;
+        var relationError = await ValidateRelationsAsync(values);
+        if (relationError is not null)
+        {
+            ErrorMessage = relationError;
+            return;
+        }
+        await _repository.InsertAsync(Definition.Table, values);
+        await LoadAsync();
+    }
+
+    private async Task SaveCurrentRecordAsync()
+    {
         if (SelectedItem is null || !TryBuildValues(out var values)) return;
         if (Definition.Key == "learning")
         {
@@ -342,22 +412,16 @@ public sealed partial class ModuleViewModel : ObservableObject
             ErrorMessage = relationError;
             return;
         }
-        await ApplySpacedRepetitionAsync(values);
-        IsBusy = true;
-        try
+        var writeReviewSchedule = ApplySpacedRepetition(values);
+        await _repository.ExecuteInTransactionAsync(async scoped =>
         {
-            await _repository.UpdateAsync(Definition.Table, SelectedItem.Id, values);
-            await LoadAsync();
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = FriendlyError(ex, "güncellenemedi");
-            await _repository.LogErrorAsync(ex.Message, Definition.Key + ".update");
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            await scoped.UpdateAsync(Definition.Table, SelectedItem.Id, values);
+            if (writeReviewSchedule)
+            {
+                await WriteLegacyReviewScheduleAsync(scoped, values);
+            }
+        });
+        await LoadAsync();
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
@@ -391,10 +455,7 @@ public sealed partial class ModuleViewModel : ObservableObject
 
             if (HasArchive)
             {
-                await _repository.ExecuteAsync(
-                    $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
-                    ("$value", Definition.ArchiveArchivedValue), ("$id", SelectedItem.Id));
-                await SaveArchiveStateAsync();
+                await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
             }
             else
             {
@@ -421,10 +482,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            await SaveArchiveStateAsync();
-            await _repository.ExecuteAsync(
-                $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
-                ("$value", Definition.ArchiveArchivedValue), ("$id", SelectedItem.Id));
+            await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
             await LoadAsync();
         }
         catch (Exception ex)
@@ -446,18 +504,21 @@ public sealed partial class ModuleViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var value = Definition.ArchiveRestoreValue;
-            if (Definition.Key == "learning")
+            await _repository.ExecuteInTransactionAsync(async scoped =>
             {
-                var rows = await _repository.QueryAsync(
-                    "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id;",
-                    ("$id", SelectedItem.Id));
-                if (rows.Count > 0 && !string.IsNullOrWhiteSpace(rows[0].Text("previous_status")))
-                    value = rows[0].Text("previous_status")!;
-            }
-            await _repository.ExecuteAsync(
-                $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
-                ("$value", value), ("$id", SelectedItem.Id));
+                var value = Definition.ArchiveRestoreValue;
+                if (Definition.Key == "learning")
+                {
+                    var rows = await scoped.QueryAsync(
+                        "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id;",
+                        ("$id", SelectedItem.Id));
+                    if (rows.Count > 0 && !string.IsNullOrWhiteSpace(rows[0].Text("previous_status")))
+                        value = rows[0].Text("previous_status")!;
+                }
+                await scoped.ExecuteAsync(
+                    $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
+                    ("$value", value), ("$id", SelectedItem.Id));
+            });
             await LoadAsync();
         }
         catch (Exception ex)
@@ -471,12 +532,27 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
-    private async Task SaveArchiveStateAsync()
+    private async Task ArchiveInTransactionAsync(string archivedValue)
     {
-        if (Definition.Key != "learning" || SelectedItem is null) return;
-        var previous = SelectedItem.Values.TryGetValue("status", out var value) ? value : "not_started";
+        await _repository.ExecuteInTransactionAsync(async scoped =>
+        {
+            await scoped.ExecuteAsync(
+                $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
+                ("$value", archivedValue), ("$id", SelectedItem!.Id));
+            await SaveArchiveStateAsync(scoped, SelectedItem.Id);
+        });
+    }
+
+    private async Task SaveArchiveStateAsync(EntityRepository repository, long topicId)
+    {
+        if (Definition.Key != "learning") return;
+        string? previous = null;
+        if (SelectedItem is not null && SelectedItem.Values.TryGetValue("status", out var value))
+        {
+            previous = value;
+        }
         if (string.IsNullOrWhiteSpace(previous) || previous == "archived") previous = "not_started";
-        await _repository.ExecuteAsync(
+        await repository.ExecuteAsync(
             """
             INSERT INTO topic_archive_states (topic_id, previous_status, archived_at)
             VALUES ($id, $status, CURRENT_TIMESTAMP)
@@ -484,7 +560,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 previous_status = excluded.previous_status,
                 archived_at = excluded.archived_at;
             """,
-            ("$id", SelectedItem.Id), ("$status", previous));
+            ("$id", topicId), ("$status", previous));
     }
 
     private static long? OptionalId(IReadOnlyDictionary<string, object?> values, string key)
@@ -547,6 +623,34 @@ public sealed partial class ModuleViewModel : ObservableObject
         return rows.Count > 0 && Convert.ToInt64(rows[0].Number("subject_id")) == subjectId;
     }
 
+    private bool IsInRange(ModuleField field, double number)
+    {
+        if (Definition.Ranges is null ||
+            !Definition.Ranges.TryGetValue(field.Key, out var range))
+        {
+            return true;
+        }
+        if (number >= range.Min && number <= range.Max)
+        {
+            return true;
+        }
+        ErrorMessage = $"{field.Label} alanı {range.Min:0.##}–{range.Max:0.##} aralığında olmalı.";
+        return false;
+    }
+
+    private static bool TryNormalizeDate(string raw, out string normalized)
+    {
+        string[] formats = ["yyyy-MM-dd", "dd.MM.yyyy", "yyyy/MM/dd"];
+        if (DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date))
+        {
+            normalized = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            return true;
+        }
+        normalized = string.Empty;
+        return false;
+    }
+
     private bool TryBuildValues(out Dictionary<string, object?> values)
     {
         values = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -581,7 +685,11 @@ public sealed partial class ModuleViewModel : ObservableObject
             {
                 if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
                 {
-                    ErrorMessage = $"{field.Label} alanı sayı olmalı.";
+                    ErrorMessage = $"{field.Label} alanı tam sayı olmalı.";
+                    return false;
+                }
+                if (!IsInRange(field, number))
+                {
                     return false;
                 }
                 values[field.Key] = number;
@@ -593,7 +701,30 @@ public sealed partial class ModuleViewModel : ObservableObject
                     ErrorMessage = $"{field.Label} alanı sayı olmalı.";
                     return false;
                 }
+                if (!IsInRange(field, real))
+                {
+                    return false;
+                }
                 values[field.Key] = real;
+            }
+            else if (Definition.DateFields?.Contains(field.Key) == true)
+            {
+                if (!TryNormalizeDate(raw, out var date))
+                {
+                    ErrorMessage = $"{field.Label} alanı geçerli bir tarih olmalı (yyyy-MM-dd veya gg.AA.yyyy).";
+                    return false;
+                }
+                values[field.Key] = date;
+            }
+            else if (Definition.PathOrUrlFields?.Contains(field.Key) == true)
+            {
+                if (!EducationLinkOpener.IsAllowedUrl(raw) &&
+                    !(Path.IsPathRooted(raw) && (File.Exists(raw) || Directory.Exists(raw))))
+                {
+                    ErrorMessage = $"{field.Label} alanı http(s) bağlantısı veya erişilebilir bir dosya yolu olmalı.";
+                    return false;
+                }
+                values[field.Key] = raw;
             }
             else
             {
@@ -633,12 +764,12 @@ public sealed partial class ModuleViewModel : ObservableObject
         return "Kayıt " + action + ": " + message;
     }
 
-    /// <summary>Yanlış defteri ve kelime kartları için aralıklı tekrar.</summary>
-    private async Task ApplySpacedRepetitionAsync(Dictionary<string, object?> values)
+    /// <summary>Yanlış defteri ve kelime kartları için aralıklı tekrar değerlerini hesaplar.</summary>
+    private bool ApplySpacedRepetition(Dictionary<string, object?> values)
     {
-        if (Definition.Key is not ("wrongbook" or "english") || SelectedItem is null) return;
+        if (Definition.Key is not ("wrongbook" or "english") || SelectedItem is null) return false;
         var mastered = string.Equals(values.TryGetValue("is_mastered", out var m) ? m?.ToString() : "0", "1");
-        if (!mastered) return;
+        if (!mastered) return false;
 
         var current = 0;
         if (SelectedItem.Values.TryGetValue("review_interval_days", out var raw) &&
@@ -646,17 +777,23 @@ public sealed partial class ModuleViewModel : ObservableObject
         var next = ReviewLadder.FirstOrDefault(x => x > current, ReviewLadder[^1]);
         values["review_interval_days"] = next;
         values["next_review_at"] = DateTime.Today.AddDays(next).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        return true;
+    }
 
+    private async Task WriteLegacyReviewScheduleAsync(
+        EntityRepository repository, IReadOnlyDictionary<string, object?> values)
+    {
         var sourceTable = Definition.Key == "wrongbook" ? "question_errors" : "flashcards";
-        var due = values["next_review_at"]?.ToString() ?? DateTime.Today.AddDays(next).ToString("yyyy-MM-dd");
-        await _repository.ExecuteAsync(
+        var due = values["next_review_at"]?.ToString() ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var interval = Convert.ToInt32(values["review_interval_days"]);
+        await repository.ExecuteAsync(
             """
             INSERT INTO legacy_review_schedule (source_table, source_id, is_open, due_at, interval_days)
             VALUES ($table, $id, 0, $due, $interval)
             ON CONFLICT(source_table, source_id) DO UPDATE SET
                 is_open = 0, due_at = excluded.due_at, interval_days = excluded.interval_days;
             """,
-            ("$table", sourceTable), ("$id", SelectedItem.Id), ("$due", due), ("$interval", next));
+            ("$table", sourceTable), ("$id", SelectedItem!.Id), ("$due", due), ("$interval", interval));
     }
 
     private void ResetFields()

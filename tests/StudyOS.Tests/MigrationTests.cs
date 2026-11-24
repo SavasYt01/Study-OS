@@ -33,7 +33,9 @@ public class MigrationTests
 
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        var backup = Assert.Single(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        await DatabaseMigrationService.VerifyBackupAsync(backup, 0);
+        Assert.Single(Directory.GetFiles(temp.DirectoryPath, "studyos_replace_backup_*.db"));
         await using var connection = await temp.Context.CreateConnectionAsync();
         Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
 
@@ -42,6 +44,17 @@ public class MigrationTests
         Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection, "SELECT COUNT(*) FROM study_tasks;")));
         Assert.Equal("Test görev", (await ScalarAsync(connection, "SELECT title FROM study_tasks WHERE id = 1;"))?.ToString());
         Assert.Equal("Matematik", (await ScalarAsync(connection, "SELECT name FROM subjects WHERE id = 1;"))?.ToString());
+
+        await using var identityCommand = connection.CreateCommand();
+        identityCommand.CommandText = "SELECT key FROM app_settings ORDER BY key;";
+        var settingsKeys = new List<string>();
+        await using (var reader = await identityCommand.ExecuteReaderAsync())
+        {
+            while (await reader.ReadAsync()) settingsKeys.Add(reader.GetString(0));
+        }
+        Assert.Equal(["theme"], settingsKeys);
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM study_tasks WHERE id = 1;")));
 
         await using var fkCommand = connection.CreateCommand();
         fkCommand.CommandText = "PRAGMA foreign_key_check;";
@@ -76,6 +89,27 @@ public class MigrationTests
     }
 
     [Fact]
+    public async Task FutureDatabaseVersion_IsRejectedWithoutDowngrade()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion + 1};";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory));
+
+        Assert.Contains("daha yeni", exception.Message);
+        await using var check = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(DatabaseSchema.CurrentVersion + 1, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Empty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+    }
+
+    [Fact]
     public async Task VersionFiveDatabase_UpgradesToSix_WithAdditiveTablesAndBackfill()
     {
         using var temp = new TempDatabase();
@@ -84,7 +118,8 @@ public class MigrationTests
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
         Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
-        Assert.NotEmpty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        var backup = Assert.Single(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        await DatabaseMigrationService.VerifyBackupAsync(backup, DatabaseSchema.Version5);
         await using var connection = await temp.Context.CreateConnectionAsync();
         foreach (var table in DatabaseSchema.Version6Tables)
         {

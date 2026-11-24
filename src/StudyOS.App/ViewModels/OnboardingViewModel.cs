@@ -75,7 +75,18 @@ public partial class OnboardingViewModel : ObservableObject
     [ObservableProperty] private bool isStep6Visible;
     [ObservableProperty] private string summaryText = string.Empty;
 
-    public bool CanGoBack => StepIndex > 1;
+    public bool CanGoBack => StepIndex > 1 && !IsBusy;
+    public bool CanContinue => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanContinue));
+        NextCommand.NotifyCanExecuteChanged();
+        BackCommand.NotifyCanExecuteChanged();
+        SaveCommand.NotifyCanExecuteChanged();
+        DeferCommand.NotifyCanExecuteChanged();
+    }
 
     private static readonly string[] StepLabels =
     [
@@ -88,6 +99,19 @@ public partial class OnboardingViewModel : ObservableObject
     ];
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
+    {
+        ErrorMessage = null;
+        try
+        {
+            await LoadCoreAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Kurulum bilgileri yüklenemedi: " + ex.Message;
+        }
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
         if (!await _repository.HasProfileAsync(cancellationToken))
         {
@@ -116,9 +140,10 @@ public partial class OnboardingViewModel : ObservableObject
         foreach (var slot in availabilitySlots) AvailabilitySlots.Add(slot);
     }
 
-    [RelayCommand]
-    private void Next()
+    [RelayCommand(CanExecute = nameof(CanContinue))]
+    private async Task NextAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         if (!ValidateCurrentStep())
         {
@@ -127,7 +152,7 @@ public partial class OnboardingViewModel : ObservableObject
 
         if (StepIndex == 6)
         {
-            _ = SaveAsync();
+            await SaveAsync();
             return;
         }
 
@@ -143,9 +168,10 @@ public partial class OnboardingViewModel : ObservableObject
         UpdateStepState();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanContinue))]
     private async Task SaveAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         var errors = _onboardingService.Validate(Profile, SchoolSlots, AvailabilitySlots);
         if (errors.Count > 0)
@@ -171,9 +197,10 @@ public partial class OnboardingViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanContinue))]
     private async Task DeferAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         IsBusy = true;
         try

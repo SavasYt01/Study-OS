@@ -53,6 +53,10 @@ public sealed class EducationContentService(EntityRepository repository)
         LEFT JOIN resource_progress p ON p.resource_id = r.id
         """;
 
+    /// <summary>İçerik akışı hatalarını uygulama hata kaydına yazar.</summary>
+    public Task LogErrorAsync(Exception exception, string source) =>
+        repository.LogErrorAsync($"{source}: {exception.Message}", source);
+
     public async Task<IReadOnlyList<ContentTrackItem>> GetTracksAsync()
     {
         var rows = await repository.QueryAsync(

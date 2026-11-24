@@ -27,7 +27,10 @@ public sealed record ModuleDefinition(
     string ArchiveActiveFilter = "",
     string ArchiveRestoreValue = "1",
     Func<EntityRepository, long, Task<string?>>? DeleteGuard = null,
-    string DeleteLabel = "Sil");
+    string DeleteLabel = "Sil",
+    IReadOnlyDictionary<string, ValueRange>? Ranges = null,
+    IReadOnlyList<string>? DateFields = null,
+    IReadOnlyList<string>? PathOrUrlFields = null);
 
 public static class ModuleCatalog
 {
@@ -57,6 +60,50 @@ public static class ModuleCatalog
 
     private static readonly FieldChoice[] LibraryKindChoices =
     [new("pdf", "PDF"), new("note", "Not"), new("link", "Bağlantı"), new("video", "Video")];
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> IdRange = new Dictionary<string, ValueRange>
+    {
+        ["subject_id"] = new(1, int.MaxValue),
+        ["topic_id"] = new(1, int.MaxValue),
+        ["parent_topic_id"] = new(1, int.MaxValue)
+    };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> MinutesRange =
+        new Dictionary<string, ValueRange> { ["planned_minutes"] = new(1, 480) };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> MasteryRange =
+        new Dictionary<string, ValueRange> { ["mastery_percent"] = new(0, 100) };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> IntervalRange =
+        new Dictionary<string, ValueRange> { ["review_interval_days"] = new(1, 365) };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> CountRange = new Dictionary<string, ValueRange>
+    {
+        ["correct_count"] = new(0, 1000),
+        ["wrong_count"] = new(0, 1000),
+        ["blank_count"] = new(0, 1000)
+    };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> SortOrderRange =
+        new Dictionary<string, ValueRange> { ["sort_order"] = new(0, 10000) };
+
+    private static readonly IReadOnlyDictionary<string, ValueRange> TopicRanges = Combine(IdRange, MasteryRange);
+    private static readonly IReadOnlyDictionary<string, ValueRange> ReviewRanges = Combine(
+        IdRange, IntervalRange, new Dictionary<string, ValueRange> { ["is_mastered"] = new(0, 1) });
+
+    private static IReadOnlyDictionary<string, ValueRange> Combine(
+        params IReadOnlyDictionary<string, ValueRange>[] sources)
+    {
+        var combined = new Dictionary<string, ValueRange>(StringComparer.Ordinal);
+        foreach (var source in sources)
+        {
+            foreach (var (key, range) in source)
+            {
+                combined[key] = range;
+            }
+        }
+        return combined;
+    }
 
     /// <summary>
     /// Aktif dersler. Düzenlenen kayıt arşivli bir derse bağlıysa mevcut değer
@@ -98,7 +145,7 @@ public static class ModuleCatalog
             ["sort_order", "is_active"], [], ["name", "category"],
             ArchiveColumn: "is_active", ArchiveArchivedValue: "0",
             ArchiveActiveFilter: "is_active = 1", ArchiveRestoreValue: "1",
-            DeleteLabel: "Arşivle");
+            DeleteLabel: "Arşivle", Ranges: SortOrderRange);
 
         yield return new ModuleDefinition(
             "learning", "Dersler ve Konular",
@@ -117,7 +164,7 @@ public static class ModuleCatalog
             ["subject_id", "parent_topic_id", "mastery_percent"], ["mastery_percent"], ["subject_id", "name"],
             ArchiveColumn: "status", ArchiveArchivedValue: "archived",
             ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "not_started",
-            DeleteGuard: ModuleDeleteGuards.TopicAsync);
+            DeleteGuard: ModuleDeleteGuards.TopicAsync, Ranges: TopicRanges);
 
         yield return new ModuleDefinition(
             "planner", "Çalışma Planım",
@@ -132,7 +179,8 @@ public static class ModuleCatalog
             ],
             r => r.Text("title") ?? "(görev)",
             r => $"{r.Text("planned_start") ?? "tarih yok"} · {r.Text("planned_minutes") ?? "0"} dk · {r.Text("status")}",
-            ["subject_id", "planned_minutes"], [], ["title"]);
+            ["subject_id", "planned_minutes"], [], ["title"],
+            Ranges: Combine(IdRange, MinutesRange), DateFields: ["planned_start"]);
 
         yield return new ModuleDefinition(
             "questions", "Soru Merkezi",
@@ -151,7 +199,8 @@ public static class ModuleCatalog
             ],
             r => r.Text("prompt") ?? "(soru)",
             r => $"Doğru: {r.Text("correct_option")} · {r.Text("option_a")} / {r.Text("option_b")}",
-            ["subject_id", "topic_id"], [], ["prompt", "option_a", "option_b", "option_c", "option_d", "correct_option"]);
+            ["subject_id", "topic_id"], [], ["prompt", "option_a", "option_b", "option_c", "option_d", "correct_option"],
+            Ranges: IdRange);
 
         yield return new ModuleDefinition(
             "wrongbook", "Yanlış Defterim",
@@ -169,7 +218,8 @@ public static class ModuleCatalog
             ],
             r => r.Text("question_text") ?? "(soru)",
             r => $"{r.Text("mistake_reason") ?? "neden yok"} · tekrar {r.Text("next_review_at") ?? "—"} · aralık {r.Text("review_interval_days")} gün",
-            ["subject_id", "topic_id", "review_interval_days", "is_mastered"], [], ["question_text"]);
+            ["subject_id", "topic_id", "review_interval_days", "is_mastered"], [], ["question_text"],
+            Ranges: ReviewRanges, DateFields: ["next_review_at"]);
 
         yield return new ModuleDefinition(
             "exams", "Denemeler",
@@ -192,7 +242,8 @@ public static class ModuleCatalog
                 var correct = values.TryGetValue("correct_count", out var c) ? Convert.ToDouble(c) : 0;
                 var wrong = values.TryGetValue("wrong_count", out var w) ? Convert.ToDouble(w) : 0;
                 return new Dictionary<string, object?> { ["net_score"] = correct - (wrong / 4d) };
-            });
+            },
+            Ranges: CountRange, DateFields: ["exam_date"]);
 
         yield return new ModuleDefinition(
             "english", "İngilizce",
@@ -208,7 +259,8 @@ public static class ModuleCatalog
             ],
             r => r.Text("front") ?? "(kelime)",
             r => $"{r.Text("level")} → {r.Text("back")} · tekrar {r.Text("next_review_at") ?? "—"}",
-            ["review_interval_days", "is_mastered"], [], ["front", "back"]);
+            ["review_interval_days", "is_mastered"], [], ["front", "back"],
+            Ranges: ReviewRanges, DateFields: ["next_review_at"]);
 
         yield return new ModuleDefinition(
             "coding", "Yazılım Öğrenimi",
@@ -223,7 +275,8 @@ public static class ModuleCatalog
             r => $"{r.Text("status")} · sıra {r.Text("sort_order")}",
             ["sort_order"], [], ["title"],
             "track = 'coding'",
-            new Dictionary<string, object?> { ["track"] = "coding" });
+            new Dictionary<string, object?> { ["track"] = "coding" },
+            Ranges: SortOrderRange);
 
         yield return new ModuleDefinition(
             "library", "Kütüphanem",
@@ -237,6 +290,6 @@ public static class ModuleCatalog
             ],
             r => r.Text("title") ?? "(kaynak)",
             r => $"{r.Text("kind")} · {r.Text("path_or_url")}",
-            [], [], ["title", "path_or_url"]);
+            [], [], ["title", "path_or_url"], PathOrUrlFields: ["path_or_url"]);
     }
 }

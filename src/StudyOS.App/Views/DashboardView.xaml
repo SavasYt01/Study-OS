@@ -78,7 +78,9 @@
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <CheckBox IsChecked="{Binding IsCompleted, Mode=TwoWay}" VerticalAlignment="Center" />
+                                            <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}" IsEnabled="False"
+                                                      VerticalAlignment="Center"
+                                                      ToolTip="Örnek veri — işaretleme kaydedilmez." />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Text="{Binding Subject}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
                                                 <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" />

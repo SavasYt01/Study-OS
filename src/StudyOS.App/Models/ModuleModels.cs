@@ -49,6 +49,9 @@ public sealed class ModuleItem
 /// <summary>Sabit seçenek (ör. kategori, durum). Değer DB'ye yazılır.</summary>
 public sealed record FieldChoice(string Value, string Display);
 
+/// <summary>Form alanı için kabul edilebilir sayısal aralık.</summary>
+public sealed record ValueRange(double Min, double Max);
+
 /// <summary>
 /// Veritabanından gelen gerçek seçenekler. SQL yalnızca kod içindeki sabitlerden oluşur;
 /// "value" ve "display" adlı iki kolon döndürmelidir. Bağımlı alanlar seçilen üst

@@ -171,7 +171,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button Content="Alıştırmayı çalıştım olarak işaretle" Style="{StaticResource SecondaryActionButtonStyle}"
+                        <Button Content="Bu konudaki alıştırmaları çalıştım olarak işaretle" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Padding="11,7" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 Command="{Binding MarkExerciseCommand}" />
                     </StackPanel>
@@ -257,8 +257,9 @@
                                                 <Button Content="Favori" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" CommandParameter="{Binding}"
                                                         Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                                <Button Content="Videoyu izledim" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                <Button Content="Bu konunun videosunu izledim" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Margin="7,0,0,0" CommandParameter="{Binding}"
+                                                        ToolTip="Video izleme konu bazında kaydedilir; kaynak bazında ayrı kayıt tutulmaz."
                                                         Visibility="{Binding IsVideo, Converter={StaticResource BoolToVisibility}}"
                                                         Command="{Binding DataContext.MarkVideoWatchedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             </StackPanel>

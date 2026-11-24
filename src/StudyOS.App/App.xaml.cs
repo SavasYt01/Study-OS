@@ -13,28 +13,58 @@ public partial class App : Application
     private DatabaseContext? _databaseContext;
     private BackupService? _backupService;
     private WindowPreferencesService? _windowPreferences;
+    private SingleInstanceGuard? _singleInstance;
+    private string _startupStage = "başlatma";
 
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
+        _singleInstance = SingleInstanceGuard.TryAcquire();
+        if (_singleInstance is null)
+        {
+            MessageBox.Show(
+                "Study OS zaten çalışıyor. Açık pencereyi kullanın.",
+                "Study OS",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            Shutdown(0);
+            return;
+        }
+
+        try
+        {
+            await RunStartupAsync();
+        }
+        catch (Exception ex)
+        {
+            await FailStartupAsync(ex);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstance?.Dispose();
+        base.OnExit(e);
+    }
+
+    private async Task RunStartupAsync()
+    {
+        _databaseContext = new DatabaseContext(DatabaseInitializer.DatabasePath);
+
         IReadOnlyList<string> warnings;
         try
         {
+            _startupStage = "veritabanı migration";
             warnings = await DatabaseInitializer.InitializeAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(
-                $"Study OS yerel veritabanını hazırlayamadı.\n\nAyrıntı: {ex.Message}",
-                "Study OS – Başlatma hatası",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-            Shutdown(1);
-            return;
+            warnings = [];
+            await StartupDiagnostics.TryLogAsync(_databaseContext, _startupStage, ex);
+            throw;
         }
 
-        _databaseContext = new DatabaseContext(DatabaseInitializer.DatabasePath);
         _repository = new StudentProfileRepository(_databaseContext);
         _onboardingService = new OnboardingService(_repository);
         _backupService = new BackupService(_databaseContext);
@@ -42,27 +72,27 @@ public partial class App : Application
 
         try
         {
+            _startupStage = "başlangıç içeriği";
             var entities = new EntityRepository(_databaseContext);
-            var seedService = new SeedDataService(entities);
-            await seedService.SeedAsync();
-            var contentSeed = new EducationContentSeedService(entities);
-            await contentSeed.SeedAsync();
+            await new SeedDataService(entities).SeedAsync();
+            await new EducationContentSeedService(entities).SeedAsync();
         }
         catch (Exception ex)
         {
+            await StartupDiagnostics.TryLogAsync(_databaseContext, _startupStage, ex);
             warnings = [.. warnings, "Başlangıç konu verisi hazırlanamadı: " + ex.Message];
         }
 
         if (warnings.Count > 0)
         {
             MessageBox.Show(
-                "Veritabanı migration'ı tamamlandı ancak bazı uyarılar var:\n\n" +
-                string.Join("\n", warnings),
+                "Veritabanı hazır ancak bazı uyarılar var:\n\n" + string.Join("\n", warnings),
                 "Study OS – Veritabanı uyarısı",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
 
+        _startupStage = "profil kontrolü";
         var hasProfile = await _repository.HasProfileAsync();
         var deferred = await _repository.IsDeferredAsync();
 
@@ -74,6 +104,7 @@ public partial class App : Application
         // kapatırsa uygulama çıkar; "Daha sonra" seçerse ana ekran uyarıyla açılır.
         if (!hasProfile && !deferred)
         {
+            _startupStage = "kurulum sihirbazı";
             var result = await ShowOnboardingAsync();
             if (OnboardingFlowDecider.ShouldExitAfterOnboarding(hasProfile, deferred, result))
             {
@@ -82,7 +113,23 @@ public partial class App : Application
             }
         }
 
+        _startupStage = "ana ekran";
         await ShowMainWindowAsync();
+    }
+
+    private async Task FailStartupAsync(Exception exception)
+    {
+        if (_databaseContext is not null)
+        {
+            await StartupDiagnostics.TryLogAsync(_databaseContext, _startupStage, exception);
+        }
+
+        MessageBox.Show(
+            $"Study OS başlatılamadı ({_startupStage}).\n\nAyrıntı: {exception.Message}",
+            "Study OS – Başlatma hatası",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+        Shutdown(1);
     }
 
     private async Task ShowMainWindowAsync()
@@ -94,8 +141,20 @@ public partial class App : Application
         mainWindow.Closing += (_, _) => SaveWindowPreferences(mainWindow);
         mainViewModel.RequestSetup += async () =>
         {
-            await ShowOnboardingAsync();
-            await mainViewModel.InitializeAsync();
+            try
+            {
+                await ShowOnboardingAsync();
+                await mainViewModel.InitializeAsync();
+            }
+            catch (Exception ex)
+            {
+                await StartupDiagnostics.TryLogAsync(_databaseContext!, "Kurulum", ex);
+                MessageBox.Show(
+                    $"Kurulum tamamlanamadı: {ex.Message}",
+                    "Study OS – Kurulum hatası",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
         };
 
         MainWindow = mainWindow;

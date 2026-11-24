@@ -4,10 +4,10 @@ using Microsoft.Data.Sqlite;
 namespace StudyOS.App.Data;
 
 /// <summary>
-/// v1 veritabanını yıkıcı olmadan v2'ye taşır.
-/// Mevcut dosyaya asla DROP / DELETE / ALTER uygulanmaz; yedek alınır,
-/// yeni bir dosyada v1 şeması + veri kopyası + v2 şeması transaction içinde
-/// kurulur, doğrulanır ve atomik olmayan ama kontrollü bir dosya değişimi yapılır.
+/// Eski veritabanını yıkıcı olmadan güncel sürüme taşır. Mevcut dosyaya asla
+/// DROP / DELETE / ALTER uygulanmaz; önce bütünlük kontrolü yapılır, doğrulanmış
+/// bir yedek alınır, eklemeli şema transaction içinde kurulur ve gerekirse dosya
+/// File.Replace ile atomik olarak değiştirilir.
 /// </summary>
 public sealed class DatabaseMigrationService
 {
@@ -38,39 +38,55 @@ public sealed class DatabaseMigrationService
 
         var context = new DatabaseContext(_databasePath);
         var existingVersion = await ReadVersionAsync(context, cancellationToken);
+        if (existingVersion > DatabaseSchema.CurrentVersion || existingVersion < 0)
+        {
+            throw new InvalidOperationException(
+                $"Veritabanı sürümü v{existingVersion}, uygulamanın desteklediği " +
+                $"v{DatabaseSchema.CurrentVersion} sürümünden daha yeni. Veri kaybını önlemek için " +
+                "migration durduruldu; uygulamayı güncelleyin veya veritabanını olduğu gibi saklayın.");
+        }
+
+        await VerifyDatabaseHealthAsync(context, "Mevcut veritabanı", cancellationToken);
+
         if (existingVersion == DatabaseSchema.CurrentVersion)
         {
             await EnsureUniqueIndexAsync(context, cancellationToken);
+            await VerifyCurrentSchemaAsync(context, null, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
 
-        // v2/v3/v4 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
-        // gerekmeden yedek alıp tek transaction içinde uygulanır. Mevcut tablolara
-        // DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
+        await VerifySourceIsVersionOneAsync(context, cancellationToken);
+        var sourceCounts = await SnapshotVersionOneCountsAsync(context, cancellationToken);
+
+        // v2/v3/v4/v5 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
+        // gerekmeden doğrulanmış yedek alıp tek transaction içinde uygulanır. Mevcut
+        // tablolara DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
         if (existingVersion == DatabaseSchema.Version5)
         {
-            await CreateBackupAsync(context, cancellationToken);
+            await CreateBackupAsync(context, existingVersion, cancellationToken);
             await UpgradeInPlaceAsync(
                 context, [DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript], cancellationToken);
+            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
 
         if (existingVersion == DatabaseSchema.Version4)
         {
-            await CreateBackupAsync(context, cancellationToken);
+            await CreateBackupAsync(context, existingVersion, cancellationToken);
             await UpgradeInPlaceAsync(
                 context,
                 [DatabaseSchema.Version5Script, DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript],
                 cancellationToken);
+            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
 
         if (existingVersion is DatabaseSchema.Version2 or DatabaseSchema.Version3)
         {
-            await CreateBackupAsync(context, cancellationToken);
+            await CreateBackupAsync(context, existingVersion, cancellationToken);
             var scripts = existingVersion == DatabaseSchema.Version2
                 ? new[]
                 {
@@ -84,19 +100,19 @@ public sealed class DatabaseMigrationService
                     DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript
                 };
             await UpgradeInPlaceAsync(context, scripts, cancellationToken);
+            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
 
-        await VerifySourceIsVersionOneAsync(context, cancellationToken);
-        var backupPath = await CreateBackupAsync(context, cancellationToken);
+        var backupPath = await CreateBackupAsync(context, existingVersion, cancellationToken);
 
         var tempPath = Path.Combine(directory, $"studyos.migrate.{Guid.NewGuid():N}.db");
         try
         {
             await BuildMigratedDatabaseAsync(context, tempPath, cancellationToken);
-            await VerifyMigratedDatabaseAsync(context, tempPath, cancellationToken);
-            await ReplaceDatabaseAsync(context, tempPath, backupPath, cancellationToken);
+            await VerifyMigratedDatabaseAsync(context, tempPath, sourceCounts, cancellationToken);
+            await ReplaceDatabaseAsync(context, tempPath, backupPath, sourceCounts, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
         }
         finally
@@ -142,22 +158,51 @@ public sealed class DatabaseMigrationService
             throw new InvalidOperationException(
                 "Mevcut veritabanı beklenen v1 şemasına uymuyor. Eksik tablolar: " + string.Join(", ", missing));
         }
+
+        for (var i = 0; i < DatabaseSchema.Version1Tables.Length; i++)
+        {
+            var table = DatabaseSchema.Version1Tables[i];
+            var availableColumns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            await using var pragma = connection.CreateCommand();
+            pragma.CommandText = $"PRAGMA table_info({table});";
+            await using var pragmaReader = await pragma.ExecuteReaderAsync(cancellationToken);
+            while (await pragmaReader.ReadAsync(cancellationToken))
+            {
+                availableColumns.Add(pragmaReader.GetString(1));
+            }
+
+            var missingColumns = DatabaseSchema.Version1TableColumns[i]
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                .Where(column => !availableColumns.Contains(column))
+                .ToList();
+            if (missingColumns.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"'{table}' tablosunda dönüşüm için gerekli sütunlar eksik: {string.Join(", ", missingColumns)}. " +
+                    "Veriler olduğu gibi bırakıldı.");
+            }
+        }
     }
 
-    private async Task<string> CreateBackupAsync(DatabaseContext context, CancellationToken cancellationToken)
+    private async Task<string> CreateBackupAsync(
+        DatabaseContext context, int expectedVersion, CancellationToken cancellationToken)
     {
-        var backupPath = Path.Combine(_backupDirectory,
-            $"studyos_pre_v{DatabaseSchema.CurrentVersion}_{DateTime.Now:yyyyMMdd_HHmmss}.db");
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var backupPath = Path.Combine(_backupDirectory, $"studyos_pre_v{DatabaseSchema.CurrentVersion}_{stamp}.db");
         if (File.Exists(backupPath))
         {
             backupPath = Path.Combine(_backupDirectory,
-                $"studyos_pre_v{DatabaseSchema.CurrentVersion}_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+                $"studyos_pre_v{DatabaseSchema.CurrentVersion}_{stamp}_{Guid.NewGuid():N}.db");
         }
 
-        await using var connection = await context.CreateConnectionAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-        command.CommandText = $"VACUUM INTO '{EscapeLiteral(backupPath)}';";
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await using (var connection = await context.CreateConnectionAsync(cancellationToken))
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = $"VACUUM INTO '{EscapeLiteral(backupPath)}';";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await VerifyBackupAsync(backupPath, expectedVersion, cancellationToken);
         return backupPath;
     }
 
@@ -294,54 +339,235 @@ public sealed class DatabaseMigrationService
         await ExecuteAsync(connection, transaction, DatabaseSchema.SubjectUniqueIndexScript, cancellationToken);
     }
 
-    private static async Task VerifyMigratedDatabaseAsync(DatabaseContext source, string tempPath, CancellationToken cancellationToken)
+    private static async Task VerifyDatabaseHealthAsync(
+        DatabaseContext context, string label, CancellationToken cancellationToken)
+    {
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        await VerifyConnectionHealthAsync(connection, label, cancellationToken);
+    }
+
+    private static async Task VerifyConnectionHealthAsync(
+        SqliteConnection connection, string label, CancellationToken cancellationToken)
+    {
+        await using var integrity = connection.CreateCommand();
+        integrity.CommandText = "PRAGMA integrity_check;";
+        var integrityResult = (await integrity.ExecuteScalarAsync(cancellationToken))?.ToString();
+        if (!string.Equals(integrityResult, "ok", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"{label} bütünlük kontrolünden geçemedi: {integrityResult}");
+        }
+
+        await using var fk = connection.CreateCommand();
+        fk.CommandText = "PRAGMA foreign_key_check;";
+        await using var fkReader = await fk.ExecuteReaderAsync(cancellationToken);
+        if (await fkReader.ReadAsync(cancellationToken))
+        {
+            throw new InvalidOperationException($"{label} geçersiz foreign key kaydı içeriyor; işlem durduruldu.");
+        }
+    }
+
+    private static async Task<Dictionary<string, int>> SnapshotVersionOneCountsAsync(
+        DatabaseContext context, CancellationToken cancellationToken)
+    {
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var table in DatabaseSchema.Version1Tables)
+        {
+            counts[table] = await CountAsync(connection, table, cancellationToken);
+        }
+        return counts;
+    }
+
+    private static async Task VerifyCurrentSchemaAsync(
+        DatabaseContext context, IReadOnlyDictionary<string, int>? expectedCounts, CancellationToken cancellationToken)
+    {
+        await VerifyDatabaseHealthAsync(context, "Güncellenen veritabanı", cancellationToken);
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        await VerifySchemaObjectsAsync(connection, "Güncellenen veritabanı", cancellationToken);
+
+        var version = await ReadVersionFromConnectionAsync(connection, cancellationToken);
+        if (version != DatabaseSchema.CurrentVersion)
+        {
+            throw new InvalidOperationException(
+                $"Migration sonrası sürüm v{version}; beklenen v{DatabaseSchema.CurrentVersion}.");
+        }
+
+        await CompareVersionOneCountsAsync(connection, expectedCounts, cancellationToken);
+    }
+
+    private static async Task VerifySchemaObjectsAsync(
+        SqliteConnection connection, string label, CancellationToken cancellationToken)
+    {
+        var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE name IS NOT NULL;";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            objects.Add(reader.GetString(0));
+        }
+
+        var missingTables = DatabaseSchema.RequiredTables.Where(t => !objects.Contains(t)).ToList();
+        if (missingTables.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{label} eksik tablo içeriyor: {string.Join(", ", missingTables)}.");
+        }
+
+        var missingIndexes = DatabaseSchema.RequiredIndexes.Where(i => !objects.Contains(i)).ToList();
+        if (missingIndexes.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{label} eksik index içeriyor: {string.Join(", ", missingIndexes)}.");
+        }
+    }
+
+    private static async Task CompareVersionOneCountsAsync(
+        SqliteConnection connection, IReadOnlyDictionary<string, int>? expectedCounts, CancellationToken cancellationToken)
+    {
+        if (expectedCounts is null)
+        {
+            return;
+        }
+
+        foreach (var table in DatabaseSchema.Version1Tables)
+        {
+            var expected = expectedCounts[table];
+            var actual = await CountAsync(connection, table, cancellationToken);
+            if (expected != actual)
+            {
+                throw new InvalidOperationException(
+                    $"'{table}' tablosunda migration sonrası satır sayısı değişti: {expected} -> {actual}.");
+            }
+        }
+    }
+
+    private static async Task VerifyMigratedDatabaseAsync(
+        DatabaseContext source,
+        string tempPath,
+        IReadOnlyDictionary<string, int> sourceCounts,
+        CancellationToken cancellationToken)
     {
         var target = new DatabaseContext(tempPath);
         await using var sourceConnection = await source.CreateConnectionAsync(cancellationToken);
         await using var targetConnection = await target.CreateConnectionAsync(cancellationToken);
 
-        await using var integrity = targetConnection.CreateCommand();
-        integrity.CommandText = "PRAGMA integrity_check;";
-        var integrityResult = (await integrity.ExecuteScalarAsync(cancellationToken))?.ToString();
-        if (!string.Equals(integrityResult, "ok", StringComparison.OrdinalIgnoreCase))
+        await VerifyConnectionHealthAsync(targetConnection, "Yeni veritabanı", cancellationToken);
+        await VerifySchemaObjectsAsync(targetConnection, "Yeni veritabanı", cancellationToken);
+        var version = await ReadVersionFromConnectionAsync(targetConnection, cancellationToken);
+        if (version != DatabaseSchema.CurrentVersion)
         {
-            throw new InvalidOperationException($"Yeni veritabanı bütünlük kontrolünden geçemedi: {integrityResult}");
+            throw new InvalidOperationException(
+                $"Yeni veritabanı sürümü v{version}; beklenen v{DatabaseSchema.CurrentVersion}.");
         }
 
-        await using var fk = targetConnection.CreateCommand();
-        fk.CommandText = "PRAGMA foreign_key_check;";
-        await using (var fkReader = await fk.ExecuteReaderAsync(cancellationToken))
-        {
-            if (await fkReader.ReadAsync(cancellationToken))
-            {
-                throw new InvalidOperationException("Yeni veritabanında geçersiz foreign key kaydı var.");
-            }
-        }
+        await CompareVersionOneCountsAsync(targetConnection, sourceCounts, cancellationToken);
 
         for (var i = 0; i < DatabaseSchema.Version1Tables.Length; i++)
         {
             var table = DatabaseSchema.Version1Tables[i];
-            var sourceCount = await CountAsync(sourceConnection, table, cancellationToken);
-            var targetCount = await CountAsync(targetConnection, table, cancellationToken);
-            if (sourceCount != targetCount)
+            var identity = DatabaseSchema.Version1TableIdentityColumns[i];
+            var sourceIds = await ReadIdentityValuesAsync(sourceConnection, table, identity, cancellationToken);
+            var targetIds = await ReadIdentityValuesAsync(targetConnection, table, identity, cancellationToken);
+            if (!sourceIds.SequenceEqual(targetIds, StringComparer.Ordinal))
             {
-                throw new InvalidOperationException(
-                    $"'{table}' tablosu aktarılamadı: kaynak {sourceCount}, hedef {targetCount} satır.");
+                throw new InvalidOperationException($"'{table}' tablosunda satır kimlikleri korunamadı.");
             }
         }
+    }
+
+    private static async Task<List<string>> ReadIdentityValuesAsync(
+        SqliteConnection connection, string table, string column, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT \"{column}\" FROM \"{table}\" ORDER BY \"{column}\";";
+        var values = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            values.Add(reader.IsDBNull(0) ? "<NULL>" : reader.GetValue(0).ToString() ?? string.Empty);
+        }
+        return values;
+    }
+
+    private static async Task<int> ReadVersionFromConnectionAsync(
+        SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using var exists = connection.CreateCommand();
+        exists.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='schema_version';";
+        if (Convert.ToInt32(await exists.ExecuteScalarAsync(cancellationToken)) == 0)
+        {
+            return 0;
+        }
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT version FROM schema_version ORDER BY rowid DESC LIMIT 1;";
+        var result = await command.ExecuteScalarAsync(cancellationToken);
+        return result is null or DBNull ? 0 : Convert.ToInt32(result);
     }
 
     private static async Task<int> CountAsync(SqliteConnection connection, string table, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT COUNT(*) FROM {table};";
+        command.CommandText = $"SELECT COUNT(*) FROM \"{table}\";";
         return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
+    }
+
+    public static async Task VerifyBackupAsync(
+        string backupPath, int expectedVersion, CancellationToken cancellationToken = default)
+    {
+        if (!File.Exists(backupPath))
+        {
+            throw new InvalidOperationException("Yedek dosyası bulunamadı.");
+        }
+        if (new FileInfo(backupPath).Length == 0)
+        {
+            throw new InvalidOperationException("Yedek dosyası boş.");
+        }
+
+        var builder = new SqliteConnectionStringBuilder
+        {
+            DataSource = backupPath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Cache = SqliteCacheMode.Private,
+            Pooling = false
+        };
+        await using var connection = new SqliteConnection(builder.ToString());
+        await connection.OpenAsync(cancellationToken);
+        await VerifyConnectionHealthAsync(connection, "Yedek", cancellationToken);
+
+        var version = await ReadVersionFromConnectionAsync(connection, cancellationToken);
+        if (version != expectedVersion)
+        {
+            throw new InvalidOperationException($"Yedek sürümü v{version}; beklenen v{expectedVersion}.");
+        }
+
+        if (expectedVersion == DatabaseSchema.CurrentVersion)
+        {
+            await VerifySchemaObjectsAsync(connection, "Yedek", cancellationToken);
+            return;
+        }
+
+        var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name FROM sqlite_master WHERE type='table';";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            tables.Add(reader.GetString(0));
+        }
+        var missing = DatabaseSchema.Version1Tables.Where(t => !tables.Contains(t)).ToList();
+        if (missing.Count > 0)
+        {
+            throw new InvalidOperationException("Yedekte beklenen v1 tabloları eksik: " + string.Join(", ", missing));
+        }
     }
 
     private static async Task ReplaceDatabaseAsync(
         DatabaseContext source,
         string tempPath,
         string backupPath,
+        IReadOnlyDictionary<string, int> expectedCounts,
         CancellationToken cancellationToken)
     {
         if (!File.Exists(backupPath))
@@ -349,17 +575,21 @@ public sealed class DatabaseMigrationService
             throw new InvalidOperationException("Yedek dosyası oluşturulmadan veritabanı değiştirilemez.");
         }
 
-        // Kaynak bağlantıyı kapatıp WAL içeriğini ana dosyaya yaz; böylece kopyalanacak dosya tutarlı olur.
+        // Kaynak bağlantıyı kapatıp WAL içeriğini ana dosyaya yaz; böylece değiştirilecek dosya tutarlı olur.
         await using (var checkpointConnection = await source.CreateConnectionAsync(cancellationToken))
         {
             await using var checkpoint = checkpointConnection.CreateCommand();
             checkpoint.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
             await checkpoint.ExecuteScalarAsync(cancellationToken);
         }
-
-        File.Copy(tempPath, source.DatabasePath, overwrite: true);
         DeleteSideFiles(source.DatabasePath);
-        await Task.CompletedTask;
+
+        var replaceBackupPath = Path.Combine(Path.GetDirectoryName(source.DatabasePath)!,
+            $"studyos_replace_backup_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+        File.Replace(tempPath, source.DatabasePath, replaceBackupPath);
+        DeleteSideFiles(source.DatabasePath);
+
+        await VerifyCurrentSchemaAsync(source, expectedCounts, cancellationToken);
     }
 
     public static async Task EnableWalAsync(string databasePath, CancellationToken cancellationToken = default)

@@ -26,6 +26,42 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<string> topics = ["Tümü"];
     [ObservableProperty] private IReadOnlyList<ResourceItem> resources = [];
     [ObservableProperty] private string statusMessage = "";
+    [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private bool isBusy;
+
+    public bool CanInteract => !IsBusy;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanInteract));
+        ApplyFiltersCommand.NotifyCanExecuteChanged();
+        ClearFiltersCommand.NotifyCanExecuteChanged();
+        ToggleFavoriteCommand.NotifyCanExecuteChanged();
+        OpenResourceCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Tüm komutlar tek kilitle çalışır; hatalar kullanıcıya ve hata kaydına yazılır.</summary>
+    private async Task RunGuardedAsync(Func<Task> action, string errorContext)
+    {
+        if (IsBusy) return;
+        ErrorMessage = null;
+        IsBusy = true;
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = errorContext + ": " + ex.Message;
+            StatusMessage = ErrorMessage;
+            try { await _service.LogErrorAsync(ex, "resourcecatalog.command"); }
+            catch { /* hata kaydı yazılamazsa ana hata zaten gösterildi. */ }
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
 
     public IReadOnlyList<string> Subjects => EducationContentService.SubjectOptions;
     public IReadOnlyList<string> ExamTypes => EducationContentService.ExamTypeOptions;
@@ -34,7 +70,9 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
     public IReadOnlyList<string> ResourceTypes => EducationContentService.ResourceTypeOptions;
     public IReadOnlyList<string> AccessTypes => EducationContentService.AccessOptions;
 
-    public async Task LoadAsync()
+    public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "Kaynak listesi yüklenemedi");
+
+    private async Task LoadCoreAsync()
     {
         Topics = await _service.GetResourceTopicsAsync();
         if (!Topics.Contains(Topic))
@@ -48,11 +86,13 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         StatusMessage = $"{Resources.Count} kaynak listeleniyor. Erişim durumu doğrulanmamış kaynaklar ayrıca işaretlidir.";
     }
 
-    [RelayCommand]
-    private async Task ApplyFiltersAsync() => await LoadAsync();
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task ApplyFiltersAsync() => LoadAsync();
 
-    [RelayCommand]
-    private async Task ClearFiltersAsync()
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task ClearFiltersAsync() => RunGuardedAsync(ClearFiltersCoreAsync, "Filtreler temizlenemedi");
+
+    private async Task ClearFiltersCoreAsync()
     {
         SearchText = "";
         Subject = "Tümü";
@@ -63,18 +103,24 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         ResourceType = "Tümü";
         AccessType = "Tümü";
         FavoritesOnly = false;
-        await LoadAsync();
+        await LoadCoreAsync();
     }
 
-    [RelayCommand]
-    private async Task ToggleFavoriteAsync(ResourceItem resource)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task ToggleFavoriteAsync(ResourceItem resource) =>
+        RunGuardedAsync(() => ToggleFavoriteCoreAsync(resource), "Favori güncellenemedi");
+
+    private async Task ToggleFavoriteCoreAsync(ResourceItem resource)
     {
         await _service.ToggleFavoriteAsync(resource.Id);
-        await LoadAsync();
+        await LoadCoreAsync();
     }
 
-    [RelayCommand]
-    private async Task OpenResourceAsync(ResourceItem resource)
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task OpenResourceAsync(ResourceItem resource) =>
+        RunGuardedAsync(() => OpenResourceCoreAsync(resource), "Bağlantı açılamadı");
+
+    private async Task OpenResourceCoreAsync(ResourceItem resource)
     {
         if (!EducationLinkOpener.Open(resource.Url))
         {
@@ -84,6 +130,6 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
 
         await _service.MarkResourceOpenedAsync(resource.Id);
         StatusMessage = $"'{resource.Title}' tarayıcıda açıldı.";
-        await LoadAsync();
+        await LoadCoreAsync();
     }
 }

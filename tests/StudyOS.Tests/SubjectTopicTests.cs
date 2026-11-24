@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
 using StudyOS.App.ViewModels;
@@ -50,6 +51,39 @@ public class SubjectTopicTests
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var restored = await repository.QueryAsync("SELECT is_active FROM subjects WHERE id = $id", ("$id", subjectId));
         Assert.Equal(1, Convert.ToInt32(restored[0].Text("is_active")));
+    }
+
+    [Fact]
+    public async Task ArchiveFailure_RollsBackStatusAndArchiveState()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var subjectId = await InsertSubjectAsync(repository, "Matematik", "school");
+        var topicId = await repository.InsertAsync("topics", new Dictionary<string, object?>
+        {
+            ["subject_id"] = subjectId, ["name"] = "Üslü ifadeler", ["status"] = "studying"
+        });
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                CREATE TRIGGER fail_archive BEFORE INSERT ON topic_archive_states
+                BEGIN SELECT RAISE(ABORT, 'archive test failure'); END;
+                """;
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository);
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = viewModel.Items.Single();
+        await viewModel.ArchiveCommand.ExecuteAsync(null);
+
+        Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
+        var rows = await repository.QueryAsync("SELECT status FROM topics WHERE id = $id", ("$id", topicId));
+        Assert.Equal("studying", rows[0].Text("status"));
+        Assert.Empty(await repository.QueryAsync(
+            "SELECT topic_id FROM topic_archive_states WHERE topic_id = $id", ("$id", topicId)));
     }
 
     [Fact]
@@ -251,14 +285,12 @@ public class SubjectTopicTests
 
         Set(viewModel, "subject_id", mathId.ToString());
         await viewModel.WaitForLookupRefreshAsync();
-        await viewModel.LoadAsync();
         var topicField = viewModel.Fields.Single(f => f.Key == "parent_topic_id");
         Assert.Contains(topicField.LookupItems, i => i.Label.Contains("Parabol"));
         Assert.DoesNotContain(topicField.LookupItems, i => i.Label.Contains("Kuvvet"));
 
         Set(viewModel, "subject_id", physicsId.ToString());
         await viewModel.WaitForLookupRefreshAsync();
-        await viewModel.LoadAsync();
         Assert.Contains(topicField.LookupItems, i => i.Label.Contains("Kuvvet"));
         Assert.DoesNotContain(topicField.LookupItems, i => i.Label.Contains("Parabol"));
     }

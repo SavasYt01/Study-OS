@@ -102,9 +102,16 @@
 
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding FormActionLabel}" Foreground="{StaticResource WarningBrush}"
+                               FontSize="11" Margin="0,4,0,0"
+                               Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                        <Button Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
-                                Command="{Binding AddCommand}" />
+                        <Button Content="{Binding FormActionLabel}" Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding AddCommand}" AutomationProperties.Name="Form kaydını kaydet" />
+                        <Button Content="Yeni kayıt" Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding NewCommand}" Margin="8,0,0,0" />
+                        <Button Content="Vazgeç" Style="{StaticResource SecondaryActionButtonStyle}"
+                                Command="{Binding CancelEditCommand}" Margin="8,0,0,0" />
                         <Button Content="Yenile" Style="{StaticResource SecondaryActionButtonStyle}"
                                 Command="{Binding LoadCommand}" Margin="8,0,0,0" />
                     </StackPanel>

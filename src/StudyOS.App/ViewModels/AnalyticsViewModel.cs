@@ -5,7 +5,8 @@ using StudyOS.App.Data;
 
 namespace StudyOS.App.ViewModels;
 
-public sealed record MetricRow(string Label, string Value, double Percent);
+/// <summary>ShowBar yalnızca gerçek bir oran/ortalama varsa çubuk çizilmesini sağlar.</summary>
+public sealed record MetricRow(string Label, string Value, double Percent, bool ShowBar = true);
 
 public sealed partial class AnalyticsViewModel : ObservableObject
 {
@@ -36,25 +37,29 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var mastery = (await _repository.QueryAsync("SELECT AVG(mastery_percent) AS v FROM topics")).FirstOrDefault();
 
             Metrics.Clear();
-            Metrics.Add(new MetricRow("Ders", subjects.ToString(), Math.Min(100, subjects * 5d)));
-            Metrics.Add(new MetricRow("Konu", topics.ToString(), Math.Min(100, topics * 4d)));
+            // Ham sayılar için uydurma yüzde üretilmez; yalnızca gerçek oranlar çubukla gösterilir.
+            Metrics.Add(new MetricRow("Ders", subjects.ToString(), 0, ShowBar: false));
+            Metrics.Add(new MetricRow("Konu", topics.ToString(), 0, ShowBar: false));
             Metrics.Add(new MetricRow("Görev tamamlama", tasks == 0 ? "—" : $"{doneTasks}/{tasks}",
                 tasks == 0 ? 0 : doneTasks * 100d / tasks));
             Metrics.Add(new MetricRow("Soru doğruluğu", attempts == 0 ? "—" : $"{correct}/{attempts}",
                 attempts == 0 ? 0 : correct * 100d / attempts));
-            Metrics.Add(new MetricRow("Deneme", exams.ToString(), Math.Min(100, exams * 10d)));
-            Metrics.Add(new MetricRow("Bekleyen tekrar", pendingReviews.ToString(),
-                Math.Min(100, pendingReviews * 8d)));
+            Metrics.Add(new MetricRow("Deneme", exams.ToString(), 0, ShowBar: false));
+            Metrics.Add(new MetricRow("Bekleyen tekrar", pendingReviews.ToString(), 0, ShowBar: false));
             if (mastery is not null)
             {
                 Metrics.Add(new MetricRow("Ortalama ustalık", $"%{mastery.Number("v"):0}", mastery.Number("v")));
             }
 
             Notes.Clear();
-            IsSparse = subjects + topics + tasks + exams + attempts < 5;
+            // Yeterlilik toplam kayıt sayısına değil, yorum yapılan metriklerin kendi örneklemine bağlıdır.
+            var taskDataSufficient = tasks >= 5;
+            var attemptDataSufficient = attempts >= 10;
+            var examDataSufficient = exams >= 2;
+            IsSparse = !(taskDataSufficient && attemptDataSufficient && examDataSufficient);
             if (IsSparse)
             {
-                Notes.Add("Yeterli veri yok. Kesin öneri vermek için ders, konu, görev veya soru kaydı ekle.");
+                Notes.Add("Yeterli veri yok. Kesin öneri için en az 5 görev, 10 soru denemesi ve 2 deneme sonucu kaydet.");
             }
             else
             {

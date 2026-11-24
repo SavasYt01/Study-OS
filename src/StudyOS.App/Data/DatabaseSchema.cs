@@ -526,4 +526,33 @@ public static class DatabaseSchema
         "id, subject_id, topic_id, image_path, question_text, mistake_reason, solution_note, next_review_at, review_interval_days, is_mastered, created_at",
         "id, exam_name, exam_type, exam_date, correct_count, wrong_count, blank_count, net_score, notes"
     ];
+
+    /// <summary>v1 tablolarının satır kimliği; dönüşüm sonrası kayıp/çakışma kontrolü için kullanılır.</summary>
+    public static readonly string[] Version1TableIdentityColumns =
+    [
+        "key", "id", "id", "id", "id", "id", "id"
+    ];
+
+    public static readonly string[] Version2Tables =
+    [
+        "student_profile", "school_schedule", "study_availability"
+    ];
+
+    /// <summary>Migration sonrası varlığı zorunlu olan tablolar. ux_subjects_name_category
+    /// yinelenen veri varsa bilinçli olarak atlanır; bu yüzden zorunlu index listesinde değildir.</summary>
+    public static readonly string[] RequiredTables =
+    [
+        .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
+        .. Version4Tables, .. Version5Tables, .. Version6Tables
+    ];
+
+    public static readonly string[] RequiredIndexes =
+    [
+        "ix_topics_subject_id", "ix_tasks_planned_start", "ix_errors_review_at", "ix_exams_exam_date",
+        "ix_topic_notes_topic_id", "ix_topic_resources_topic_id", "ix_questions_subject_id",
+        "ix_attempts_question_id", "ix_exam_subject_exam_id", "ix_flashcards_next_review",
+        "ix_learning_steps_track", "ix_content_topics_track", "ix_lesson_exercises_topic",
+        "ix_lesson_quiz_topic", "ix_resource_catalog_subject", "ix_review_history_topic",
+        "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item"
+    ];
 }
