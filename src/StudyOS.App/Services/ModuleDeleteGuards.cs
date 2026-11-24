@@ -1,0 +1,36 @@
+using StudyOS.App.Data;
+
+namespace StudyOS.App.Services;
+
+/// <summary>
+/// Kalıcı silmeden önce ilişkili kullanıcı verisini korur. Bağımlılık varsa silme
+/// engellenir ve kullanıcıya açıklayıcı bir mesaj döndürülür; hiçbir satır silinmez.
+/// </summary>
+public static class ModuleDeleteGuards
+{
+    public static async Task<string?> TopicAsync(EntityRepository repository, long id)
+    {
+        (string Sql, string Label)[] checks =
+        [
+            ("SELECT COUNT(*) AS n FROM topics WHERE parent_topic_id = $id", "alt konu"),
+            ("SELECT COUNT(*) AS n FROM study_tasks WHERE topic_id = $id", "çalışma görevi"),
+            ("SELECT COUNT(*) AS n FROM study_sessions WHERE topic_id = $id", "çalışma oturumu"),
+            ("SELECT COUNT(*) AS n FROM question_errors WHERE topic_id = $id", "yanlış defteri kaydı"),
+            ("SELECT COUNT(*) AS n FROM questions WHERE topic_id = $id", "soru"),
+            ("SELECT COUNT(*) AS n FROM topic_notes WHERE topic_id = $id", "konu notu"),
+            ("SELECT COUNT(*) AS n FROM topic_resources WHERE topic_id = $id", "konu kaynağı")
+        ];
+
+        var reasons = new List<string>();
+        foreach (var (sql, label) in checks)
+        {
+            var rows = await repository.QueryAsync(sql, ("$id", id));
+            var count = rows.Count == 0 ? 0 : Convert.ToInt64(rows[0].Values.First().Value);
+            if (count > 0) reasons.Add($"{count} {label}");
+        }
+
+        if (reasons.Count == 0) return null;
+        return "Bu konu silinemedi; bağlı veriler korundu: " + string.Join(", ", reasons) +
+               ". Kalıcı silme yerine arşivleyebilirsiniz.";
+    }
+}

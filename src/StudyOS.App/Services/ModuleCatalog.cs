@@ -21,27 +21,91 @@ public sealed record ModuleDefinition(
     IReadOnlyList<string> RequiredFields,
     string Where = "",
     IReadOnlyDictionary<string, object?>? FixedValues = null,
-    Func<IReadOnlyDictionary<string, object?>, IReadOnlyDictionary<string, object?>>? ExtraValues = null);
+    Func<IReadOnlyDictionary<string, object?>, IReadOnlyDictionary<string, object?>>? ExtraValues = null,
+    string ArchiveColumn = "",
+    string ArchiveArchivedValue = "",
+    string ArchiveActiveFilter = "",
+    string ArchiveRestoreValue = "1",
+    Func<EntityRepository, long, Task<string?>>? DeleteGuard = null);
 
 public static class ModuleCatalog
 {
+    private static readonly FieldChoice[] CategoryChoices =
+    [
+        new("school", "Okul"), new("tyt", "TYT"), new("ayt", "AYT"),
+        new("english", "İngilizce"), new("coding", "Yazılım / C#")
+    ];
+
+    private static readonly FieldChoice[] ActiveChoices =
+    [new("1", "Aktif"), new("0", "Pasif")];
+
+    private static readonly FieldChoice[] WorkStatusChoices =
+    [new("not_started", "Başlamadı"), new("studying", "Çalışılıyor"), new("done", "Tamamlandı")];
+
+    private static readonly FieldChoice[] TaskStatusChoices =
+    [new("planned", "Planlandı"), new("done", "Tamamlandı"), new("postponed", "Ertelendi")];
+
+    private static readonly FieldChoice[] OptionChoices =
+    [new("A", "A"), new("B", "B"), new("C", "C"), new("D", "D")];
+
+    private static readonly FieldChoice[] BinaryChoices =
+    [new("1", "Evet"), new("0", "Hayır")];
+
+    private static readonly FieldChoice[] ExamTypeChoices =
+    [new("tyt", "TYT"), new("ayt", "AYT"), new("school", "Okul")];
+
+    private static readonly FieldChoice[] LibraryKindChoices =
+    [new("pdf", "PDF"), new("note", "Not"), new("link", "Bağlantı"), new("video", "Video")];
+
+    /// <summary>Yalnızca aktif dersler; FK doğrulaması da aynı kaynaktan yapılır.</summary>
+    private static readonly FieldLookup SubjectLookup =
+        new("SELECT id AS value, name AS display FROM subjects WHERE is_active = 1 ORDER BY category, sort_order, name");
+
+    /// <summary>Arşivlenmemiş konular; ders adı display'a eklenir.</summary>
+    private static readonly FieldLookup TopicLookup =
+        new("SELECT t.id AS value, t.name || ' — ' || COALESCE(s.name, '') AS display " +
+            "FROM topics t LEFT JOIN subjects s ON s.id = t.subject_id " +
+            "WHERE t.status <> 'archived' ORDER BY t.name");
+
     public static readonly IReadOnlyDictionary<string, ModuleDefinition> All = Build().ToDictionary(m => m.Key);
 
     private static IEnumerable<ModuleDefinition> Build()
     {
         yield return new ModuleDefinition(
+            "subjects", "Derslerim",
+            "Ders ekle, düzenle veya arşivle. Arşivleme konularını ve ilişkili verileri silmez; geri alabilirsin.",
+            "subjects", "category, sort_order, name",
+            [
+                new ModuleField("name", "Ders adı", "Örn. Matematik"),
+                new ModuleField("category", "Kategori", "school / tyt / ayt / english / coding", "school", CategoryChoices),
+                new ModuleField("sort_order", "Sıra", "1", "0"),
+                new ModuleField("is_active", "Durum", "Aktif / Pasif", "1", ActiveChoices)
+            ],
+            r => r.Text("name") ?? "(ders)",
+            r => $"{r.Text("category")} · sıra {r.Text("sort_order")}" +
+                 (r.Text("is_active") == "0" ? " · arşivli" : ""),
+            ["sort_order", "is_active"], [], ["name", "category"],
+            ArchiveColumn: "is_active", ArchiveArchivedValue: "0",
+            ArchiveActiveFilter: "is_active = 1", ArchiveRestoreValue: "1");
+
+        yield return new ModuleDefinition(
             "learning", "Dersler ve Konular",
-            "Seçtiğin derslere konu ekle, durum ve ustalık yüzdesini takip et. Kaynak ve notları konu detayından yönet.",
+            "Ders seç, konu ekle, durum ve ustalık yüzdesini takip et. Kaynak ve notları konu detayından yönet.",
             "topics", "name",
             [
-                new ModuleField("subject_id", "Ders ID", "Örn. 1"),
+                new ModuleField("subject_id", "Ders", "Listeden seçin", "", null, SubjectLookup),
+                new ModuleField("parent_topic_id", "Üst konu (isteğe bağlı)", "Listeden seçin", "", null, TopicLookup),
                 new ModuleField("name", "Konu adı", "Örn. Üslü ifadeler"),
-                new ModuleField("status", "Durum", "not_started / studying / done", "not_started"),
+                new ModuleField("status", "Durum", "not_started / studying / done", "not_started", WorkStatusChoices),
                 new ModuleField("mastery_percent", "Ustalık %", "0–100", "0")
             ],
             r => r.Text("name") ?? "(konu)",
-            r => $"{r.Text("status")} · %{r.Number("mastery_percent"):0}",
-            ["subject_id"], ["mastery_percent"], ["subject_id", "name"]);
+            r => $"{r.Text("status")} · %{r.Number("mastery_percent"):0}" +
+                 (r.Text("status") == "archived" ? " · arşivli" : ""),
+            ["subject_id", "parent_topic_id", "mastery_percent"], ["mastery_percent"], ["subject_id", "name"],
+            ArchiveColumn: "status", ArchiveArchivedValue: "archived",
+            ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "not_started",
+            DeleteGuard: ModuleDeleteGuards.TopicAsync);
 
         yield return new ModuleDefinition(
             "planner", "Çalışma Planım",
@@ -49,10 +113,10 @@ public static class ModuleCatalog
             "study_tasks", "planned_start, id",
             [
                 new ModuleField("title", "Görev", "Örn. TGY – konu tekrarı"),
-                new ModuleField("subject_id", "Ders ID (isteğe bağlı)", "Örn. 1"),
+                new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
                 new ModuleField("planned_start", "Planlanan tarih", "yyyy-MM-dd"),
                 new ModuleField("planned_minutes", "Süre (dk)", "25", "25"),
-                new ModuleField("status", "Durum", "planned / done / postponed", "planned")
+                new ModuleField("status", "Durum", "planned / done / postponed", "planned", TaskStatusChoices)
             ],
             r => r.Text("title") ?? "(görev)",
             r => $"{r.Text("planned_start") ?? "tarih yok"} · {r.Text("planned_minutes") ?? "0"} dk · {r.Text("status")}",
@@ -63,14 +127,14 @@ public static class ModuleCatalog
             "Kendi sorularını kaydet, dört seçenek ve doğru cevapla kısa test çöz. Denemeler sonuçları kaydedilir.",
             "questions", "created_at DESC, id DESC",
             [
-                new ModuleField("subject_id", "Ders ID (isteğe bağlı)", "Örn. 1"),
-                new ModuleField("topic_id", "Konu ID (isteğe bağlı)", "Örn. 2"),
+                new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
+                new ModuleField("topic_id", "Konu (isteğe bağlı)", "Listeden seçin", "", null, TopicLookup),
                 new ModuleField("prompt", "Soru metni", "Soruyu yaz"),
                 new ModuleField("option_a", "A seçeneği", ""),
                 new ModuleField("option_b", "B seçeneği", ""),
                 new ModuleField("option_c", "C seçeneği", ""),
                 new ModuleField("option_d", "D seçeneği", ""),
-                new ModuleField("correct_option", "Doğru seçenek", "A / B / C / D", "A"),
+                new ModuleField("correct_option", "Doğru seçenek", "A / B / C / D", "A", OptionChoices),
                 new ModuleField("explanation", "Açıklama (isteğe bağlı)", "")
             ],
             r => r.Text("prompt") ?? "(soru)",
@@ -82,14 +146,14 @@ public static class ModuleCatalog
             "Yanlış veya boş bıraktığın soruları kaydet. Doğru tekrarda aralık 1→3→7→14→30 güne açılır.",
             "question_errors", "next_review_at, id",
             [
-                new ModuleField("subject_id", "Ders ID (isteğe bağlı)", "Örn. 1"),
-                new ModuleField("topic_id", "Konu ID (isteğe bağlı)", "Örn. 2"),
+                new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
+                new ModuleField("topic_id", "Konu (isteğe bağlı)", "Listeden seçin", "", null, TopicLookup),
                 new ModuleField("question_text", "Soru / hatırlatma", "Soruyu kısaca yaz"),
                 new ModuleField("mistake_reason", "Hata nedeni", "Örn. kavram karışıklığı"),
                 new ModuleField("solution_note", "Çözüm notu", ""),
                 new ModuleField("next_review_at", "Sonraki tekrar", "yyyy-MM-dd"),
                 new ModuleField("review_interval_days", "Aralık (gün)", "1", "1"),
-                new ModuleField("is_mastered", "Ustalaşıldı (1/0)", "0", "0")
+                new ModuleField("is_mastered", "Ustalaşıldı", "0", "0", BinaryChoices)
             ],
             r => r.Text("question_text") ?? "(soru)",
             r => $"{r.Text("mistake_reason") ?? "neden yok"} · tekrar {r.Text("next_review_at") ?? "—"} · aralık {r.Text("review_interval_days")} gün",
@@ -101,7 +165,7 @@ public static class ModuleCatalog
             "exam_results", "exam_date DESC, id DESC",
             [
                 new ModuleField("exam_name", "Deneme adı", "Örn. TTY 1"),
-                new ModuleField("exam_type", "Tür", "tyt / ayt / school", "tyt"),
+                new ModuleField("exam_type", "Tür", "tyt / ayt / school", "tyt", ExamTypeChoices),
                 new ModuleField("exam_date", "Tarih", "yyyy-MM-dd", DateTime.Now.ToString("yyyy-MM-dd")),
                 new ModuleField("correct_count", "Doğru", "0", "0"),
                 new ModuleField("wrong_count", "Yanlış", "0", "0"),
@@ -128,7 +192,7 @@ public static class ModuleCatalog
                 new ModuleField("back", "Arka yüz", "anlam"),
                 new ModuleField("next_review_at", "Sonraki tekrar", "yyyy-MM-dd"),
                 new ModuleField("review_interval_days", "Aralık (gün)", "1", "1"),
-                new ModuleField("is_mastered", "Ustalaşıldı (1/0)", "0", "0")
+                new ModuleField("is_mastered", "Ustalaşıldı", "0", "0", BinaryChoices)
             ],
             r => r.Text("front") ?? "(kelime)",
             r => $"{r.Text("level")} → {r.Text("back")} · tekrar {r.Text("next_review_at") ?? "—"}",
@@ -140,7 +204,7 @@ public static class ModuleCatalog
             "learning_steps", "sort_order, id",
             [
                 new ModuleField("title", "Adım", "Örn. Değişkenler ve tipler"),
-                new ModuleField("status", "Durum", "not_started / studying / done", "not_started"),
+                new ModuleField("status", "Durum", "not_started / studying / done", "not_started", WorkStatusChoices),
                 new ModuleField("sort_order", "Sıra", "1", "1")
             ],
             r => r.Text("title") ?? "(adım)",
@@ -155,7 +219,7 @@ public static class ModuleCatalog
             "library_items", "title",
             [
                 new ModuleField("title", "Başlık", "Kaynak adı"),
-                new ModuleField("kind", "Tür", "pdf / note / link / video", "link"),
+                new ModuleField("kind", "Tür", "pdf / note / link / video", "link", LibraryKindChoices),
                 new ModuleField("path_or_url", "Dosya yolu veya bağlantı", "C:\\... veya https://..."),
                 new ModuleField("subject_category", "Ders kategorisi (isteğe bağlı)", "tyt / school / coding ...")
             ],

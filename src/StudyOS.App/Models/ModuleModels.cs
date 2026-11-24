@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace StudyOS.App.Models;
@@ -18,6 +19,12 @@ public sealed partial class FormField : ObservableObject
     public string Placeholder { get; }
 
     [ObservableProperty] private string value = string.Empty;
+
+    /// <summary>Bu alan serbest metin yerine seçim kutusuyla mı doldurulacak?</summary>
+    [ObservableProperty] private bool isLookup;
+
+    /// <summary>Seçilebilir değerler. Value veritabanına yazılacak, Display görünür metindir.</summary>
+    public ObservableCollection<LookupItem> LookupItems { get; } = [];
 }
 
 /// <summary>Listede gösterilen satır. Değerler formu doldurmak için tutulur.</summary>
@@ -29,4 +36,20 @@ public sealed class ModuleItem
     public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>();
 }
 
-public sealed record ModuleField(string Key, string Label, string Placeholder = "", string DefaultValue = "");
+/// <summary>Sabit seçenek (ör. kategori, durum). Değer DB'ye yazılır.</summary>
+public sealed record FieldChoice(string Value, string Display);
+
+/// <summary>
+/// Veritabanından gelen gerçek seçenekler. SQL yalnızca kod içindeki sabitlerden oluşur;
+/// "value" ve "display" adlı iki kolon döndürmelidir.
+/// </summary>
+public sealed record FieldLookup(string SelectSql);
+
+/// <summary>Generic modül formundaki alan tanımı.</summary>
+public sealed record ModuleField(
+    string Key,
+    string Label,
+    string Placeholder = "",
+    string DefaultValue = "",
+    IReadOnlyList<FieldChoice>? Choices = null,
+    FieldLookup? Lookup = null);

@@ -1,7 +1,11 @@
 <UserControl x:Class="StudyOS.App.Views.ModuleView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
              Background="Transparent">
+    <UserControl.Resources>
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="320" MinWidth="250" MaxWidth="420" />
@@ -20,9 +24,14 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="KAYITLAR" Style="{StaticResource FieldLabelStyle}" Margin="0" />
-                    <TextBlock Grid.Column="1" Text="{Binding Items.Count}" Foreground="{StaticResource TextMutedBrush}" FontSize="11" />
+                    <CheckBox Grid.Column="1" Content="Arşivli" FontSize="11" Margin="0,0,10,0"
+                              Foreground="{StaticResource TextSecondaryBrush}"
+                              IsChecked="{Binding ShowArchived, Mode=TwoWay}"
+                              Visibility="{Binding HasArchive, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Items.Count}" Foreground="{StaticResource TextMutedBrush}" FontSize="11" />
                 </Grid>
 
                 <Grid Grid.Row="1">
@@ -48,9 +57,15 @@
                 </Grid>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
-                    <Button Content="Güncelle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,8"
-                            Command="{Binding UpdateCommand}" Margin="0,0,8,0" />
-                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,8"
+                    <Button Content="Güncelle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
+                            Command="{Binding UpdateCommand}" Margin="0,0,6,0" />
+                    <Button Content="Arşivle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
+                            Command="{Binding ArchiveCommand}" Margin="0,0,6,0"
+                            Visibility="{Binding CanArchive, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Geri al" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
+                            Command="{Binding RestoreCommand}" Margin="0,0,6,0"
+                            Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8"
                             Command="{Binding DeleteCommand}" Foreground="{StaticResource DangerBrush}" />
                 </StackPanel>
             </Grid>
@@ -68,8 +83,17 @@
                             <DataTemplate>
                                 <StackPanel Margin="0,0,0,10">
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabelStyle}" />
-                                    <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                             ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" Margin="0" />
+                                    <Grid>
+                                        <TextBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
+                                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                 ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" Margin="0"
+                                                 Visibility="{Binding IsLookup, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        <ComboBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
+                                                  ItemsSource="{Binding LookupItems}" DisplayMemberPath="Label"
+                                                  SelectedValuePath="Value" ToolTip="{Binding Placeholder}"
+                                                  SelectedValue="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  Visibility="{Binding IsLookup, Converter={StaticResource BoolToVisibility}}" />
+                                    </Grid>
                                 </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
