@@ -296,10 +296,10 @@ public class SubjectTopicTests
     }
 
     [Fact]
-    public void ModuleCatalog_HasSevenDatabaseLookups_AndArchiveAwareDeleteLabels()
+    public void ModuleCatalog_HasNineDatabaseLookups_AndArchiveAwareDeleteLabels()
     {
         var lookupCount = ModuleCatalog.All.Values.Sum(d => d.Fields.Count(f => f.Lookup is not null));
-        Assert.Equal(7, lookupCount);
+        Assert.Equal(9, lookupCount);
         Assert.Equal("Arşivle", ModuleCatalog.All["subjects"].DeleteLabel);
         Assert.Equal("Sil", ModuleCatalog.All["learning"].DeleteLabel);
     }

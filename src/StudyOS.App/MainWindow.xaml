@@ -61,12 +61,44 @@
 
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
+                        <StackPanel Visibility="{Binding HasRecommended, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="SANA ÖZEL" FontSize="9.5" Foreground="{StaticResource AccentBrush}" Margin="10,0,0,5" />
+                            <TextBlock Text="{Binding ScopeLabel}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" Margin="10,0,0,8"
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding PrimaryNavItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Style="{StaticResource NavButtonStyleLocal}" ToolTip="{Binding Title}"
+                                                Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding Key}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Icon}" Width="25" FontSize="15" />
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
+                                                           Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToTextVisibility}}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Style="{StaticResource NavButtonStyleLocal}" Margin="0,6,0,12"
+                                    Command="{Binding ToggleAllModulesCommand}" ToolTip="Tüm modülleri göster/gizle">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⋯" Width="25" FontSize="15" />
+                                    <TextBlock Text="{Binding AllModulesToggleLabel}" VerticalAlignment="Center"
+                                               Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <StackPanel Visibility="{Binding ShowAllModules, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="ÇALIŞMA ALANI" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,7"
                                    Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="dashboard" ToolTip="Genel Bakış"><StackPanel Orientation="Horizontal"><TextBlock Text="⌂" Width="25" FontSize="16"/><TextBlock Text="Genel Bakış" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="planner" ToolTip="Çalışma Planım"><StackPanel Orientation="Horizontal"><TextBlock Text="▦" Width="25" FontSize="15"/><TextBlock Text="Çalışma Planım" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button x:Name="NavSubjects" Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="subjects" ToolTip="Derslerim"><StackPanel Orientation="Horizontal"><TextBlock Text="◈" Width="25" FontSize="15"/><TextBlock Text="Derslerim" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button x:Name="NavLearning" Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="learning" ToolTip="Dersler ve Konular"><StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="25" FontSize="15"/><TextBlock Text="Dersler ve Konular" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
+                        <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="topic-map" ToolTip="Konu Eşleştirme"><StackPanel Orientation="Horizontal"><TextBlock Text="⇄" Width="25" FontSize="15"/><TextBlock Text="Konu Eşleştirme" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="questions" ToolTip="Soru Merkezi"><StackPanel Orientation="Horizontal"><TextBlock Text="▧" Width="25" FontSize="15"/><TextBlock Text="Soru Merkezi" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="wrongbook" ToolTip="Yanlış Defterim"><StackPanel Orientation="Horizontal"><TextBlock Text="⌑" Width="25" FontSize="16"/><TextBlock Text="Yanlış Defterim" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="exams" ToolTip="Denemeler"><StackPanel Orientation="Horizontal"><TextBlock Text="▣" Width="25" FontSize="15"/><TextBlock Text="Denemeler" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
@@ -86,6 +118,7 @@
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="english" ToolTip="İngilizce"><StackPanel Orientation="Horizontal"><TextBlock Text="文" Width="25" FontSize="14"/><TextBlock Text="İngilizce" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="coding" ToolTip="Yazılım Öğrenimi"><StackPanel Orientation="Horizontal"><TextBlock Text="&lt;/&gt;" Width="25" FontSize="11"/><TextBlock Text="Yazılım Öğrenimi" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
                         <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="library" ToolTip="Kütüphanem"><StackPanel Orientation="Horizontal"><TextBlock Text="▤" Width="25" FontSize="15"/><TextBlock Text="Kütüphanem" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
 

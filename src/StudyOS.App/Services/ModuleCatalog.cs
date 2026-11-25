@@ -1,3 +1,4 @@
+using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 
@@ -30,7 +31,9 @@ public sealed record ModuleDefinition(
     string DeleteLabel = "Sil",
     IReadOnlyDictionary<string, ValueRange>? Ranges = null,
     IReadOnlyList<string>? DateFields = null,
-    IReadOnlyList<string>? PathOrUrlFields = null);
+    IReadOnlyList<string>? PathOrUrlFields = null,
+    IReadOnlyList<string>? DateTimeFields = null,
+    string? ListSelectSql = null);
 
 public static class ModuleCatalog
 {
@@ -125,6 +128,22 @@ public static class ModuleCatalog
         IncludeCurrentSql: "SELECT t.id AS value, t.name || ' — arşivli' AS display " +
                            "FROM topics t WHERE t.id = $current");
 
+    /// <summary>Eşleştirilebilir kullanıcı konuları; arşivli konular düzenlemede korunur.</summary>
+    private static readonly FieldLookup MappingTopicLookup = new(
+        "SELECT t.id AS value, t.name || ' — ' || COALESCE(s.name, '') AS display " +
+        "FROM topics t LEFT JOIN subjects s ON s.id = t.subject_id " +
+        "WHERE t.status <> 'archived' ORDER BY s.category, s.sort_order, t.name",
+        IncludeCurrentSql: "SELECT t.id AS value, t.name || ' — arşivli' AS display " +
+                           "FROM topics t WHERE t.id = $current");
+
+    /// <summary>İçerik kataloğu konuları; stable_key kalıcı değer olarak yazılır.</summary>
+    private static readonly FieldLookup ContentTopicLookup = new(
+        "SELECT c.stable_key AS value, c.title || ' — ' || COALESCE(t.title, '') AS display " +
+        "FROM content_topics c LEFT JOIN content_tracks t ON t.stable_key = c.track_key " +
+        "ORDER BY t.sort_order, c.sort_order, c.title",
+        IncludeCurrentSql: "SELECT stable_key AS value, title || ' — arşivli/aktif değil' AS display " +
+                           "FROM content_topics WHERE stable_key = $current");
+
     public static readonly IReadOnlyDictionary<string, ModuleDefinition> All = Build().ToDictionary(m => m.Key);
 
     private static IEnumerable<ModuleDefinition> Build()
@@ -165,6 +184,28 @@ public static class ModuleCatalog
             ArchiveColumn: "status", ArchiveArchivedValue: "archived",
             ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "not_started",
             DeleteGuard: ModuleDeleteGuards.TopicAsync, Ranges: TopicRanges);
+
+        yield return new ModuleDefinition(
+            "topic-map", "Konu Eşleştirme",
+            "Kendi konularını İçerik Merkezi'ndeki konularla elle eşleştir. İsim benzerliğinden otomatik eşleştirme yapılmaz; bir konu birden fazla içerik konusuna bağlanabilir.",
+            "topic_content_links", "topic_name, sort_order, content_title",
+            [
+                new ModuleField("topic_id", "Kullanıcı konusu", "Listeden seçin", "", null, MappingTopicLookup),
+                new ModuleField("content_topic_key", "İçerik konusu", "Listeden seçin", "", null, ContentTopicLookup),
+                new ModuleField("sort_order", "Sıra", "0", "0"),
+                new ModuleField("note", "Eşleştirme notu", "İsteğe bağlı")
+            ],
+            r => $"{r.Text("topic_name") ?? "konu"} ↔ {r.Text("content_title") ?? "içerik"}",
+            r => $"sıra {r.Number("sort_order"):0}" +
+                 (string.IsNullOrWhiteSpace(r.Text("note")) ? "" : $" · {r.Text("note")}"),
+            ["topic_id", "sort_order"], [], ["topic_id", "content_topic_key"],
+            Ranges: Combine(IdRange, SortOrderRange),
+            ListSelectSql: """
+                SELECT m.*, t.name AS topic_name, c.title AS content_title
+                FROM topic_content_links m
+                JOIN topics t ON t.id = m.topic_id
+                JOIN content_topics c ON c.stable_key = m.content_topic_key
+                """);
 
         yield return new ModuleDefinition(
             "planner", "Çalışma Planım",
@@ -219,7 +260,7 @@ public static class ModuleCatalog
             r => r.Text("question_text") ?? "(soru)",
             r => $"{r.Text("mistake_reason") ?? "neden yok"} · tekrar {r.Text("next_review_at") ?? "—"} · aralık {r.Text("review_interval_days")} gün",
             ["subject_id", "topic_id", "review_interval_days", "is_mastered"], [], ["question_text"],
-            Ranges: ReviewRanges, DateFields: ["next_review_at"]);
+            Ranges: ReviewRanges, DateFields: ["next_review_at"], DateTimeFields: ["next_review_at"]);
 
         yield return new ModuleDefinition(
             "exams", "Denemeler",
@@ -228,7 +269,7 @@ public static class ModuleCatalog
             [
                 new ModuleField("exam_name", "Deneme adı", "Örn. TTY 1"),
                 new ModuleField("exam_type", "Tür", "tyt / ayt / school", "tyt", ExamTypeChoices),
-                new ModuleField("exam_date", "Tarih", "yyyy-MM-dd", DateTime.Now.ToString("yyyy-MM-dd")),
+                new ModuleField("exam_date", "Tarih", "yyyy-MM-dd", DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 new ModuleField("correct_count", "Doğru", "0", "0"),
                 new ModuleField("wrong_count", "Yanlış", "0", "0"),
                 new ModuleField("blank_count", "Boş", "0", "0"),
@@ -260,7 +301,7 @@ public static class ModuleCatalog
             r => r.Text("front") ?? "(kelime)",
             r => $"{r.Text("level")} → {r.Text("back")} · tekrar {r.Text("next_review_at") ?? "—"}",
             ["review_interval_days", "is_mastered"], [], ["front", "back"],
-            Ranges: ReviewRanges, DateFields: ["next_review_at"]);
+            Ranges: ReviewRanges, DateFields: ["next_review_at"], DateTimeFields: ["next_review_at"]);
 
         yield return new ModuleDefinition(
             "coding", "Yazılım Öğrenimi",

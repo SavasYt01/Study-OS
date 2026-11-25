@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace StudyOS.App.Models;
@@ -27,11 +28,38 @@ public sealed partial class FormField : ObservableObject
     public string Value
     {
         get => value;
-        set => SetProperty(ref this.value, value ?? string.Empty);
+        set
+        {
+            if (SetProperty(ref this.value, value ?? string.Empty))
+            {
+                OnPropertyChanged(nameof(DateValue));
+            }
+        }
     }
 
     /// <summary>Bu alan serbest metin yerine seçim kutusuyla mı doldurulacak?</summary>
     [ObservableProperty] private bool isLookup;
+
+    /// <summary>Bu alan DatePicker ile mi düzenlenecek?</summary>
+    [ObservableProperty] private bool isDate;
+
+    /// <summary>DatePicker dışında kalan alanlar metin kutusu kullanır.</summary>
+    [ObservableProperty] private bool isTextInput = true;
+
+    /// <summary>Sonraki tekrar alanlarında UTC saati korunur.</summary>
+    [ObservableProperty] private bool preserveUtcTime;
+
+    /// <summary>
+    /// DatePicker bağlaması için tarih görünümü. Saat içeren eski değerlerde
+    /// saat ve UTC biçimi korunarak yeni tarihe taşınır.
+    /// </summary>
+    public DateTime? DateValue
+    {
+        get => DateText.TryParse(Value, out var date) ? date : null;
+        set => Value = value is null
+            ? string.Empty
+            : DateText.FormatForStorage(value.Value, Value, PreserveUtcTime);
+    }
 
     /// <summary>Seçilebilir değerler. Value veritabanına yazılacak, Display görünür metindir.</summary>
     public ObservableCollection<LookupItem> LookupItems { get; } = [];
@@ -71,3 +99,75 @@ public sealed record ModuleField(
     string DefaultValue = "",
     IReadOnlyList<FieldChoice>? Choices = null,
     FieldLookup? Lookup = null);
+
+/// <summary>
+/// Form tarihlerini okur ve yazar. Tarih alanları DB'de yyyy-MM-dd; saat gerektiren
+/// tekrar alanlarında SQLite CURRENT_TIMESTAMP (UTC) veya ISO 8601 UTC biçimi korunur.
+/// </summary>
+internal static class DateText
+{
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string SqliteUtcFormat = "yyyy-MM-dd HH:mm:ss";
+
+    private static readonly string[] DateFormats = [DateFormat, "dd.MM.yyyy", "yyyy/MM/dd"];
+    private static readonly string[] SqliteUtcFormats = [SqliteUtcFormat, "yyyy-MM-dd HH:mm"];
+
+    private enum DateShape
+    {
+        DateOnly,
+        SqliteUtc,
+        Iso8601Utc
+    }
+
+    public static bool TryParse(string raw, out DateTime date) =>
+        TryParse(raw, out date, out _);
+
+    private static bool TryParse(string raw, out DateTime date, out DateShape shape)
+    {
+        var text = raw?.Trim() ?? string.Empty;
+        if (DateTime.TryParseExact(text, DateFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out date))
+        {
+            shape = DateShape.DateOnly;
+            return true;
+        }
+
+        if (DateTime.TryParseExact(text, SqliteUtcFormats, CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out date))
+        {
+            shape = DateShape.SqliteUtc;
+            return true;
+        }
+
+        if (text.IndexOf('T') >= 0 &&
+            DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
+                DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                out var offset))
+        {
+            date = offset.UtcDateTime;
+            shape = DateShape.Iso8601Utc;
+            return true;
+        }
+
+        date = default;
+        shape = DateShape.DateOnly;
+        return false;
+    }
+
+    public static string FormatForStorage(DateTime selectedDate, string original, bool preserveUtcTime)
+    {
+        if (!preserveUtcTime || !TryParse(original, out var parsed, out var shape) || shape == DateShape.DateOnly)
+        {
+            return selectedDate.ToString(DateFormat, CultureInfo.InvariantCulture);
+        }
+
+        var combined = selectedDate.Date.Add(parsed.TimeOfDay);
+        return shape switch
+        {
+            DateShape.SqliteUtc => combined.ToString(SqliteUtcFormat, CultureInfo.InvariantCulture),
+            DateShape.Iso8601Utc => combined.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+            _ => combined.ToString(DateFormat, CultureInfo.InvariantCulture)
+        };
+    }
+}

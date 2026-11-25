@@ -4,6 +4,7 @@ namespace StudyOS.App.Models;
 
 public partial class StudyTask : ObservableObject
 {
+    public long Id { get; init; }
     public string Subject { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string DurationLabel { get; init; } = string.Empty;

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using StudyOS.App.Data;
 
 namespace StudyOS.App.Services;
@@ -124,6 +126,7 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                     resourceOrder++;
                 }
 
+                var exerciseOrder = 0;
                 foreach (var exercise in topic.Exercises)
                 {
                     var exists = await scoped.QueryAsync(
@@ -134,7 +137,7 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                         continue;
                     }
 
-                    await scoped.InsertAsync("lesson_exercises", new Dictionary<string, object?>
+                    var exerciseId = await scoped.InsertAsync("lesson_exercises", new Dictionary<string, object?>
                     {
                         ["topic_key"] = topic.Key,
                         ["prompt"] = exercise.Prompt,
@@ -143,7 +146,9 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                         ["solution"] = exercise.Solution,
                         ["sort_order"] = 0
                     });
+                    await EnsureExerciseKeyAsync(scoped, topic.Key, exerciseId, exercise.Prompt, exerciseOrder);
                     inserted++;
+                    exerciseOrder++;
                 }
 
                 var order = 0;
@@ -183,9 +188,111 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                     inserted++;
                 }
             }
+
+            await BackfillExerciseKeysAsync(scoped);
+            await BackfillLegacyProgressOnceAsync(scoped);
         }, cancellationToken);
 
         return inserted;
+    }
+
+    /// <summary>
+    /// Alıştırmaya prompt'tan türetilen kalıcı kimlik verilir. Katalog sırası
+    /// değişse veya veritabanı yeniden seed edilse de aynı alıştırmanın kimliği
+    /// aynı kalır; kullanıcı çözüm işareti kaybolmaz.
+    /// </summary>
+    private static string BuildExerciseKey(string topicKey, string prompt)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(prompt));
+        return $"ex:{topicKey}:{Convert.ToHexString(hash.AsSpan(0, 8)).ToLowerInvariant()}";
+    }
+
+    private static async Task EnsureExerciseKeyAsync(
+        EntityRepository repository, string topicKey, long exerciseId, string prompt, int sortOrder)
+    {
+        await repository.ExecuteAsync(
+            """
+            INSERT OR IGNORE INTO lesson_exercise_keys
+                (exercise_key, topic_key, exercise_id, prompt, sort_order)
+            VALUES ($key, $topic, $id, $prompt, $order);
+            """,
+            ("$key", BuildExerciseKey(topicKey, prompt)),
+            ("$topic", topicKey),
+            ("$id", exerciseId),
+            ("$prompt", prompt),
+            ("$order", sortOrder));
+    }
+
+    /// <summary>v7 öncesinden kalan alıştırmaları da kalıcı kimliğe kavuşturur.</summary>
+    private static async Task BackfillExerciseKeysAsync(EntityRepository repository)
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT e.id, e.topic_key, e.prompt, e.sort_order
+            FROM lesson_exercises e
+            LEFT JOIN lesson_exercise_keys k ON k.exercise_id = e.id
+            WHERE k.exercise_key IS NULL;
+            """);
+        foreach (var row in rows)
+        {
+            await EnsureExerciseKeyAsync(
+                repository,
+                row.Text("topic_key") ?? "",
+                row.Id,
+                row.Text("prompt") ?? "",
+                Convert.ToInt32(row.Number("sort_order")));
+        }
+    }
+
+    /// <summary>
+    /// Eski konu bazlı bayraklar tek seferlik olarak yeni kayıtlara taşınır.
+    /// topic_progress hiçbir zaman değiştirilmez/ silinmez; eşleşme yoksa veri
+    /// olduğu gibi kalır. İşaret kaldırıldıktan sonra yeniden taşıma yapılmaz,
+    /// böylece kullanıcının sonradan verdiği kararlar geri gelmez.
+    /// </summary>
+    private static async Task BackfillLegacyProgressOnceAsync(EntityRepository repository)
+    {
+        // Taşınacak eski bayrak yoksa işaret bırakılmaz; daha sonradan geri
+        // yüklenen bir v6 veritabanındaki bayraklar ilk açılışta taşınabilir.
+        var candidates = await repository.QueryAsync(
+            "SELECT 1 FROM topic_progress WHERE exercise_solved = 1 OR video_watched = 1 LIMIT 1;");
+        if (candidates.Count == 0)
+        {
+            return;
+        }
+
+        const string marker = "v7_legacy_progress_backfill";
+        var done = await repository.QueryAsync(
+            "SELECT key FROM app_settings WHERE key = $key;", ("$key", marker));
+        if (done.Count > 0)
+        {
+            return;
+        }
+
+        await repository.ExecuteAsync(
+            """
+            INSERT OR IGNORE INTO lesson_exercise_progress (exercise_key, is_solved)
+            SELECT k.exercise_key, 1
+            FROM topic_progress p
+            JOIN lesson_exercise_keys k ON k.topic_key = p.topic_key
+            WHERE p.exercise_solved = 1;
+            """);
+
+        await repository.ExecuteAsync(
+            """
+            INSERT OR IGNORE INTO resource_watch_progress (resource_id, is_watched, topic_key)
+            SELECT r.id, 1, p.topic_key
+            FROM topic_progress p
+            JOIN resource_topic_links l ON l.topic_key = p.topic_key
+            JOIN resource_catalog r ON r.id = l.resource_id
+            WHERE p.video_watched = 1 AND r.resource_type = 'Video';
+            """);
+
+        await repository.InsertAsync("app_settings", new Dictionary<string, object?>
+        {
+            ["key"] = marker,
+            ["value"] = "1"
+        });
     }
 
     /// <summary>Katalogun kendi iç tutarlılığını yazmaya başlamadan doğrular.</summary>

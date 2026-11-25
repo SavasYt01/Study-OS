@@ -121,7 +121,9 @@ public class MigrationTests
         var backup = Assert.Single(Directory.GetFiles(temp.BackupDirectory, "*.db"));
         await DatabaseMigrationService.VerifyBackupAsync(backup, DatabaseSchema.Version5);
         await using var connection = await temp.Context.CreateConnectionAsync();
-        foreach (var table in DatabaseSchema.Version6Tables)
+        foreach (var table in DatabaseSchema.Version6Tables
+                     .Concat(DatabaseSchema.Version7Tables)
+                     .Concat(DatabaseSchema.Version8Tables))
         {
             Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
                 $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
@@ -138,6 +140,37 @@ public class MigrationTests
         fkCommand.CommandText = "PRAGMA foreign_key_check;";
         await using var fkReader = await fkCommand.ExecuteReaderAsync();
         Assert.False(await fkReader.ReadAsync());
+    }
+
+    [Fact]
+    public async Task VersionOneMigration_RollsBackWhenPostSwapVerificationFails()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionOneDatabase(temp.DatabasePath);
+        SeedVersionOneData(temp.DatabasePath, withDuplicates: false);
+
+        var replaceAttempts = 0;
+        var service = new DatabaseMigrationService(
+            temp.DatabasePath,
+            temp.BackupDirectory,
+            (source, destination, backup) =>
+            {
+                File.Replace(source, destination, backup);
+                if (++replaceAttempts == 1)
+                {
+                    throw new IOException("Simüle edilen doğrulama hatası");
+                }
+            });
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.MigrateAsync());
+
+        Assert.Contains("otomatik olarak geri konuldu", exception.Message);
+        // v1 şeması tek başına schema_version tablosu içermez; kaynak sürüm 0 kabul edilir.
+        Assert.Equal(0, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(2, Convert.ToInt32(await ScalarAsync(connection, "SELECT COUNT(*) FROM subjects;")));
+        Assert.Equal("Test görev", (await ScalarAsync(connection, "SELECT title FROM study_tasks WHERE id = 1;"))?.ToString());
+        Assert.NotEmpty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_migration_*.db"));
+        Assert.Empty(Directory.GetFiles(temp.DirectoryPath, "studyos.migrate.*"));
     }
 
     private static void CreateVersionFiveDatabase(string path)

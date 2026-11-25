@@ -35,7 +35,11 @@ public sealed record TopicProgressInfo(
     bool VideoWatched,
     bool QuizSolved,
     bool ExerciseSolved,
-    string? LearnedAt)
+    string? LearnedAt,
+    int SolvedExerciseCount = 0,
+    int TotalExerciseCount = 0,
+    int WatchedVideoCount = 0,
+    int TotalVideoCount = 0)
 {
     public string StatusLabel => Status switch
     {
@@ -57,10 +61,12 @@ public sealed record QuizQuestionItem(
 
 public sealed record LessonExerciseItem(
     long Id,
+    string ExerciseKey,
     string Prompt,
     string? Hint,
     string Answer,
-    string? Solution);
+    string? Solution,
+    bool IsSolved);
 
 public sealed record ResourceItem(
     long Id,
@@ -85,7 +91,8 @@ public sealed record ResourceItem(
     string VerificationStatus,
     string Notes,
     bool IsFavorite,
-    int OpenCount)
+    int OpenCount,
+    bool IsWatched)
 {
     public string AccessLabel => AccessType switch
     {
@@ -97,6 +104,8 @@ public sealed record ResourceItem(
     };
 
     public bool IsVideo => ResourceType == "Video";
+
+    public string WatchButtonLabel => IsWatched ? "İzlemeyi kaldır" : "Bu kaynağı izledim";
 }
 
 public sealed record TopicDetail(

@@ -115,6 +115,7 @@ public sealed partial class ExerciseViewModel(LessonExerciseItem exercise) : Obs
     public LessonExerciseItem Exercise { get; } = exercise;
 
     [ObservableProperty] private bool isAnswerVisible;
+    [ObservableProperty] private bool isSolved = exercise.IsSolved;
 
     [RelayCommand]
     private void ToggleAnswer() => IsAnswerVisible = !IsAnswerVisible;
@@ -283,7 +284,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
         SelectTopicCommand.NotifyCanExecuteChanged();
         SetStatusCommand.NotifyCanExecuteChanged();
         SaveNoteCommand.NotifyCanExecuteChanged();
-        MarkExerciseCommand.NotifyCanExecuteChanged();
+        ToggleExerciseSolvedCommand.NotifyCanExecuteChanged();
         ToggleFavoriteCommand.NotifyCanExecuteChanged();
         OpenResourceCommand.NotifyCanExecuteChanged();
         MarkVideoWatchedCommand.NotifyCanExecuteChanged();
@@ -408,14 +409,19 @@ public sealed partial class LearningHubViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
-    private Task MarkExerciseAsync() => RunGuardedAsync(MarkExerciseCoreAsync, "Alıştırma kaydedilemedi");
+    private Task ToggleExerciseSolvedAsync(ExerciseViewModel exercise) =>
+        RunGuardedAsync(generation => ToggleExerciseSolvedCoreAsync(exercise, generation), "Alıştırma durumu kaydedilemedi");
 
-    private async Task MarkExerciseCoreAsync(long generation)
+    private async Task ToggleExerciseSolvedCoreAsync(ExerciseViewModel exercise, long generation)
     {
-        if (SelectedTopic is null) return;
-        await _service.MarkExerciseSolvedAsync(SelectedTopic.Key);
-        StatusMessage = "Bu konudaki alıştırmalar çalışıldı olarak kaydedildi.";
-        await LoadCoreAsync(generation);
+        if (SelectedTopic is null || string.IsNullOrEmpty(exercise.Exercise.ExerciseKey)) return;
+        var solved = !exercise.IsSolved;
+        await _service.SetExerciseSolvedAsync(exercise.Exercise.ExerciseKey, solved);
+        StatusMessage = solved
+            ? "Alıştırma çözüldü olarak kaydedildi. Diğer alıştırmaların durumu değişmedi."
+            : "Alıştırma çözülmedi olarak işaretlendi.";
+        await LoadDetailAsync(SelectedTopic.Key, generation);
+        await RefreshProgressAsync(generation);
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
@@ -461,8 +467,11 @@ public sealed partial class LearningHubViewModel : ObservableObject
             return;
         }
 
-        await _service.MarkVideoWatchedAsync(SelectedTopic.Key);
-        StatusMessage = "Video izleme bu konu için kaydedildi (kaynak bazında ayrı kayıt tutulmaz).";
+        var watched = !resource.IsWatched;
+        await _service.SetResourceWatchedAsync(resource.Id, watched, SelectedTopic.Key);
+        StatusMessage = watched
+            ? $"'{resource.Title}' izlendi olarak kaydedildi."
+            : $"'{resource.Title}' için izleme işareti kaldırıldı.";
         await LoadDetailAsync(SelectedTopic.Key, generation);
     }
 

@@ -226,19 +226,39 @@ public class UiInfrastructureTests
         Assert.Contains("AutomationProperties.Name=\"Mini test sonucu\"", learning);
         Assert.Contains("AutomationProperties.Name=\"Tekrar sonucu\"", learning);
         Assert.Contains("Choices[0].Text", learning);
-        Assert.Contains("Bu konudaki alıştırmaları çalıştım olarak işaretle", learning);
-        Assert.Contains("Bu konunun videosunu izledim", learning);
+        Assert.Contains("ToggleExerciseSolvedCommand", learning);
+        Assert.DoesNotContain("Bu konudaki alıştırmaları çalıştım olarak işaretle", learning);
+        Assert.Contains("WatchButtonLabel", learning);
+        Assert.Contains("İzleme durumu yalnızca bu kaynağa ait kaydedilir.", learning);
         Assert.DoesNotContain("Content=\"A seçeneği\"", learning);
         Assert.Contains("Style=\"{StaticResource FieldComboBoxStyle}\"", module);
         Assert.Contains("Content=\"{Binding FormActionLabel}\"", module);
         Assert.Contains("Command=\"{Binding NewCommand}\"", module);
         Assert.Contains("Command=\"{Binding CancelEditCommand}\"", module);
-        Assert.Contains("IsEnabled=\"False\"", dashboard);
-        Assert.Contains("Örnek veri — işaretleme kaydedilmez.", dashboard);
+        Assert.Contains("ToggleTaskCommand", dashboard);
+        Assert.Contains("HasTodayTasks", dashboard);
+        Assert.Contains("HasProgress", dashboard);
+        Assert.DoesNotContain("ÖRNEK VERİ", dashboard);
+        Assert.DoesNotContain("Örnek veri — işaretleme kaydedilmez.", dashboard);
         Assert.Contains("Binding ShowBar", analytics);
         Assert.Contains("Yedekten geri yükle", settings);
         Assert.DoesNotContain("_ = ", main);
         Assert.DoesNotContain("_ = ", onboarding);
         Assert.DoesNotContain("_ = ", hubCode);
+    }
+
+    [Fact]
+    public void UnusedPlaceholderPage_IsRemovedFromViewTemplateChain()
+    {
+        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var app = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "App.xaml"));
+        var main = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "MainWindow.xaml"));
+
+        Assert.DoesNotContain("PlaceholderPageViewModel", app);
+        Assert.DoesNotContain("PlaceholderPageView", app);
+        Assert.DoesNotContain("GELİŞTİRME AŞAMASINDA", main);
+        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "PlaceholderPageViewModel.cs")));
+        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "Views", "PlaceholderPageView.xaml")));
+        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "Views", "PlaceholderPageView.xaml.cs")));
     }
 }

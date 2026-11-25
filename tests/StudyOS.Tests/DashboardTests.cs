@@ -1,0 +1,93 @@
+using StudyOS.App.Data;
+using StudyOS.App.ViewModels;
+using Xunit;
+
+namespace StudyOS.Tests;
+
+public class DashboardTests
+{
+    [Fact]
+    public async Task Dashboard_UsesRealTasksProgressAndSessions()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await SeedDataAsync(temp.Context);
+
+        var dashboard = new DashboardViewModel(new EntityRepository(temp.Context));
+        await dashboard.LoadAsync();
+
+        Assert.True(dashboard.HasTodayTasks);
+        Assert.True(dashboard.HasProgress);
+        Assert.Equal(1, dashboard.TotalTaskCount);
+        Assert.Equal(0, dashboard.CompletedTaskCount);
+        Assert.Equal("Gerçek görev", Assert.Single(dashboard.TodayTasks).Title);
+        var progress = Assert.Single(dashboard.SubjectProgresses);
+        Assert.Equal("Test Alanı", progress.Name);
+        Assert.Equal(50d, progress.Percent);
+        Assert.Contains("1/2", progress.Detail);
+        Assert.Equal("Bugün 10 dk", dashboard.RhythmLabel);
+        Assert.Null(dashboard.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Dashboard_ShowsEmptyStateWithoutDemoData()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        var dashboard = new DashboardViewModel(new EntityRepository(temp.Context));
+        await dashboard.LoadAsync();
+
+        Assert.False(dashboard.HasTodayTasks);
+        Assert.False(dashboard.HasProgress);
+        Assert.Empty(dashboard.TodayTasks);
+        Assert.Empty(dashboard.SubjectProgresses);
+        Assert.Equal(0d, dashboard.CompletionPercent);
+        Assert.Equal("Bugün oturum yok", dashboard.RhythmLabel);
+        Assert.Null(dashboard.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Dashboard_ToggleTask_WritesStatusToDatabase()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await SeedDataAsync(temp.Context);
+        var entities = new EntityRepository(temp.Context);
+        var dashboard = new DashboardViewModel(entities);
+        await dashboard.LoadAsync();
+        var task = Assert.Single(dashboard.TodayTasks);
+
+        await dashboard.ToggleTaskCommand.ExecuteAsync(task);
+
+        var completedTask = Assert.Single(dashboard.TodayTasks);
+        Assert.True(completedTask.IsCompleted);
+        Assert.Equal(1, dashboard.CompletedTaskCount);
+        var rows = await entities.QueryAsync("SELECT status, completed_at FROM study_tasks WHERE id = 1;");
+        Assert.Equal("done", rows[0].Text("status"));
+        Assert.False(string.IsNullOrWhiteSpace(rows[0].Text("completed_at")));
+
+        await dashboard.ToggleTaskCommand.ExecuteAsync(completedTask);
+        Assert.False(Assert.Single(dashboard.TodayTasks).IsCompleted);
+        var reopened = await entities.QueryAsync("SELECT status, completed_at FROM study_tasks WHERE id = 1;");
+        Assert.Equal("planned", reopened[0].Text("status"));
+        Assert.Null(reopened[0].Text("completed_at"));
+    }
+
+    private static async Task SeedDataAsync(DatabaseContext context)
+    {
+        var entities = new EntityRepository(context);
+        await entities.ExecuteAsync("""
+            INSERT INTO subjects (id, name, category) VALUES (1, 'Matematik', 'school');
+            INSERT INTO study_tasks (id, title, subject_id, planned_start, planned_minutes, status)
+                VALUES (1, 'Gerçek görev', 1, date('now', 'localtime'), 25, 'planned');
+            INSERT INTO content_tracks (stable_key, title) VALUES ('test-track', 'Test Alanı');
+            INSERT INTO content_topics (stable_key, track_key, title)
+                VALUES ('test-topic-1', 'test-track', 'Birinci konu'),
+                       ('test-topic-2', 'test-track', 'İkinci konu');
+            INSERT INTO topic_progress (topic_key, status) VALUES ('test-topic-1', 'learned');
+            INSERT INTO study_sessions (started_at, duration_seconds)
+                VALUES (datetime('now', 'localtime'), 600);
+            """);
+    }
+}

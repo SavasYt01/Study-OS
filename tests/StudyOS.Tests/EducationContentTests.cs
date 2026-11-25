@@ -20,7 +20,9 @@ public class EducationContentTests
         Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         foreach (var table in DatabaseSchema.Version4Tables
                      .Concat(DatabaseSchema.Version5Tables)
-                     .Concat(DatabaseSchema.Version6Tables))
+                     .Concat(DatabaseSchema.Version6Tables)
+                     .Concat(DatabaseSchema.Version7Tables)
+                     .Concat(DatabaseSchema.Version8Tables))
         {
             var rows = await repository.QueryAsync(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", table));
@@ -120,7 +122,8 @@ public class EducationContentTests
         Assert.Contains("parantez, üs", detail.Explanation, StringComparison.Ordinal);
         Assert.Equal(3, detail.Questions.Count);
         Assert.Equal(2, detail.Exercises.Count);
-        Assert.Equal(2, detail.Resources.Count);
+        Assert.Equal(3, detail.Resources.Count);
+        Assert.Contains(detail.Resources, resource => resource.IsVideo);
         Assert.NotNull(english);
         Assert.Contains("Ben bir öğrenciyim", english.Examples, StringComparison.Ordinal);
         Assert.NotNull(csharp);
@@ -356,7 +359,10 @@ public class EducationContentTests
 
         Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         var repository = new EntityRepository(temp.Context);
-        foreach (var table in DatabaseSchema.Version5Tables.Concat(DatabaseSchema.Version6Tables))
+        foreach (var table in DatabaseSchema.Version5Tables
+                     .Concat(DatabaseSchema.Version6Tables)
+                     .Concat(DatabaseSchema.Version7Tables)
+                     .Concat(DatabaseSchema.Version8Tables))
         {
             Assert.Single(await repository.QueryAsync(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name", ("$name", table)));

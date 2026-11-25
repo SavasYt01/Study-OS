@@ -13,11 +13,22 @@ public sealed class DatabaseMigrationService
 {
     private readonly string _databasePath;
     private readonly string _backupDirectory;
+    private readonly Action<string, string, string?> _replaceFile;
 
     public DatabaseMigrationService(string databasePath, string? backupDirectory = null)
+        : this(databasePath, backupDirectory, File.Replace)
+    {
+    }
+
+    /// <summary>Testlerde dosya değiştirme adımını hata enjekte etmek için kullanılır.</summary>
+    public DatabaseMigrationService(
+        string databasePath,
+        string? backupDirectory,
+        Action<string, string, string?> replaceFile)
     {
         _databasePath = databasePath;
         _backupDirectory = backupDirectory ?? Path.Combine(Path.GetDirectoryName(databasePath)!, "backups");
+        _replaceFile = replaceFile ?? throw new ArgumentNullException(nameof(replaceFile));
     }
 
     /// <summary>Migrasyon sırasında oluşan, kullanıcıya gösterilebilecek uyarılar.</summary>
@@ -59,49 +70,62 @@ public sealed class DatabaseMigrationService
         await VerifySourceIsVersionOneAsync(context, cancellationToken);
         var sourceCounts = await SnapshotVersionOneCountsAsync(context, cancellationToken);
 
-        // v2/v3/v4/v5 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
+        // v2–v7 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
         // gerekmeden doğrulanmış yedek alıp tek transaction içinde uygulanır. Mevcut
         // tablolara DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
+        if (existingVersion == DatabaseSchema.Version7)
+        {
+            await UpgradeInPlaceSafelyAsync(
+                context, existingVersion, sourceCounts,
+                [DatabaseSchema.Version8Script], cancellationToken);
+            return;
+        }
+
+        if (existingVersion == DatabaseSchema.Version6)
+        {
+            await UpgradeInPlaceSafelyAsync(
+                context, existingVersion, sourceCounts,
+                [DatabaseSchema.Version7Script, DatabaseSchema.Version8Script], cancellationToken);
+            return;
+        }
+
         if (existingVersion == DatabaseSchema.Version5)
         {
-            await CreateBackupAsync(context, existingVersion, cancellationToken);
-            await UpgradeInPlaceAsync(
-                context, [DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript], cancellationToken);
-            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
-            await EnableWalAsync(_databasePath, cancellationToken);
+            await UpgradeInPlaceSafelyAsync(
+                context, existingVersion, sourceCounts,
+                [DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript,
+                 DatabaseSchema.Version7Script, DatabaseSchema.Version8Script], cancellationToken);
             return;
         }
 
         if (existingVersion == DatabaseSchema.Version4)
         {
-            await CreateBackupAsync(context, existingVersion, cancellationToken);
-            await UpgradeInPlaceAsync(
-                context,
-                [DatabaseSchema.Version5Script, DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript],
+            await UpgradeInPlaceSafelyAsync(
+                context, existingVersion, sourceCounts,
+                [DatabaseSchema.Version5Script, DatabaseSchema.Version6Script,
+                 DatabaseSchema.Version6BackfillScript, DatabaseSchema.Version7Script,
+                 DatabaseSchema.Version8Script],
                 cancellationToken);
-            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
-            await EnableWalAsync(_databasePath, cancellationToken);
             return;
         }
 
         if (existingVersion is DatabaseSchema.Version2 or DatabaseSchema.Version3)
         {
-            await CreateBackupAsync(context, existingVersion, cancellationToken);
             var scripts = existingVersion == DatabaseSchema.Version2
                 ? new[]
                 {
                     DatabaseSchema.Version3Script, DatabaseSchema.Version4Script,
                     DatabaseSchema.Version5Script, DatabaseSchema.Version6Script,
-                    DatabaseSchema.Version6BackfillScript
+                    DatabaseSchema.Version6BackfillScript, DatabaseSchema.Version7Script,
+                    DatabaseSchema.Version8Script
                 }
                 : new[]
                 {
                     DatabaseSchema.Version4Script, DatabaseSchema.Version5Script,
-                    DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript
+                    DatabaseSchema.Version6Script, DatabaseSchema.Version6BackfillScript,
+                    DatabaseSchema.Version7Script, DatabaseSchema.Version8Script
                 };
-            await UpgradeInPlaceAsync(context, scripts, cancellationToken);
-            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
-            await EnableWalAsync(_databasePath, cancellationToken);
+            await UpgradeInPlaceSafelyAsync(context, existingVersion, sourceCounts, scripts, cancellationToken);
             return;
         }
 
@@ -112,8 +136,8 @@ public sealed class DatabaseMigrationService
         {
             await BuildMigratedDatabaseAsync(context, tempPath, cancellationToken);
             await VerifyMigratedDatabaseAsync(context, tempPath, sourceCounts, cancellationToken);
-            await ReplaceDatabaseAsync(context, tempPath, backupPath, sourceCounts, cancellationToken);
-            await EnableWalAsync(_databasePath, cancellationToken);
+            await ReplaceDatabaseAsync(
+                context, tempPath, backupPath, existingVersion, sourceCounts, cancellationToken);
         }
         finally
         {
@@ -206,6 +230,27 @@ public sealed class DatabaseMigrationService
         return backupPath;
     }
 
+    private async Task UpgradeInPlaceSafelyAsync(
+        DatabaseContext context,
+        int existingVersion,
+        IReadOnlyDictionary<string, int> sourceCounts,
+        IReadOnlyList<string> scripts,
+        CancellationToken cancellationToken)
+    {
+        var backupPath = await CreateBackupAsync(context, existingVersion, cancellationToken);
+        try
+        {
+            await UpgradeInPlaceAsync(context, scripts, cancellationToken);
+            await VerifyCurrentSchemaAsync(context, sourceCounts, cancellationToken);
+            await EnableWalAsync(_databasePath, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            await RollbackAfterFailedMigrationAsync(backupPath, existingVersion, exception, cancellationToken);
+            throw;
+        }
+    }
+
     private async Task UpgradeInPlaceAsync(
         DatabaseContext context, IReadOnlyList<string> scripts, CancellationToken cancellationToken)
     {
@@ -264,6 +309,8 @@ public sealed class DatabaseMigrationService
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version5Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version6Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version6BackfillScript, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version7Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version8Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
@@ -299,6 +346,8 @@ public sealed class DatabaseMigrationService
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version5Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version6Script, cancellationToken);
             await ExecuteAsync(connection, transaction, DatabaseSchema.Version6BackfillScript, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version7Script, cancellationToken);
+            await ExecuteAsync(connection, transaction, DatabaseSchema.Version8Script, cancellationToken);
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
@@ -563,10 +612,11 @@ public sealed class DatabaseMigrationService
         }
     }
 
-    private static async Task ReplaceDatabaseAsync(
+    private async Task ReplaceDatabaseAsync(
         DatabaseContext source,
         string tempPath,
         string backupPath,
+        int existingVersion,
         IReadOnlyDictionary<string, int> expectedCounts,
         CancellationToken cancellationToken)
     {
@@ -586,10 +636,113 @@ public sealed class DatabaseMigrationService
 
         var replaceBackupPath = Path.Combine(Path.GetDirectoryName(source.DatabasePath)!,
             $"studyos_replace_backup_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
-        File.Replace(tempPath, source.DatabasePath, replaceBackupPath);
-        DeleteSideFiles(source.DatabasePath);
+        try
+        {
+            _replaceFile(tempPath, source.DatabasePath, replaceBackupPath);
+            DeleteSideFiles(source.DatabasePath);
+            await VerifyCurrentSchemaAsync(source, expectedCounts, cancellationToken);
+            await EnableWalAsync(source.DatabasePath, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            if (!await TargetLooksMigratedAsync(source.DatabasePath, cancellationToken))
+            {
+                throw;
+            }
 
-        await VerifyCurrentSchemaAsync(source, expectedCounts, cancellationToken);
+            await RollbackAfterFailedMigrationAsync(backupPath, existingVersion, exception, cancellationToken);
+            throw;
+        }
+    }
+
+    private static async Task<bool> TargetLooksMigratedAsync(
+        string databasePath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadVersionAsync(new DatabaseContext(databasePath), cancellationToken)
+                == DatabaseSchema.CurrentVersion;
+        }
+        catch
+        {
+            // Hedef okunamıyorsa değiştirilmiş sayıp koruyucu yedeğe dönmek daha güvenli.
+            return true;
+        }
+    }
+
+    private async Task RollbackAfterFailedMigrationAsync(
+        string backupPath, int expectedVersion, Exception originalException, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await RollbackFromVerifiedBackupAsync(backupPath, _databasePath, expectedVersion, cancellationToken);
+        }
+        catch (Exception rollbackException)
+        {
+            throw new InvalidOperationException(
+                "Migration başarısız oldu ve otomatik geri alma da başarısız. " +
+                $"Özgür hata: {originalException.Message} | Geri alma hatası: {rollbackException.Message}",
+                new AggregateException(originalException, rollbackException));
+        }
+
+        throw new InvalidOperationException(
+            $"Migration başarısız oldu; önceki veritabanı otomatik olarak geri konuldu. {originalException.Message}",
+            originalException);
+    }
+
+    private async Task RollbackFromVerifiedBackupAsync(
+        string backupPath,
+        string databasePath,
+        int expectedVersion,
+        CancellationToken cancellationToken)
+    {
+        await VerifyBackupAsync(backupPath, expectedVersion, cancellationToken);
+
+        var directory = Path.GetDirectoryName(databasePath)!;
+        var rollbackPath = Path.Combine(directory, $"studyos.rollback.{Guid.NewGuid():N}.db");
+        var copiedSideFiles = new List<string>();
+        try
+        {
+            File.Copy(backupPath, rollbackPath, overwrite: false);
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var sideSource = backupPath + suffix;
+                if (!File.Exists(sideSource))
+                {
+                    continue;
+                }
+                var sideDestination = rollbackPath + suffix;
+                File.Copy(sideSource, sideDestination, overwrite: false);
+                copiedSideFiles.Add(sideDestination);
+            }
+
+            var rollbackContext = new DatabaseContext(rollbackPath);
+            await using (var connection = await rollbackContext.CreateConnectionAsync(cancellationToken))
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+                await command.ExecuteScalarAsync(cancellationToken);
+            }
+            await VerifyBackupAsync(rollbackPath, expectedVersion, cancellationToken);
+
+            SqliteConnection.ClearAllPools();
+            DeleteSideFiles(databasePath);
+            var failedMigrationPath = Path.Combine(directory,
+                $"studyos_failed_migration_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+            _replaceFile(rollbackPath, databasePath, failedMigrationPath);
+            DeleteSideFiles(databasePath);
+
+            await VerifyBackupAsync(databasePath, expectedVersion, cancellationToken);
+            await EnableWalAsync(databasePath, cancellationToken);
+        }
+        finally
+        {
+            foreach (var sideFile in copiedSideFiles)
+            {
+                DeleteIfExists(sideFile);
+            }
+            DeleteDatabaseFiles(rollbackPath);
+        }
     }
 
     public static async Task EnableWalAsync(string databasePath, CancellationToken cancellationToken = default)

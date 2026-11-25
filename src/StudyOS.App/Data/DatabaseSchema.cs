@@ -12,7 +12,9 @@ public static class DatabaseSchema
     public const int Version4 = 4;
     public const int Version5 = 5;
     public const int Version6 = 6;
-    public const int CurrentVersion = Version6;
+    public const int Version7 = 7;
+    public const int Version8 = 8;
+    public const int CurrentVersion = Version8;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -510,6 +512,75 @@ public static class DatabaseSchema
         "topic_archive_states", "question_error_review_links", "legacy_review_schedule"
     ];
 
+    /// <summary>
+    /// Alıştırma ve video ilerlemesini kalıcı kimliklerle ayırır. Eski
+    /// topic_progress bayrakları korunur; hiçbir tablo DROP/ALTER/DELETE edilmez.
+    /// Eski bayrakların yeni tablolara taşınması tek seferlik ve idempotent olarak
+    /// EducationContentSeedService tarafından yapılır.
+    /// </summary>
+    public const string Version7Script = """
+        CREATE TABLE IF NOT EXISTS lesson_exercise_keys (
+            exercise_key TEXT PRIMARY KEY,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            exercise_id INTEGER NOT NULL UNIQUE REFERENCES lesson_exercises(id) ON DELETE CASCADE,
+            prompt TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_exercise_keys_topic
+            ON lesson_exercise_keys(topic_key, sort_order);
+
+        CREATE TABLE IF NOT EXISTS lesson_exercise_progress (
+            exercise_key TEXT PRIMARY KEY
+                REFERENCES lesson_exercise_keys(exercise_key) ON DELETE CASCADE,
+            is_solved INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_exercise_progress_solved
+            ON lesson_exercise_progress(is_solved);
+
+        CREATE TABLE IF NOT EXISTS resource_watch_progress (
+            resource_id INTEGER PRIMARY KEY REFERENCES resource_catalog(id) ON DELETE CASCADE,
+            is_watched INTEGER NOT NULL DEFAULT 0,
+            topic_key TEXT NULL REFERENCES content_topics(stable_key) ON DELETE SET NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_resource_watch_watched
+            ON resource_watch_progress(is_watched);
+        """;
+
+    public static readonly string[] Version7Tables =
+    [
+        "lesson_exercise_keys", "lesson_exercise_progress", "resource_watch_progress"
+    ];
+
+    /// <summary>
+    /// Kullanıcı konuları ile içerik kataloğu konuları arasındaki ilişkiyi kullanıcı
+    /// açıkça kurar. İsimden otomatik eşleştirme yapılmaz; 1:1 varsayılmaz.
+    /// Her iki FK da RESTRICT olduğu için kullanıcı seçimi sessizce kaybolmaz.
+    /// </summary>
+    public const string Version8Script = """
+        CREATE TABLE IF NOT EXISTS topic_content_links (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE RESTRICT,
+            content_topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE RESTRICT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            note TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_topic_content_links_pair
+            ON topic_content_links(topic_id, content_topic_key);
+
+        CREATE INDEX IF NOT EXISTS ix_topic_content_links_content
+            ON topic_content_links(content_topic_key, sort_order);
+        """;
+
+    public static readonly string[] Version8Tables = ["topic_content_links"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -543,7 +614,7 @@ public static class DatabaseSchema
     public static readonly string[] RequiredTables =
     [
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
-        .. Version4Tables, .. Version5Tables, .. Version6Tables
+        .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -553,6 +624,8 @@ public static class DatabaseSchema
         "ix_attempts_question_id", "ix_exam_subject_exam_id", "ix_flashcards_next_review",
         "ix_learning_steps_track", "ix_content_topics_track", "ix_lesson_exercises_topic",
         "ix_lesson_quiz_topic", "ix_resource_catalog_subject", "ix_review_history_topic",
-        "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item"
+        "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item",
+        "ix_exercise_keys_topic", "ix_exercise_progress_solved", "ix_resource_watch_watched",
+        "ux_topic_content_links_pair", "ix_topic_content_links_content"
     ];
 }

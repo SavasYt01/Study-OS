@@ -1,6 +1,7 @@
 using System.IO;
 using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
+using StudyOS.App.Models;
 using StudyOS.App.Services;
 using StudyOS.App.ViewModels;
 using Xunit;
@@ -123,6 +124,85 @@ public class ModuleTests
 
         var rows = await repository.QueryAsync("SELECT exam_date FROM exam_results;");
         Assert.Equal("2026-11-24", rows[0].Text("exam_date"));
+    }
+
+    [Fact]
+    public void DateColumns_UseDatePicker_AndPreserveUtcTimeWhereNeeded()
+    {
+        var expected = new Dictionary<string, (string Module, bool PreserveUtcTime)>
+        {
+            ["planned_start"] = ("planner", false),
+            ["exam_date"] = ("exams", false),
+            ["next_review_at"] = ("wrongbook", true),
+            ["_flashcards_due"] = ("english", true)
+        };
+
+        foreach (var (key, (moduleKey, preserveUtcTime)) in expected)
+        {
+            var fieldKey = key == "_flashcards_due" ? "next_review_at" : key;
+            using var temp = new TempDatabase();
+            var viewModel = new ModuleViewModel(ModuleCatalog.All[moduleKey], new EntityRepository(temp.Context));
+            var field = Assert.Single(viewModel.Fields, f => f.Key == fieldKey);
+            Assert.True(field.IsDate, $"{moduleKey}.{fieldKey} DatePicker bekleniyor");
+            Assert.False(field.IsTextInput, $"{moduleKey}.{fieldKey} metin kutusu olmamalı");
+            Assert.Equal(preserveUtcTime, field.PreserveUtcTime);
+        }
+    }
+
+    [Fact]
+    public void FormField_DateValue_KeepsOriginalTimeAndUtcShape()
+    {
+        var utc = new FormField("next_review_at", "Sonraki tekrar")
+        {
+            IsDate = true,
+            PreserveUtcTime = true,
+            Value = "2026-11-20T09:30:00Z"
+        };
+        Assert.Equal(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Utc), utc.DateValue);
+
+        utc.DateValue = new DateTime(2026, 11, 25);
+        Assert.Equal("2026-11-25T09:30:00Z", utc.Value);
+
+        var sqlite = new FormField("next_review_at", "Sonraki tekrar")
+        {
+            IsDate = true,
+            PreserveUtcTime = true,
+            Value = "2026-11-20 09:30:00"
+        };
+        sqlite.DateValue = new DateTime(2026, 11, 25);
+        Assert.Equal("2026-11-25 09:30:00", sqlite.Value);
+
+        var dateOnly = new FormField("exam_date", "Tarih") { IsDate = true, Value = "20.11.2026" };
+        Assert.Equal(new DateTime(2026, 11, 20), dateOnly.DateValue);
+        dateOnly.DateValue = new DateTime(2026, 11, 24);
+        Assert.Equal("2026-11-24", dateOnly.Value);
+    }
+
+    [Fact]
+    public async Task WrongBook_DatePickerEdit_PreservesUtcTimeInDatabase()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        await repository.InsertAsync("question_errors", new Dictionary<string, object?>
+        {
+            ["question_text"] = "Saatli kayıt",
+            ["review_interval_days"] = 1,
+            ["next_review_at"] = "2026-11-20 09:30:00"
+        });
+
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["wrongbook"], repository);
+        await viewModel.LoadAsync();
+        viewModel.SelectedItem = Assert.Single(viewModel.Items);
+        var field = viewModel.Fields.First(f => f.Key == "next_review_at");
+        Assert.Equal(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Utc), field.DateValue);
+
+        field.DateValue = new DateTime(2026, 11, 25);
+        await viewModel.UpdateCommand.ExecuteAsync(null);
+
+        Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
+        var rows = await repository.QueryAsync("SELECT next_review_at FROM question_errors;");
+        Assert.Equal("2026-11-25 09:30:00", rows[0].Text("next_review_at"));
     }
 
     [Fact]

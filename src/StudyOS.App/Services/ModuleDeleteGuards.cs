@@ -18,7 +18,8 @@ public static class ModuleDeleteGuards
             ("SELECT COUNT(*) AS n FROM question_errors WHERE topic_id = $id", "yanlış defteri kaydı"),
             ("SELECT COUNT(*) AS n FROM questions WHERE topic_id = $id", "soru"),
             ("SELECT COUNT(*) AS n FROM topic_notes WHERE topic_id = $id", "konu notu"),
-            ("SELECT COUNT(*) AS n FROM topic_resources WHERE topic_id = $id", "konu kaynağı")
+            ("SELECT COUNT(*) AS n FROM topic_resources WHERE topic_id = $id", "konu kaynağı"),
+            ("SELECT COUNT(*) AS n FROM topic_content_links WHERE topic_id = $id", "içerik eşleştirmesi")
         ];
 
         var reasons = new List<string>();

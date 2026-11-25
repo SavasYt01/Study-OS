@@ -69,7 +69,9 @@ public class BackupTests
         Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
             "SELECT COUNT(*) FROM study_tasks WHERE id = 9;")));
         Assert.True(Directory.GetFiles(temp.BackupDirectory, "*.db").Length >= 2);
-        foreach (var table in DatabaseSchema.Version6Tables)
+        foreach (var table in DatabaseSchema.Version6Tables
+                     .Concat(DatabaseSchema.Version7Tables)
+                     .Concat(DatabaseSchema.Version8Tables))
         {
             Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
                 $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
@@ -101,6 +103,52 @@ public class BackupTests
         Assert.Equal(backupPath, viewModel.LastBackupPath);
         Assert.Contains("11. sınıf", viewModel.Summary);
         Assert.Equal("Özgün profil", (await profiles.LoadAsync())!.DisplayName);
+    }
+
+    [Fact]
+    public async Task Restore_RollsBackToOriginalDatabase_WhenMigrationFailsAfterSwap()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await new EntityRepository(temp.Context).ExecuteAsync(
+            "INSERT INTO subjects (id, name, category) VALUES (101, 'Korunan', 'school');");
+        var oldBackup = Path.Combine(temp.DirectoryPath, "v5-backup.db");
+        CreateVersionFiveBackup(oldBackup, temp.DirectoryPath, temp.BackupDirectory);
+
+        var service = new BackupService(temp.Context, (_, _) =>
+            throw new InvalidOperationException("Simüle edilen migrasyon hatası"), File.Replace);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RestoreAsync(oldBackup));
+
+        Assert.Contains("otomatik olarak geri konuldu", exception.Message);
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal("Korunan", (await ScalarAsync(connection, "SELECT name FROM subjects WHERE id = 101;"))?.ToString());
+        Assert.Equal(0, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM subjects WHERE name = 'Geri yüklenen';")));
+        Assert.NotEmpty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_restore_*.db"));
+        Assert.Empty(Directory.GetFiles(temp.DirectoryPath, "studyos.restore.*"));
+    }
+
+    [Fact]
+    public async Task Restore_LeavesTargetUnchanged_WhenFileReplaceFails()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await new EntityRepository(temp.Context).ExecuteAsync(
+            "INSERT INTO subjects (id, name, category) VALUES (102, 'Yerinde kalan', 'school');");
+        var oldBackup = Path.Combine(temp.DirectoryPath, "v5-backup.db");
+        CreateVersionFiveBackup(oldBackup, temp.DirectoryPath, temp.BackupDirectory);
+
+        var service = new BackupService(
+            temp.Context,
+            (path, token) => new DatabaseMigrationService(path, temp.BackupDirectory).MigrateAsync(token),
+            (_, _, _) => throw new IOException("Simüle edilen dosya değiştirme hatası"));
+        await Assert.ThrowsAsync<IOException>(() => service.RestoreAsync(oldBackup));
+
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal("Yerinde kalan", (await ScalarAsync(connection, "SELECT name FROM subjects WHERE id = 102;"))?.ToString());
+        Assert.Empty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_restore_*.db"));
     }
 
     private sealed class AcceptingConfirmation : IDeleteConfirmation

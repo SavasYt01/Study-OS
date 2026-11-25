@@ -14,9 +14,6 @@
             <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
                 <views:DashboardView />
             </DataTemplate>
-            <DataTemplate DataType="{x:Type vm:PlaceholderPageViewModel}">
-                <views:PlaceholderPageView />
-            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:LearningHubViewModel}">
                 <views:LearningHubView />
             </DataTemplate>

@@ -44,6 +44,10 @@ public sealed partial class ModuleViewModel : ObservableObject
             {
                 formField.IsLookup = true;
             }
+
+            formField.IsDate = Definition.DateFields?.Contains(field.Key) == true;
+            formField.PreserveUtcTime = Definition.DateTimeFields?.Contains(field.Key) == true;
+            formField.IsTextInput = !formField.IsLookup && !formField.IsDate;
             Fields.Add(formField);
         }
 
@@ -182,8 +186,9 @@ public sealed partial class ModuleViewModel : ObservableObject
                 conditions.Add(Definition.ArchiveActiveFilter);
             var where = conditions.Count == 0 ? "" : "WHERE " + string.Join(" AND ", conditions);
 
+            var select = Definition.ListSelectSql ?? $"SELECT * FROM {Definition.Table}";
             var rows = await _repository.QueryAsync(
-                $"SELECT * FROM {Definition.Table} {where} ORDER BY {Definition.OrderBy}");
+                $"{select} {where} ORDER BY {Definition.OrderBy}");
             Items.Clear();
             OnPropertyChanged(nameof(IsEmpty));
             foreach (var row in rows)
@@ -384,7 +389,7 @@ public sealed partial class ModuleViewModel : ObservableObject
     private async Task InsertCurrentRecordAsync()
     {
         if (!TryBuildValues(out var values)) return;
-        var relationError = await ValidateRelationsAsync(values);
+        var relationError = await ValidateRelationsAsync(values, null);
         if (relationError is not null)
         {
             ErrorMessage = relationError;
@@ -406,7 +411,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 return;
             }
         }
-        var relationError = await ValidateRelationsAsync(values);
+        var relationError = await ValidateRelationsAsync(values, SelectedItem.Id);
         if (relationError is not null)
         {
             ErrorMessage = relationError;
@@ -590,8 +595,13 @@ public sealed partial class ModuleViewModel : ObservableObject
         return "Üst konu zincirinde döngü algılandı.";
     }
 
-    private async Task<string?> ValidateRelationsAsync(IReadOnlyDictionary<string, object?> values)
+    private async Task<string?> ValidateRelationsAsync(IReadOnlyDictionary<string, object?> values, long? excludeId)
     {
+        if (Definition.Key == "topic-map")
+        {
+            return await ValidateTopicMappingAsync(values, excludeId);
+        }
+
         var hasSubject = values.TryGetValue("subject_id", out var subjectRaw);
         var hasTopic = values.TryGetValue("topic_id", out var topicRaw);
         var hasParent = values.TryGetValue("parent_topic_id", out var parentRaw);
@@ -616,6 +626,31 @@ public sealed partial class ModuleViewModel : ObservableObject
         return null;
     }
 
+    /// <summary>
+    /// Kullanıcı seçimini korur: aynı çift iki kez eklenemez ve geçersiz/eski
+    /// kimlikler sessizce yazılmaz. Kalıcı kimlikler (id / stable_key) kullanılır.
+    /// </summary>
+    private async Task<string?> ValidateTopicMappingAsync(
+        IReadOnlyDictionary<string, object?> values, long? excludeId)
+    {
+        var topicId = OptionalId(values, "topic_id");
+        if (topicId is null) return "Geçerli bir kullanıcı konusu seçin.";
+
+        var contentKey = values.TryGetValue("content_topic_key", out var raw)
+            ? raw?.ToString()?.Trim()
+            : null;
+        if (string.IsNullOrEmpty(contentKey)) return "Geçerli bir içerik konusu seçin.";
+
+        var duplicate = await _repository.QueryAsync(
+            """
+            SELECT id FROM topic_content_links
+            WHERE topic_id = $topic AND content_topic_key = $key AND id <> $exclude
+            LIMIT 1;
+            """,
+            ("$topic", topicId.Value), ("$key", contentKey), ("$exclude", excludeId ?? -1));
+        return duplicate.Count == 0 ? null : "Bu konu ve içerik konusu zaten eşleştirildi.";
+    }
+
     private async Task<bool> BelongsToSubjectAsync(string table, long id, long subjectId)
     {
         var rows = await _repository.QueryAsync(
@@ -635,19 +670,6 @@ public sealed partial class ModuleViewModel : ObservableObject
             return true;
         }
         ErrorMessage = $"{field.Label} alanı {range.Min:0.##}–{range.Max:0.##} aralığında olmalı.";
-        return false;
-    }
-
-    private static bool TryNormalizeDate(string raw, out string normalized)
-    {
-        string[] formats = ["yyyy-MM-dd", "dd.MM.yyyy", "yyyy/MM/dd"];
-        if (DateTime.TryParseExact(raw, formats, CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out var date))
-        {
-            normalized = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            return true;
-        }
-        normalized = string.Empty;
         return false;
     }
 
@@ -709,12 +731,14 @@ public sealed partial class ModuleViewModel : ObservableObject
             }
             else if (Definition.DateFields?.Contains(field.Key) == true)
             {
-                if (!TryNormalizeDate(raw, out var date))
+                if (!DateText.TryParse(raw, out var date))
                 {
-                    ErrorMessage = $"{field.Label} alanı geçerli bir tarih olmalı (yyyy-MM-dd veya gg.AA.yyyy).";
+                    ErrorMessage = $"{field.Label} alanı geçerli bir tarih olmalı (yyyy-MM-dd, gg.AA.yyyy veya UTC ISO 8601).";
                     return false;
                 }
-                values[field.Key] = date;
+                var original = Fields.First(f => f.Key == field.Key).Value;
+                values[field.Key] = DateText.FormatForStorage(
+                    date, original, Definition.DateTimeFields?.Contains(field.Key) == true);
             }
             else if (Definition.PathOrUrlFields?.Contains(field.Key) == true)
             {
@@ -776,7 +800,8 @@ public sealed partial class ModuleViewModel : ObservableObject
             int.TryParse(raw, out var parsed)) current = parsed;
         var next = ReviewLadder.FirstOrDefault(x => x > current, ReviewLadder[^1]);
         values["review_interval_days"] = next;
-        values["next_review_at"] = DateTime.Today.AddDays(next).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var existingDue = values.TryGetValue("next_review_at", out var due) ? due?.ToString() ?? string.Empty : string.Empty;
+        values["next_review_at"] = DateText.FormatForStorage(DateTime.Today.AddDays(next), existingDue, true);
         return true;
     }
 

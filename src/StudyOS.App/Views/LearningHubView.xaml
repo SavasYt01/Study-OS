@@ -150,6 +150,11 @@
                                             <TextBlock Text="{Binding Exercise.Prompt}" FontSize="12.5"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <CheckBox Content="Çözüldü" IsChecked="{Binding IsSolved, Mode=OneWay}"
+                                                          VerticalAlignment="Center" Margin="0,0,7,0"
+                                                          ToolTip="Yalnızca bu alıştırmanın durumunu değiştirir."
+                                                          Command="{Binding DataContext.ToggleExerciseSolvedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          CommandParameter="{Binding}" />
                                                 <Button Content="Yanıtı göster" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Command="{Binding ToggleAnswerCommand}" Margin="0,0,7,0" />
                                                 <Button Content="Kodu kopyala" Style="{StaticResource SecondaryActionButtonStyle}"
@@ -171,9 +176,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Button Content="Bu konudaki alıştırmaları çalıştım olarak işaretle" Style="{StaticResource SecondaryActionButtonStyle}"
-                                Padding="11,7" HorizontalAlignment="Left" Margin="0,6,0,0"
-                                Command="{Binding MarkExerciseCommand}" />
                     </StackPanel>
                 </Border>
 
@@ -257,9 +259,9 @@
                                                 <Button Content="Favori" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" CommandParameter="{Binding}"
                                                         Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                                <Button Content="Bu konunun videosunu izledim" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                <Button Content="{Binding WatchButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Margin="7,0,0,0" CommandParameter="{Binding}"
-                                                        ToolTip="Video izleme konu bazında kaydedilir; kaynak bazında ayrı kayıt tutulmaz."
+                                                        ToolTip="İzleme durumu yalnızca bu kaynağa ait kaydedilir."
                                                         Visibility="{Binding IsVideo, Converter={StaticResource BoolToVisibility}}"
                                                         Command="{Binding DataContext.MarkVideoWatchedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             </StackPanel>

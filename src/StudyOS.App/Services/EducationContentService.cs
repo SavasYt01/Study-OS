@@ -47,10 +47,12 @@ public sealed class EducationContentService(EntityRepository repository)
     private const string ResourceSelect = """
         SELECT r.*,
                CASE WHEN f.resource_id IS NULL THEN 0 ELSE 1 END AS is_favorite,
-               COALESCE(p.open_count, 0) AS open_count
+               COALESCE(p.open_count, 0) AS open_count,
+               COALESCE(w.is_watched, 0) AS is_watched
         FROM resource_catalog r
         LEFT JOIN resource_favorites f ON f.resource_id = r.id
         LEFT JOIN resource_progress p ON p.resource_id = r.id
+        LEFT JOIN resource_watch_progress w ON w.resource_id = r.id
         """;
 
     /// <summary>İçerik akışı hatalarını uygulama hata kaydına yazar.</summary>
@@ -133,7 +135,15 @@ public sealed class EducationContentService(EntityRepository repository)
             """,
             ("$key", topicKey));
         var exercises = await repository.QueryAsync(
-            "SELECT * FROM lesson_exercises WHERE topic_key = $key ORDER BY sort_order, id;",
+            """
+            SELECT e.*, COALESCE(k.exercise_key, '') AS exercise_key,
+                   COALESCE(ep.is_solved, 0) AS is_solved
+            FROM lesson_exercises e
+            LEFT JOIN lesson_exercise_keys k ON k.exercise_id = e.id
+            LEFT JOIN lesson_exercise_progress ep ON ep.exercise_key = k.exercise_key
+            WHERE e.topic_key = $key
+            ORDER BY k.sort_order, e.sort_order, e.id;
+            """,
             ("$key", topicKey));
         var resources = await repository.QueryAsync(
             ResourceSelect + "\n" + """
@@ -142,6 +152,23 @@ public sealed class EducationContentService(EntityRepository repository)
                 ORDER BY l.sort_order, r.sort_order;
                 """,
             ("$key", topicKey));
+        var counts = await repository.QueryAsync(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM lesson_exercises e WHERE e.topic_key = $key) AS exercise_total,
+                (SELECT COUNT(*) FROM lesson_exercise_progress ep
+                   JOIN lesson_exercise_keys k ON k.exercise_key = ep.exercise_key
+                  WHERE k.topic_key = $key AND ep.is_solved = 1) AS exercise_solved,
+                (SELECT COUNT(*) FROM resource_topic_links l
+                   JOIN resource_catalog r ON r.id = l.resource_id
+                  WHERE l.topic_key = $key AND r.resource_type = 'Video') AS video_total,
+                (SELECT COUNT(*) FROM resource_topic_links l
+                   JOIN resource_catalog r ON r.id = l.resource_id
+                   JOIN resource_watch_progress w ON w.resource_id = r.id
+                  WHERE l.topic_key = $key AND r.resource_type = 'Video' AND w.is_watched = 1) AS video_watched;
+            """,
+            ("$key", topicKey));
+        var countRow = counts[0];
 
         return new TopicDetail(
             topicKey,
@@ -163,10 +190,14 @@ public sealed class EducationContentService(EntityRepository repository)
             new TopicProgressInfo(
                 row.Text("progress_status") ?? "not_started",
                 row.Number("resource_opened") != 0,
-                row.Number("video_watched") != 0,
+                row.Number("video_watched") != 0 || countRow.Number("video_watched") > 0,
                 row.Number("quiz_solved") != 0,
                 row.Number("exercise_solved") != 0,
-                row.Text("learned_at")),
+                row.Text("learned_at"),
+                Convert.ToInt32(countRow.Number("exercise_solved")),
+                Convert.ToInt32(countRow.Number("exercise_total")),
+                Convert.ToInt32(countRow.Number("video_watched")),
+                Convert.ToInt32(countRow.Number("video_total"))),
             row.Text("note_content") ?? "");
     }
 
@@ -666,6 +697,53 @@ public sealed class EducationContentService(EntityRepository repository)
         });
     }
 
+    /// <summary>
+    /// Tek alıştırmanın durumunu yazar. Konu genelinde "tamamlandı" bayrağını
+    /// asla değiştirmez; bir alıştırmayı çözmek tüm konuyu bitirmez.
+    /// </summary>
+    public async Task SetExerciseSolvedAsync(string exerciseKey, bool isSolved)
+    {
+        var rows = await repository.QueryAsync(
+            "SELECT topic_key FROM lesson_exercise_keys WHERE exercise_key = $key;",
+            ("$key", exerciseKey));
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("Bu alıştırmanın kalıcı kimliği bulunamadı.");
+        }
+
+        await repository.ExecuteAsync(
+            """
+            INSERT INTO lesson_exercise_progress (exercise_key, is_solved)
+            VALUES ($key, $solved)
+            ON CONFLICT(exercise_key) DO UPDATE SET
+                is_solved = excluded.is_solved,
+                updated_at = CURRENT_TIMESTAMP;
+            """,
+            ("$key", exerciseKey), ("$solved", isSolved ? 1 : 0));
+        await TouchProgressAsync(rows[0].Text("topic_key") ?? "");
+    }
+
+    /// <summary>İzleme durumu kaynağa özeldir; aynı kaynak birden fazla konuda görünse de tek kayıt tutulur.</summary>
+    public async Task SetResourceWatchedAsync(long resourceId, bool isWatched, string? topicKey = null)
+    {
+        await repository.ExecuteAsync(
+            """
+            INSERT INTO resource_watch_progress (resource_id, is_watched, topic_key)
+            VALUES ($id, $watched, $topic)
+            ON CONFLICT(resource_id) DO UPDATE SET
+                is_watched = excluded.is_watched,
+                topic_key = COALESCE(excluded.topic_key, resource_watch_progress.topic_key),
+                updated_at = CURRENT_TIMESTAMP;
+            """,
+            ("$id", resourceId),
+            ("$watched", isWatched ? 1 : 0),
+            ("$topic", string.IsNullOrEmpty(topicKey) ? null : topicKey));
+        if (!string.IsNullOrEmpty(topicKey))
+        {
+            await TouchProgressAsync(topicKey);
+        }
+    }
+
     public async Task MarkExerciseSolvedAsync(string topicKey)
     {
         await EnsureProgressAsync(topicKey);
@@ -934,8 +1012,13 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Text("explanation") ?? "");
 
     private static LessonExerciseItem MapExercise(EntityRow row) => new(
-        row.Id, row.Text("prompt") ?? "", row.Text("hint"),
-        row.Text("answer") ?? "", row.Text("solution"));
+        row.Id,
+        row.Text("exercise_key") ?? "",
+        row.Text("prompt") ?? "",
+        row.Text("hint"),
+        row.Text("answer") ?? "",
+        row.Text("solution"),
+        row.Number("is_solved") != 0);
 
     private static ResourceItem MapResource(EntityRow row) => new(
         row.Id,
@@ -960,5 +1043,6 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Text("verification_status") ?? "Doğrulanmadı",
         row.Text("notes") ?? "",
         row.Number("is_favorite") != 0,
-        Convert.ToInt32(row.Number("open_count")));
+        Convert.ToInt32(row.Number("open_count")),
+        row.Number("is_watched") != 0);
 }

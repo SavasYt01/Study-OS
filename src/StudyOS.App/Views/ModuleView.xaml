@@ -87,13 +87,17 @@
                                         <TextBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
                                                  Text="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                                  ToolTip="{Binding Placeholder}" Style="{StaticResource FieldTextBoxStyle}" Margin="0"
-                                                 Visibility="{Binding IsLookup, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                 Visibility="{Binding IsTextInput, Converter={StaticResource BoolToVisibility}}" />
                                         <ComboBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
                                                   Style="{StaticResource FieldComboBoxStyle}"
                                                   ItemsSource="{Binding LookupItems}" DisplayMemberPath="Label"
                                                   SelectedValuePath="Value" ToolTip="{Binding Placeholder}"
                                                   SelectedValue="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                   Visibility="{Binding IsLookup, Converter={StaticResource BoolToVisibility}}" />
+                                        <DatePicker AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"
+                                                    SelectedDateFormat="Short" ToolTip="{Binding Placeholder}"
+                                                    SelectedDate="{Binding DateValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                    Visibility="{Binding IsDate, Converter={StaticResource BoolToVisibility}}" />
                                     </Grid>
                                 </StackPanel>
                             </DataTemplate>
