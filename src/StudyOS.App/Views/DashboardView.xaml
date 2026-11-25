@@ -66,6 +66,12 @@
                                 Command="{Binding ToggleSessionCommand}"
                                 Style="{StaticResource SecondaryActionButtonStyle}"
                                 Padding="10,6" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        <Button Content="Önceki oturumu sıfırla"
+                                Command="{Binding ResetRecoveredSessionCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Padding="10,6" HorizontalAlignment="Left" Margin="0,6,0,0"
+                                ToolTip="Uygulama kapalıyken geçen süreyi çalışma süresinden çıkarır."
+                                Visibility="{Binding HasRecoveredSession, Converter={StaticResource BoolToVisibility}}" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -110,7 +116,9 @@
                                                 <Button Content="Bu görevle oturum"
                                                         Command="{Binding DataContext.StartTaskSessionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}"
+                                                        IsEnabled="{Binding DataContext.CanManageSession, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         Padding="8,3" FontSize="10"
+                                                        ToolTip="Devam eden oturum başka göreve sessizce aktarılmaz."
                                                         Style="{StaticResource SecondaryActionButtonStyle}" />
                                             </StackPanel>
                                         </Grid>
@@ -166,7 +174,7 @@
                         <StackPanel>
                             <TextBlock Text="VERİ KAYNAĞI" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
                             <TextBlock Text="Bu ekran yalnızca kayıtlı verilerini gösterir." FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,9,0,6" />
-                            <TextBlock Text="Görevler study_tasks, konu ilerlemesi content_topics ve topic_progress, çalışma ritmi study_sessions tablolarından okunur. Veri yoksa örnek yüzde gösterilmez." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18" />
+                            <TextBlock Text="Görevlerin, konu ilerlemen ve çalışma oturumların bu cihazdaki verilerinden gösterilir. Kayıt yoksa örnek değer kullanılmaz." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

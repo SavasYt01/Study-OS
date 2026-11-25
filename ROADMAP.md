@@ -1,6 +1,6 @@
 # Study OS – mimari ve geliştirme yol haritası
 
-> **Güncel durum (2026-11-25):** kod şeması **v9**, üretim DB hâlâ **v5** (salt-okunur), uygulama sürümü `0.7.0`. Aşağıdaki aşama kayıtları tarihsel ilerlemeyi anlatır; “tamamlandı” ifadeleri kendi tarihine aittir. Migration/restore güvenliği, SRS/seed tutarlılığı ve gerçek Dashboard/UI akışlarını içeren kod turu `8a28e40` ile `origin/main`'e push edildi. Bu turda v9 haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama eklendi; commit/push yapılmadı. Temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **172/172** geçti. Ayrıntılar `DEVELOPMENT_PLAN.md` ve `CHANGELOG.md` içinde.
+> **Güncel durum (2026-11-25):** kod şeması **v9**, üretim DB hâlâ **v5** (salt-okunur), uygulama sürümü `0.7.0`. Aşağıdaki aşama kayıtları tarihsel ilerlemeyi anlatır; “tamamlandı” ifadeleri kendi tarihine aittir. Haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama `e314064` ile `origin/main`'e push edildi. Temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **172/172** geçti. Ayrıntılar `DEVELOPMENT_PLAN.md` ve `CHANGELOG.md` içinde.
 
 ## Ürün hedefi
 

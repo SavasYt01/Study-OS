@@ -143,13 +143,16 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
     [ObservableProperty] private bool hasChoiceLoadError;
     [ObservableProperty] private bool isDone;
     [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private bool isAnswerRevealed;
 
     public string ChoiceLoadMessage =>
         "Bu tekrar kaydının dört seçeneği bulunamadı; yanıt düğmeleri gösterilmiyor. " +
         "Aşağıdaki değerlendirmeyle tekrarı tamamlayabilirsiniz.";
 
     public bool CanAnswer => !IsBusy && CanAnswerQuestion && !IsDone;
-    public bool CanRate => !IsBusy && ShowRatings && !IsDone;
+    public bool CanRate => !IsBusy && ShowRatings && !IsDone && (!HasAnswer || IsAnswerRevealed);
+    public bool CanRevealAnswer => !IsBusy && !IsDone && HasAnswer && !IsAnswerRevealed;
+    public bool HasAnswer => !string.IsNullOrWhiteSpace(Item.Answer);
 
     partial void OnCanAnswerQuestionChanged(bool value)
     {
@@ -161,6 +164,13 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         RateCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanRate));
     }
+    partial void OnIsAnswerRevealedChanged(bool value)
+    {
+        RevealAnswerCommand.NotifyCanExecuteChanged();
+        RateCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanRate));
+        OnPropertyChanged(nameof(CanRevealAnswer));
+    }
     partial void OnIsDoneChanged(bool value)
     {
         AnswerCommand.NotifyCanExecuteChanged();
@@ -170,10 +180,12 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
     }
     partial void OnIsBusyChanged(bool value)
     {
+        RevealAnswerCommand.NotifyCanExecuteChanged();
         AnswerCommand.NotifyCanExecuteChanged();
         RateCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanAnswer));
         OnPropertyChanged(nameof(CanRate));
+        OnPropertyChanged(nameof(CanRevealAnswer));
     }
 
     public DueReviewViewModel(LearningReviewItem item, EducationContentService service, Func<Task> onChanged)
@@ -193,7 +205,7 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         {
             CanAnswerQuestion = false;
             HasChoiceLoadError = false;
-            ShowRatings = true;
+            ShowRatings = !HasAnswer;
             return;
         }
 
@@ -220,6 +232,14 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
             FeedbackIsError = true;
             Feedback = ChoiceLoadMessage;
         }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRevealAnswer))]
+    private void RevealAnswer()
+    {
+        if (IsBusy || IsDone || !HasAnswer) return;
+        IsAnswerRevealed = true;
+        ShowRatings = true;
     }
 
     [RelayCommand(CanExecute = nameof(CanAnswer))]

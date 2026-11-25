@@ -476,7 +476,7 @@ public static class DatabaseSchema
     /// </summary>
     public const string Version6BackfillScript = """
         INSERT OR IGNORE INTO topic_archive_states (topic_id, previous_status, archived_at)
-        SELECT id, 'not_started', CURRENT_TIMESTAMP FROM topics WHERE status = 'archived';
+        SELECT id, 'unknown', CURRENT_TIMESTAMP FROM topics WHERE status = 'archived';
 
         INSERT OR IGNORE INTO question_error_review_links
             (question_error_id, question_id, review_item_key)
@@ -487,7 +487,7 @@ public static class DatabaseSchema
           AND (SELECT COUNT(*) FROM questions q2 WHERE q2.prompt = e.question_text) = 1
           AND (SELECT COUNT(*) FROM question_errors e2 WHERE e2.question_text = e.question_text) = 1;
 
-        INSERT OR REPLACE INTO legacy_review_schedule
+        INSERT OR IGNORE INTO legacy_review_schedule
             (source_table, source_id, is_open, due_at, interval_days)
         SELECT 'question_errors', id,
                CASE WHEN COALESCE(is_mastered, 0) = 0 THEN 1 ELSE 0 END,
@@ -497,7 +497,7 @@ public static class DatabaseSchema
         WHERE COALESCE(is_mastered, 0) = 0
            OR (next_review_at IS NOT NULL AND next_review_at <= CURRENT_TIMESTAMP);
 
-        INSERT OR REPLACE INTO legacy_review_schedule
+        INSERT OR IGNORE INTO legacy_review_schedule
             (source_table, source_id, is_open, due_at, interval_days)
         SELECT 'flashcards', id,
                CASE WHEN COALESCE(is_mastered, 0) = 0 THEN 1 ELSE 0 END,

@@ -16,10 +16,17 @@
                 <StackPanel>
                     <TextBlock Text="SORUN" Style="{StaticResource FieldLabelStyle}" />
                     <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="70" />
+                             Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="70"
+                             IsEnabled="{Binding CanEditPrompt}" />
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12" Margin="0,8,0,0" />
                     <Button Content="Sor" Style="{StaticResource PrimaryActionButtonStyle}" HorizontalAlignment="Left"
                             Command="{Binding AskCommand}" Margin="0,12,0,0" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                        <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Yerel kayıtlar kontrol ediliyor…" FontSize="11"
+                                   Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource CardStyle}" Margin="0,14,0,0">

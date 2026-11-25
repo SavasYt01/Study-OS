@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace StudyOS.App.Models;
 
@@ -63,18 +64,46 @@ public sealed record PlannerWeekModel(
 }
 
 /// <summary>Kullanıcıya gösterilen tek yeniden planlama önerisi.</summary>
-public sealed record ReplanSuggestion(
-    long TaskId,
-    string Title,
-    DateOnly OldDate,
-    string? OldTime,
-    DateOnly? NewDate,
-    string? NewTime,
-    string Reason,
-    bool CanApply,
-    bool WasPostponed = false)
+public sealed partial class ReplanSuggestion : ObservableObject
 {
-    public bool IsSelected { get; set; } = CanApply;
+    public ReplanSuggestion(long taskId, string title, DateOnly weekStart, string previewFingerprint,
+        DateOnly oldDate, string? oldTime,
+        int oldMinutes, string oldPriority, string oldStatus, DateOnly? newDate, string? newTime,
+        string reason, bool canApply, bool wasPostponed = false)
+    {
+        TaskId = taskId;
+        Title = title;
+        WeekStart = weekStart;
+        PreviewFingerprint = previewFingerprint;
+        OldDate = oldDate;
+        OldTime = oldTime;
+        OldMinutes = oldMinutes;
+        OldPriority = oldPriority;
+        OldStatus = oldStatus;
+        NewDate = newDate;
+        NewTime = newTime;
+        Reason = reason;
+        CanApply = canApply;
+        WasPostponed = wasPostponed;
+        IsSelected = canApply;
+    }
+
+    public long TaskId { get; }
+    public string Title { get; }
+    public DateOnly WeekStart { get; }
+    public string PreviewFingerprint { get; }
+    public DateOnly OldDate { get; }
+    public string? OldTime { get; }
+    public int OldMinutes { get; }
+    public string OldPriority { get; }
+    public string OldStatus { get; }
+    public DateOnly? NewDate { get; }
+    public string? NewTime { get; }
+    public string Reason { get; }
+    public bool CanApply { get; }
+    public bool WasPostponed { get; }
+
+    [ObservableProperty] private bool isSelected;
 
     public string OldLabel => $"{OldDate:yyyy-MM-dd} {OldTimeLabel}";
 

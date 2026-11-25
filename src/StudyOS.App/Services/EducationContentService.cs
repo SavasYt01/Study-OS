@@ -211,9 +211,9 @@ public sealed class EducationContentService(EntityRepository repository)
             new TopicProgressInfo(
                 row.Text("progress_status") ?? "not_started",
                 row.Number("resource_opened") != 0,
-                row.Number("video_watched") != 0 || countRow.Number("video_watched") > 0,
+                countRow.Number("video_watched") > 0,
                 row.Number("quiz_solved") != 0,
-                row.Number("exercise_solved") != 0,
+                countRow.Number("exercise_solved") > 0,
                 row.Text("learned_at"),
                 Convert.ToInt32(countRow.Number("exercise_solved")),
                 Convert.ToInt32(countRow.Number("exercise_total")),
@@ -281,7 +281,9 @@ public sealed class EducationContentService(EntityRepository repository)
     /// <summary>Yalnızca kaynağın açıldığını kaydeder; izleme ayrıca işaretlenmelidir.</summary>
     public async Task MarkResourceOpenedAsync(long resourceId, string? topicKey = null)
     {
-        await repository.ExecuteAsync(
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+        await db.ExecuteAsync(
             """
             INSERT INTO resource_progress (resource_id, open_count, last_opened_at)
             VALUES ($id, 1, CURRENT_TIMESTAMP)
@@ -293,8 +295,8 @@ public sealed class EducationContentService(EntityRepository repository)
 
         if (!string.IsNullOrEmpty(topicKey))
         {
-            await EnsureProgressAsync(topicKey);
-            await repository.ExecuteAsync(
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
                 """
                 UPDATE topic_progress SET resource_opened = 1,
                     updated_at = CURRENT_TIMESTAMP
@@ -302,20 +304,7 @@ public sealed class EducationContentService(EntityRepository repository)
                 """,
                 ("$key", topicKey));
         }
-    }
-
-    /// <summary>Bağlantıyı açmak izleme sayılmaz; kullanıcı açıkça onaylar.</summary>
-    public async Task MarkVideoWatchedAsync(string topicKey)
-    {
-        await EnsureProgressAsync(topicKey);
-        await repository.ExecuteAsync(
-            """
-            UPDATE topic_progress SET video_watched = 1,
-                status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE topic_key = $key;
-            """,
-            ("$key", topicKey));
+        });
     }
 
     public async Task SetTopicStatusAsync(string topicKey, string status)
@@ -358,38 +347,46 @@ public sealed class EducationContentService(EntityRepository repository)
             }
         }
 
-        await EnsureProgressAsync(topicKey);
-        await repository.ExecuteAsync(
-            """
-            UPDATE topic_progress SET status = $status,
-                learned_at = CASE WHEN $status = 'learned' THEN CURRENT_TIMESTAMP ELSE learned_at END,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE topic_key = $key;
-            """,
-            ("$key", topicKey), ("$status", status));
-
-        if (status is "needs_review" or "learned")
+        await repository.ExecuteInTransactionAsync(async db =>
         {
-            await repository.InsertAsync("review_history", new Dictionary<string, object?>
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                """
+                UPDATE topic_progress SET status = $status,
+                    learned_at = CASE WHEN $status = 'learned' THEN CURRENT_TIMESTAMP ELSE learned_at END,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE topic_key = $key;
+                """,
+                ("$key", topicKey), ("$status", status));
+            if (status is "needs_review" or "learned")
             {
-                ["topic_key"] = topicKey,
-                ["action"] = status,
-                ["note"] = status == "needs_review" ? "Tekrar işaretlendi" : "Öğrenildi olarak işaretlendi"
-            });
-        }
+                await db.InsertAsync("review_history", new Dictionary<string, object?>
+                {
+                    ["topic_key"] = topicKey,
+                    ["action"] = status,
+                    ["note"] = status == "needs_review" ? "Tekrar işaretlendi" : "Öğrenildi olarak işaretlendi"
+                });
+            }
+        });
     }
 
     public async Task SaveNoteAsync(string topicKey, string content)
     {
-        await repository.ExecuteAsync(
-            """
-            INSERT INTO content_topic_notes (topic_key, content, updated_at)
-            VALUES ($key, $content, CURRENT_TIMESTAMP)
-            ON CONFLICT(topic_key) DO UPDATE SET
-                content = excluded.content, updated_at = CURRENT_TIMESTAMP;
-            """,
-            ("$key", topicKey), ("$content", content));
-        await TouchProgressAsync(topicKey);
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+            await db.ExecuteAsync(
+                """
+                INSERT INTO content_topic_notes (topic_key, content, updated_at)
+                VALUES ($key, $content, CURRENT_TIMESTAMP)
+                ON CONFLICT(topic_key) DO UPDATE SET
+                    content = excluded.content, updated_at = CURRENT_TIMESTAMP;
+                """,
+                ("$key", topicKey), ("$content", content));
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                "UPDATE topic_progress SET status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE topic_key = $key;",
+                ("$key", topicKey));
+        });
     }
 
     public async Task<QuizResult> AnswerQuizAsync(long questionId, string chosenOption)
@@ -589,7 +586,7 @@ public sealed class EducationContentService(EntityRepository repository)
             SELECT i.item_key, i.item_type, i.topic_key, c.title AS topic_title,
                    i.question_id, i.prompt, i.error_reason, i.remediation,
                    i.interval_days, i.repetitions, i.due_at, i.is_mastered,
-                   i.last_quality, i.last_reviewed_at
+                   i.last_quality, i.last_reviewed_at, NULL AS answer
             FROM learning_review_items i
             JOIN content_topics c ON c.stable_key = i.topic_key
             WHERE i.due_at <= CURRENT_TIMESTAMP
@@ -609,7 +606,8 @@ public sealed class EducationContentService(EntityRepository repository)
                    s.due_at AS due_at,
                    CASE WHEN s.is_open = 1 THEN 0 ELSE 1 END AS is_mastered,
                    NULL AS last_quality,
-                   NULL AS last_reviewed_at
+                   NULL AS last_reviewed_at,
+                   NULL AS answer
             FROM legacy_review_schedule s
             JOIN question_errors e ON e.id = s.source_id
             WHERE s.source_table = 'question_errors' AND s.due_at <= CURRENT_TIMESTAMP
@@ -621,7 +619,7 @@ public sealed class EducationContentService(EntityRepository repository)
                    'legacy' AS topic_key,
                    'Genel tekrar' AS topic_title,
                    NULL AS question_id,
-                   f.front || ' → ' || f.back AS prompt,
+                   f.front AS prompt,
                    'Eski kayıt' AS error_reason,
                    NULL AS remediation,
                    COALESCE(f.review_interval_days, 1) AS interval_days,
@@ -629,7 +627,8 @@ public sealed class EducationContentService(EntityRepository repository)
                    s.due_at AS due_at,
                    CASE WHEN s.is_open = 1 THEN 0 ELSE 1 END AS is_mastered,
                    NULL AS last_quality,
-                   NULL AS last_reviewed_at
+                   NULL AS last_reviewed_at,
+                   f.back AS answer
             FROM legacy_review_schedule s
             JOIN flashcards f ON f.id = s.source_id
             WHERE s.source_table = 'flashcards' AND s.due_at <= CURRENT_TIMESTAMP
@@ -794,22 +793,31 @@ public sealed class EducationContentService(EntityRepository repository)
             throw new InvalidOperationException("Bu alıştırmanın kalıcı kimliği bulunamadı.");
         }
 
-        await repository.ExecuteAsync(
-            """
-            INSERT INTO lesson_exercise_progress (exercise_key, is_solved)
-            VALUES ($key, $solved)
-            ON CONFLICT(exercise_key) DO UPDATE SET
-                is_solved = excluded.is_solved,
-                updated_at = CURRENT_TIMESTAMP;
-            """,
-            ("$key", exerciseKey), ("$solved", isSolved ? 1 : 0));
-        await TouchProgressAsync(rows[0].Text("topic_key") ?? "");
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+            await db.ExecuteAsync(
+                """
+                INSERT INTO lesson_exercise_progress (exercise_key, is_solved)
+                VALUES ($key, $solved)
+                ON CONFLICT(exercise_key) DO UPDATE SET
+                    is_solved = excluded.is_solved,
+                    updated_at = CURRENT_TIMESTAMP;
+                """,
+                ("$key", exerciseKey), ("$solved", isSolved ? 1 : 0));
+            var topicKey = rows[0].Text("topic_key") ?? "";
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                "UPDATE topic_progress SET status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE topic_key = $key;",
+                ("$key", topicKey));
+        });
     }
 
     /// <summary>İzleme durumu kaynağa özeldir; aynı kaynak birden fazla konuda görünse de tek kayıt tutulur.</summary>
     public async Task SetResourceWatchedAsync(long resourceId, bool isWatched, string? topicKey = null)
     {
-        await repository.ExecuteAsync(
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+        await db.ExecuteAsync(
             """
             INSERT INTO resource_watch_progress (resource_id, is_watched, topic_key)
             VALUES ($id, $watched, $topic)
@@ -823,21 +831,12 @@ public sealed class EducationContentService(EntityRepository repository)
             ("$topic", string.IsNullOrEmpty(topicKey) ? null : topicKey));
         if (!string.IsNullOrEmpty(topicKey))
         {
-            await TouchProgressAsync(topicKey);
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                "UPDATE topic_progress SET status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE topic_key = $key;",
+                ("$key", topicKey));
         }
-    }
-
-    public async Task MarkExerciseSolvedAsync(string topicKey)
-    {
-        await EnsureProgressAsync(topicKey);
-        await repository.ExecuteAsync(
-            """
-            UPDATE topic_progress SET exercise_solved = 1,
-                status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE topic_key = $key;
-            """,
-            ("$key", topicKey));
+        });
     }
 
     public async Task<IReadOnlyList<ReviewHistoryItem>> GetReviewHistoryAsync(int take = 30)
@@ -1042,7 +1041,8 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Text("due_at") ?? "",
         row.Number("is_mastered") != 0,
         MapNullableNumber(row, "last_quality"),
-        row.Text("last_reviewed_at"));
+        row.Text("last_reviewed_at"),
+        row.Text("answer"));
 
     /// <summary>
     /// Ham sütun NULL ise null, 0 ise geçerli kalite olarak okunur. Sayısal
@@ -1059,19 +1059,6 @@ public sealed class EducationContentService(EntityRepository repository)
     {
         await db.ExecuteAsync(
             "INSERT OR IGNORE INTO topic_progress (topic_key) VALUES ($key);",
-            ("$key", topicKey));
-    }
-
-    private async Task TouchProgressAsync(string topicKey)
-    {
-        await EnsureProgressAsync(topicKey);
-        await repository.ExecuteAsync(
-            """
-            UPDATE topic_progress SET
-                status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE topic_key = $key;
-            """,
             ("$key", topicKey));
     }
 

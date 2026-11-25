@@ -36,7 +36,7 @@
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                      Padding="2,0,8,0">
+                      Padding="2,0,8,0" IsEnabled="{Binding CanContinue}">
             <StackPanel>
 
                 <!-- 1 · Sınıf ve hedef -->
@@ -95,7 +95,7 @@
                             <ComboBox ItemsSource="{Binding CodingGoals}" DisplayMemberPath="Label" SelectedValuePath="Value"
                                       SelectedValue="{Binding Profile.CodingGoal, Mode=TwoWay}"
                                       Style="{StaticResource FieldComboBoxStyle}" />
-                            <TextBlock Text="Aynı anda tek ana dil ile ilerlenir; başlangıç rotası C# temelleridir."
+                            <TextBlock Text="İçerik Merkezi'ndeki hazır rotalar şu an İngilizce A1 ve C# başlangıç düzeyindedir. Bu iki hedef tercihi profile kaydedilir; henüz içerik filtrelemez veya yeni rota oluşturmaz."
                                        FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
@@ -104,7 +104,7 @@
                 <!-- 4 · Okul programı -->
                 <StackPanel Visibility="{Binding IsStep4Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Haftalık okul programın" Style="{StaticResource SectionTitleStyle}" />
-                    <TextBlock Text="Bilmiyorsan boş bırakabilirsin. Ders adı isteğe bağlıdır."
+                    <TextBlock Text="İsteğe bağlı plan tercihi. Bilmiyorsan boş bırakabilirsin. Daha sonra Ayarlar > Profili düzenle bölümünden değiştirebilirsin. Ders adı da isteğe bağlıdır."
                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
                     <ItemsControl ItemsSource="{Binding SchoolSlots}">
                         <ItemsControl.ItemTemplate>
@@ -150,7 +150,7 @@
                 <!-- 5 · Uygunluk -->
                 <StackPanel Visibility="{Binding IsStep5Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Uygun çalışma blokların" Style="{StaticResource SectionTitleStyle}" />
-                    <TextBlock Text="Plan bu saatleri temel alacak; okul saatlerinin dışına rastgele görev yazmayacak."
+                    <TextBlock Text="İsteğe bağlıdır. Boş bırakırsan otomatik öneri uygun saat bulamaz. Çalışma bloklarını daha sonra Ayarlar > Profili düzenle bölümünden değiştirebilirsin."
                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
                     <ItemsControl ItemsSource="{Binding AvailabilitySlots}">
                         <ItemsControl.ItemTemplate>
@@ -213,6 +213,11 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Profil kaydediliyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                </StackPanel>
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
                            FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" />
                 <Button Content="Daha sonra" Style="{StaticResource SecondaryActionButtonStyle}"

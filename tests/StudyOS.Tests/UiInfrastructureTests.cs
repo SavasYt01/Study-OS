@@ -174,6 +174,8 @@ public class UiInfrastructureTests
         Assert.Single(second.History);
         Assert.Contains("tekrar sorularım", second.History[0]);
         Assert.False(second.IsBusy);
+        Assert.False(second.CanAsk);
+        second.Prompt = "Bugünkü tekrarlarım";
         Assert.True(second.CanAsk);
     }
 
@@ -233,8 +235,9 @@ public class UiInfrastructureTests
         Assert.DoesNotContain("Content=\"A seçeneği\"", learning);
         Assert.Contains("Style=\"{StaticResource FieldComboBoxStyle}\"", module);
         Assert.Contains("Content=\"{Binding FormActionLabel}\"", module);
-        Assert.Contains("Command=\"{Binding NewCommand}\"", module);
+        Assert.DoesNotContain("NewCommand", module);
         Assert.Contains("Command=\"{Binding CancelEditCommand}\"", module);
+        Assert.Contains("Binding CanCancelEdit", module);
         Assert.Contains("ToggleTaskCommand", dashboard);
         Assert.Contains("HasTodayTasks", dashboard);
         Assert.Contains("HasProgress", dashboard);

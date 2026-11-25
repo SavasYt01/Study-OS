@@ -64,7 +64,7 @@ public class LegacyReviewScheduleSyncTests
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
         Set(viewModel, "is_mastered", "1");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var closed = Assert.Single(await repository.QueryAsync(
@@ -76,7 +76,7 @@ public class LegacyReviewScheduleSyncTests
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
         Set(viewModel, "is_mastered", "0");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var reopened = Assert.Single(await repository.QueryAsync(
@@ -116,7 +116,7 @@ public class LegacyReviewScheduleSyncTests
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
         Set(viewModel, "next_review_at", "2021-02-03");
         Set(viewModel, "review_interval_days", "9");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var schedule = Assert.Single(await repository.QueryAsync(
@@ -215,7 +215,7 @@ public class LegacyReviewScheduleSyncTests
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
         Set(viewModel, "next_review_at", "2021-02-03");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         Assert.Empty(await repository.QueryAsync("SELECT source_id FROM legacy_review_schedule;"));

@@ -244,7 +244,7 @@
 
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="İLGİLİ ÜCRETSİZ / DOĞRULANMIŞ KAYNAKLAR" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="İLGİLİ KAYNAKLAR" Style="{StaticResource FieldLabelStyle}" />
                         <ItemsControl ItemsSource="{Binding Detail.Resources}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -266,7 +266,7 @@
                                                 <Button Content="Tarayıcıda aç" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Margin="0,0,7,0" CommandParameter="{Binding}"
                                                         Command="{Binding DataContext.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                                <Button Content="Favori" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                <Button Content="{Binding FavoriteButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" CommandParameter="{Binding}"
                                                         Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                                 <Button Content="{Binding WatchButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
@@ -315,6 +315,14 @@
                                             <TextBlock Text="{Binding Item.Prompt}" FontSize="12.5"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,7,0,0" />
+                                            <Button Content="Cevabı göster" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                    Padding="10,6" Margin="0,8,0,0"
+                                                    Command="{Binding RevealAnswerCommand}"
+                                                    Visibility="{Binding CanRevealAnswer, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{Binding Item.Answer}" FontSize="12"
+                                                       Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"
+                                                       Margin="0,6,0,0"
+                                                       Visibility="{Binding IsAnswerRevealed, Converter={StaticResource BoolToVisibility}}" />
                                             <TextBlock Text="{Binding Item.Remediation}" FontSize="11"
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,5,0,0" />

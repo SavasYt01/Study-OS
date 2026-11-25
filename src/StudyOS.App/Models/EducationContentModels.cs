@@ -105,6 +105,8 @@ public sealed record ResourceItem(
 
     public bool IsVideo => ResourceType == "Video";
 
+    public string FavoriteButtonLabel => IsFavorite ? "Favorilerden çıkar" : "Favorilere ekle";
+
     public string WatchButtonLabel => IsWatched ? "İzlemeyi kaldır" : "Bu kaynağı izledim";
 }
 
@@ -163,7 +165,8 @@ public sealed record LearningReviewItem(
     string DueAt,
     bool IsMastered,
     int? LastQuality,
-    string? LastReviewedAt)
+    string? LastReviewedAt,
+    string? Answer = null)
 {
     public bool HasQuestion => QuestionId.HasValue;
 

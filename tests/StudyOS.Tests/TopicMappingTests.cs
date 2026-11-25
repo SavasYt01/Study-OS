@@ -42,7 +42,7 @@ public class TopicMappingTests
         await new EducationContentSeedService(repository).SeedAsync();
         await CreateSubjectAndTopicAsync(repository, "Üslü ifadeler");
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["topic-map"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["topic-map"], repository, new AcceptingConfirmation());
         await viewModel.LoadAsync();
         Set(viewModel, "topic_id", "1");
         Set(viewModel, "content_topic_key", "tyt-mat-01");
@@ -75,7 +75,7 @@ public class TopicMappingTests
         await new EducationContentSeedService(repository).SeedAsync();
         await CreateSubjectAndTopicAsync(repository, "Üslü ifadeler");
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["topic-map"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["topic-map"], repository, new AcceptingConfirmation());
         await viewModel.LoadAsync();
         Set(viewModel, "topic_id", "1");
         Set(viewModel, "content_topic_key", "tyt-mat-01");
@@ -91,7 +91,7 @@ public class TopicMappingTests
 
         viewModel.SelectedItem = viewModel.Items[0];
         Set(viewModel, "note", "Güncellendi");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.Null(viewModel.ErrorMessage);
         var row = Assert.Single(await repository.QueryAsync("SELECT note FROM topic_content_links;"));
@@ -198,4 +198,9 @@ public class TopicMappingTests
 
     private static void Set(ModuleViewModel viewModel, string key, string value) =>
         viewModel.Fields.Single(f => f.Key == key).Value = value;
+
+    private sealed class AcceptingConfirmation : IDeleteConfirmation
+    {
+        public bool Confirm(string title, string message) => true;
+    }
 }

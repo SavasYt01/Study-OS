@@ -186,8 +186,9 @@ public class EducationContentTests
         Assert.True(afterOpen.Progress.ResourceOpened);
         Assert.False(afterOpen.Progress.VideoWatched);
 
-        await service.MarkVideoWatchedAsync(topicKey);
-        await service.MarkExerciseSolvedAsync(topicKey);
+        await service.SetResourceWatchedAsync(video.Id, true, topicKey);
+        var exercise = (await service.GetTopicAsync(topicKey))!.Exercises[0];
+        await service.SetExerciseSolvedAsync(exercise.ExerciseKey, true);
 
         var question = (await service.GetTopicAsync(topicKey))!.Questions[0];
         var correctRows = await repository.QueryAsync(

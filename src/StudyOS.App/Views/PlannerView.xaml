@@ -20,7 +20,7 @@
                         <StackPanel>
                             <TextBlock Text="HAFTALIK GÖRÜNÜM" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
                             <TextBlock Text="{Binding WeekLabel}" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0" />
-                            <TextBlock Text="planned_start yalnızca gün taşır; saat ayrı ve isteğe bağlıdır. Saat yoksa uydurulmaz."
+                            <TextBlock Text="Görev günü ve isteğe bağlı saat ayrı tutulur. Saat belirtilmemişse boş bırakılır."
                                        FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -32,6 +32,11 @@
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
                         </StackPanel>
                     </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Plan yükleniyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
                     <TextBlock Text="{Binding WeekMessage}" Foreground="{StaticResource TextSecondaryBrush}"
                                FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" />
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
@@ -40,7 +45,8 @@
                 </StackPanel>
             </Border>
 
-            <ItemsControl ItemsSource="{Binding Days}">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Days}" MinWidth="1050">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <UniformGrid Columns="7" />
@@ -80,6 +86,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            </ScrollViewer>
 
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
                 <StackPanel>

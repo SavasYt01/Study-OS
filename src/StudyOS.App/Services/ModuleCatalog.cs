@@ -50,7 +50,9 @@ public static class ModuleCatalog
     [new("1", "Aktif"), new("0", "Pasif")];
 
     private static readonly FieldChoice[] WorkStatusChoices =
-    [new("not_started", "Başlamadı"), new("studying", "Çalışılıyor"), new("done", "Tamamlandı")];
+    [new("not_started", "Başlamadı"), new("in_progress", "Çalışılıyor"),
+     new("needs_review", "Tekrar gerekiyor"), new("learned", "Öğrenildi"),
+     new("unknown", "Önceki durum bilinmiyor")];
 
     private static readonly FieldChoice[] TaskStatusChoices =
     [new("planned", "Planlandı"), new("done", "Tamamlandı"), new("postponed", "Ertelendi")];
@@ -114,6 +116,12 @@ public static class ModuleCatalog
         return combined;
     }
 
+    private static string FormatWorkStatus(string? status)
+    {
+        var normalized = status switch { "studying" => "in_progress", "done" => "learned", _ => status };
+        return WorkStatusChoices.FirstOrDefault(choice => choice.Value == normalized)?.Display ?? normalized ?? "—";
+    }
+
     /// <summary>
     /// Aktif dersler. Düzenlenen kayıt arşivli bir derse bağlıysa mevcut değer
     /// yalnızca o kayıt için "(arşivli)" etiketiyle listeye eklenir.
@@ -174,21 +182,21 @@ public static class ModuleCatalog
 
         yield return new ModuleDefinition(
             "learning", "Dersler ve Konular",
-            "Ders seç, konu ekle, durum ve ustalık yüzdesini takip et. Kaynak ve notları konu detayından yönet.",
+            "Kişisel ders ve konu listen. Bu modüldeki takip durumu, İçerik Merkezi ilerlemesinden bağımsızdır; kaynak ve notları konu detayından yönet.",
             "topics", "name",
             [
                 new ModuleField("subject_id", "Ders", "Listeden seçin", "", null, SubjectLookup),
                 new ModuleField("parent_topic_id", "Üst konu (isteğe bağlı)", "Listeden seçin", "", null, TopicLookup),
                 new ModuleField("name", "Konu adı", "Örn. Üslü ifadeler"),
-                new ModuleField("status", "Durum", "not_started / studying / done", "not_started", WorkStatusChoices),
+                new ModuleField("status", "Kişisel ilerleme", "Durum İçerik Merkezi'ne otomatik aktarılmaz", "not_started", WorkStatusChoices),
                 new ModuleField("mastery_percent", "Ustalık %", "0–100", "0")
             ],
             r => r.Text("name") ?? "(konu)",
-            r => $"{r.Text("status")} · %{r.Number("mastery_percent"):0}" +
+            r => $"{FormatWorkStatus(r.Text("status"))} · %{r.Number("mastery_percent"):0}" +
                  (r.Text("status") == "archived" ? " · arşivli" : ""),
             ["subject_id", "parent_topic_id", "mastery_percent"], ["mastery_percent"], ["subject_id", "name"],
             ArchiveColumn: "status", ArchiveArchivedValue: "archived",
-            ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "not_started",
+            ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "unknown",
             DeleteGuard: ModuleDeleteGuards.TopicAsync, Ranges: TopicRanges);
 
         yield return new ModuleDefinition(
@@ -245,7 +253,7 @@ public static class ModuleCatalog
 
         yield return new ModuleDefinition(
             "questions", "Soru Merkezi",
-            "Kendi sorularını kaydet, dört seçenek ve doğru cevapla kısa test çöz. Denemeler sonuçları kaydedilir.",
+            "Kendi sorularını, seçeneklerini ve doğru cevaplarını soru bankana kaydet. Bu ekran soru düzenler; mini test sonuçları İçerik Merkezi'ndeki katalog sorularından tutulur.",
             "questions", "created_at DESC, id DESC",
             [
                 new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
@@ -332,7 +340,7 @@ public static class ModuleCatalog
             "learning_steps", "sort_order, id",
             [
                 new ModuleField("title", "Adım", "Örn. Değişkenler ve tipler"),
-                new ModuleField("status", "Durum", "not_started / studying / done", "not_started", WorkStatusChoices),
+                new ModuleField("status", "Durum", "not_started / in_progress / needs_review / learned", "not_started", WorkStatusChoices),
                 new ModuleField("sort_order", "Sıra", "1", "1")
             ],
             r => r.Text("title") ?? "(adım)",
@@ -344,7 +352,7 @@ public static class ModuleCatalog
 
         yield return new ModuleDefinition(
             "library", "Kütüphanem",
-            "PDF, not, video bağlantısı ve kendi kaynaklarını yalnızca yol/metadata olarak sakla.",
+            "PDF, not, video ve web kaynaklarını kaydet; seçili kaynağı varsayılan uygulamasında veya tarayıcıda aç.",
             "library_items", "title",
             [
                 new ModuleField("title", "Başlık", "Kaynak adı"),

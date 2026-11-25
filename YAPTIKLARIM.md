@@ -2,9 +2,9 @@
 
 Bu dosya, Aşama 1'den Aşama 9'a kadar yapılan işleri, verilen kararları ve **gerçek doğrulama sonuçlarını** tek yerde toplar. Üretim veritabanına ait son durum en alttadır.
 
-> **Güncel durum (2026-11-25):** aşağıdaki 31/50/68 test kayıtları kendi tarihlerine aittir. Kod turu sonrası uygulama `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` ile değişmedi. Kod turunda temiz build 0 uyarı/0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172**. migration/restore/SRS/seed/UI düzeltmeleri `8a28e40` ile `origin/main`'e push edildi; bu turda v9 planlama çalışması commit/push olmadı. Kalan açık işler `CHANGELOG.md` / `DEVELOPMENT_PLAN.md` içinde.
+> **Güncel durum (2026-11-25):** aşağıdaki test kayıtları kendi tarihlerine aittir. Uygulama `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5**; bu düzeltme turunda üretim DB kullanılmadı. v9 planlama `e314064` ile `origin/main`'e push edilmişti; bu turdaki değişiklikler yerel ve commit/push yapılmadı. Son Release build 0 uyarı/0 hata verdi; testler ve gerçek WPF incelemesi bu düzeltmelerden sonra yapılmadı.
 
-## Son kod turu: v9 haftalık planlama (2026-11-25, commit/push yok)
+## Son kod turu: v9 haftalık planlama (2026-11-25, `e314064` ile push edildi)
 
 - **Şema:** `v9` iki eklemeli yan tablo ekledi: `study_task_plan_details` (`planned_time`, `priority`) ve `study_session_task_links`. `study_tasks` / `study_sessions` değişmedi; üretim DB v5/WAL olarak kaldı.
 - **Planlama:** haftalık gün gruplama, isteğe bağlı `HH:mm` saati, `low/normal/high` önceliği, “Saat belirtilmedi” etiketi, boş hafta/hata durumları ve mevcut düzenleme akışına görev seçimi.

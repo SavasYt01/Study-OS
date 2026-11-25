@@ -23,7 +23,7 @@ Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak
 - Aşama 12: v5 eklemeli şema, deterministik SRS, TYT Matematik mini test → hata nedeni → tekrar → doğru çözüm → ustalık döngüsü; `Öğrenildi` kilidi.
 - `StudyOS.Tests`: güncel sayı ve sonuç `README.md` / `DEVELOPMENT_PLAN.md` içindeki son doğrulama kaydındadır; testler yalnızca geçici veritabanı kullanır. Gerçek WPF UI testleri `STUDYOS_DATABASE_PATH` ile izole DB kullanmalı; varsayılan üretim yolu değiştirilmez.
 - Üretim veritabanı son salt-okunur kontrolde **v5/WAL**, SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226`; bu turda yazılmadı. Kod şeması **v9**, izole smoke DB v9/WAL.
-- v0.7.0 / v6 kaydı tarihsel; sonraki kod turunda v8 eşleştirme, tek SRS kuralı, güvenli restore, seed kimlik koruması ve gerçek Dashboard tamamlandı. Bu turda v9 ile haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama eklendi. Son push `8a28e40`; bu turda commit/push yapılmadı.
+- v0.7.0 / v6 kaydı tarihsel; sonraki kod turunda v8 eşleştirme, tek SRS kuralı, güvenli restore, seed kimlik koruması ve gerçek Dashboard tamamlandı. v9 haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama `e314064` ile push edildi. Üretim DB'ye yazılmadı.
 - Aşama 0 yeniden doğrulaması: sürüm tek kaynağa (`AppVersionInfo`) bağlandı; boş izole DB ile gerçek 6 adımlı onboarding tamamlandı; lisans/idAA kontrolü yapıldı (tek seferlik araştırma notu kaldırıldı); `DEVELOPMENT_PLAN.md` oluşturuldu.
 
 Her değişiklikten sonra gerçek komutları çalıştır:

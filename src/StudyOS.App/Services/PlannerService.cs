@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 
@@ -126,6 +128,7 @@ public sealed class PlannerService
         DateOnly weekStart, CancellationToken cancellationToken = default)
     {
         var week = await LoadWeekAsync(weekStart, cancellationToken);
+        var previewFingerprint = CreateFingerprint(week.Days.SelectMany(day => day.Tasks));
         var profile = await _profiles.LoadAsync(cancellationToken);
         var slots = await _profiles.LoadSlotsAsync(cancellationToken);
         var dailyTarget = profile?.DailyTargetMinutes ?? 90;
@@ -175,7 +178,8 @@ public sealed class PlannerService
             if (placement is null)
             {
                 suggestions.Add(new ReplanSuggestion(
-                    task.Id, task.Title, task.Date, task.PlannedTime, null, null,
+                    task.Id, task.Title, weekStart, previewFingerprint, task.Date, task.PlannedTime,
+                    task.PlannedMinutes, task.Priority, task.Status, null, null,
                     reason + ". Bu haftada uygun zaman bulunamadı; tarih ve saat değiştirilmedi.",
                     false, WasPostponed(task)));
                 continue;
@@ -191,7 +195,8 @@ public sealed class PlannerService
             existing.Add(interval);
             usedMinutes[newDate] = (usedMinutes.TryGetValue(newDate, out var used) ? used : 0) + task.PlannedMinutes;
             suggestions.Add(new ReplanSuggestion(
-                task.Id, task.Title, task.Date, task.PlannedTime, newDate,
+                task.Id, task.Title, weekStart, previewFingerprint, task.Date, task.PlannedTime,
+                task.PlannedMinutes, task.Priority, task.Status, newDate,
                 start.ToString(@"hh\:mm", CultureInfo.InvariantCulture),
                 newDate == task.Date
                     ? reason
@@ -216,11 +221,58 @@ public sealed class PlannerService
         var accepted = approved.Where(s => s.IsSelected && s.CanApply && s.NewDate.HasValue &&
                                            !string.IsNullOrWhiteSpace(s.NewTime)).ToList();
         if (accepted.Count == 0) return 0;
+        var expectedPreview = accepted[0];
+        if (accepted.Any(s => s.WeekStart != expectedPreview.WeekStart ||
+                              !string.Equals(s.PreviewFingerprint, expectedPreview.PreviewFingerprint, StringComparison.Ordinal)))
+        {
+            throw new InvalidOperationException("Farklı plan önizlemeleri birlikte uygulanamaz. Yeni bir önizleme hazırlayın.");
+        }
 
         await _entities.ExecuteInTransactionAsync(async db =>
         {
+            var currentWeekRows = await db.QueryAsync(
+                "SELECT t.id, t.title, t.planned_start, COALESCE(d.planned_time, '') AS planned_time, " +
+                "COALESCE(t.planned_minutes, 0) AS planned_minutes, COALESCE(d.priority, 'normal') AS priority, t.status " +
+                "FROM study_tasks t LEFT JOIN study_task_plan_details d ON d.task_id = t.id " +
+                "WHERE t.planned_start BETWEEN $start AND $end ORDER BY t.id;",
+                ("$start", expectedPreview.WeekStart.ToString(DateFormat, CultureInfo.InvariantCulture)),
+                ("$end", expectedPreview.WeekStart.AddDays(6).ToString(DateFormat, CultureInfo.InvariantCulture)));
+            var currentSnapshot = currentWeekRows.Select(row =>
+            {
+                if (!DateOnly.TryParseExact(row.Text("planned_start"), DateFormat,
+                        CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                    throw new InvalidOperationException("Haftalık görev tarihleri okunamadı; öneriyi yeniden hazırlayın.");
+                var time = row.Text("planned_time");
+                return new WeekTaskRow(row.Id, row.Text("title") ?? "", "", date,
+                    string.IsNullOrWhiteSpace(time) ? null : time,
+                    Convert.ToInt32(row.Number("planned_minutes")), row.Text("priority") ?? "normal",
+                    row.Text("status") ?? "planned");
+            });
+            if (!string.Equals(CreateFingerprint(currentSnapshot), expectedPreview.PreviewFingerprint, StringComparison.Ordinal))
+                throw new InvalidOperationException("Bu haftanın görevleri önizlemeden sonra değişti. Yeni bir önizleme hazırlayıp kontrol edin.");
+
             foreach (var suggestion in accepted)
             {
+                var currentRows = await db.QueryAsync(
+                    "SELECT planned_start, status, COALESCE(planned_minutes, 0) AS planned_minutes, " +
+                    "COALESCE((SELECT planned_time FROM study_task_plan_details WHERE task_id = study_tasks.id), '') AS planned_time " +
+                    ", COALESCE((SELECT priority FROM study_task_plan_details WHERE task_id = study_tasks.id), 'normal') AS priority " +
+                    "FROM study_tasks WHERE id = $id;",
+                    ("$id", suggestion.TaskId));
+                var current = currentRows.FirstOrDefault();
+                var expectedDate = suggestion.OldDate.ToString(DateFormat, CultureInfo.InvariantCulture);
+                var expectedTime = suggestion.OldTime ?? string.Empty;
+                if (current is null ||
+                    !string.Equals(current.Text("planned_start"), expectedDate, StringComparison.Ordinal) ||
+                    !string.Equals(current.Text("planned_time") ?? string.Empty, expectedTime, StringComparison.Ordinal) ||
+                    !string.Equals(current.Text("priority") ?? "normal", suggestion.OldPriority, StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(current.Text("status") ?? string.Empty, suggestion.OldStatus, StringComparison.OrdinalIgnoreCase) ||
+                    Convert.ToInt32(current.Number("planned_minutes")) != suggestion.OldMinutes)
+                {
+                    throw new InvalidOperationException(
+                        $"'{suggestion.Title}' görevi önizlemeden sonra değişti. Öneriyi yeniden hazırlayıp kontrol edin.");
+                }
+
                 // Onaylanan ertelenmiş görev artık planlanmış sayılır; aynı
                 // transaction içinde yazılır. Başka bir durum (done/planned)
                 // korunur, yalnızca önizlemede ertelenmiş olanlar değişir.
@@ -253,6 +305,15 @@ public sealed class PlannerService
     private static bool WasPostponed(WeekTaskRow task) =>
         string.Equals(task.Status, "postponed", StringComparison.OrdinalIgnoreCase);
 
+    private static string CreateFingerprint(IEnumerable<WeekTaskRow> tasks)
+    {
+        var snapshot = string.Join("\n", tasks.OrderBy(task => task.Id).Select(task => string.Join("\u001f",
+            task.Id.ToString(CultureInfo.InvariantCulture), task.Title,
+            task.Date.ToString(DateFormat, CultureInfo.InvariantCulture), task.PlannedTime ?? "",
+            task.PlannedMinutes.ToString(CultureInfo.InvariantCulture), task.Priority, task.Status)));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(snapshot)));
+    }
+
     /// <summary>
     /// Önce kendi gününü, uygun saat yoksa gösterilen haftanın diğer günlerini
     /// yakınlığa göre dener. Okul/uygunluk blokları, günlük hedef ve önceden
@@ -268,17 +329,31 @@ public sealed class PlannerService
         int dailyTarget)
     {
         if (task.PlannedMinutes <= 0) return null;
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var now = DateTime.Now.TimeOfDay;
+        var earliestToday = TimeSpan.FromTicks(
+            ((now.Ticks + SlotStep.Ticks - 1) / SlotStep.Ticks) * SlotStep.Ticks);
 
         var dates = new[] { task.Date }
             .Concat(weekDates
-                .Where(date => date != task.Date)
+                .Where(date => date != task.Date && date >= today)
                 .OrderBy(date => Math.Abs(date.DayNumber - task.Date.DayNumber))
                 .ThenBy(date => date))
             .ToList();
 
         foreach (var date in dates)
         {
+            if (date < today) continue;
             var windows = FreeWindows(date, school, availability);
+            if (date == today)
+            {
+                windows = windows
+                    .Where(window => window.End > earliestToday)
+                    .Select(window => window.Start < earliestToday
+                        ? new TimeRange(earliestToday, window.End)
+                        : window)
+                    .ToList();
+            }
             if (windows.Count == 0) continue;
 
             var occupied = fixedIntervals.TryGetValue(date, out var list) ? list : [];

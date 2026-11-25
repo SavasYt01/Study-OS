@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Models;
@@ -38,6 +39,31 @@ public sealed partial class PlannerViewModel : ObservableObject
     [ObservableProperty] private DurationComparison? durationComparison;
     [ObservableProperty] private string durationMessage = "Bir görev seçtiğinde planlanan ve gerçekleşen süre burada görünür.";
 
+    private long _durationLoadGeneration;
+    private Task _durationLoadTask = Task.CompletedTask;
+
+    public bool CanNavigateWeek => !IsBusy;
+    public bool CanApplyReplan => !IsBusy && ShowPreview && Suggestions.Any(s => s.CanApply && s.IsSelected);
+    public bool CanRejectReplan => !IsBusy && ShowPreview;
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanNavigateWeek));
+        PreviousWeekCommand.NotifyCanExecuteChanged();
+        NextWeekCommand.NotifyCanExecuteChanged();
+        ThisWeekCommand.NotifyCanExecuteChanged();
+        PreviewReplanCommand.NotifyCanExecuteChanged();
+        RefreshReplanCommands();
+    }
+
+    partial void OnShowPreviewChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanApplyReplan));
+        OnPropertyChanged(nameof(CanRejectReplan));
+        ApplyReplanCommand.NotifyCanExecuteChanged();
+        RejectReplanCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
@@ -47,6 +73,7 @@ public sealed partial class PlannerViewModel : ObservableObject
         if (IsBusy) return;
         IsBusy = true;
         ErrorMessage = null;
+        SelectedWeekTask = null;
         try
         {
             var week = await _service.LoadWeekAsync(WeekStart, cancellationToken);
@@ -70,53 +97,62 @@ public sealed partial class PlannerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigateWeek))]
     private async Task PreviousWeekAsync()
     {
+        InvalidatePreview("Hafta değişti; öneriler yenilenmeli.");
         WeekStart = WeekStart.AddDays(-7);
         await LoadAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigateWeek))]
     private async Task NextWeekAsync()
     {
+        InvalidatePreview("Hafta değişti; öneriler yenilenmeli.");
         WeekStart = WeekStart.AddDays(7);
         await LoadAsync();
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigateWeek))]
     private async Task ThisWeekAsync()
     {
+        InvalidatePreview("Hafta değişti; öneriler yenilenmeli.");
         WeekStart = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
         await LoadAsync();
     }
 
     /// <summary>Takvimdeki görev mevcut düzenleme formuna taşınır.</summary>
     [RelayCommand]
-    private void SelectForEdit(WeekTaskRow? task)
+    private async Task SelectForEditAsync(WeekTaskRow? task)
     {
         if (task is null) return;
-        SelectedWeekTask = task;
         var item = Module.Items.FirstOrDefault(row => row.Id == task.Id);
-        if (item is not null) Module.SelectedItem = item;
+        if (item is not null && !Module.TrySelectItem(item)) return;
+        SelectedWeekTask = task;
+        await _durationLoadTask;
     }
 
     partial void OnSelectedWeekTaskChanged(WeekTaskRow? value)
     {
+        var generation = ++_durationLoadGeneration;
         if (value is null)
         {
+            _durationLoadTask = Task.CompletedTask;
             DurationComparison = null;
             DurationMessage = "Bir görev seçtiğinde planlanan ve gerçekleşen süre burada görünür.";
             return;
         }
-        _ = LoadDurationAsync(value);
+        DurationComparison = null;
+        DurationMessage = "Seçilen görevin süre bilgisi yükleniyor…";
+        _durationLoadTask = LoadDurationAsync(value, generation);
     }
 
-    private async Task LoadDurationAsync(WeekTaskRow task)
+    private async Task LoadDurationAsync(WeekTaskRow task, long generation)
     {
         try
         {
             var comparison = await _service.GetDurationComparisonAsync(task.Id);
+            if (generation != _durationLoadGeneration || SelectedWeekTask?.Id != task.Id) return;
             DurationComparison = comparison;
             DurationMessage = comparison.SessionCount == 0
                 ? "Bu göreve bağlı tamamlanmış oturum yok; gerçek süre 0 dk."
@@ -124,26 +160,42 @@ public sealed partial class PlannerViewModel : ObservableObject
         }
         catch (Exception exception)
         {
+            if (generation != _durationLoadGeneration || SelectedWeekTask?.Id != task.Id) return;
             DurationMessage = "Süre karşılaştırması yüklenemedi: " + exception.Message;
-            await _service.LogErrorAsync(exception.ToString(), "planner.duration");
+            try
+            {
+                await _service.LogErrorAsync(exception.ToString(), "planner.duration");
+            }
+            catch
+            {
+                // The selection display remains informative even if error logging is unavailable.
+            }
         }
     }
 
     /// <summary>Önizleme salt okunur; henüz hiçbir görev tarihi değişmez.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigateWeek))]
     private async Task PreviewReplanAsync()
     {
         if (IsBusy) return;
+        InvalidatePreview(null);
         IsBusy = true;
         ErrorMessage = null;
         try
         {
             var preview = await _service.BuildReplanPreviewAsync(WeekStart);
+            foreach (var oldSuggestion in Suggestions)
+                oldSuggestion.PropertyChanged -= OnSuggestionPropertyChanged;
             Suggestions.Clear();
-            foreach (var suggestion in preview.Suggestions) Suggestions.Add(suggestion);
+            foreach (var suggestion in preview.Suggestions)
+            {
+                suggestion.PropertyChanged += OnSuggestionPropertyChanged;
+                Suggestions.Add(suggestion);
+            }
             HasSuggestions = preview.HasSuggestions;
             ReplanMessage = preview.Message;
             ShowPreview = true;
+            RefreshReplanCommands();
         }
         catch (Exception exception)
         {
@@ -156,7 +208,7 @@ public sealed partial class PlannerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanApplyReplan))]
     private async Task ApplyReplanAsync()
     {
         if (IsBusy) return;
@@ -172,6 +224,8 @@ public sealed partial class PlannerViewModel : ObservableObject
         {
             var changed = await _service.ApplySuggestionsAsync(approved);
             ShowPreview = false;
+            foreach (var suggestion in Suggestions)
+                suggestion.PropertyChanged -= OnSuggestionPropertyChanged;
             Suggestions.Clear();
             HasSuggestions = false;
             ReplanMessage = changed == 0
@@ -191,12 +245,39 @@ public sealed partial class PlannerViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanRejectReplan))]
     private void RejectReplan()
     {
         ShowPreview = false;
+        foreach (var suggestion in Suggestions)
+            suggestion.PropertyChanged -= OnSuggestionPropertyChanged;
         Suggestions.Clear();
         HasSuggestions = false;
         ReplanMessage = "Öneriler reddedildi; görev tarihleri değişmedi.";
+        RefreshReplanCommands();
+    }
+
+    private void OnSuggestionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ReplanSuggestion.IsSelected)) RefreshReplanCommands();
+    }
+
+    private void RefreshReplanCommands()
+    {
+        OnPropertyChanged(nameof(CanApplyReplan));
+        OnPropertyChanged(nameof(CanRejectReplan));
+        ApplyReplanCommand.NotifyCanExecuteChanged();
+        RejectReplanCommand.NotifyCanExecuteChanged();
+    }
+
+    private void InvalidatePreview(string? message)
+    {
+        foreach (var suggestion in Suggestions)
+            suggestion.PropertyChanged -= OnSuggestionPropertyChanged;
+        Suggestions.Clear();
+        HasSuggestions = false;
+        ShowPreview = false;
+        if (message is not null) ReplanMessage = message;
+        RefreshReplanCommands();
     }
 }

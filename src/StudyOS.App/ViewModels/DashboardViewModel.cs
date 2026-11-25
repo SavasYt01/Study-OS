@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
@@ -16,6 +17,9 @@ namespace StudyOS.App.ViewModels;
 public partial class DashboardViewModel : ObservableObject
 {
     private readonly EntityRepository _entities;
+    private readonly DispatcherTimer _sessionTimer;
+    private readonly DateTime _viewModelCreatedAt = DateTime.Now;
+    private DateTime? _activeSessionStartedAt;
 
     public string DateLabel { get; } = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
 
@@ -30,20 +34,35 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private bool hasActiveSession;
     [ObservableProperty] private long activeSessionId;
+    [ObservableProperty] private bool hasRecoveredSession;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanToggleTask => !IsBusy;
     public bool CanManageSession => !IsBusy;
+    public bool CanResetRecoveredSession => HasRecoveredSession && !IsBusy;
     public string SessionActionLabel => HasActiveSession ? "Oturumu bitir" : "Oturumu başlat";
 
-    partial void OnHasActiveSessionChanged(bool value) => OnPropertyChanged(nameof(SessionActionLabel));
+    partial void OnHasActiveSessionChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SessionActionLabel));
+        ResetRecoveredSessionCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnHasRecoveredSessionChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanResetRecoveredSession));
+        ResetRecoveredSessionCommand.NotifyCanExecuteChanged();
+    }
 
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanToggleTask));
         OnPropertyChanged(nameof(CanManageSession));
+        OnPropertyChanged(nameof(CanResetRecoveredSession));
         ToggleTaskCommand.NotifyCanExecuteChanged();
         ToggleSessionCommand.NotifyCanExecuteChanged();
+        StartTaskSessionCommand.NotifyCanExecuteChanged();
+        ResetRecoveredSessionCommand.NotifyCanExecuteChanged();
     }
 
     public int CompletedTaskCount => TodayTasks.Count(task => task.IsCompleted);
@@ -54,6 +73,8 @@ public partial class DashboardViewModel : ObservableObject
     public DashboardViewModel(EntityRepository entities)
     {
         _entities = entities;
+        _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _sessionTimer.Tick += (_, _) => RefreshActiveSessionDetail();
     }
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
@@ -130,22 +151,33 @@ public partial class DashboardViewModel : ObservableObject
 
             var sessions = await _entities.QueryAsync("""
                 SELECT COUNT(*) AS session_count,
-                       COALESCE(SUM(duration_seconds), 0) AS total_seconds
+                       COALESCE(SUM(CASE WHEN ended_at IS NOT NULL THEN duration_seconds ELSE 0 END), 0) AS total_seconds,
+                       COALESCE(SUM(CASE WHEN ended_at IS NULL THEN 1 ELSE 0 END), 0) AS active_count
                 FROM study_sessions
                 WHERE date(started_at) = date('now', 'localtime');
                 """);
             var sessionRow = sessions.FirstOrDefault();
             var sessionCount = sessionRow is null ? 0 : Convert.ToInt32(sessionRow.Number("session_count"));
             var minutes = sessionRow is null ? 0 : Convert.ToInt32(sessionRow.Number("total_seconds") / 60d);
-            RhythmLabel = sessionCount == 0 ? "Bugün oturum yok" : $"Bugün {minutes} dk";
-            RhythmDetail = sessionCount == 0
-                ? "Çalışma oturumu kaydedilmedi"
-                : $"{sessionCount} çalışma oturumu kaydedildi";
+            var activeCount = sessionRow is null ? 0 : Convert.ToInt32(sessionRow.Number("active_count"));
 
             var activeRows = await _entities.QueryAsync(
-                "SELECT id FROM study_sessions WHERE ended_at IS NULL ORDER BY id DESC LIMIT 1;");
+                "SELECT id, started_at FROM study_sessions WHERE ended_at IS NULL ORDER BY id DESC LIMIT 1;");
             ActiveSessionId = activeRows.FirstOrDefault()?.Id ?? 0;
             HasActiveSession = ActiveSessionId > 0;
+            _activeSessionStartedAt = activeRows.FirstOrDefault()?.Text("started_at") is { } startedText &&
+                                      DateTime.TryParseExact(startedText, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture,
+                                          DateTimeStyles.AssumeLocal, out var startedAt)
+                ? startedAt
+                : null;
+            HasRecoveredSession = HasActiveSession && _activeSessionStartedAt is { } startedAtValue &&
+                                  startedAtValue < _viewModelCreatedAt;
+            if (HasActiveSession) _sessionTimer.Start(); else _sessionTimer.Stop();
+            activeCount = Math.Max(activeCount, HasActiveSession ? 1 : 0);
+            RhythmLabel = sessionCount == 0 && !HasActiveSession
+                ? "Bugün oturum yok"
+                : $"Bugün {minutes} dk tamamlandı";
+            RefreshActiveSessionDetail(sessionCount, activeCount);
 
             HasTodayTasks = TodayTasks.Count > 0;
             HasProgress = SubjectProgresses.Count > 0;
@@ -158,6 +190,48 @@ public partial class DashboardViewModel : ObservableObject
         {
             ErrorMessage = $"Genel bakış verileri yüklenemedi: {exception.Message}";
             await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.LoadAsync");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void RefreshActiveSessionDetail(int? sessionCount = null, int? activeCount = null)
+    {
+        if (!HasActiveSession || _activeSessionStartedAt is null)
+        {
+            if (!HasActiveSession && sessionCount.GetValueOrDefault() == 0)
+                RhythmDetail = "Çalışma oturumu kaydedilmedi";
+            else if (sessionCount.HasValue)
+                RhythmDetail = $"{sessionCount.Value} oturum kaydı; {activeCount.GetValueOrDefault()} oturum sürüyor.";
+            return;
+        }
+
+        var elapsed = DateTime.Now - _activeSessionStartedAt.Value;
+        if (elapsed < TimeSpan.Zero) elapsed = TimeSpan.Zero;
+        var elapsedLabel = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        RhythmDetail = HasRecoveredSession
+            ? $"Önceki açılıştan kalan oturum: {elapsedLabel}. Uygulama kapalıyken geçen zaman da sayılıyor; istersen kaydı sıfırla."
+            : $"Aktif oturum: {elapsedLabel}. Bitirince süre kaydedilir.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanResetRecoveredSession))]
+    private async Task ResetRecoveredSessionAsync()
+    {
+        if (!HasRecoveredSession || ActiveSessionId <= 0) return;
+        IsBusy = true;
+        try
+        {
+            await _entities.ExecuteAsync(
+                "UPDATE study_sessions SET ended_at = started_at, duration_seconds = 0 WHERE id = $id AND ended_at IS NULL;",
+                ("$id", ActiveSessionId));
+            await LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = $"Önceki oturum sıfırlanamadı: {exception.Message}";
+            await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.ResetRecoveredSessionAsync");
         }
         finally
         {
@@ -201,7 +275,6 @@ public partial class DashboardViewModel : ObservableObject
             {
                 // Yeniden yükleme başarısız olsa bile OneWay bağlı yerel IsChecked
                 // göstergesini eski değere döndürmek için iki yönlü PropertyChanged üret.
-                task.IsCompleted = completed;
                 task.IsCompleted = !completed;
                 // LoadAsync hata mesajını temizler; kullanıcının gördüğü neden korunur.
                 ErrorMessage = message;
@@ -256,6 +329,15 @@ public partial class DashboardViewModel : ObservableObject
         {
             if (HasActiveSession && ActiveSessionId > 0)
             {
+                var existing = await _entities.QueryAsync(
+                    "SELECT task_id FROM study_session_task_links WHERE session_id = $session LIMIT 1;",
+                    ("$session", ActiveSessionId));
+                if (existing.Count > 0 && existing[0].Values["task_id"] is not null &&
+                    Convert.ToInt64(existing[0].Values["task_id"]) != task.Id)
+                {
+                    RhythmDetail = "Devam eden oturum başka bir göreve bağlı. Önce oturumu bitir; yeni görev için ayrı oturum başlat.";
+                    return;
+                }
                 await LinkSessionToTaskAsync(ActiveSessionId, task.Id);
             }
             else

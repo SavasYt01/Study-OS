@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -34,6 +35,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         foreach (var field in definition.Fields)
         {
             var formField = new FormField(field.Key, field.Label, field.Placeholder, field.DefaultValue);
+            formField.PropertyChanged += OnFormFieldPropertyChanged;
             if (field.Choices is not null)
             {
                 formField.IsLookup = true;
@@ -73,11 +75,35 @@ public sealed partial class ModuleViewModel : ObservableObject
     public ObservableCollection<ModuleItem> Items { get; } = [];
     public ObservableCollection<FormField> Fields { get; } = [];
 
-    [ObservableProperty] private ModuleItem? selectedItem;
+    private ModuleItem? _selectedItem;
+    private readonly Dictionary<string, string> _formBaseline = new(StringComparer.Ordinal);
+    private bool _suppressDirtyTracking;
+    public ModuleItem? SelectedItem
+    {
+        get => _selectedItem;
+        set
+        {
+            TrySelectItem(value);
+        }
+    }
+
+    public bool TrySelectItem(ModuleItem? item)
+    {
+        if (ReferenceEquals(_selectedItem, item)) return true;
+        if (IsDirty && !_confirmation.Confirm("Kaydedilmemiş değişiklikler", "Formdaki değişiklikler kaybolacak. Devam etmek istiyor musun?"))
+        {
+            OnPropertyChanged(nameof(SelectedItem));
+            return false;
+        }
+        if (SetProperty(ref _selectedItem, item)) OnSelectedItemChanged(item);
+        return true;
+    }
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private bool showArchived;
     [ObservableProperty] private bool isEditing;
+    [ObservableProperty] private string? statusMessage;
+    [ObservableProperty] private bool isDirty;
 
     public bool CanSave => !IsBusy;
     public bool CanLoad => !IsBusy;
@@ -88,6 +114,9 @@ public sealed partial class ModuleViewModel : ObservableObject
         value == Definition.ArchiveArchivedValue;
 
     public bool CanEdit => SelectedItem is not null && !IsBusy;
+    public bool CanCancelEdit => !IsBusy && (IsDirty || IsEditing);
+    public bool IsLibrary => Definition.Key == "library";
+    public bool CanOpenLibraryItem => IsLibrary && SelectedItem is not null && !IsBusy;
     public bool IsEmpty => Items.Count == 0;
     public bool HasArchive => Definition.ArchiveColumn.Length > 0;
 
@@ -99,16 +128,19 @@ public sealed partial class ModuleViewModel : ObservableObject
         _ => null
     };
 
-    public bool CanArchive => HasArchive && Definition.DeleteGuard is not null && CanEdit && !IsSelectedArchived;
+    public bool CanArchive => HasArchive && CanEdit && !IsSelectedArchived;
+    public bool CanDeletePermanently => !HasArchive && CanEdit;
     public bool CanRestore => HasArchive && CanEdit && IsSelectedArchived;
 
-    partial void OnSelectedItemChanged(ModuleItem? value)
+    private void OnSelectedItemChanged(ModuleItem? value)
     {
+        StatusMessage = null;
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanOpenLibraryItem));
         OnPropertyChanged(nameof(IsSelectedArchived));
         OnPropertyChanged(nameof(CanArchive));
+        OnPropertyChanged(nameof(CanDeletePermanently));
         OnPropertyChanged(nameof(CanRestore));
-        UpdateCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
         ArchiveCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
@@ -116,12 +148,20 @@ public sealed partial class ModuleViewModel : ObservableObject
         if (value is null)
         {
             IsEditing = false;
+            _suppressDirtyTracking = true;
+            try { ResetFields(); }
+            finally { _suppressDirtyTracking = false; }
+            CaptureFormBaseline();
             return;
         }
-        foreach (var field in Fields)
+        _suppressDirtyTracking = true;
+        try
         {
-            field.Value = value.Values.TryGetValue(field.Key, out var text) ? text : string.Empty;
+            foreach (var field in Fields)
+                field.Value = value.Values.TryGetValue(field.Key, out var text) ? text : string.Empty;
         }
+        finally { _suppressDirtyTracking = false; }
+        CaptureFormBaseline();
         IsEditing = true;
         TrackLookupRefresh(RefreshLookupsAsync);
     }
@@ -129,6 +169,13 @@ public sealed partial class ModuleViewModel : ObservableObject
     partial void OnIsEditingChanged(bool value)
     {
         OnPropertyChanged(nameof(FormActionLabel));
+        OnPropertyChanged(nameof(CanCancelEdit));
+        CancelEditCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsDirtyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanCancelEdit));
         CancelEditCommand.NotifyCanExecuteChanged();
     }
 
@@ -148,27 +195,49 @@ public sealed partial class ModuleViewModel : ObservableObject
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanOpenLibraryItem));
         OnPropertyChanged(nameof(CanSave));
         OnPropertyChanged(nameof(CanLoad));
+        OnPropertyChanged(nameof(CanCancelEdit));
         OnPropertyChanged(nameof(IsSelectedArchived));
         OnPropertyChanged(nameof(CanArchive));
+        OnPropertyChanged(nameof(CanDeletePermanently));
         OnPropertyChanged(nameof(CanRestore));
-        UpdateCommand.NotifyCanExecuteChanged();
         DeleteCommand.NotifyCanExecuteChanged();
         ArchiveCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
         AddCommand.NotifyCanExecuteChanged();
         LoadCommand.NotifyCanExecuteChanged();
-        NewCommand.NotifyCanExecuteChanged();
+        OpenLibraryItemCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnShowArchivedChanged(bool value) => TrackLoad();
+
+    [RelayCommand(CanExecute = nameof(CanOpenLibraryItem))]
+    private void OpenLibraryItem()
+    {
+        ErrorMessage = null;
+        StatusMessage = null;
+        if (!IsLibrary || SelectedItem is null) return;
+
+        var kind = SelectedItem.Values.TryGetValue("kind", out var rawKind) ? rawKind : null;
+        var location = SelectedItem.Values.TryGetValue("path_or_url", out var rawLocation) ? rawLocation : null;
+        if (LibraryResourceOpener.TryOpen(kind, location, out var message))
+        {
+            StatusMessage = "Kaynak açılıyor.";
+            return;
+        }
+        ErrorMessage = message;
+    }
 
     private void TrackLoad() => _loadTask = RunAfterAsync(_loadTask, LoadAsync);
 
     [RelayCommand(CanExecute = nameof(CanLoad))]
     public async Task LoadAsync()
     {
+        if (IsDirty && !_confirmation.Confirm("Kaydedilmemiş değişiklikler",
+                "Yenileme formdaki değişiklikleri silecek. Devam etmek istiyor musun?")) return;
+        IsDirty = false;
         await _lookupRefresh.ConfigureAwait(false);
         await _loadGate.WaitAsync();
         try
@@ -205,8 +274,13 @@ public sealed partial class ModuleViewModel : ObservableObject
                 var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var field in Definition.Fields)
                 {
-                    values[field.Key] = row.Text(field.Key) ?? string.Empty;
+                    var value = row.Text(field.Key) ?? string.Empty;
+                    if (field.Key == "status" && Definition.Key is "learning" or "coding")
+                        value = NormalizeWorkStatus(value);
+                    values[field.Key] = value;
                 }
+                if (Definition.Key == "planner")
+                    values["completed_at"] = row.Text("completed_at") ?? string.Empty;
                 var detail = Definition.Detail(row);
                 if (HasArchive && Definition.ArchiveColumn.Length > 0 &&
                     row.Text(Definition.ArchiveColumn) == Definition.ArchiveArchivedValue)
@@ -222,7 +296,10 @@ public sealed partial class ModuleViewModel : ObservableObject
                 });
             }
             SelectedItem = null;
-            ResetFields();
+            _suppressDirtyTracking = true;
+            try { ResetFields(); }
+            finally { _suppressDirtyTracking = false; }
+            CaptureFormBaseline();
             OnPropertyChanged(nameof(IsEmpty));
         }
         catch (Exception ex)
@@ -362,37 +439,18 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanLoad))]
-    private void New()
+    [RelayCommand(CanExecute = nameof(CanCancelEdit))]
+    private void CancelEdit()
     {
         if (IsBusy) return;
-        ErrorMessage = null;
+        if (IsDirty && !_confirmation.Confirm("Değişiklikleri at",
+                "Kaydedilmemiş değişiklikleri atmak istiyor musun?")) return;
+        IsDirty = false;
         SelectedItem = null;
-        ResetFields();
-    }
-
-    [RelayCommand(CanExecute = nameof(IsEditing))]
-    private void CancelEdit() => New();
-
-    [RelayCommand(CanExecute = nameof(CanEdit))]
-    private async Task UpdateAsync()
-    {
-        if (IsBusy) return;
-        ErrorMessage = null;
-        IsBusy = true;
-        try
-        {
-            await SaveCurrentRecordAsync();
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = FriendlyError(ex, "güncellenemedi");
-            await _repository.LogErrorAsync(ex.Message, Definition.Key + ".update");
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        _suppressDirtyTracking = true;
+        try { ResetFields(); }
+        finally { _suppressDirtyTracking = false; }
+        CaptureFormBaseline();
     }
 
     private async Task InsertCurrentRecordAsync()
@@ -429,6 +487,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         {
             await _repository.InsertAsync(Definition.Table, values);
         }
+        CaptureFormBaseline();
         await LoadAsync();
     }
 
@@ -453,6 +512,19 @@ public sealed partial class ModuleViewModel : ObservableObject
         ApplySpacedRepetition(values);
         ApplyReviewReopen(values);
         EnsureLegacyReviewDefaults(values);
+        if (Definition.Key == "planner")
+        {
+            var newStatus = values.TryGetValue("status", out var statusValue) ? statusValue?.ToString() : null;
+            var oldStatus = SelectedItem.Values.TryGetValue("status", out var oldStatusValue) ? oldStatusValue : null;
+            var completedAt = SelectedItem.Values.TryGetValue("completed_at", out var oldCompletedAt)
+                ? oldCompletedAt
+                : string.Empty;
+            values["completed_at"] = string.Equals(newStatus, "done", StringComparison.OrdinalIgnoreCase)
+                ? string.Equals(oldStatus, "done", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(completedAt)
+                    ? completedAt
+                    : DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+                : null;
+        }
         await _repository.ExecuteInTransactionAsync(async scoped =>
         {
             var (main, extra) = SplitExtraValues(values);
@@ -462,10 +534,11 @@ public sealed partial class ModuleViewModel : ObservableObject
             // güncellenir; tarih veya aralık düzenlemesi kuyruğa yansır.
             await SyncLegacyScheduleAsync(scoped, SelectedItem.Id, values);
         });
+        CaptureFormBaseline();
         await LoadAsync();
     }
 
-    [RelayCommand(CanExecute = nameof(CanEdit))]
+    [RelayCommand(CanExecute = nameof(CanDeletePermanently))]
     private async Task DeleteAsync()
     {
         ErrorMessage = null;
@@ -483,9 +556,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 }
             }
 
-            var summary = HasArchive
-                ? "Bu kayıt arşivlenecek; ilişkili veriler korunacak."
-                : "Bu kayıt kalıcı olarak silinecek.";
+            const string summary = "Bu kayıt kalıcı olarak silinecek.";
             if (!_confirmation.Confirm(
                     $"{Definition.Title} kaydı",
                     summary + Environment.NewLine + Environment.NewLine +
@@ -494,16 +565,28 @@ public sealed partial class ModuleViewModel : ObservableObject
                 return;
             }
 
-            if (HasArchive)
-            {
-                await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
-            }
-            else if (LegacySourceTable is { } sourceTable)
+            if (LegacySourceTable is { } sourceTable)
             {
                 // legacy_review_schedule'da FK/cascade yok; temizlik aynı
                 // transaction'da yapılmazsa yetim çizelge satırı kalır.
                 await _repository.ExecuteInTransactionAsync(async db =>
                 {
+                    if (Definition.Key == "wrongbook")
+                    {
+                        var linked = await db.QueryAsync(
+                            "SELECT review_item_key FROM question_error_review_links WHERE question_error_id = $id;",
+                            ("$id", SelectedItem.Id));
+                        foreach (var link in linked)
+                        {
+                            var itemKey = link.Text("review_item_key");
+                            if (string.IsNullOrWhiteSpace(itemKey)) continue;
+                            var otherLinks = await db.QueryAsync(
+                                "SELECT COUNT(*) AS n FROM question_error_review_links WHERE review_item_key = $key AND question_error_id <> $id;",
+                                ("$key", itemKey), ("$id", SelectedItem.Id));
+                            if (Convert.ToInt32(otherLinks[0].Number("n")) == 0)
+                                await db.ExecuteAsync("DELETE FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+                        }
+                    }
                     await db.ExecuteAsync(
                         "DELETE FROM legacy_review_schedule WHERE source_table = $table AND source_id = $id;",
                         ("$table", sourceTable), ("$id", SelectedItem.Id));
@@ -535,6 +618,12 @@ public sealed partial class ModuleViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            if (!_confirmation.Confirm(
+                    $"{Definition.Title} kaydını arşivle",
+                    $"“{SelectedItem?.DisplayText}” arşivlenecek. İstediğinde geri alabilirsin. Devam edilsin mi?"))
+            {
+                return;
+            }
             await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
             await LoadAsync();
         }
@@ -566,7 +655,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                         "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id;",
                         ("$id", SelectedItem.Id));
                     if (rows.Count > 0 && !string.IsNullOrWhiteSpace(rows[0].Text("previous_status")))
-                        value = rows[0].Text("previous_status")!;
+                        value = NormalizeWorkStatus(rows[0].Text("previous_status")!);
                 }
                 await scoped.ExecuteAsync(
                     $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
@@ -840,7 +929,7 @@ public sealed partial class ModuleViewModel : ObservableObject
             else if (Definition.PathOrUrlFields?.Contains(field.Key) == true)
             {
                 if (!EducationLinkOpener.IsAllowedUrl(raw) &&
-                    !(Path.IsPathRooted(raw) && (File.Exists(raw) || Directory.Exists(raw))))
+                    !(Path.IsPathRooted(raw) && File.Exists(raw)))
                 {
                     ErrorMessage = $"{field.Label} alanı http(s) bağlantısı veya erişilebilir bir dosya yolu olmalı.";
                     return false;
@@ -884,6 +973,13 @@ public sealed partial class ModuleViewModel : ObservableObject
             return "Seçili kayıt başka verilerle bağlantılı; silme veya değiştirme engellendi.";
         return "Kayıt " + action + ": " + message;
     }
+
+    private static string NormalizeWorkStatus(string value) => value switch
+    {
+        "studying" => "in_progress",
+        "done" => "learned",
+        _ => value
+    };
 
     /// <summary>Yanlış defteri ve kelime kartları için aralıklı tekrar değerlerini hesaplar.</summary>
     private bool ApplySpacedRepetition(Dictionary<string, object?> values)
@@ -962,9 +1058,28 @@ public sealed partial class ModuleViewModel : ObservableObject
         var sourceTable = LegacySourceTable;
         if (sourceTable is null) return;
 
-        // Quiz kaynağından gelen yanlış defteri kaydının SRS kartı zaten var;
-        // ikinci bir 'legacy:' kuyruk kartı ekleyip çift sayım yapmayız.
-        if (sourceTable == "question_errors" && await HasSrsLinkAsync(repository, id)) return;
+        // Quiz kaynağından gelen kayıt tek bir SRS kartında kalır; yanlış defteri
+        // düzenlemesi de o kanonik kartın açık/kapalı ve vade durumunu eşitler.
+        if (sourceTable == "question_errors" && await HasSrsLinkAsync(repository, id))
+        {
+            var linked = await repository.QueryAsync(
+                "SELECT review_item_key FROM question_error_review_links WHERE question_error_id = $id AND review_item_key IS NOT NULL;",
+                ("$id", id));
+            var linkedDueAt = values.TryGetValue("next_review_at", out var linkedDue)
+                ? linkedDue?.ToString()
+                : null;
+            var interval = LegacyInterval(values);
+            foreach (var link in linked)
+            {
+                await repository.ExecuteAsync(
+                    "UPDATE learning_review_items SET is_mastered = $mastered, due_at = COALESCE($due, due_at), interval_days = $interval, updated_at = CURRENT_TIMESTAMP WHERE item_key = $key;",
+                    ("$key", link.Text("review_item_key")),
+                    ("$mastered", IsMastered(values) ? 1 : 0),
+                    ("$due", linkedDueAt),
+                    ("$interval", interval));
+            }
+            return;
+        }
 
         var due = values.TryGetValue("next_review_at", out var rawDue) ? rawDue?.ToString() : null;
         if (string.IsNullOrWhiteSpace(due))
@@ -991,5 +1106,21 @@ public sealed partial class ModuleViewModel : ObservableObject
         {
             Fields.First(f => f.Key == field.Key).Value = field.DefaultValue;
         }
+    }
+
+    private void OnFormFieldPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_suppressDirtyTracking || e.PropertyName != nameof(FormField.Value)) return;
+        IsDirty = Fields.Any(field => !_formBaseline.TryGetValue(field.Key, out var original) ||
+            !string.Equals(field.Value ?? string.Empty, original, StringComparison.Ordinal));
+        CancelEditCommand.NotifyCanExecuteChanged();
+    }
+
+    private void CaptureFormBaseline()
+    {
+        _formBaseline.Clear();
+        foreach (var field in Fields) _formBaseline[field.Key] = field.Value ?? string.Empty;
+        IsDirty = false;
+        CancelEditCommand.NotifyCanExecuteChanged();
     }
 }

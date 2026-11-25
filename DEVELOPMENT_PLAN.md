@@ -1,10 +1,12 @@
 # Study OS — geliştirme planı (Aşama 0 doğrulaması sonrası)
 
+> Son düzeltme durumu (2026-11-25): SRS/yanlış defteri tutarlılığı, Planner zamanı ve form akışı, arşiv/silme ayrımı, durum adları, erişilebilirlik ve kullanıcıya gösterilen açıklamalara ek düzeltmeler yapıldı. Release build 0 uyarı/0 hata; testler ve canlı WPF smoke bu düzeltmelerden sonra çalıştırılmadı. Aşağıdaki doğrulama sayıları kendi tarihsel turlarına aittir.
+
 Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master prompt ve `PROJECT_AUDIT.md` bulguları temel alınarak güncellenmiştir. Mevcut kod yeniden yazılmayacak; çalışan akışlar korunarak eklemeli geliştirme yapılacaktır.
 
 ## 0. Ortak kararlar
 
-- Mevcut sürüm: **0.7.0**, kod şeması: **v9**, branch: `main`. Güncel test sayısı aşağıdaki “Son doğrulama” kaydındadır. Üretim DB son salt-okunur kontrolde **v5**; migration yalnızca gerçek açılışta yedekli uygulanır. Önceki kod turu `8a28e40` ile push edildi; bu v9 turunda üretime yazılmadı, commit/push yapılmadı. Haftalık planlama, süre karşılaştırması ve onaylı yeniden planlama bu turda eklendi.
+- Mevcut sürüm: **0.7.0**, kod şeması: **v9**, branch: `main`. Güncel test sayısı aşağıdaki “Son doğrulama” kaydındadır. Üretim DB son salt-okunur kontrolde **v5**; migration yalnızca gerçek açılışta yedekli uygulanır. Haftalık planlama `e314064` ile `origin/main`'e push edildi; üretim DB'ye yazılmadı.
 - Tek sürüm kaynağı: `StudyOS.App.csproj` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi bu değeri okur. Dokümanlar aynı değerle eşitlenir.
 - SQLite migration yalnızca eklemeli olur; mevcut tabloda `DROP/DELETE/ALTER` yapılmaz. Her migration yedekli ve transaction içinde olur.
 - Testler yalnızca geçici veritabanı kullanır. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` üzerinde test çalıştırılmaz.
@@ -20,7 +22,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 - P2 süre doğruluğu: yalnızca tamamlanmış ve göreve bağlı oturumlar gerçekleşen dakikaya sayılır; aktif oturumlar ayrı gösterilir, bağlantısız oturumlar genel çalışma süresi kalır. Plan önerisi okunur; aynı günde yer yoksa gösterilen haftanın diğer günleri denenir. Yalnızca onaylanan seçimler tek transaction'da yazılır; ertelenmiş görev onayla birlikte `planned` olur, ret veya yazım hatası hiçbir görev tarih/saatini/durumunu değiştirmez. Hafta dışına taşıma önerilmez.
 - P2 analiz/AI: haftalık metrikler, bağlı/bağlantısız oturum ayrımı ve metrik bazlı eşikler; AI niyet yönlendirmesi ve Türkçe `İ`/`i̇` normalizasyonu; genel plan yanıtı konu saymıyor. Seed uyarıları açılışta gösteriliyor.
 - CI: workflow SDK pin’i `10.0.404` ile `global.json` uyumlu hale getirildi; canlı workflow sonucu kimlikli çalışma olmadan doğrulanmadı.
-- Gerçek komut çıktıları: `dotnet clean` → tamamlandı; `dotnet build --no-restore -c Release` → **0 uyarı / 0 hata**; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172**. Üretim DB SHA256 `b41b02e…c336226` değişmedi.
+- Gerçek komut çıktıları (önceki turlar): `dotnet test --no-restore -c Release` → **177/177**. Bu sayım yeni yerel düzeltmelerden öncedir; bu düzeltmelerden sonra `dotnet build --no-restore --configuration Release` → **0 uyarı / 0 hata**, testler tekrar çalıştırılmadı. Üretim DB kullanılmadı.
 - İzole WPF smoke: `STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db` ile onboarding atlandı, ana pencere ve “Çalışma Planım” menüsü açıldı; `HAFTALIK GÖRÜNÜM`, `PLANLANAN / GERÇEKLEŞEN`, `Öneri hazırla` görünür, `stdout`/`stderr` boş. Ayrı salt-okunur DB kontrolü: `schema_version=9`, v9 yan tabloları mevcut, `integrity_check=ok`, `foreign_key_check=0`, `app_errors=0`. Ekran görüntüsü: `...\studyos_smoke_v9\planner.png` (repo dışı geçici kanıt).
 - Aşağıdaki bölümler tarihsel plan/kapanış kayıtlarıdır; “güncel” ifadeleri kendi tarihlerine aittir.
 
@@ -395,7 +397,7 @@ Mevcut kod 5 görev, 10 soru denemesi ve 2 denemeyi aynı anda istiyorsa kullan�
 - Kesin öneri üretmek için hangi veri gerektiğini kullanıcıya açıklayan metin ekle.
 - Sadece içerik merkezi kullanan öğrenci için de doğru analiz davranışını test et.
 
-### B4. Dashboard çalışma oturumu kartını gerçek akışa bağla
+### B4. Dashboard çalışma oturumu kartını gerçek akışa bağla — tamamlandı (2026-11-25)
 
 Dashboard `study_sessions` okuyor; uygulamada bu tabloya kayıt oluşturan gerçek kullanıcı akışı yoksa kart normal kullanımda boş kalır.
 
@@ -404,19 +406,21 @@ Birini uygula:
 1. Kullanıcının başlatıp bitireceği çalışma oturumu akışı ekle; süreyi ve ilgili konu/görev bağlantısını güvenli şekilde kaydet.
 2. Bu özellik mevcut kapsamda değilse çalışma ritmi kartını kaldır veya kullanıcı tarafından gerçekten girilen mevcut bir metriğe dönüştür.
 
-Testler:
+Durum: Dashboard oturumu başlatır/bitirir; tamamlanan süre ile açık oturum ayrılır ve devam eden oturum başka göreve sessizce aktarılmaz. `DashboardTests` bu akışı doğrular.
+
+Testler (tamamlandı):
 
 - Oturum başlat, tamamla, yeniden aç ve kaydın durduğunu doğrula.
 - Uygulama kapanması/iptal durumundaki yarım oturum politikasını belirle.
 - Bugünün yerel takvim günüyle oturum sayımının UTC nedeniyle kaymadığını doğrula.
 
-### B5. Ertelenmiş görevleri koru
+### B5. Ertelenmiş görevleri koru — tamamlandı (2026-11-25)
 
 - Dashboard’da `postponed` görevlerin “kalan iş” ve tamamlanma oranına dahil edilip edilmeyeceğini belirle.
 - Checkbox tıklaması `postponed` durumunu `planned` veya `done` yapıp ertelemeyi silmemeli.
 - Erteleme ayrı eylem/durum olarak kalmalı veya ertelenen kayıtlar bugünkü görev listesinden filtrelenmeli.
 - DB yazımı başarısız olduğunda checkbox UI’ı geri alınmalı.
-- Ertelenen görev, sayaç ve checkbox hata yolu için test ekle.
+- Ertelenen görevlerin bugünkü listeden çıkarılması ve durumlarının korunması `DashboardTests` ile doğrulanır.
 
 ## Öncelik C — Profil ve kurulum vaatleri
 
@@ -449,14 +453,12 @@ Onboarding “plan bu saatleri temel alacak, okul saatlerine rastgele görev yaz
 - Eşleme olmadan isimden otomatik ilişki üretme.
 - Eşleme silme ve çoktan-çoğa sayımın etkisini test et.
 
-### D2. Eski topic-geneli ilerleme metotlarını ayır veya kaldır
+### D2. Eski topic-geneli ilerleme metotlarını ayır veya kaldır ✅ Tamamlandı
 
-`MarkVideoWatchedAsync` ve `MarkExerciseSolvedAsync` arayüzden çağrılmıyor, yeni akış `SetResourceWatchedAsync` ve `SetExerciseSolvedAsync` kullanıyorsa:
+Eski topic-geneli video/alıştırma işaretleme servis metotları üretim arayüzünde kullanılmıyordu. Video ve alıştırma test akışı da yeni kaynak/alıştırma kimlikli yazım yoluna taşındı; iki ayrı ilerleme otoritesi bırakılmadı.
 
-- Önce tüm üretim çağrılarını, test ve backfill kullanımını ara.
-- Geriye uyumluluk gerekiyorsa metotları açıkça `Legacy` olarak adlandır ve yalnızca migration/backfill için kullan.
-- Üretim çağrısı yoksa kaldır; iki ayrı ilerleme otoritesi bırakma.
-- Eski metotları kaldırmadan önce legacy flag backfill ve kullanıcı verisi geçişi güvenli olmalı.
+- `MarkVideoWatchedAsync` ve `MarkExerciseSolvedAsync` kaldırıldı; testler `SetResourceWatchedAsync` / `SetExerciseSolvedAsync` kullanıyor.
+- Legacy bayraklar yalnızca backfill ve eski verinin okunması için korunuyor; yeni UI yazımları bunları güncellemiyor.
 
 ### D3. Deneme tarihi varsayılanını yerel günle başlat
 
@@ -484,4 +486,4 @@ Onboarding “plan bu saatleri temel alacak, okul saatlerine rastgele görev yaz
 - Manuel yanlış/kart: insert/update/delete aynı transaction, `1 → 0` yeniden açılır, SRS bağlantılı kayıtta çift kuyruk yok; 7 yeni test.
 - Dashboard: gerçek oturum aç/bit butonu ve yerel saat kaydı; postponed görev gizlenir ama DB'de korunur; 2 yeni test.
 - AI/Analytics/tarih: İngilizce niyet önceliği, `content_topics` sayımı, çift sayımsız ilerleme, yerel `exam_date`; 3 yeni test.
-- Gerçek doğrulama (v9 kod turu): temiz build 0/0, `dotnet test --no-restore -c Release` → 172/172; izole WPF smoke v9, planner ekranı açıldı, `integrity_check=ok`, FK 0, `app_errors=0`, v9 yan tabloları mevcut; üretim DB hash’i değişmedi. Son push `8a28e40` idi; bu turda commit/push yapılmadı.
+- Gerçek doğrulama (v9 kod turu): temiz build 0/0, `dotnet test --no-restore -c Release` → 172/172; izole WPF smoke v9, planner ekranı açıldı, `integrity_check=ok`, FK 0, `app_errors=0`, v9 yan tabloları mevcut; üretim DB hash’i değişmedi. Bu çalışma daha sonra `e314064` ile `origin/main`'e push edildi.

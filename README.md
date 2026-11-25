@@ -12,14 +12,13 @@
   <img alt=".NET 10 LTS" src="https://img.shields.io/badge/.NET-10_LTS-512BD4?logo=dotnet&logoColor=white" />
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Windows_Desktop-0078D4?logo=windows&logoColor=white" />
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Local_DB-003B57?logo=sqlite&logoColor=white" />
-  <img alt="Tests: 172 passed locally on 2026-11-25" src="https://img.shields.io/badge/tests-172_local-2ea44f" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey" />
   <img alt="Status" src="https://img.shields.io/badge/status-in_development-f2c94c" />
 </p>
 
 > **Geliştirme durumu:** Study OS aktif geliştirme aşamasındadır. Bu README, uygulanmış özellikleri ve planlanan özellikleri ayrı ayrı gösterir; henüz uygulanmamış modüller tamamlanmış gibi sunulmaz.
 
-> **Güncel durum (2026-11-25):** uygulama sürümü `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5** ve salt-okunur tutuldu. Önceki migration/restore, SRS, seed, Dashboard ve UI turu `8a28e40` ile `origin/main`'e push edildi. Bu turda v9 ile haftalık planlama, isteğe bağlı saat/öncelik, planlanan/gerçekleşen süre karşılaştırması ve kullanıcı onaylı yeniden planlama eklendi; commit/push yapılmadı. Aşağıdaki “v0.7.0 / v6 kapanışı”, yol haritası ve doğrulama kayıtları tarihsel anları anlatır; güncel komut çıktısı için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın.
+> **Güncel durum (2026-11-25):** uygulama sürümü `0.7.0`, kod şeması **v9**. `origin/main` `e314064` noktasında; yerel değişiklikler commit/push edilmedi. Bu düzeltme turunda Release build **0 uyarı / 0 hata** verdi; testler bu son değişikliklerden sonra çalıştırılmadı. Üretim DB kullanılmadı. Gerçek WPF penceresini görüntüleme aracı bağlanamadığı için güncel görsel smoke tamamlanmadı; aşağıdaki ekran görüntüleri tarihsel sürümlere aittir.
 
 ## İçindekiler
 
@@ -98,7 +97,7 @@
 
 | Alan | Durum | Not |
 |---|---|---|
-| Haftalık takvim planlayıcı | 🟡 Planlandı | Şu an liste/form tabanlı görev yönetimi var. |
+| Haftalık takvim planlayıcı | ✅ Uygulandı (v9) | Haftalık gün gruplama, saat/öncelik, planlanan-gerçekleşen süre ve kullanıcı onaylı yeniden planlama. |
 | Süreli test çözüm ekranı | 🟡 Planlandı | Soru kaydı ve deneme kaydı var; tam çözüm oturumu yok. |
 | Konu notu/kaynak editörü | 🟡 Kısmen | İçerik Merkezi'nde kişisel not ve doğrulanmış kaynak listesi var; eski modüldeki serbest kaynak ekleme editörü planlandı. |
 | Deneme ders kırılımı ve grafikler | 🟡 Planlandı | Deneme kayıtları ve temel metrikler var. |
@@ -238,7 +237,7 @@ StudyOS.Tests            # Birim ve entegrasyon testleri
 
 ## Ekran görüntüleri
 
-Gerçek uygulama ekranlarından alınan görüntüler:
+Önceki uygulama sürümlerinden alınmış tarihsel ekran görüntüleri (v9 güncel arayüz kanıtı değildir):
 
 | İlk kurulum | Genel Bakış |
 |---|---|
@@ -264,7 +263,7 @@ Gerçek uygulama ekranlarından alınan görüntüler:
 |---|
 | ![Ayarlar](docs/images/09-settings.png) |
 
-> Tüm görseller gerçek uygulama çalıştırılarak alınmıştır; mockup değildir.
+> Görseller gerçek uygulamadan alınmıştır; mockup değildir. Ancak güncel v9 ekran akışını temsil etmez.
 
 ## Kurulum gereksinimleri
 
@@ -341,27 +340,28 @@ Tablo adları ve sürüm betikleri kaynak koddadır (`src/StudyOS.App/Data/Datab
 
 ## Test sonuçları ve CI
 
-Son gerçek yerel doğrulama (2026-11-25 v9 kod turu; komutlar bu turda sırayla çalıştırıldı):
+Son gerçek yerel doğrulama (2026-11-25; yeniden denetim düzeltmeleri sonrası komutlar sırayla çalıştırıldı):
 
 ```text
-dotnet clean
+dotnet clean StudyOS.sln -c Release
 → Temizleme tamamlandı.
 
 dotnet build --no-restore -c Release
 → Oluşturma başarılı oldu. 0 Uyarı, 0 Hata.
 
 dotnet test --no-restore -c Release
-→ Başarılı!  - Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172 - StudyOS.Tests.dll (net10.0)
-→ 172 test, günler arası öneri ve ertelenmiş görev durum geçişi/rollback regresyonlarını da kapsıyor.
+→ Başarılı!  - Başarısız: 0, Başarılı: 176, Atlanan: 0, Toplam: 176 - StudyOS.Tests.dll (net10.0)
+→ Güncel tur, plan önizlemesinin haftalık görev anlık görüntüsüyle geçerliliğini ve modül formunun değişiklik kaybı onayını da kapsıyor.
 
-Get-FileHash -Algorithm SHA256 -Path %LOCALAPPDATA%\StudyOS\studyos.db
-→ B41B02E69E03208473F6B8926DF0205A262B645FC157D2C392E525FBBC336226 (oturum başındaki ile aynı; üretime yazılmadı)
+Üretim veritabanı
+→ Bu turda erişilmedi; hash kontrolü yapılmadı.
 
-İzole WPF smoke (STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db):
-→ Onboarding “Daha sonra” ile atlandı; ana pencere “Study OS” ve “Çalışma Planım” menüsü açıldı.
-→ Planner ekranında “HAFTALIK GÖRÜNÜM”, “PLANLANAN / GERÇEKLEŞEN” ve “Öneri hazırla” görünür; stdout/stderr boş.
-→ Ayrı salt-okunur DB kontrolü: schema_version=9, iki v9 yan tablosu mevcut, integrity_check=ok, foreign_key_check=0, app_errors=0.
-→ Geçici ekran görüntüsü: %TEMP%\opencode\studyos_smoke_v9\planner.png (repo dışı kanıt).
+Önceki v9 WPF smoke (tarihsel; STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db):
+→ Planner ekranı ve ana menü önceki doğrulama turunda görsel olarak kontrol edildi.
+
+Bu yeniden denetim turunun izole açılışı (STUDYOS_DATABASE_PATH=%TEMP%\StudyOS_review_smoke_20261125\studyos.db):
+→ Uygulama süreci açıldı; izole DB: schema_version=9, integrity_check=ok, foreign_key_check=[], app_errors=0.
+→ Bilgisayar otomasyon yardımcısı masaüstüne bağlanamadığı için pencere içi görsel kontrol tamamlanamadı. Üretim DB kullanılmadı.
 ```
 
 Tarihsel UI doğrulaması (v6, 2026-11-24): 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. v6 doğrulamasında onaylı ders arşivleme, arşivli dersin bağımlı lookup'da korunması, konu arşiv/geri alma ve gerçek seçenekli tekrar listesi de tıklandı; izole DB `schema_version=6`, 38 tablo, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`, `stderr`/`stdout` boş. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png`, `docs/images/14-tekrar-cozuldu-v5.png`, `docs/images/16-ders-yonetimi.png`, `docs/images/17-konu-secimi.png`, `docs/images/18-v6-baslangic.png`, `docs/images/19-v6-derslerim.png`, `docs/images/20-v6-konu-secimi.png` ve `docs/images/21-v6-tekrar-secenekleri.png`.
@@ -398,7 +398,7 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 |---|---:|---|
 | 0.7.0 | 2026-11-24 | v6 eklemeli şema, gerçek tekrar seçenekleri, link tabanlı yanlış defteri, transaction'lı quiz, onaylı/arşivli CRUD, 68 test. |
 | 0.7.0 (bakım turu) | 2026-11-25 | Aynı sürüm numarasıyla v8 şeması, güvenli migration/restore, tek SRS kuralı, koruyucu seed ve gerçek Dashboard; 158 test. `8a28e40` ile push edildi. |
-| 0.7.0 (planlama turu) | 2026-11-25 | Aynı sürüm numarasıyla v9 eklemeli yan tablolar, haftalık planlama, süre karşılaştırması, onaylı yeniden planlama, metrik bazlı analiz ve 172 test; üretim DB v5’te kaldı, commit/push yok. |
+| 0.7.0 (planlama turu) | 2026-11-25 | Aynı sürüm numarasıyla v9 eklemeli yan tablolar, haftalık planlama, süre karşılaştırması, onaylı yeniden planlama, metrik bazlı analiz ve 172 test; üretim DB v5’te kaldı; `e314064` ile push edildi. |
 | 0.6.0 | 2026-11-24 | Ders yönetimi ve gerçek ders seçimi; yumuşak arşivleme, güvenli konu silme, 55 test. |
 | 0.5.0 | 2026-11-23 | v5 eklemeli tekrar şeması, TYT Matematik yanlış/hata nedeni/SRS döngüsü, izole UI test yolu, 50 test. |
 | 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, o dönemde 41 test. |

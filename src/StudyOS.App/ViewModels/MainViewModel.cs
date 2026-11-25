@@ -122,6 +122,8 @@ public partial class MainViewModel : ObservableObject
         }
 
         var keys = new List<string>();
+        // Ana ekrana dönüş önerilen görünümde de tek tıkta ulaşılabilir kalır.
+        keys.Add("dashboard");
         void Add(params string[] candidates)
         {
             foreach (var key in candidates)

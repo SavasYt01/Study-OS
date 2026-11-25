@@ -30,13 +30,13 @@ public class SubjectTopicTests
 
         viewModel.SelectedItem = viewModel.Items[0];
         Set(viewModel, "name", "Matematik 2");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var updated = await repository.QueryAsync("SELECT name FROM subjects WHERE id = $id", ("$id", subjectId));
         Assert.Equal("Matematik 2", updated[0].Text("name"));
 
         viewModel.SelectedItem = viewModel.Items[0];
-        await viewModel.DeleteCommand.ExecuteAsync(null);
+        await viewModel.ArchiveCommand.ExecuteAsync(null);
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var archived = await repository.QueryAsync("SELECT is_active FROM subjects WHERE id = $id", ("$id", subjectId));
         Assert.Single(archived);
@@ -74,7 +74,7 @@ public class SubjectTopicTests
             await command.ExecuteNonQueryAsync();
         }
 
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
         viewModel.SelectedItem = viewModel.Items.Single();
         await viewModel.ArchiveCommand.ExecuteAsync(null);
@@ -105,7 +105,7 @@ public class SubjectTopicTests
         var subjects = new ModuleViewModel(ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation());
         await subjects.LoadAsync();
         subjects.SelectedItem = subjects.Items[0];
-        await subjects.DeleteCommand.ExecuteAsync(null);
+        await subjects.ArchiveCommand.ExecuteAsync(null);
 
         Assert.Equal(2, await CountAsync(repository, "SELECT COUNT(*) AS n FROM topics"));
         Assert.Equal(2, await CountAsync(repository, "SELECT COUNT(*) AS n FROM topics WHERE subject_id = $id",
@@ -167,10 +167,7 @@ public class SubjectTopicTests
         var viewModel = new ModuleViewModel(ModuleCatalog.All["learning"], repository, new TestDeleteConfirmation());
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
-        await viewModel.DeleteCommand.ExecuteAsync(null);
-
-        Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
-        Assert.Contains("korundu", viewModel.ErrorMessage!);
+        Assert.False(viewModel.DeleteCommand.CanExecute(null));
         Assert.Single(await repository.QueryAsync("SELECT id FROM topics WHERE id = $id", ("$id", topicId)));
         Assert.Single(await repository.QueryAsync("SELECT id FROM study_tasks WHERE id = $id", ("$id", taskId)));
 
@@ -202,7 +199,7 @@ public class SubjectTopicTests
     }
 
     [Fact]
-    public async Task DeleteConfirmation_Cancel_KeepsSubjectActive()
+    public async Task ArchiveConfirmation_Cancel_KeepsSubjectActive()
     {
         using var temp = new TempDatabase();
         await InitializeAsync(temp);
@@ -213,12 +210,37 @@ public class SubjectTopicTests
             ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation(false));
         await viewModel.LoadAsync();
         viewModel.SelectedItem = Assert.Single(viewModel.Items);
-        await viewModel.DeleteCommand.ExecuteAsync(null);
+        await viewModel.ArchiveCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var row = Assert.Single(await repository.QueryAsync(
             "SELECT is_active FROM subjects WHERE id = $id", ("$id", subjectId)));
         Assert.Equal(1, Convert.ToInt32(row.Number("is_active")));
+    }
+
+    [Fact]
+    public async Task ModuleForm_TracksDirtyState_AndKeepsChangesWhenDiscardIsRejected()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        await InsertSubjectAsync(repository, "Matematik", "school");
+        await InsertSubjectAsync(repository, "Tarih", "school");
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["subjects"], repository, new TestDeleteConfirmation(false));
+        await viewModel.LoadAsync();
+        var first = viewModel.Items.Single(item => item.DisplayText.Contains("Matematik", StringComparison.Ordinal));
+        var second = viewModel.Items.Single(item => item.DisplayText.Contains("Tarih", StringComparison.Ordinal));
+        viewModel.SelectedItem = first;
+        Set(viewModel, "name", "Matematik değişti");
+
+        Assert.True(viewModel.IsDirty);
+        viewModel.SelectedItem = second;
+        await viewModel.LoadCommand.ExecuteAsync(null);
+
+        Assert.Same(first, viewModel.SelectedItem);
+        Assert.Equal("Matematik değişti", viewModel.Fields.Single(field => field.Key == "name").Value);
+        Assert.True(viewModel.IsDirty);
     }
 
     [Fact]

@@ -198,7 +198,7 @@ public class ModuleTests
         Assert.Equal(new DateTime(2026, 11, 20, 9, 30, 0, DateTimeKind.Utc), field.DateValue);
 
         field.DateValue = new DateTime(2026, 11, 25);
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
         var rows = await repository.QueryAsync("SELECT next_review_at FROM question_errors;");
@@ -257,7 +257,7 @@ public class ModuleTests
         Assert.NotNull(viewModel.SelectedItem = viewModel.Items.Single());
         Set(viewModel, "is_mastered", "1");
         Assert.Equal("3", viewModel.SelectedItem!.Values["review_interval_days"]);
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
         Assert.True(string.IsNullOrEmpty(viewModel.ErrorMessage), viewModel.ErrorMessage);
 
         var rows = await repository.QueryAsync("SELECT * FROM question_errors WHERE id = $id", ("$id", id));
@@ -292,7 +292,7 @@ public class ModuleTests
         await viewModel.LoadAsync();
         viewModel.SelectedItem = viewModel.Items.Single();
         Set(viewModel, "is_mastered", "1");
-        await viewModel.UpdateCommand.ExecuteAsync(null);
+        await viewModel.AddCommand.ExecuteAsync(null);
 
         Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
         var rows = await repository.QueryAsync(
@@ -408,7 +408,7 @@ public class ModuleTests
         using var temp = new TempDatabase();
         await InitializeAsync(temp);
         var repository = new EntityRepository(temp.Context);
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository, new AcceptingConfirmation());
         Set(viewModel, "title", "İlk görev");
         Set(viewModel, "status", "planned");
 
@@ -441,7 +441,7 @@ public class ModuleTests
         using var temp = new TempDatabase();
         await InitializeAsync(temp);
         var repository = new EntityRepository(temp.Context);
-        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository);
+        var viewModel = new ModuleViewModel(ModuleCatalog.All["planner"], repository, new AcceptingConfirmation());
         await viewModel.LoadAsync();
         Set(viewModel, "title", "Yarım kalan taslak");
 
@@ -457,6 +457,11 @@ public class ModuleTests
     private static void Set(ModuleViewModel viewModel, string key, string value)
     {
         viewModel.Fields.Single(f => f.Key == key).Value = value;
+    }
+
+    private sealed class AcceptingConfirmation : IDeleteConfirmation
+    {
+        public bool Confirm(string title, string message) => true;
     }
 
     private static Task InitializeAsync(TempDatabase temp) =>

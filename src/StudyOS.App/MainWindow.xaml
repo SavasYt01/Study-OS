@@ -10,10 +10,8 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-        <converters:InverseBoolConverter x:Key="InverseBoolConverter" />
         <converters:BoolToGridLengthConverter x:Key="BoolToGridLength" />
-        <converters:BoolToStringConverter x:Key="BoolToToggleText" />
-        <converters:BoolToTextVisibilityConverter x:Key="BoolToTextVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:ActiveNavConverter x:Key="ActiveNav" />
 
         <Style x:Key="NavButtonStyleLocal" TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
@@ -35,7 +33,7 @@
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="{Binding Icon}" Width="25" FontSize="15" />
                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
-                               Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToTextVisibility}}" />
+                               Visibility="{Binding DataContext.IsSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}" />
                 </StackPanel>
             </Button>
         </DataTemplate>
@@ -66,7 +64,7 @@
                         <TextBlock Text="S" Foreground="#12161B" FontSize="21" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center"
-                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}">
+                                Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
                         <TextBlock Text="STUDY OS" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
                         <TextBlock Text="PERSONAL LEARNING SPACE" FontSize="8" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
                     </StackPanel>
@@ -78,33 +76,33 @@
                             <TextBlock Text="SANA ÖZEL" FontSize="9.5" Foreground="{StaticResource AccentBrush}" Margin="10,0,0,5" />
                             <TextBlock Text="{Binding ScopeLabel}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="10,0,0,8"
-                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                       Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                             <ItemsControl ItemsSource="{Binding PrimaryNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
                             <Button Style="{StaticResource NavButtonStyleLocal}" Margin="0,6,0,12"
                                     Command="{Binding ToggleAllModulesCommand}" ToolTip="Tüm modülleri göster/gizle">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="⋯" Width="25" FontSize="15" />
                                     <TextBlock Text="{Binding AllModulesToggleLabel}" VerticalAlignment="Center"
-                                               Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                               Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
 
                         <StackPanel Visibility="{Binding ShowAllModules, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="ÇALIŞMA ALANI" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,7"
-                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding WorkspaceNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
                         <TextBlock Text="İÇERİK" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,18,0,7"
-                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding ContentNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
                         <TextBlock Text="GELİŞİM" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,18,0,7"
-                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding GrowthNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
                         <TextBlock Text="DİĞER ÖĞRENME" FontSize="9.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,18,0,7"
-                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                                   Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding OtherNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
                         </StackPanel>
                     </StackPanel>
@@ -112,21 +110,21 @@
 
                 <StackPanel Grid.Row="3">
                     <Border Background="#1A2027" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="11" Padding="11" Margin="0,0,0,10"
-                            Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}">
+                            Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
                         <StackPanel>
                             <TextBlock Text="ODAK MODU" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" />
                             <TextBlock Text="Az ama düzenli. Her gün biraz daha ileri." TextWrapping="Wrap" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
-                    <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="Ayarlar"><StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Width="25" FontSize="15"/><TextBlock Text="Ayarlar" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}"/></StackPanel></Button>
+                    <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="Ayarlar"><StackPanel Orientation="Horizontal"><TextBlock Text="⚙" Width="25" FontSize="15"/><TextBlock Text="Ayarlar" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}"/></StackPanel></Button>
                     <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding ToggleSidebarCommand}" Margin="0,6,0,0" ToolTip="{Binding SidebarToggleTooltip}">
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding SidebarToggleGlyph}" Width="25" FontSize="14" />
-                            <TextBlock Text="{Binding SidebarToggleLabel}" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                            <TextBlock Text="{Binding SidebarToggleLabel}" VerticalAlignment="Center" Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
                     </Button>
                     <TextBlock Text="{Binding AppVersion, StringFormat='STUDY OS • v{0}'}" FontSize="8.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
-                               Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource BoolToTextVisibility}}" />
+                               Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                 </StackPanel>
             </Grid>
         </Border>

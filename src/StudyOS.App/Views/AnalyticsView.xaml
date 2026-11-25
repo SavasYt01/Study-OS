@@ -7,9 +7,15 @@
             <TextBlock Text="Gelişim Analizi" Style="{StaticResource SectionTitleStyle}" />
             <TextBlock Text="Çalışma süresi tek başına başarı değildir. Konu ustalığı, soru doğruluğu ve tekrar başarısı birlikte gösterilir."
                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,16" />
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12"
+                        Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                <ProgressBar Width="100" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="Analiz yükleniyor; varsa önceki sonuçlar gösteriliyor…"
+                           Foreground="{StaticResource TextMutedBrush}" FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
             <Border Background="#262019" BorderBrush="#6B5638" BorderThickness="1" CornerRadius="10"
                     Padding="14,11" Margin="0,0,0,16"
-                    Visibility="{Binding IsSparse, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="{Binding ShowSparseMessage, Converter={StaticResource BoolToVisibility}}">
                 <TextBlock Text="Veri toplanıyor. Kesin öneri için yeterli kayıt yok." Foreground="#D7A86E" FontSize="12" />
             </Border>
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12" Margin="0,0,0,8" />

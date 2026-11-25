@@ -11,10 +11,16 @@
         <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="KAYNAK KATALOĞU" Style="{StaticResource FieldLabelStyle}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Kaynaklar güncelleniyor…" FontSize="11"
+                               Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                </StackPanel>
                 <TextBlock Text="Bağlantılar Study OS dışında açılır. Erişim durumu ve lisans bilgisi her kaynakta görünür; doğrulanmamış kaynaklar ücretsiz olarak gösterilmez."
                            FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
 
-                <Grid>
+                <Grid IsEnabled="{Binding CanInteract}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*" MinWidth="180" />
                         <ColumnDefinition Width="*" MinWidth="110" />
@@ -121,7 +127,7 @@
                                     <Button Content="Tarayıcıda aç" Style="{StaticResource SecondaryActionButtonStyle}"
                                             Padding="11,7" Margin="0,0,8,0" CommandParameter="{Binding}"
                                             Command="{Binding DataContext.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
-                                    <Button Content="Favori" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    <Button Content="{Binding FavoriteButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                             Padding="11,7" CommandParameter="{Binding}"
                                             Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                 </StackPanel>

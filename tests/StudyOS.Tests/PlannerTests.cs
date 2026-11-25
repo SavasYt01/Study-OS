@@ -84,7 +84,7 @@ public class PlannerTests
         module.SelectedItem = Assert.Single(module.Items);
 
         Set(module, "status", "done");
-        await module.UpdateCommand.ExecuteAsync(null);
+        await module.AddCommand.ExecuteAsync(null);
 
         Assert.Equal("done", await ScalarAsync(repository, "SELECT status FROM study_tasks;"));
     }
@@ -203,6 +203,57 @@ public class PlannerTests
         // Seçilmeyen ertelenmiş görev olduğu gibi kalır; seçilen planned kalır.
         Assert.Equal("postponed", await StatusAsync(repository, firstId));
         Assert.Equal("planned", await StatusAsync(repository, secondId));
+    }
+
+    [Fact]
+    public async Task ApplyReplan_RejectsSuggestionWhenTaskChangedAfterPreview()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var profiles = new StudentProfileRepository(temp.Context);
+        var monday = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
+        await SeedSlotsAsync(profiles, monday);
+        var taskId = await InsertTaskAsync(repository, "Önizleme sonrası değişen", monday,
+            "09:00", "postponed", "high");
+        var service = new PlannerService(repository, profiles);
+        var preview = await service.BuildReplanPreviewAsync(monday);
+        var approved = Assert.Single(preview.Suggestions);
+
+        await repository.ExecuteAsync(
+            "UPDATE study_tasks SET planned_start = $date WHERE id = $id;",
+            ("$date", monday.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+            ("$id", taskId));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.ApplySuggestionsAsync([approved]));
+
+        Assert.Contains("önizlemeden sonra değişti", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(monday.AddDays(1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            await ScalarAsync(repository, "SELECT planned_start FROM study_tasks WHERE id = " + taskId + ";"));
+        Assert.Equal("postponed", await StatusAsync(repository, taskId));
+    }
+
+    [Fact]
+    public async Task ApplyReplan_RejectsWhenAnotherTaskWasAddedAfterPreview()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var repository = new EntityRepository(temp.Context);
+        var profiles = new StudentProfileRepository(temp.Context);
+        var monday = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
+        await SeedSlotsAsync(profiles, monday);
+        var taskId = await InsertTaskAsync(repository, "Önerilecek görev", monday, "09:00", "postponed", "high");
+        var service = new PlannerService(repository, profiles);
+        var preview = await service.BuildReplanPreviewAsync(monday);
+        await InsertTaskAsync(repository, "Sonradan eklenen görev", monday, "09:00", "planned", "normal");
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.ApplySuggestionsAsync(preview.Suggestions));
+
+        Assert.Contains("haftanın görevleri önizlemeden sonra değişti", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("postponed", await StatusAsync(repository, taskId));
+        Assert.Equal("09:00", await TimeAsync(repository, taskId));
     }
 
     [Fact]

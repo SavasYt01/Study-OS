@@ -24,12 +24,29 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     public ObservableCollection<MetricRow> Metrics { get; } = [];
     public ObservableCollection<string> Notes { get; } = [];
 
-    [ObservableProperty] private bool isSparse = true;
+    [ObservableProperty] private bool isSparse;
+    [ObservableProperty] private bool isLoading;
+    [ObservableProperty] private bool hasLoaded;
     [ObservableProperty] private string? errorMessage;
 
-    [RelayCommand]
+    public bool CanLoad => !IsLoading;
+    public bool ShowSparseMessage => HasLoaded && IsSparse && !IsLoading;
+
+    partial void OnIsLoadingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanLoad));
+        OnPropertyChanged(nameof(ShowSparseMessage));
+        LoadCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsSparseChanged(bool value) => OnPropertyChanged(nameof(ShowSparseMessage));
+    partial void OnHasLoadedChanged(bool value) => OnPropertyChanged(nameof(ShowSparseMessage));
+
+    [RelayCommand(CanExecute = nameof(CanLoad))]
     public async Task LoadAsync()
     {
+        if (IsLoading) return;
+        IsLoading = true;
         ErrorMessage = null;
         try
         {
@@ -178,11 +195,16 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             Notes.Add("Konu ilerlemesi İçerik Merkezi kayıtlarından, ustalık kayıtlı adımlardan gelir.");
             Notes.Add("Planlanan/gerçek süre farkı yalnızca bir göreve bağlanan tamamlanmış oturumları kullanır; bağlantısız oturumlar genel sürede kalır.");
             Notes.Add("Kullanıcı konuları ile içerik konuları yalnızca açık eşleştirme varsa ilişkilendirilir; isim benzerliğinden sonuç çıkarılmaz.");
+            HasLoaded = true;
         }
         catch (Exception ex)
         {
             ErrorMessage = "Analiz yüklenemedi: " + ex.Message;
             await _repository.LogErrorAsync(ex.Message, "analytics.load");
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 

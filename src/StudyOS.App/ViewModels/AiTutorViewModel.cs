@@ -28,9 +28,16 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
 
-    public bool CanAsk => !IsBusy;
+    public bool CanAsk => !IsBusy && !string.IsNullOrWhiteSpace(Prompt);
+    public bool CanEditPrompt => !IsBusy;
 
-    partial void OnIsBusyChanged(bool value) => AskCommand.NotifyCanExecuteChanged();
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanEditPrompt));
+        AskCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnPromptChanged(string value) => AskCommand.NotifyCanExecuteChanged();
 
     /// <summary>Kayıtlı etkileşimler güvenli biçimde okunur; bozuk kayıtlar arayüzü düşürmez.</summary>
     public async Task LoadHistoryAsync(int take = 20)

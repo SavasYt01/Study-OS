@@ -1,6 +1,15 @@
 # Değişiklik günlüğü
 
-## Haftalık planlama, v9 ve doğrulama turu (2026-11-25) – commit/push yok
+## Yeniden denetim düzeltmeleri (2026-11-25, yerel çalışma ağacı)
+
+- Plan önizlemesi hafta değişiminde temizleniyor; onay sırasında aynı haftadaki tüm görevlerin anlık görüntüsü ve önerilen görevin tarih/saat/süre/öncelik/durumu doğrulanıyor. Sonradan eklenen veya değişen görev eski öneriyi geçersiz kılıyor.
+- Aktif oturumun süresi canlı gösteriliyor; önceki uygulama çalışmasından kalan oturum için kapalı kalma süresini saymayan sıfırlama eylemi var. Devam eden oturum başka göreve sessizce taşınmıyor.
+- Modül formunda çift kaydetme/yeni kayıt düğmeleri kaldırıldı; değişiklik kaybında onay, düzenlemeden vazgeçince yeni forma dönüş ve yüklenme göstergeleri eklendi.
+- Video/alıştırma durum metinleri artık yeni kaynak bazlı sayaçlardan türetiliyor; eski konu bayraklarıyla çelişmiyor. Genel Bakış önerilen menüde sabit kaldı. Onboarding okul/uygunluk bloklarının isteğe bağlı olduğu ve sonradan düzenlenebildiği açıklanıyor.
+- Bu turdaki ek düzeltmeler: flashcard cevabı derecelendirmeden önce gizleniyor; bağlı SRS yanlış defteri kaydı aynı transaction içinde güncelleniyor/silinirken yetim bırakılmıyor; geçmiş gün/saatlere plan önerilmiyor; Planner tamamlanma zamanı tutarlı; arşivlenen kayıtlarda kalıcı silme düğmesi gizli; konu durum seçenekleri tek sözlükte ve favori düğmeleri mevcut durumu gösteriyor. İlerleme/not/kaynak/alıştırma yazımları transaction'a alındı; açılışta beklenmedik UI hataları loglanıyor.
+- Önceki turda **177/177** test geçmişti. Bu ek düzeltmelerden sonra Release build 0 uyarı/0 hata verdi; testler henüz tekrar çalıştırılmadı. `git diff --check` whitespace hatası vermedi. Gerçek WPF pencere smoke kontrolü bilgisayar otomasyon yardımcısı bağlanamadığı için tamamlanamadı; üretim DB kullanılmadı. Commit/push yapılmadı.
+
+## Haftalık planlama, v9 ve doğrulama turu (2026-11-25) – `e314064` ile push edildi
 
 - **Şema:** `DatabaseSchema.CurrentVersion = 9`; yeni `study_task_plan_details` (`planned_time`, `priority`) ve `study_session_task_links` yan tabloları eklendi. `study_tasks` / `study_sessions` üzerinde `DROP/DELETE/ALTER` yok; v2–v8 → v9 zinciri, yeni DB ve rebuild yolları test edildi.
 - **Planlama:** `Çalışma Planım` haftalık gruplama, boş hafta/yükleme hatası, isteğe bağlı `HH:mm` saati (“Saat belirtilmedi”), `low/normal/high` önceliği ve görev seçimiyle mevcut düzenleme akışını içeriyor. Tarih/saat otomatik değiştirilmiyor.

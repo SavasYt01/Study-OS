@@ -15,6 +15,34 @@ public partial class App : Application
     private WindowPreferencesService? _windowPreferences;
     private SingleInstanceGuard? _singleInstance;
     private string _startupStage = "başlatma";
+    private bool _handlingDispatcherException;
+
+    public App()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+    }
+
+    private async void OnDispatcherUnhandledException(
+        object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        if (_handlingDispatcherException) return;
+        _handlingDispatcherException = true;
+        e.Handled = true;
+        try
+        {
+            if (_databaseContext is not null)
+                await StartupDiagnostics.TryLogAsync(_databaseContext, "arayüz", e.Exception);
+        }
+        finally
+        {
+            MessageBox.Show(
+                "Beklenmeyen bir hata oluştu ve günlüğe kaydedildi. Açık formdaki kaydedilmemiş değişiklikleri kontrol et; sorun sürerse uygulamayı yeniden başlat.\n\n" + e.Exception.Message,
+                "Study OS – Beklenmeyen hata",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            _handlingDispatcherException = false;
+        }
+    }
 
     protected override async void OnStartup(StartupEventArgs e)
     {

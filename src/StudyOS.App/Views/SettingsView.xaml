@@ -25,10 +25,6 @@
                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" />
                     <TextBlock Text="Sol menüyü daraltmak için menü altındaki ⟨ düğmesini kullanabilirsin. Arayüz ölçeği Windows DPI ayarlarından otomatik uygulanır."
                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0" />
-                    <Border Background="#262019" BorderBrush="#6B5638" BorderThickness="1" CornerRadius="9" Padding="11" Margin="0,12,0,0">
-                        <TextBlock Text="Planlandı: arayüz ölçeği seçici ve tema seçenekleri henüz uygulanmadı. Yedek geri yükleme Ayarlar › Yedekleme üzerinden kullanılabilir."
-                                   Foreground="#D7A86E" FontSize="11.5" TextWrapping="Wrap" />
-                    </Border>
                 </StackPanel>
             </Border>
 
@@ -58,7 +54,7 @@
                     <TextBlock Text="VERİTABANI VE SÜRÜM" Style="{StaticResource FieldLabelStyle}" />
                     <TextBlock Text="{Binding DatabasePath}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding AppVersion, StringFormat=Study OS sürümü: {0}}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0" />
-                    <TextBlock Text="Kişisel veriler yalnızca bu cihazda saklanır. Uygulama ağ isteği yapmaz; API anahtarı kullanmaz."
+                    <TextBlock Text="Kişisel veriler bu cihazda saklanır. Uygulama içi öneriler çevrimdışı üretilir; dış kaynak bağlantıları yalnızca tarayıcıda açılır."
                                FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
                 </StackPanel>
             </Border>

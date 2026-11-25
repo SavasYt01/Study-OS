@@ -1,3 +1,4 @@
+using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.ViewModels;
 using Xunit;
@@ -25,7 +26,7 @@ public class DashboardTests
         Assert.Equal("Test Alanı", progress.Name);
         Assert.Equal(50d, progress.Percent);
         Assert.Contains("1/2", progress.Detail);
-        Assert.Equal("Bugün 10 dk", dashboard.RhythmLabel);
+        Assert.Equal("Bugün 10 dk tamamlandı", dashboard.RhythmLabel);
         Assert.Null(dashboard.ErrorMessage);
     }
 
@@ -89,6 +90,8 @@ public class DashboardTests
 
         Assert.True(dashboard.HasActiveSession);
         Assert.Equal("Oturumu bitir", dashboard.SessionActionLabel);
+        Assert.Contains("0 dk tamamlandı", dashboard.RhythmLabel, StringComparison.Ordinal);
+        Assert.Contains("1 oturum sürüyor", dashboard.RhythmDetail, StringComparison.Ordinal);
         Assert.Single(await entities.QueryAsync(
             "SELECT id FROM study_sessions WHERE ended_at IS NULL;"));
         Assert.Null(dashboard.ErrorMessage);
@@ -102,6 +105,42 @@ public class DashboardTests
         Assert.True(finished.Number("duration_seconds") >= 0);
         Assert.Contains("oturum", dashboard.RhythmDetail, StringComparison.OrdinalIgnoreCase);
         Assert.Null(dashboard.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Dashboard_DoesNotMoveActiveSessionToAnotherTaskSilently()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        await SeedDataAsync(temp.Context);
+        var entities = new EntityRepository(temp.Context);
+        var secondTaskId = await entities.InsertAsync("study_tasks", new Dictionary<string, object?>
+        {
+            ["title"] = "İkinci görev",
+            ["planned_start"] = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            ["planned_minutes"] = 20,
+            ["status"] = "planned"
+        });
+        var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        var sessionId = await entities.InsertAsync("study_sessions", new Dictionary<string, object?>
+        {
+            ["started_at"] = now, ["ended_at"] = DBNull.Value,
+            ["duration_seconds"] = 0, ["notes"] = DBNull.Value
+        });
+        await entities.ExecuteAsync(
+            "INSERT INTO study_session_task_links (session_id, task_id) VALUES ($session, 1);",
+            ("$session", sessionId));
+        var dashboard = new DashboardViewModel(entities);
+        await dashboard.LoadAsync();
+        var secondTask = Assert.Single(dashboard.TodayTasks, task => task.Id == secondTaskId);
+
+        await dashboard.StartTaskSessionCommand.ExecuteAsync(secondTask);
+
+        var link = Assert.Single(await entities.QueryAsync(
+            "SELECT task_id FROM study_session_task_links WHERE session_id = $session;",
+            ("$session", sessionId)));
+        Assert.Equal(1, link.Number("task_id"));
+        Assert.Contains("başka bir göreve bağlı", dashboard.RhythmDetail, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -138,8 +177,8 @@ public class DashboardTests
                 VALUES ('test-topic-1', 'test-track', 'Birinci konu'),
                        ('test-topic-2', 'test-track', 'İkinci konu');
             INSERT INTO topic_progress (topic_key, status) VALUES ('test-topic-1', 'learned');
-            INSERT INTO study_sessions (started_at, duration_seconds)
-                VALUES (datetime('now', 'localtime'), 600);
+            INSERT INTO study_sessions (started_at, ended_at, duration_seconds)
+                VALUES (datetime('now', 'localtime'), datetime('now', 'localtime'), 600);
             """);
     }
 }
