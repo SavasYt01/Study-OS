@@ -416,6 +416,15 @@ public sealed partial class ModuleViewModel : ObservableObject
                 await SyncLegacyScheduleAsync(db, newId, values);
             });
         }
+        else if (Definition.ExtraTable.Length > 0)
+        {
+            await _repository.ExecuteInTransactionAsync(async db =>
+            {
+                var (main, extra) = SplitExtraValues(values);
+                var newId = await db.InsertAsync(Definition.Table, main);
+                await PersistExtraValuesAsync(db, newId, extra);
+            });
+        }
         else
         {
             await _repository.InsertAsync(Definition.Table, values);
@@ -446,7 +455,9 @@ public sealed partial class ModuleViewModel : ObservableObject
         EnsureLegacyReviewDefaults(values);
         await _repository.ExecuteInTransactionAsync(async scoped =>
         {
-            await scoped.UpdateAsync(Definition.Table, SelectedItem.Id, values);
+            var (main, extra) = SplitExtraValues(values);
+            await scoped.UpdateAsync(Definition.Table, SelectedItem.Id, main);
+            if (extra.Count > 0) await PersistExtraValuesAsync(scoped, SelectedItem.Id, extra);
             // Ustalık açık/kapalı fark etmeksizin kaynak ve çizelge aynı transaction'da
             // güncellenir; tarih veya aralık düzenlemesi kuyruğa yansır.
             await SyncLegacyScheduleAsync(scoped, SelectedItem.Id, values);
@@ -710,6 +721,39 @@ public sealed partial class ModuleViewModel : ObservableObject
         return false;
     }
 
+    private (Dictionary<string, object?> Main, Dictionary<string, object?> Extra) SplitExtraValues(
+        IReadOnlyDictionary<string, object?> values)
+    {
+        var main = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        var extra = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+        var keys = Definition.ExtraFieldKeys ?? [];
+        foreach (var (key, value) in values)
+        {
+            if (keys.Contains(key, StringComparer.OrdinalIgnoreCase)) extra[key] = value;
+            else main[key] = value;
+        }
+        return (main, extra);
+    }
+
+    private async Task PersistExtraValuesAsync(
+        EntityRepository repository, long id, IReadOnlyDictionary<string, object?> extra)
+    {
+        if (extra.Count == 0) return;
+        var columns = string.Join(", ", extra.Keys.Select(k => $"{k} = excluded.{k}"));
+        var names = string.Join(", ", extra.Keys.Select(k => "$" + k));
+        var parameters = new List<(string Name, object? Value)> { ("$id", id) };
+        parameters.AddRange(extra.Select(pair => (
+            "$" + pair.Key,
+            pair.Value is string text && string.IsNullOrWhiteSpace(text) ? DBNull.Value : pair.Value)));
+        await repository.ExecuteAsync(
+            $"""
+            INSERT INTO {Definition.ExtraTable} (task_id, {string.Join(", ", extra.Keys)})
+            VALUES ($id, {names})
+            ON CONFLICT(task_id) DO UPDATE SET {columns}, updated_at = CURRENT_TIMESTAMP;
+            """,
+            parameters.ToArray());
+    }
+
     private bool TryBuildValues(out Dictionary<string, object?> values)
     {
         values = new Dictionary<string, object?>(StringComparer.Ordinal);
@@ -724,10 +768,17 @@ public sealed partial class ModuleViewModel : ObservableObject
                     return false;
                 }
                 values[field.Key] = Definition.IntegerFields.Contains(field.Key) ||
-                                    Definition.RealFields.Contains(field.Key)
+                                    Definition.RealFields.Contains(field.Key) ||
+                                    Definition.TimeFields?.Contains(field.Key) == true
                     ? DBNull.Value
                     : string.Empty;
                 continue;
+            }
+
+            if (field.Choices is not null && !field.Choices.Any(c => c.Value == raw))
+            {
+                ErrorMessage = $"{field.Label} alanı geçerli bir seçenek olmalı.";
+                return false;
             }
 
             if (field.Lookup is not null)
@@ -776,6 +827,15 @@ public sealed partial class ModuleViewModel : ObservableObject
                 var original = Fields.First(f => f.Key == field.Key).Value;
                 values[field.Key] = DateText.FormatForStorage(
                     date, original, Definition.DateTimeFields?.Contains(field.Key) == true);
+            }
+            else if (Definition.TimeFields?.Contains(field.Key) == true)
+            {
+                if (!TimeSpan.TryParseExact(raw, @"hh\:mm", CultureInfo.InvariantCulture, out _))
+                {
+                    ErrorMessage = $"{field.Label} alanı HH:mm biçiminde olmalı.";
+                    return false;
+                }
+                values[field.Key] = raw;
             }
             else if (Definition.PathOrUrlFields?.Contains(field.Key) == true)
             {

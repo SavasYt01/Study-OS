@@ -12,14 +12,14 @@
   <img alt=".NET 10 LTS" src="https://img.shields.io/badge/.NET-10_LTS-512BD4?logo=dotnet&logoColor=white" />
   <img alt="WPF" src="https://img.shields.io/badge/WPF-Windows_Desktop-0078D4?logo=windows&logoColor=white" />
   <img alt="SQLite" src="https://img.shields.io/badge/SQLite-Local_DB-003B57?logo=sqlite&logoColor=white" />
-  <img alt="Tests" src="https://img.shields.io/badge/tests-158_passed-2ea44f" />
+  <img alt="Tests: 172 passed locally on 2026-11-25" src="https://img.shields.io/badge/tests-172_local-2ea44f" />
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey" />
   <img alt="Status" src="https://img.shields.io/badge/status-in_development-f2c94c" />
 </p>
 
 > **Geliştirme durumu:** Study OS aktif geliştirme aşamasındadır. Bu README, uygulanmış özellikleri ve planlanan özellikleri ayrı ayrı gösterir; henüz uygulanmamış modüller tamamlanmış gibi sunulmaz.
 
-> **Güncel durum (2026-11-25):** uygulama sürümü `0.7.0`, kod şeması **v8**, üretim DB hâlâ **v5** ve salt-okunur tutuldu. Bu oturumda migration/restore güvenliği, SRS tutarlılığı, seed güncellemeleri, gerçek Dashboard ve UI akışları düzeltildi; **commit/push yapılmadı**. Aşağıdaki “v0.7.0 / v6 kapanışı”, yol haritası ve doğrulama kayıtları tarihsel anları anlatır; güncel komut çıktısı için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın.
+> **Güncel durum (2026-11-25):** uygulama sürümü `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5** ve salt-okunur tutuldu. Önceki migration/restore, SRS, seed, Dashboard ve UI turu `8a28e40` ile `origin/main`'e push edildi. Bu turda v9 ile haftalık planlama, isteğe bağlı saat/öncelik, planlanan/gerçekleşen süre karşılaştırması ve kullanıcı onaylı yeniden planlama eklendi; commit/push yapılmadı. Aşağıdaki “v0.7.0 / v6 kapanışı”, yol haritası ve doğrulama kayıtları tarihsel anları anlatır; güncel komut çıktısı için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın.
 
 ## İçindekiler
 
@@ -74,17 +74,17 @@
 | İçerik Merkezi | ✅ Tamamlandı | 15 özgün Türkçe konu; anlatım, örnek, kural, hata, alıştırma, mini test, not ve ilerleme. |
 | TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | Yanlış mini test → hata nedeni → tekrar listesi → doğru yeniden çözüm; açık yanlış varken `Öğrenildi` engellenir. |
 | Kaynak Kataloğu | ✅ Tamamlandı | 12 doğrulanmış/doğrulanmamış kaynak; arama, dil/CEFR/erişim filtreleri, favoriler, güvenli dış açılış. |
-| Çalışma Planım | ✅ Uygulandı (ana akış) | Görev CRUD, tarih, süre, durum. |
-| Soru Merkezi | ✅ Uygulandı (ana akış) | Soru CRUD, A/B/C/D doğrulama, `question_attempts` tablosu. |
+| Çalışma Planım | ✅ Uygulandı (v9) | Görev CRUD, haftalık gün gruplama, isteğe bağlı `HH:mm` saati (“Saat belirtilmedi”), `low/normal/high` önceliği, planlanan/gerçekleşen süre farkı ve okunur öneri + onaylı yazım. Aynı gün doluysa hafta içinde başka gün önerilir; onaylanan ertelenmiş görev `planned` olur. |
+| Soru Merkezi | ✅ Uygulandı (ana akış) | Soru CRUD, A/B/C/D doğrulama ve deneme kayıtları. |
 | Yanlış Defterim | ✅ Uygulandı (ana akış) | Hata nedeni, çözüm notu, aralıklı tekrar. |
 | Denemeler | ✅ Uygulandı (ana akış) | Deneme CRUD, otomatik net (`doğru − yanlış/4`), ders kırılım tablosu hazır. |
-| Gelişim Analizi | ✅ Uygulandı (ana akış) | Metrikler ve az veri uyarısı. |
-| AI Öğretmen | ✅ Uygulandı (çevrimdışı) | Kural tabanlı yerel yanıt; ağ isteği/API anahtarı yok. |
+| Gelişim Analizi | ✅ Uygulandı (v9) | Haftalık gerçek metrikler; bağlı/bağlantısız oturum ayrımı; az veri uyarısı metrik bazında. |
+| AI Öğretmen | ✅ Uygulandı (çevrimdışı) | Kural tabanlı yerel yanıt; Türkçe `İ`/`i̇` niyet normalizasyonu; ağ isteği/API anahtarı yok. |
 | İngilizce | ✅ Uygulandı (ana akış) | Kelime kartları, seviye, aralıklı tekrar. |
 | Yazılım Öğrenimi | ✅ Uygulandı (ana akış) | C# ve İngilizce öğrenme adımları; idempotent seed. |
 | Kütüphanem | ✅ Uygulandı (ana akış) | Dosya yolu/URL metadata saklama; içerik kopyalanmaz. |
 | Ayarlar | ✅ Uygulandı (ana akış) | Profil özeti, profili düzenleme, manuel `VACUUM INTO` yedeği ve doğrulanmış yedeften güvenli geri yükleme (koruyucu yedek + otomatik geri dönüş). |
-| Otomatik testler | ✅ Uygulandı | xUnit; geçici DB, üretim DB erişimi engelli, v1–v8 migration/restore/seed/içerik/tekrar akışları, link tabanlı yanlış defteri ve ders/konu güvenli CRUD kapsanıyor. Güncel sayı için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın. |
+| Otomatik testler | ✅ Uygulandı | xUnit; geçici DB, üretim DB erişimi engelli, v1–v9 migration/restore/seed/içerik/tekrar akışları, planner/rollback/analytics/AI regresyonları, link tabanlı yanlış defteri ve ders/konu güvenli CRUD kapsanıyor. Güncel sayı için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın. |
 
 ### v0.7.0 / v6 kapanışı (tarihsel kayıt)
 
@@ -92,7 +92,7 @@
 - **SRS:** `is_mastered=1` açık hata kapandı demektir; `due_at` sonraki bakım tarihidir. `learned` yalnızca açık hata yoksa işaretlenebilir. Merdiven `[1, 3, 7, 14, 30]` sabittir; doğru cevaplar tek `ReviewSchedulingService` kuralından geçer, yanlış sonrası ilk doğru 14 güne planlanır (eski sabit 30 günlük kısayol kaldırıldı).
 - **Yazım bütünlüğü:** quiz cevabı, hata nedeni, SRS ve yanlış defteri güncellemesi `question_error_review_links` üzerinden tek transaction'da yapılır; aynı metinli sorular birbirini etkilemez.
 - **CRUD/UI:** onaylı silme, arşivlemede eski durumun korunması, arşivli ders için bağımlı lookup, 7 gerçek DB seçim alanı, okunaklı ComboBox ve seçim kaybı düzeltmesi tamamlandı.
-- **Şema (bu kapanış anı):** uygulama o dönemde v6'yı destekliyordu; üretim DB v5'ti. Güncel şema v8'dir; aşağıdaki “Veritabanı altyapısı” bölümüne bakın. `topic_prerequisites` eklenmedi.
+- **Şema (bu kapanış anı):** uygulama o dönemde v6'yı destekliyordu; üretim DB v5'ti. Güncel şema v9'dur; aşağıdaki “Veritabanı altyapısı” bölümüne bakın. Ön koşul grafiği eklenmedi.
 
 ### Geliştirme planında / kısmi
 
@@ -101,10 +101,9 @@
 | Haftalık takvim planlayıcı | 🟡 Planlandı | Şu an liste/form tabanlı görev yönetimi var. |
 | Süreli test çözüm ekranı | 🟡 Planlandı | Soru kaydı ve deneme kaydı var; tam çözüm oturumu yok. |
 | Konu notu/kaynak editörü | 🟡 Kısmen | İçerik Merkezi'nde kişisel not ve doğrulanmış kaynak listesi var; eski modüldeki serbest kaynak ekleme editörü planlandı. |
-| Deneme ders kırılımı ve grafikler | 🟡 Planlandı | `exam_subject_results` tablosu ve metrikler var. |
+| Deneme ders kırılımı ve grafikler | 🟡 Planlandı | Deneme kayıtları ve temel metrikler var. |
 | İsteğe bağlı çevrim içi AI | 🟡 Planlandı | Sağlayıcı soyutlaması, güvenli anahtar saklama ve maliyet kontrolü eklenecek. |
 | PDF/görsel önizleme | 🟡 Planlandı | Kütüphane şu an metadata saklıyor. |
-| Yedek geri yükleme arayüzü | 🟡 Planlandı | Manuel yedek alma var. |
 | Kurulum paketi / dağıtım | 🟡 Planlandı | MSIX/installer ve sürümleme süreci planlanıyor. |
 
 ## İçerik sistemi ve kaynak kataloğu
@@ -123,11 +122,11 @@ Ayrıntılı kaynak listesi, lisans/atıf notları ve erişim durumları: [`CONT
 
 Roadmap'e göre sonraki derinleştirme adımları (Aşama 10 ve sonrası):
 
-- Haftalık takvim görünümü, öncelik ve otomatik yeniden planlama.
-- Soru Merkezi'nde süreli/süresiz test çözüm ekranı; `question_attempts` kaydını UI akışından üretme.
+- Ön koşul grafiği, arşiv/geri alma bilinmeyen durum politikası, profil kapsamına göre içerik filtreleme/kişiselleştirme ve kullanıcı eşleştirmelerinin ilerleme metriklerine dahil edilmesi (ürün kararı; bkz. `DEVELOPMENT_PLAN.md` §0.2).
+- Soru Merkezi'nde süreli/süresiz test çözüm ekranı; soru denemelerinin UI akışından kaydedilmesi.
 - Soru görseli/PDF sayfa bağlantısı, deneme ders kırılımı ve net grafikleri.
 - İsteğe bağlı çevrim içi AI sağlayıcısı; API anahtarını DPAPI veya Windows Credential Manager ile güvenli saklama.
-- Ayarlar'a geri yükleme; Windows kurulum paketi ve sürümleme.
+- Windows kurulum paketi ve sürümleme.
 - Ortak SRS motorunun İngilizce ve yazılım rotalarına yayılımı; hata nedeni analizinin tüm konulara açılması.
 - İngilizce A2+ ve AYT sayısal içerik paketleri; profil hedefine göre otomatik rota önerisi.
 - Açık lisansı doğrulanmış materyallerin yerel kopyası ve kaynak doğrulama aracı.
@@ -292,25 +291,25 @@ dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 
 - **Konum:** `%LOCALAPPDATA%\StudyOS\studyos.db`
 - **Motor:** SQLite (`Microsoft.Data.Sqlite`)
-- **Şema sürümü:** uygulama `DatabaseSchema.CurrentVersion = 8` (v8); üretim DB son salt-okunur kontrolde hâlâ v5 ve migration yalnızca gerçek açılışta yedekli uygulanır. Üretime bu oturumda yazılmadı.
+- **Şema sürümü:** uygulama `DatabaseSchema.CurrentVersion = 9` (v9); üretim DB 2026-11-25 salt-okunur kontrolünde hâlâ v5/WAL, `integrity_check=ok`, FK ihlali 0, `app_errors=0`. Migration yalnızca gerçek açılışta yedekli uygulanır; bu turda üretime yazılmadı, v9 yalnızca geçici/test DB’lerinde doğrulandı.
 - **Test/UI yolu:** varsayılan `%LOCALAPPDATA%\StudyOS\studyos.db`; yalnızca açıkça ayarlanan `STUDYOS_DATABASE_PATH` ortam değişkeni farklı bir DB dosyasına yönlendirir.
 - **Migration yaklaşımı:** Eklemeli, yıkıcı olmayan; mevcut tabloda DROP/DELETE/ALTER yok.
 - **Güvenlik/sağlamlık:** Migration öncesi `VACUUM INTO` yedeği, transaction, `integrity_check`, `foreign_key_check`, satır sayısı ve kimlik doğrulaması. Dosya değiştirmeden önce WAL checkpoint'i doğrulanır ve uygulama içindeki açık bağlantı sayacı sıfır beklenir. İleri sürümlü DB reddedilir; v1 etiketli ama v2+ tablo içeren dosya veri kaybını önlemek için durdurulur.
 - **Geri yükleme:** yedek sürümü/bütünlüğü doğrulanır, mevcut DB koruyucu yedeğe alınır, `File.Replace` atomik değiştirir; sonraki hata olursa mevcut dosyanın kendi sürümüne otomatik geri dönülür ve forensic kopya saklanır.
 - **Çalışma modu:** WAL migration sonrası transaction dışında açılır; her bağlantıda `foreign_keys=ON`, `Pooling=false`.
 
-Ana tablo grupları:
+Şema geçmişi (kullanıcı açısından):
 
-| Sürüm | Tablolar |
+| Kod şeması | Kullanıcıya yansıması |
 |---|---|
-| v1 | `app_settings`, `subjects`, `topics`, `study_tasks`, `study_sessions`, `question_errors`, `exam_results` |
-| v2 | `student_profile`, `school_schedule`, `study_availability`, `schema_version`, `ux_subjects_name_category` |
-| v3 | `topic_notes`, `topic_resources`, `questions`, `question_attempts`, `exam_subject_results`, `ai_interactions`, `flashcards`, `learning_steps`, `library_items`, `app_errors` |
-| v4 | `content_tracks`, `content_topics`, `lesson_exercises`, `lesson_quiz_map`, `resource_catalog`, `resource_topic_links`, `resource_favorites`, `resource_progress`, `topic_progress`, `content_topic_notes`, `review_history` |
-| v5 | `learning_review_items`, `learning_review_events` |
-| v6 | `topic_archive_states`, `question_error_review_links`, `legacy_review_schedule` |
-| v7 | `lesson_exercise_keys`, `lesson_exercise_progress`, `resource_watch_progress` |
-| v8 | `topic_content_links` (kullanıcı kontrollü çoğa-çok eşleştirme) |
+| v1–v3 | İlk ders/görev/kayıt altyapısı, profil, soru/deneme/kelime kartı ve hata kaydı. |
+| v4 | Özgün konu içerikleri, kaynak kataloğu, ilerleme ve kişisel notlar. |
+| v5 | Mini test yanlışları için aralıklı tekrar ve hata nedeni kayıtları. |
+| v6 | Arşiv durumlarının korunması, yanlış defteri-tekrar bağlantısı ve eski tekrar kayıtlarının ortak kuyruğu. |
+| v7/v8 | Alıştırma/kaynak ilerlemesi ve kullanıcı kontrollü konu eşleştirme. |
+| v9 | Haftalık plan ayrıntıları (`planned_time`, `priority`) ve görev-oturum bağlantıları; mevcut tablolara dokunulmadı. |
+
+Tablo adları ve sürüm betikleri kaynak koddadır (`src/StudyOS.App/Data/DatabaseSchema.cs`). Üretim veritabanı bu turda da v5 olarak kalmıştır; v9 kodu izole DB’de doğrulandı.
 
 ## Çevrimdışı çalışma yaklaşımı
 
@@ -322,7 +321,7 @@ Ana tablo grupları:
 
 ## Yapay zekâ entegrasyonunun planı
 
-**Şu an:** Çevrimdışı, kural tabanlı “AI Öğretmen”. Yerel verileri okur, kısa öneri üretir, etkileşimi `ai_interactions` tablosuna yazar. API anahtarı veya ağ isteği yoktur.
+**Şu an:** Çevrimdışı, kural tabanlı “AI Öğretmen”. Yerel verileri okur, kısa öneri üretir ve etkileşimi yerel olarak kaydeder. API anahtarı veya ağ isteği yoktur.
 
 **Planlanan:**
 
@@ -342,27 +341,27 @@ Ana tablo grupları:
 
 ## Test sonuçları ve CI
 
-Son gerçek yerel doğrulama (2026-11-25, bu çalışma ağacı):
+Son gerçek yerel doğrulama (2026-11-25 v9 kod turu; komutlar bu turda sırayla çalıştırıldı):
 
 ```text
-dotnet clean -c Release
-→ Oluşturma başarılı oldu (temizleme tamamlandı).
+dotnet clean
+→ Temizleme tamamlandı.
 
 dotnet build --no-restore -c Release
 → Oluşturma başarılı oldu. 0 Uyarı, 0 Hata.
 
 dotnet test --no-restore -c Release
-→ Başarılı!  - Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158, Süre: 9 s - StudyOS.Tests.dll (net10.0)
-
-git diff --check
-→ Yalnızca çalışma kopyasındaki LF → CRLF dönüşüm uyarıları; whitespace hatası yok.
+→ Başarılı!  - Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172 - StudyOS.Tests.dll (net10.0)
+→ 172 test, günler arası öneri ve ertelenmiş görev durum geçişi/rollback regresyonlarını da kapsıyor.
 
 Get-FileHash -Algorithm SHA256 -Path %LOCALAPPDATA%\StudyOS\studyos.db
 → B41B02E69E03208473F6B8926DF0205A262B645FC157D2C392E525FBBC336226 (oturum başındaki ile aynı; üretime yazılmadı)
 
-İzole WPF smoke (STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v8_final\studyos.db):
-→ Pencere "Study OS" açıldı; hata/uyarı penceresi yok, "yükleniyor" metni kalmadı, menü ve sidebar glifleri görünür.
-→ DB: schema_version=8, v7/v8 tabloları mevcut, integrity_check=ok, foreign_key_check=0, app_errors=0; stdout/stderr boş.
+İzole WPF smoke (STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db):
+→ Onboarding “Daha sonra” ile atlandı; ana pencere “Study OS” ve “Çalışma Planım” menüsü açıldı.
+→ Planner ekranında “HAFTALIK GÖRÜNÜM”, “PLANLANAN / GERÇEKLEŞEN” ve “Öneri hazırla” görünür; stdout/stderr boş.
+→ Ayrı salt-okunur DB kontrolü: schema_version=9, iki v9 yan tablosu mevcut, integrity_check=ok, foreign_key_check=0, app_errors=0.
+→ Geçici ekran görüntüsü: %TEMP%\opencode\studyos_smoke_v9\planner.png (repo dışı kanıt).
 ```
 
 Tarihsel UI doğrulaması (v6, 2026-11-24): 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. v6 doğrulamasında onaylı ders arşivleme, arşivli dersin bağımlı lookup'da korunması, konu arşiv/geri alma ve gerçek seçenekli tekrar listesi de tıklandı; izole DB `schema_version=6`, 38 tablo, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`, `stderr`/`stdout` boş. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png`, `docs/images/14-tekrar-cozuldu-v5.png`, `docs/images/16-ders-yonetimi.png`, `docs/images/17-konu-secimi.png`, `docs/images/18-v6-baslangic.png`, `docs/images/19-v6-derslerim.png`, `docs/images/20-v6-konu-secimi.png` ve `docs/images/21-v6-tekrar-secenekleri.png`.
@@ -378,18 +377,18 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 1. Temel kabuk | ✅ Tamamlandı | WPF kabuğu, navigasyon, tema, ilk SQLite şeması. |
 | 2. İlk kurulum ve profil | ✅ Tamamlandı | Sihirbaz, profil/slotlar, v2 migration, erteleme akışı. |
 | 3. Ders ve konu motoru | ✅ Ana akış tamam | Konu CRUD, ustalık, seed, not/kaynak tabloları. |
-| 4. Planlama motoru | ✅ Ana akış tamam | Görev CRUD; takvim/öncelik sonraya. |
+| 4. Planlama motoru | ✅ Tamamlandı (v9) | Görev CRUD, haftalık görünüm, saat/öncelik, planlanan/gerçekleşen süre, onaylı yeniden planlama. |
 | 5. Soru, yanlış, tekrar | ✅ Ana akış tamam | Soru/deneme kayıtları, aralıklı tekrar. |
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 158 test; manuel yedek ve doğrulanmış geri yükleme var; installer sonraya. |
-| 10. Derinleştirme | 🟡 Planlandı | Takvim, süreli test, grafik, uzak AI, geri yükleme, paketleme. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 172 test; manuel yedek ve doğrulanmış geri yükleme var; installer sonraya. |
+| 10. Derinleştirme | 🟡 Kısmen | Takvim/öncelik/onaylı planlama tamam; süreli test, grafikler, uzak AI ve paketleme açık. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
 | 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
 | 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık. |
 | 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; Aşama 1 anında 55 test. |
-| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 158 test. |
+| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 172 test. |
 
 ## Sürüm geçmişi
 
@@ -398,7 +397,8 @@ Detaylı değişiklikler: [`CHANGELOG.md`](CHANGELOG.md)
 | Sürüm | Tarih | Özet |
 |---|---:|---|
 | 0.7.0 | 2026-11-24 | v6 eklemeli şema, gerçek tekrar seçenekleri, link tabanlı yanlış defteri, transaction'lı quiz, onaylı/arşivli CRUD, 68 test. |
-| 0.7.0 (çalışma ağacı) | 2026-11-25 | Aynı sürüm numarasıyla v8 şeması, güvenli migration/restore, tek SRS kuralı, koruyucu seed ve gerçek Dashboard; 158 test. Henüz commit/push edilmedi. |
+| 0.7.0 (bakım turu) | 2026-11-25 | Aynı sürüm numarasıyla v8 şeması, güvenli migration/restore, tek SRS kuralı, koruyucu seed ve gerçek Dashboard; 158 test. `8a28e40` ile push edildi. |
+| 0.7.0 (planlama turu) | 2026-11-25 | Aynı sürüm numarasıyla v9 eklemeli yan tablolar, haftalık planlama, süre karşılaştırması, onaylı yeniden planlama, metrik bazlı analiz ve 172 test; üretim DB v5’te kaldı, commit/push yok. |
 | 0.6.0 | 2026-11-24 | Ders yönetimi ve gerçek ders seçimi; yumuşak arşivleme, güvenli konu silme, 55 test. |
 | 0.5.0 | 2026-11-23 | v5 eklemeli tekrar şeması, TYT Matematik yanlış/hata nedeni/SRS döngüsü, izole UI test yolu, 50 test. |
 | 0.4.0 | 2026-11-23 | v4 içerik şeması, konu merkezli öğrenme, kaynak kataloğu ve filtreleri, ilerleme/tekrar, o dönemde 41 test. |

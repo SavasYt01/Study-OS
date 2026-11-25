@@ -114,7 +114,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
     private async Task<string> BuildOfflineAnswerAsync(string question)
     {
-        var lower = question.ToLowerInvariant();
+        // "İ" küçültülünce birleşik noktalı i olur; anahtar sözcükle eşleşmesi
+        // için sadece bu birleşik karakteri sadeleştirir, diğer harfleri korur.
+        var lower = question.ToLowerInvariant().Replace("i\u0307", "i");
         var contentTopics = await CountAsync("SELECT COUNT(*) AS n FROM content_topics");
         var pending = await _content.GetPendingReviewCountAsync();
         var tasksOpen = await CountAsync("SELECT COUNT(*) AS n FROM study_tasks WHERE status <> 'done'");
@@ -122,7 +124,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
         // Özel niyetler genel "çalışma/plan" anahtarlarından önce değerlendirilir;
         // "İngilizce kelime tekrarı" yanlış defteri yanıtına düşmesin.
-        if (lower.Contains("ingilizce") || lower.Contains("kelime") || lower.Contains("english"))
+        if (lower.Contains("ingilizce") || lower.Contains("ıngılızce") ||
+            lower.Contains("kelime") || lower.Contains("english"))
         {
             return cards == 0
                 ? "İngilizce ekranından seviyene uygun kelime kartları ekle. Kartlar aralıklı tekrar takvimine girer."

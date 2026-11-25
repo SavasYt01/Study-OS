@@ -69,12 +69,17 @@ public partial class DashboardViewModel : ObservableObject
                        COALESCE(NULLIF(TRIM(s.name), ''), 'GENEL') AS subject,
                        t.title,
                        COALESCE(t.planned_minutes, 0) AS planned_minutes,
+                       COALESCE(d.priority, 'normal') AS priority,
+                       COALESCE(d.planned_time, '') AS planned_time,
                        t.status
                 FROM study_tasks t
                 LEFT JOIN subjects s ON s.id = t.subject_id
+                LEFT JOIN study_task_plan_details d ON d.task_id = t.id
                 WHERE date(t.planned_start) = date('now', 'localtime')
                   AND t.status <> 'postponed'
-                ORDER BY (t.status = 'done'), t.planned_minutes, t.id;
+                ORDER BY (t.status = 'done'), COALESCE(d.planned_time, '99:99'),
+                         CASE COALESCE(d.priority, 'normal') WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+                         t.planned_minutes, t.id;
                 """);
 
             foreach (var task in TodayTasks)
@@ -90,6 +95,10 @@ public partial class DashboardViewModel : ObservableObject
                     Subject = row.Text("subject") ?? "GENEL",
                     Title = row.Text("title") ?? string.Empty,
                     DurationLabel = $"{Convert.ToInt32(row.Number("planned_minutes"))} dk",
+                    PriorityLabel = PriorityText(row.Text("priority")),
+                    TimeLabel = string.IsNullOrWhiteSpace(row.Text("planned_time"))
+                        ? "Saat belirtilmedi"
+                        : row.Text("planned_time")!,
                     IsCompleted = string.Equals(row.Text("status"), "done", StringComparison.OrdinalIgnoreCase)
                 };
                 task.PropertyChanged += OnTaskPropertyChanged;
@@ -212,23 +221,13 @@ public partial class DashboardViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             if (HasActiveSession && ActiveSessionId > 0)
             {
-                await _entities.ExecuteAsync(
-                    """
-                    UPDATE study_sessions
-                    SET ended_at = $ended,
-                        duration_seconds = MAX(0, CAST((julianday($ended) - julianday(started_at)) * 86400 AS INTEGER))
-                    WHERE id = $id AND ended_at IS NULL;
-                    """,
-                    ("$ended", now), ("$id", ActiveSessionId));
+                await FinishSessionAsync();
             }
             else
             {
-                await _entities.ExecuteAsync(
-                    "INSERT INTO study_sessions (started_at, ended_at, duration_seconds, notes) VALUES ($started, NULL, 0, NULL);",
-                    ("$started", now));
+                await OpenSessionAsync(null);
             }
             ErrorMessage = null;
             await LoadAsync();
@@ -243,6 +242,82 @@ public partial class DashboardViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    /// <summary>
+    /// Açık oturumu görevle ilişkilendirir veya yeni bir oturumu doğrudan o
+    /// görev için açar. İkinci oturum açılmaz; bağlantı nullable ve eklemelidir.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanManageSession))]
+    private async Task StartTaskSessionAsync(StudyTask? task)
+    {
+        if (IsBusy || task is null || task.Id <= 0) return;
+        IsBusy = true;
+        try
+        {
+            if (HasActiveSession && ActiveSessionId > 0)
+            {
+                await LinkSessionToTaskAsync(ActiveSessionId, task.Id);
+            }
+            else
+            {
+                await OpenSessionAsync(task.Id);
+            }
+            ErrorMessage = null;
+            await LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = $"Görev oturumu başlatılamadı: {exception.Message}";
+            await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.StartTaskSessionAsync");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task FinishSessionAsync()
+    {
+        var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        await _entities.ExecuteAsync(
+            """
+            UPDATE study_sessions
+            SET ended_at = $ended,
+                duration_seconds = MAX(0, CAST((julianday($ended) - julianday(started_at)) * 86400 AS INTEGER))
+            WHERE id = $id AND ended_at IS NULL;
+            """,
+            ("$ended", now), ("$id", ActiveSessionId));
+    }
+
+    private async Task OpenSessionAsync(long? taskId)
+    {
+        var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        var id = await _entities.InsertAsync("study_sessions", new Dictionary<string, object?>
+        {
+            ["started_at"] = now,
+            ["ended_at"] = DBNull.Value,
+            ["duration_seconds"] = 0,
+            ["notes"] = DBNull.Value
+        });
+        if (taskId.HasValue) await LinkSessionToTaskAsync(id, taskId.Value);
+    }
+
+    private async Task LinkSessionToTaskAsync(long sessionId, long taskId)
+    {
+        await _entities.ExecuteAsync(
+            """
+            INSERT INTO study_session_task_links (session_id, task_id) VALUES ($session, $task)
+            ON CONFLICT(session_id) DO UPDATE SET task_id = excluded.task_id;
+            """,
+            ("$session", sessionId), ("$task", taskId));
+    }
+
+    private static string PriorityText(string? priority) => priority switch
+    {
+        "high" => "Yüksek öncelik",
+        "low" => "Düşük öncelik",
+        _ => "Normal öncelik"
+    };
 
     private void OnTaskPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

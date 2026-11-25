@@ -33,7 +33,10 @@ public sealed record ModuleDefinition(
     IReadOnlyList<string>? DateFields = null,
     IReadOnlyList<string>? PathOrUrlFields = null,
     IReadOnlyList<string>? DateTimeFields = null,
-    string? ListSelectSql = null);
+    string? ListSelectSql = null,
+    IReadOnlyList<string>? TimeFields = null,
+    string ExtraTable = "",
+    IReadOnlyList<string>? ExtraFieldKeys = null);
 
 public static class ModuleCatalog
 {
@@ -51,6 +54,9 @@ public static class ModuleCatalog
 
     private static readonly FieldChoice[] TaskStatusChoices =
     [new("planned", "Planlandı"), new("done", "Tamamlandı"), new("postponed", "Ertelendi")];
+
+    private static readonly FieldChoice[] PriorityChoices =
+    [new("low", "Düşük"), new("normal", "Normal"), new("high", "Yüksek")];
 
     private static readonly FieldChoice[] OptionChoices =
     [new("A", "A"), new("B", "B"), new("C", "C"), new("D", "D")];
@@ -209,19 +215,33 @@ public static class ModuleCatalog
 
         yield return new ModuleDefinition(
             "planner", "Çalışma Planım",
-            "Görev ekle, tarih ve süre ver, durumunu güncelle. Plan gerçek SQLite kaydı olarak saklanır.",
-            "study_tasks", "planned_start, id",
+            "Görev ekle, gün/saat ve süre ver, öncelik ve durumunu güncelle. Plan gerçek SQLite kaydı olarak saklanır.",
+            "study_tasks",
+            "planned_start, COALESCE(d.planned_time, '99:99'), " +
+            "CASE COALESCE(d.priority, 'normal') WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.id",
             [
                 new ModuleField("title", "Görev", "Örn. TGY – konu tekrarı"),
                 new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
                 new ModuleField("planned_start", "Planlanan tarih", "yyyy-MM-dd"),
+                new ModuleField("planned_time", "Planlanan saat", "HH:mm (isteğe bağlı)"),
                 new ModuleField("planned_minutes", "Süre (dk)", "25", "25"),
+                new ModuleField("priority", "Öncelik", "Normal", "normal", PriorityChoices),
                 new ModuleField("status", "Durum", "planned / done / postponed", "planned", TaskStatusChoices)
             ],
             r => r.Text("title") ?? "(görev)",
-            r => $"{r.Text("planned_start") ?? "tarih yok"} · {r.Text("planned_minutes") ?? "0"} dk · {r.Text("status")}",
+            r => $"{r.Text("planned_start") ?? "tarih yok"}" +
+                 (string.IsNullOrWhiteSpace(r.Text("planned_time")) ? "" : $" {r.Text("planned_time")}") +
+                 $" · {r.Text("planned_minutes") ?? "0"} dk · {r.Text("priority") ?? "normal"} · {r.Text("status")}",
             ["subject_id", "planned_minutes"], [], ["title"],
-            Ranges: Combine(IdRange, MinutesRange), DateFields: ["planned_start"]);
+            Ranges: Combine(IdRange, MinutesRange), DateFields: ["planned_start"],
+            ListSelectSql: """
+                SELECT t.*, COALESCE(d.planned_time, '') AS planned_time,
+                       COALESCE(d.priority, 'normal') AS priority
+                FROM study_tasks t
+                LEFT JOIN study_task_plan_details d ON d.task_id = t.id
+                """,
+            TimeFields: ["planned_time"],
+            ExtraTable: "study_task_plan_details", ExtraFieldKeys: ["planned_time", "priority"]);
 
         yield return new ModuleDefinition(
             "questions", "Soru Merkezi",

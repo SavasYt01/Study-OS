@@ -103,7 +103,16 @@
                                                 <TextBlock Text="{Binding Subject}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
                                                 <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" />
                                             </StackPanel>
-                                            <TextBlock Grid.Column="2" Text="{Binding DurationLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <StackPanel Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding PriorityLabel}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text="{Binding TimeLabel}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text="{Binding DurationLabel}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                <Button Content="Bu görevle oturum"
+                                                        Command="{Binding DataContext.StartTaskSessionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Padding="8,3" FontSize="10"
+                                                        Style="{StaticResource SecondaryActionButtonStyle}" />
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                 </DataTemplate>

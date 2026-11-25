@@ -15,6 +15,7 @@ public partial class MainViewModel : ObservableObject
     private readonly Dictionary<string, ModuleViewModel> _modules = new(StringComparer.OrdinalIgnoreCase);
     private readonly AnalyticsViewModel _analytics;
     private readonly AiTutorViewModel _aiTutor;
+    private readonly PlannerViewModel _planner;
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
     private readonly ResourceCatalogViewModel _resourceCatalog;
@@ -32,6 +33,9 @@ public partial class MainViewModel : ObservableObject
         {
             _modules[definition.Key] = new ModuleViewModel(definition, entities);
         }
+
+        _planner = new PlannerViewModel(
+            _modules["planner"], new PlannerService(entities, repository));
 
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
@@ -230,6 +234,15 @@ public partial class MainViewModel : ObservableObject
             CurrentPageKey = "dashboard";
             CurrentPage = _dashboard;
             await _dashboard.LoadAsync();
+            return;
+        }
+
+        if (key == "planner")
+        {
+            CurrentPageTitle = ModuleCatalog.All["planner"].Title;
+            CurrentPageKey = key;
+            CurrentPage = new PlannerView { DataContext = _planner };
+            await _planner.LoadAsync();
             return;
         }
 

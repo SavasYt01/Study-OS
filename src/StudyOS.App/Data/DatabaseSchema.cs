@@ -14,7 +14,8 @@ public static class DatabaseSchema
     public const int Version6 = 6;
     public const int Version7 = 7;
     public const int Version8 = 8;
-    public const int CurrentVersion = Version8;
+    public const int Version9 = 9;
+    public const int CurrentVersion = Version9;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -581,6 +582,43 @@ public static class DatabaseSchema
 
     public static readonly string[] Version8Tables = ["topic_content_links"];
 
+    /// <summary>
+    /// Planlama genişletmesi: görev saati/önceliği ve oturum-görev ilişkisi ayrı
+    /// tablolarda tutulur. Mevcut study_tasks / study_sessions satırları
+    /// değiştirilmez; eşleşmeyen eski kayıtlar varsayılan değerle okunur.
+    /// </summary>
+    public const string Version9Script = """
+        CREATE TABLE IF NOT EXISTS study_task_plan_details (
+            task_id INTEGER PRIMARY KEY REFERENCES study_tasks(id) ON DELETE CASCADE,
+            planned_time TEXT NULL CHECK (
+                planned_time IS NULL OR (
+                    length(planned_time) = 5
+                    AND substr(planned_time, 1, 2) GLOB '[0-9][0-9]'
+                    AND CAST(substr(planned_time, 1, 2) AS INTEGER) BETWEEN 0 AND 23
+                    AND substr(planned_time, 3, 1) = ':'
+                    AND substr(planned_time, 4, 2) GLOB '[0-9][0-9]'
+                    AND CAST(substr(planned_time, 4, 2) AS INTEGER) BETWEEN 0 AND 59
+                )
+            ),
+            priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS study_session_task_links (
+            session_id INTEGER PRIMARY KEY REFERENCES study_sessions(id) ON DELETE CASCADE,
+            task_id INTEGER NULL REFERENCES study_tasks(id) ON DELETE SET NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_session_task_links_task
+            ON study_session_task_links(task_id, session_id);
+        CREATE INDEX IF NOT EXISTS ix_task_plan_details_priority
+            ON study_task_plan_details(priority, planned_time);
+        """;
+
+    public static readonly string[] Version9Tables =
+        ["study_task_plan_details", "study_session_task_links"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -614,7 +652,8 @@ public static class DatabaseSchema
     public static readonly string[] RequiredTables =
     [
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
-        .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables
+        .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
+        .. Version9Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -626,6 +665,7 @@ public static class DatabaseSchema
         "ix_lesson_quiz_topic", "ix_resource_catalog_subject", "ix_review_history_topic",
         "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item",
         "ix_exercise_keys_topic", "ix_exercise_progress_solved", "ix_resource_watch_watched",
-        "ux_topic_content_links_pair", "ix_topic_content_links_content"
+        "ux_topic_content_links_pair", "ix_topic_content_links_content",
+        "ix_session_task_links_task", "ix_task_plan_details_priority"
     ];
 }

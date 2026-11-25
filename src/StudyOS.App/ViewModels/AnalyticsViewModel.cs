@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
@@ -32,6 +33,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
+            var weekStart = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now));
+            var start = weekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var end = weekStart.AddDays(6).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
             var subjects = await CountAsync("SELECT COUNT(*) AS n FROM subjects");
             var authoredTopics = await CountAsync("SELECT COUNT(*) AS n FROM topics");
             var contentTopics = await CountAsync("SELECT COUNT(*) AS n FROM content_topics");
@@ -48,9 +53,8 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var pendingReviews = await _content.GetPendingReviewCountAsync();
 
             // İçerik merkezi birincil kaynak; kullanıcı konuları yalnızca içerik
-            // konusu yoksa geri dönüş olarak gösterilir. Eşleştirme tablosundan
-            // geçilmediği için aynı içerik konusu iki kez sayılmaz.
-            var contentMastery = (await _repository.QueryAsync("""
+            // konusu yoksa geri dönüş olarak gösterilir. İsim benzerliği kullanılmaz.
+            var contentMastery = await OptionalNumberAsync("""
                 SELECT AVG((
                     CASE WHEN COALESCE(p.resource_opened, 0) <> 0 THEN 1 ELSE 0 END +
                     CASE WHEN COALESCE(p.video_watched, 0) <> 0 THEN 1 ELSE 0 END +
@@ -59,9 +63,59 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 ) / 4.0) AS v
                 FROM content_topics c
                 LEFT JOIN topic_progress p ON p.topic_key = c.stable_key;
-                """)).FirstOrDefault();
-            var authoredMastery = (await _repository.QueryAsync(
-                "SELECT AVG(mastery_percent) AS v FROM topics")).FirstOrDefault();
+                """);
+            var authoredMastery = await OptionalNumberAsync("SELECT AVG(mastery_percent) AS v FROM topics");
+
+            var weeklyPlanned = await CountAsync(
+                "SELECT COUNT(*) AS n FROM study_tasks WHERE planned_start BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
+            var weeklyDone = await CountAsync(
+                "SELECT COUNT(*) AS n FROM study_tasks WHERE planned_start BETWEEN $start AND $end AND status = 'done';",
+                ("$start", start), ("$end", end));
+            var weeklyMinutes = (int)(await FirstNumberAsync(
+                """
+                SELECT COALESCE(SUM(CASE WHEN duration_seconds > 0 THEN duration_seconds ELSE 0 END), 0) / 60.0 AS v
+                FROM study_sessions
+                WHERE ended_at IS NOT NULL AND date(started_at) BETWEEN $start AND $end;
+                """,
+                ("$start", start), ("$end", end)));
+
+            var linkedPlanned = (int)(await FirstNumberAsync(
+                """
+                SELECT COALESCE(SUM(planned_minutes), 0) AS v FROM (
+                    SELECT DISTINCT t.id, COALESCE(t.planned_minutes, 0) AS planned_minutes
+                    FROM study_session_task_links l
+                    JOIN study_tasks t ON t.id = l.task_id
+                    WHERE t.planned_start BETWEEN $start AND $end
+                );
+                """,
+                ("$start", start), ("$end", end)));
+            var linkedActual = (int)(await FirstNumberAsync(
+                """
+                SELECT COALESCE(SUM(CASE WHEN s.ended_at IS NOT NULL AND s.duration_seconds > 0
+                                        THEN s.duration_seconds ELSE 0 END), 0) / 60.0 AS v
+                FROM study_session_task_links l
+                JOIN study_tasks t ON t.id = l.task_id
+                LEFT JOIN study_sessions s ON s.id = l.session_id
+                WHERE t.planned_start BETWEEN $start AND $end;
+                """,
+                ("$start", start), ("$end", end)));
+            var linkedSessions = await CountAsync(
+                """
+                SELECT COUNT(*) AS n
+                FROM study_session_task_links l
+                JOIN study_tasks t ON t.id = l.task_id
+                JOIN study_sessions s ON s.id = l.session_id
+                WHERE s.ended_at IS NOT NULL AND t.planned_start BETWEEN $start AND $end;
+                """,
+                ("$start", start), ("$end", end));
+            var unlinkedMinutes = (int)(await FirstNumberAsync(
+                """
+                SELECT COALESCE(SUM(CASE WHEN duration_seconds > 0 THEN duration_seconds ELSE 0 END), 0) / 60.0 AS v
+                FROM study_sessions
+                WHERE ended_at IS NOT NULL
+                  AND id NOT IN (SELECT session_id FROM study_session_task_links WHERE session_id IS NOT NULL);
+                """));
 
             Metrics.Clear();
             // Ham sayılar için uydurma yüzde üretilmez; yalnızca gerçek oranlar çubukla gösterilir.
@@ -74,7 +128,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             else
             {
                 Metrics.Add(new MetricRow("Konu", authoredTopics == 0 ? "—" : authoredTopics.ToString(),
-                    0, ShowBar: false));
+                    0, ShowBar: authoredTopics > 0));
             }
             Metrics.Add(new MetricRow("Görev tamamlama", tasks == 0 ? "—" : $"{doneTasks}/{tasks}",
                 tasks == 0 ? 0 : doneTasks * 100d / tasks));
@@ -82,22 +136,36 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 attempts == 0 ? 0 : correct * 100d / attempts));
             Metrics.Add(new MetricRow("Deneme", exams.ToString(), 0, ShowBar: false));
             Metrics.Add(new MetricRow("Bekleyen tekrar", pendingReviews.ToString(), 0, ShowBar: false));
+
+            Metrics.Add(new MetricRow("Haftalık planlanan görev", weeklyPlanned.ToString(), 0, ShowBar: false));
+            Metrics.Add(new MetricRow("Haftalık tamamlanan görev", weeklyDone.ToString(), 0, ShowBar: false));
+            Metrics.Add(new MetricRow("Haftalık gerçek süre", $"{weeklyMinutes} dk", 0, ShowBar: false));
+            Metrics.Add(new MetricRow(
+                "Bağlı görev süre farkı",
+                linkedSessions == 0 ? "— (bağlı oturum yok)" : $"{linkedActual} / {linkedPlanned} dk",
+                0, ShowBar: false));
+            Metrics.Add(new MetricRow("Bağlantısız oturum süresi", $"{unlinkedMinutes} dk", 0, ShowBar: false));
+
             var mastery = contentTopics > 0 ? contentMastery : authoredMastery;
             var hasMasterySource = contentTopics > 0 || authoredTopics > 0;
-            if (mastery is not null && hasMasterySource)
+            if (mastery.HasValue && hasMasterySource)
             {
-                Metrics.Add(new MetricRow("Ortalama ustalık", $"%{mastery.Number("v"):0}", mastery.Number("v")));
+                Metrics.Add(new MetricRow("Ortalama ustalık", $"%{mastery.Value:0}", mastery.Value));
             }
 
             Notes.Clear();
-            // Yeterlilik toplam kayıt sayısına değil, yorum yapılan metriklerin kendi örneklemine bağlıdır.
-            var taskDataSufficient = tasks >= 5;
-            var attemptDataSufficient = attempts >= 10;
-            var examDataSufficient = exams >= 2;
-            IsSparse = !(taskDataSufficient && attemptDataSufficient && examDataSufficient);
+            // Eşikler metriğe göre ayrıdır; bir metrikteki eksik veri diğerlerini gizlemez.
+            var insufficient = new List<string>();
+            if (tasks < 5) insufficient.Add($"görev tamamlama ({tasks}/5 görev)");
+            if (attempts < 10) insufficient.Add($"soru doğruluğu ({attempts}/10 deneme)");
+            if (exams < 2) insufficient.Add($"deneme trendi ({exams}/2 deneme)");
+            if (weeklyPlanned == 0) insufficient.Add("haftalık plan (bu hafta görev yok)");
+            if (weeklyMinutes == 0) insufficient.Add("haftalık oturum süresi (tamamlanmış oturum yok)");
+            if (linkedSessions == 0) insufficient.Add("planlanan/gerçek süre farkı (göreve bağlı oturum yok)");
+            IsSparse = insufficient.Count > 0;
             if (IsSparse)
             {
-                Notes.Add("Yeterli veri yok. Kesin öneri için en az 5 görev, 10 soru denemesi ve 2 deneme sonucu kaydet.");
+                Notes.Add("Yeterli veri yok: " + string.Join("; ", insufficient) + ".");
             }
             else
             {
@@ -106,6 +174,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 if (attempts > 0 && correct * 2 < attempts) Notes.Add("Soru doğruluğu düşük; konu tekrarını öne al.");
                 if (Notes.Count == 0) Notes.Add("Düzenli veri akışı var. Mevcut rotayı koru.");
             }
+
+            Notes.Add("Konu ilerlemesi İçerik Merkezi kayıtlarından, ustalık kayıtlı adımlardan gelir.");
+            Notes.Add("Planlanan/gerçek süre farkı yalnızca bir göreve bağlanan tamamlanmış oturumları kullanır; bağlantısız oturumlar genel sürede kalır.");
+            Notes.Add("Kullanıcı konuları ile içerik konuları yalnızca açık eşleştirme varsa ilişkilendirilir; isim benzerliğinden sonuç çıkarılmaz.");
         }
         catch (Exception ex)
         {
@@ -114,9 +186,28 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         }
     }
 
-    private async Task<long> CountAsync(string sql)
+    private async Task<long> CountAsync(
+        string sql, params (string Name, object? Value)[] parameters)
     {
-        var rows = await _repository.QueryAsync(sql);
+        var rows = await _repository.QueryAsync(sql, parameters);
         return rows.Count == 0 ? 0 : Convert.ToInt64(rows[0].Values.First().Value);
+    }
+
+    private async Task<double> FirstNumberAsync(
+        string sql, params (string Name, object? Value)[] parameters)
+    {
+        var rows = await _repository.QueryAsync(sql, parameters);
+        return rows.Count == 0 ? 0 : rows[0].Number("v");
+    }
+
+    private async Task<double?> OptionalNumberAsync(
+        string sql, params (string Name, object? Value)[] parameters)
+    {
+        var rows = await _repository.QueryAsync(sql, parameters);
+        if (rows.Count == 0 || !rows[0].Values.TryGetValue("v", out var value) || value is null || value is DBNull)
+        {
+            return null;
+        }
+        return Convert.ToDouble(value);
     }
 }

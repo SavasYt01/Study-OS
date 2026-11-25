@@ -2,7 +2,16 @@
 
 Bu dosya, Aşama 1'den Aşama 9'a kadar yapılan işleri, verilen kararları ve **gerçek doğrulama sonuçlarını** tek yerde toplar. Üretim veritabanına ait son durum en alttadır.
 
-> **Güncel durum (2026-11-25, bu çalışma ağacı):** aşağıdaki 31/50/68 test kayıtları kendi tarihlerine aittir. Bu oturumda uygulama `0.7.0`, kod şeması **v8**, üretim DB hâlâ **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` ile değişmedi. Temiz build 0 uyarı/0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. migration/restore/SRS/seed/UI düzeltmeleri ve kalan riskler `CHANGELOG.md` / `DEVELOPMENT_PLAN.md` içinde; commit/push yapılmadı.
+> **Güncel durum (2026-11-25):** aşağıdaki 31/50/68 test kayıtları kendi tarihlerine aittir. Kod turu sonrası uygulama `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` ile değişmedi. Kod turunda temiz build 0 uyarı/0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172**. migration/restore/SRS/seed/UI düzeltmeleri `8a28e40` ile `origin/main`'e push edildi; bu turda v9 planlama çalışması commit/push olmadı. Kalan açık işler `CHANGELOG.md` / `DEVELOPMENT_PLAN.md` içinde.
+
+## Son kod turu: v9 haftalık planlama (2026-11-25, commit/push yok)
+
+- **Şema:** `v9` iki eklemeli yan tablo ekledi: `study_task_plan_details` (`planned_time`, `priority`) ve `study_session_task_links`. `study_tasks` / `study_sessions` değişmedi; üretim DB v5/WAL olarak kaldı.
+- **Planlama:** haftalık gün gruplama, isteğe bağlı `HH:mm` saati, `low/normal/high` önceliği, “Saat belirtilmedi” etiketi, boş hafta/hata durumları ve mevcut düzenleme akışına görev seçimi.
+- **Süre/oturum:** tamamlanmış bağlı oturumlar gerçekleşen dakikayı verir; aktif oturumlar ayrı, bağlantısız oturumlar genel çalışma süresidir. Genel Bakış saat/önceliğe göre sıralar, “Bu görevle oturum” yan tabloya yazar.
+- **Yeniden planlama:** okul/uygunluk ve günlük hedef bilgisiyle salt okunur önizleme; aynı gün doluysa hafta içinde başka gün önerilir. Yalnızca seçilen/onaylanan öneriler tek transaction'da yazılır; onaylanan ertelenmiş görev `planned` olur, ret/hata durumunda hiçbir tarih/saat/durum değişmez. Hafta dışı taşıma açık karar (`DEVELOPMENT_PLAN.md` §0.2).
+- **Analiz/AI:** haftalık metrikler, bağlı/bağlantısız oturum ayrımı, metrik bazlı eşikler, Türkçe `İ`/`i̇` niyet normalizasyonu ve açılışta seed uyarıları.
+- **Doğrulama:** `dotnet clean -c Release` → tamamlandı; `dotnet build --no-restore -c Release` → 0 uyarı / 0 hata; `dotnet test --no-restore -c Release` → 172/172. İzole WPF smoke’ta planner açıldı; `schema_version=9`, `integrity_check=ok`, FK 0, `app_errors=0`, `stdout`/`stderr` boş. Üretim DB hash’i değişmedi.
 
 ---
 
@@ -211,7 +220,7 @@ studyos_pre_v4_20261123_135423.db
 studyos_pre_v5_20261123_151229.db
 ```
 
-Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi.
+Uygulama denetim anında **ilk kuruluma hazır** durumdaydı. O an için sıradaki derinleştirme Aşama 10: takvim/öncelik, süreli test çözümü, grafikler, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketiydi. Geri yükleme sonraki kod turunda tamamlandı; kalan maddeler hâlâ açık.
 
 ## Aşama 11 – Eğitim içerik sistemi (2026-11-23)
 
@@ -219,7 +228,7 @@ Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme 
 - 3 rota, 15 özgün Türkçe konu, 45 mini test sorusu, 30 alıştırma ve 12 kaynak yüklendi. Seed iki kez çalıştırıldığında ikinci sefer 0 yeni kayıt eklendi.
 - İçerik Merkezi ve Kaynak Kataloğu ekranları eklendi; konu bazında not, durum, ilerleme ve tekrar ayrımı çalışıyor.
 - Kaynaklar için arama, ders/sınav/dil/CEFR/tür/erişim filtreleri ve favoriler eklendi. Doğrulanmayan kaynaklara “ücretsiz” etiketi verilmedi.
-- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` **41/41** başarılı (güncel toplam 50 test).
+- Gerçek doğrulama: `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` **41/41** başarılı (sonraki turlarda 50, 68 ve en son 172 test doğrulandı).
 - Gerçek WPF çalıştırmasında yeni ekranlar gezildi; `docs/images/10-icerik-merkezi.png` ve `docs/images/11-kaynak-katalogu.png` alındı; `stderr` boş.
 - Üretim DB v4/WAL; içerik tabloları dolu, kullanıcı notu/favorisi/ilerlemesi ve hata kaydı 0. `onboarding_deferred` duman testi kaydı kaldırıldı.
 - Kaynak şeffaflığı `CONTENT_SOURCES.md` dosyasına yazıldı.
@@ -235,7 +244,7 @@ Uygulama şu anda **ilk kuruluma hazır** durumdadır. Sıradaki derinleştirme 
 - Üretim DB v5/WAL, 35 tablo, `integrity_check=ok`, `foreign_key_check=[]`; içerik sayıları korundu. Smoke sırasında oluşan geçici kullanıcı kayıtları temizlendi; kullanıcı verisi ve `app_errors` 0.
 - UI duman testleri için `STUDYOS_DATABASE_PATH` eklendi; varsayılan üretim yolu değişmedi.
 
-Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni analizi tüm konulara açılmadı. Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi, deneme grafikleri. Aşama 10 takvim/öncelik, süreli test, uzak AI + güvenli anahtar, geri yükleme ve kurulum paketi olarak bekliyor.
+Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni analizi tüm konulara açılmadı. Planlandı: ön koşul grafiği, C# mini projeler, kaynak genişletmesi, deneme grafikleri. Geri yükleme sonraki kod turunda tamamlandı; takvim/öncelik, süreli test, uzak AI + güvenli anahtar ve kurulum paketi hâlâ bekliyor.
 
 ## Birleşik plan Aşama 1 – Ders ve konu sistemi (2026-11-24, v0.6.0)
 
@@ -254,3 +263,9 @@ Kısmen: ortak SRS motoru İngilizce/yazılım rotalarına yayılıp hata nedeni
 - Yanlış defteri güncellemeleri soru metni yerine kalıcı link kaydını kullanıyor; aynı prompt'lu iki soru birbirini bozmuyor. Quiz + hata nedeni + SRS + yanlış defteri yazımları tek transaction; hata durumunda birlikte geri alınıyor.
 - Silme onayı (`IDeleteConfirmation`), arşivli dersi koruyan 7 bağımlı lookup, konu arşivinde önceki durumun saklanması, ComboBox kontrastı ve liste yenilemesinde seçim kaybı düzeltildi.
 - 13 yeni testle toplam **68/68**; build 0 uyarı / 0 hata. Gerçek WPF izole DB akışı tamamlandı: `stderr`/`stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, `schema_version=6`, 38 tablo. Ekran görüntüleri `docs/images/18-v6-baslangic.png` – `21-v6-tekrar-secenekleri.png` arası. Üretim DB'ye dokunulmadı.
+
+## Son kod turu ve doküman temizliği (2026-11-25)
+
+- Kod değişiklikleri `8a28e40` ile `origin/main`'e push edildi: dosya kilidi ve güvenli migration/restore, tek SRS kuralı, seed kimlik koruması, gerçek Dashboard/oturum/AI/analiz akışları. Kod turunda build 0 uyarı/0 hata; `dotnet test --no-restore -c Release` → **172/172** (o kod turunun son sayısı bu turda güncellendi).
+- Bu doküman turunda tek seferlik `RESEARCH_VALIDATION.md` silindi; güncel durum başlıkları, geri yükleme durumu, sürüm/şema/test ayrımı ve açık işler yeniden yazıldı. Bu turda build, test, WPF ve CI çalıştırılmadı; üretim DB salt-okunur doğrulandı (v5/WAL, `integrity_check=ok`, FK 0, `app_errors=0`, hash değişmedi). Commit/push yapılmadı.
+- Açık kalanlar: arşiv durumlarında bilinmeyen/boş değer `not_started` gösteriliyor; okul/uygunluk saatleri otomatik planlamada kullanılmıyor; haftalık takvim, süreli test, grafikler, uzak AI ve kurulum paketi bekliyor; CI'ın SDK pin sonrası kimlikli çalışması doğrulanmadı.

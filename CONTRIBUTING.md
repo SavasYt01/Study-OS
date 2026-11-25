@@ -14,7 +14,7 @@ Study OS, Windows odaklı kişisel bir eğitim uygulamasıdır. Katkılar küç�
 ## Yerel kurulum
 
 ```powershell
-git clone https://github.com/<owner>/Study-OS.git
+git clone https://github.com/SavasYt01/Study-OS.git
 cd Study-OS
 dotnet restore .\StudyOS.sln
 dotnet build .\StudyOS.sln --no-restore
@@ -22,7 +22,7 @@ dotnet test .\StudyOS.sln --no-restore
 dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 ```
 
-> WPF hedefi `net10.0-windows` olduğu için geliştirme ve CI Windows gerektirir. `.github/workflows/dotnet-windows.yml` aynı restore/build/test komutlarını `windows-latest` üzerinde çalıştırır.
+> Depo özeldir; klonlamak için repo sahibinin yetkisi gerekir. WPF hedefi `net10.0-windows` olduğu için geliştirme ve CI Windows gerektirir. `.github/workflows/dotnet-windows.yml` aynı restore/build/test adımlarını `windows-latest` üzerinde tanımlar; SDK `10.0.404` pininden sonra kimlikli canlı çalışma doğrulanmadığı için güncel CI sonucu “başarılı” sayılmaz.
 
 ## Değişiklik akışı
 

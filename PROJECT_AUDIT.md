@@ -1,8 +1,8 @@
 # Study OS — proje denetimi (Aşama 0)
 
-> **Güncel durum notu (2026-11-25):** Aşağıdaki rapor 2026-11-23/24 tarihli statik denetim ve o anki doğrulamalardır; `v6`, `68 test`, “dashboard demo” ve “geri yükleme yok” ifadeleri **kendi tarihlerine aittir**. Bu oturumda uygulama `0.7.0`, kod şeması **v8**, üretim DB **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` (değişmedi); dashboard gerçek veriden besleniyor; Ayarlar’da doğrulanmış yedeften güvenli geri yükleme var. migration/restore/SRS/seed/UI düzeltmeleri için `CHANGELOG.md` ve `DEVELOPMENT_PLAN.md` içindeki yeni kayıtlara bakın. Son gerçek doğrulama: temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**; `git diff --check` yalnızca LF/CRLF uyarıları. Commit/push yapılmadı.
+> **Güncel durum notu (2026-11-25):** Aşağıdaki rapor 2026-11-23/24 tarihli statik denetim ve o anki doğrulamalardır; `v6`, `68 test`, “dashboard demo” ve “geri yükleme yok” ifadeleri **kendi tarihlerine aittir**. Kod turu sonrası uygulama `0.7.0`, kod şeması **v9**, üretim DB **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` (değişmedi); dashboard gerçek veriden besleniyor; Ayarlar’da doğrulanmış yedeften güvenli geri yükleme var. migration/restore/SRS/seed/UI düzeltmeleri `8a28e40` ile `origin/main`'e push edildi. Bu turda v9 haftalık planlama, süre karşılaştırması, hafta içi günler arası öneri ve onaylanan ertelenmiş görevin `planned` geçişi eklendi; commit/push yapılmadı. Gerçek doğrulama: temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172**. İzole v9 WPF smoke’ta planner ekranı açıldı; `schema_version=9`, `integrity_check=ok`, FK 0, `app_errors=0`, v9 yan tabloları mevcut. Üretim DB yalnızca salt-okunur doğrulandı: v5/WAL, `integrity_check=ok`, FK 0, `app_errors=0`. Ayrıntılar `CHANGELOG.md` ve `DEVELOPMENT_PLAN.md` içinde.
 
-Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Bu oturumda denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
+Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
 
 ## Aşama 0 yeniden doğrulama (2026-11-23, güncel durum)
 
@@ -11,19 +11,19 @@ Aşağıdaki maddeler kullanıcı tarafından paylaşılan yeni master prompt ge
 | Kontrol | Güncel sonuç |
 |---|---|
 | Git branch / remote | `main...origin/main`, remote `https://github.com/SavasYt01/Study-OS.git` (özel repo). |
-| Git status | Aşama 0 ve Aşama 1 core `9b6175a`, `9f0eb9d`, `74cc28f`, `89e0639` ile push edildi. v0.7.0 / v6 çalışması henüz commit/push onayı bekliyor. |
-| Son commit'ler | `89e0639` (Aşama 1 core), `74cc28f` (Aşama 1 kodu), `9f0eb9d` (Aşama 0 belgeleri), `9b6175a` (tek sürüm kaynağı). |
+| Git status | Aşama 0 ve Aşama 1 core `9b6175a`, `9f0eb9d`, `74cc28f`, `89e0639` ile push edildi. v0.7.0 / v6 çalışması o an commit/push onayı bekliyordu; son kod turu `8a28e40` ile push edildi. |
+| Son commit'ler | Denetim anı: `89e0639` (Aşama 1 core), `74cc28f` (Aşama 1 kodu), `9f0eb9d` (Aşama 0 belgeleri), `9b6175a` (tek sürüm kaynağı). Güncel HEAD: `8a28e40`. |
 | Solution / projeler | `StudyOS.sln`; `src/StudyOS.App` (`net10.0-windows`, WPF, `Version=0.7.0`) ve `tests/StudyOS.Tests` (xUnit); SDK `10.0.404`. |
-| Şema | `DatabaseSchema.CurrentVersion = Version6`; üretim DB son salt-okunur kontrolde `schema_version=5` (v6 migration gerçek açılışta uygulanacak), izole WPF DB `schema_version=6`. |
+| Şema | Denetim anında `DatabaseSchema.CurrentVersion = Version6`, üretim DB `schema_version=5`, izole WPF DB `schema_version=6`. Güncel kod şeması **v9**; izole v9 smoke DB `schema_version=9`, üretim DB salt-okunur kontrolde hâlâ v5. |
 | Üretim DB | WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo; kullanıcı verisi ve `app_errors` 0; içerik seed'i korundu. Migration yedeği `studyos_pre_v5_20261123_151229.db`. Üretime bu turda yazılmadı. |
 | Test | `dotnet test --no-restore --configuration Release` → **68/68 başarılı** (55 regresyon + 13 yeni test). Build ve test sırayla çalıştırıldı; `dotnet clean` de 0 uyarı/0 hata. |
 | Sürüm | `csproj=0.7.0`, `AppVersionInfo.Current=0.7.0`, Ayarlar ve pencere alt bilgisi aynı kaynaktan `0.7.0`. Gerçek UI alt bilgisi `STUDY OS • v0.7.0` doğrulandı. |
 | Belgeler | README, ROADMAP, CHANGELOG, YAPTIKLARIM, NEXT_STEP_PROMPT ve PROJECT_AUDIT `0.7.0 / v6 / 68 test` ile eşitlendi; `DEVELOPMENT_PLAN.md` §14 bulguları 1–8 ve §6 A kapanışı güncellendi. |
-| RESEARCH_VALIDATION.md | 10 depo GitHub REST API ile yeniden doğrulandı: lisans/SPDX ve son güncelleme tarihleri dosyayla uyumlu (yalnızca `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi). Dosya zaten izleniyor ve commit'te; ek onay bekleyen içerik yok. GPL-3.0 / `NOASSERTION` / lisanssız projelerden kod kopyalanmıyor. |
+| Lisans/idAA kontrolü | 10 depo GitHub REST API ile yeniden doğrulandı: lisans/SPDX ve son güncelleme tarihleri kayıtla uyumlu (yalnızca `developer-roadmap` tarihi 2026-11-23 olarak düzeltildi). GPL-3.0 / `NOASSERTION` / lisanssız projelerden kod kopyalanmıyor. Tek seferlik araştırma notu 2026-11-25 doküman turunda kaldırıldı; karar özeti korundu. |
 | İlk açılış | Boş, izole DB ile gerçek Windows WPF sihirbazı 6 adım boyunca tıklandı; ana pencere açıldı, alt bilgi `STUDY OS • v0.5.0`, `stderr` boş. DB: profil 1, ders 19, `onboarding_deferred=0`, `app_errors=0`. Üretim DB'ye dokunulmadı. Ekran görüntüsü: `docs/images/15-onboarding-tamamlandi.png`. |
 | Build | `dotnet build --no-restore --configuration Release` → **0 uyarı, 0 hata**. |
 
-**Sonuç:** kullanıcı değerlendirmesindeki “csproj 0.3.1 / alt bilgi v0.4 / doküman 0.4.0 / v4 / 41 test / RESEARCH_VALIDATION untracked” tespitleri denetim anı için doğruydu; ancak bu oturumdaki 0.5.0 çalışması bunları çözmüş ve normal push ile yayımlamıştır. Yeni Aşama 0 kapsamında yalnızca sürüm tek kaynağa bağlanmış, belgeler güncellenmiş ve onboarding gerçek UI'da doğrulanmıştır. Kalan gerçek riskler `DEVELOPMENT_PLAN.md` içinde sıralanmıştır.
+**Sonuç:** kullanıcı değerlendirmesindeki “csproj 0.3.1 / alt bilgi v0.4 / doküman 0.4.0 / v4 / 41 test / araştırma notunun untracked olması” tespitleri denetim anı için doğruydu; ancak sonraki 0.5.0 çalışması bunları çözmüş ve normal push ile yayımlamıştır. Yeni Aşama 0 kapsamında yalnızca sürüm tek kaynağa bağlanmış, belgeler güncellenmiş ve onboarding gerçek UI'da doğrulanmıştır. Kalan gerçek riskler `DEVELOPMENT_PLAN.md` içinde sıralanmıştır.
 
 ## v0.7.0 / v6 doğrulaması (2026-11-24)
 
@@ -31,14 +31,14 @@ Aşağıdaki maddeler kullanıcı tarafından paylaşılan yeni master prompt ge
 - İzole WPF duman testi `STUDYOS_DATABASE_PATH=C:\Users\Baris\AppData\Local\Temp\opencode\studyos_v6_isolated\studyos.db` ile yapıldı: sürüm alt bilgisi `v0.7.0`, ders onayı iptal/kabul, konu arşiv/geri al, arşivli dersin bağımlı lookup'da `— arşivli` etiketiyle korunması, yanlış cevap → hata nedeni → gerçek seçenekli (`17/20`) tekrar listesi. `stderr`/`stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, `schema_version=6`, 38 tablo, WAL.
 - Kanıtlar: `docs/images/18-v6-baslangic.png`, `19-v6-derslerim.png`, `20-v6-konu-secimi.png`, `21-v6-tekrar-secenekleri.png`.
 - Duman testi sırasında iki gerçek kusur bulunup düzeltildi: WPF ComboBox listesi yenilenirken `FormField.Value` null yazılması ve bağımlı liste yenilemesinin seçili dersi kaybetmesi. İkisi için de regresyon testi eklendi.
-- Üretim DB'ye bu turda erişilmedi/yazılmadı; v6 migration'ı gerçek kullanımda yedekli uygulanacak. Commit/push kullanıcı onayı bekliyor.
+- Üretim DB'ye bu turda erişilmedi/yazılmadı; v6 migration'ı gerçek kullanımda yedekli uygulanacak. Bu tur için commit/push kullanıcı onayı bekleniyordu; sonraki kod turu `8a28e40` ile push edildi.
 
 ## 1. Depo ve sürüm durumu
 
 - Branch: `main`, tracking `## main...origin/main`. Remote: `https://github.com/SavasYt01/Study-OS.git`.
 - Son 5 commit: `d6e178b` (içerik sistemi), `6d8f156` (CI doğrulama), `afdaee9` (Actions sürümü), `569a682` (UI yeniden yapılandırma), `0ef510c` (ilk commit).
 - Depo **özel** olduğu için kimliksiz GitHub isteği 404 döner; bu beklenen davranıştır, depo yok anlamına gelmez.
-- Denetim anında çalışma ağacında yalnızca `RESEARCH_VALIDATION.md` untracked idi; izlenen dosyalarda değişiklik yoktu.
+- Denetim anında çalışma ağacında izlenmeyen tek seferlik bir araştırma notu vardı; izlenen dosyalarda değişiklik yoktu. Bu not 2026-11-25 doküman turunda kaldırıldı.
 
 ## 2. Teknoloji yığını ve mimari
 
@@ -85,8 +85,8 @@ Aşağıdaki maddeler kullanıcı tarafından paylaşılan yeni master prompt ge
 
 | Varsayım | Bugün | Kanıt |
 |---|---|---|
-| Şema v3 | **Yanlış** | Denetimde `CurrentVersion = 4`, üretim DB `schema_version=4`; güncel `CurrentVersion = 5`, üretim DB `schema_version=5`. |
-| 35 test | **Yanlış** | Denetimde 41 test durumu ve 41/41 çıktısı; güncel 50 test durumu ve 50/50 çıktısı. |
+| Şema v3 | **Yanlış** | Denetimde `CurrentVersion = 4`, üretim DB `schema_version=4`; Aşama 12 anında `CurrentVersion = 5`, güncel kod şeması **v9**, üretim DB hâlâ v5. |
+| 35 test | **Yanlış** | Denetimde 41 test durumu ve 41/41 çıktısı; Aşama 0 anında 50 test ve 50/50, son kod turunda 172 test ve 172/172 doğrulandı. |
 | 12 navigasyon | **Yanlış** | `MainWindow.xaml` 14 `NavigateCommand` girişi. |
 | Özel başlık çubuğu | **Yanlış** | Standart Windows çerçevesi; özel chrome yok. |
 | ListBox yazıları görünmüyor | **Düzeltilmiş** | Merkezi tema, açık foreground/background, `BoolToVisibility` `App.xaml`'e taşındı; gerçek ekran görüntüleri alındı. |
@@ -98,15 +98,15 @@ Sonuç: master prompttaki Aşama 1 (UI düzeltmeleri) büyük ölçüde **önced
 
 ## 7. Bilinen hatalar ve eksiklikler
 
-1. ~~**Sürüm etiketi tutarsızlığı:**~~ **Düzeltildi.** Denetim sırasında `StudyOS.App.csproj` `Version=0.3.1` iken `MainWindow.xaml` alt bilgisi `v0.4` ve `CHANGELOG.md` 0.4.0 diyordu. Önce 0.4.0'a, Aşama 12 sonrası 0.5.0'a çekildi. Aşama 0 yeniden doğrulamasında `AppVersionInfo` eklendi; `csproj` tek kaynak, Ayarlar ve pencere alt bilgisi assembly'den `0.5.0` okuyor.
+1. ~~**Sürüm etiketi tutarsızlığı:**~~ **Düzeltildi.** Denetim sırasında `StudyOS.App.csproj` `Version=0.3.1` iken `MainWindow.xaml` alt bilgisi `v0.4` ve `CHANGELOG.md` 0.4.0 diyordu. Önce 0.4.0'a, Aşama 12 sonrası 0.5.0'a çekildi. Aşama 0 yeniden doğrulamasında `AppVersionInfo` eklendi; `csproj` tek kaynak, Ayarlar ve pencere alt bilgisi assembly'den aynı değeri okuyor (Aşama 0 anında `0.5.0`, güncel `0.7.0`).
 2. **Konu bazlı kaynak doğrulaması kısmen:** kaynak kataloğu filtreleri var; bir kaynağın belirli bir konuyu gerçekten kapsadığı doğrulanmadan bağlanmamalı. Mevcut 31 bağlantı doğrulanmış kaynaklarla sınırlı.
 3. **Soru denemeleri:** `question_attempts` şemada var, ancak arayüzden mini test dışında süreli test akışı yok.
 4. **Deneme analizi:** `exam_subject_results` tablosu var; ders bazında döküm ekranı ve net grafikleri yok.
-5. **Yedekleme:** manuel yedek var; geri yükleme arayüzü yok.
+5. **Yedekleme:** denetim anında manuel yedek vardı, geri yükleme arayüzü yoktu; güncel durumda doğrulanmış yedeften koruyucu yedekli geri yükleme var.
 6. **İçerik kapsamı:** İngilizce yalnızca A1; AYT sayısal paketi yok; profil bazlı rota önerisi içerik ekranlarına bağlı değil.
 7. **Ortak SRS motoru kısmen var:** Aşama 12'de tek deterministik motor TYT Matematik mini testlerine bağlandı. Wrongbook/flashcards ayrı aralık alanlarını kullanıyor; İngilizce kelime kartları, yazılım kavramları ve diğer rotalara yayılım bekliyor.
 8. **Ön koşullar metin tabanlı:** içerik konularında ön koşul açıklaması var ancak yapılandırılmış `topic_id` bağımlılığı ve “ön koşul bitmeden öğrenildi işaretlenemez” kuralı yok.
-9. **Subjects CRUD yok:** konular modülünde `subject_id` kullanıcı tarafından serbest tam sayı olarak giriliyor; ayrı ders ekleme/düzenleme ekranı bulunmuyor.
+9. **Subjects CRUD yok:** denetim anında `subject_id` serbest tam sayı olarak giriliyordu; güncel durumda ayrı “Derslerim” ekranı ve gerçek ders seçicileri var.
 10. **Kod laboratuvarı yok:** C# dersleri örnek/kopyalama tabanlı; kod çalıştırma kasıtlı olarak yok.
 11. **Planlayıcı:** haftalık takvim, öncelik ve otomatik yeniden planlama yok.
 12. **Dağıtım:** installer/MSIX yok.
@@ -118,7 +118,7 @@ Sonuç: master prompttaki Aşama 1 (UI düzeltmeleri) büyük ölçüde **önced
 - Dış bağlantılar yalnızca `http`/`https`; `file:`, `javascript:` ve yerel komut reddediliyor. Bağlantı açmak izleme/öğrenme sayılmıyor.
 - `LICENSE` MIT; `.gitignore` veritabanı, `.env*`, `secrets.json`, sertifika dosyalarını hariç tutuyor.
 - `CONTENT_SOURCES.md` 12 kaynağın erişim/lisans/atıf/doğrulama bilgisini içeriyor; doğrulanamayan kaynaklar ücretsiz etiketlenmiyor.
-- `RESEARCH_VALIDATION.md` 10 depoyu GitHub API ile doğruluyor; GPL-3.0 / lisanssız / `NOASSERTION` kaynaklardan kod kopyalanmıyor. Dosya denetim sırasında untracked; commit edilip edilmeyeceğine karar verilmeli.
+- Aşama 0'da 10 depo GitHub API ile doğrulandı; GPL-3.0 / lisanssız / `NOASSERTION` kaynaklardan kod kopyalanmıyor. Tek seferlik araştırma notu denetim sırasında untracked idi; 2026-11-25 doküman turunda kaldırıldı.
 - Performans riski düşük; büyük listelerde sanallaştırma henüz gerekli görünmüyor (mevcut veri seti küçük). Event abonelikleri ve uzun süreli timer kullanımı sınırlı.
 
 ## 9. Geliştirme öncelikleri (kanıta dayalı)
@@ -129,18 +129,18 @@ Prompttaki 10 aşamanın bugünkü karşılığı:
 |---|---|---|
 | 0 — Audit | ✅ Bu dosyayla tamamlandı | Statik + salt-okunur DB; runtime bu oturumda ayrıca doğrulandı. |
 | 1 — UI düzeltmeleri | ✅ Önceden tamamlandı | Yeniden yazma yok; yalnızca sürüm etiketi tutarsızlığı düzeltilecek. |
-| 2 — Mevcut modüllerin sağlamlaştırılması | 🟡 Kısmen | Subjects CRUD, soru deneme akışı, deneme dökümü, geri yükleme eksik. |
+| 2 — Mevcut modüllerin sağlamlaştırılması | 🟡 Kısmen | Subjects CRUD ve geri yükleme tamamlandı; süreli soru akışı, deneme dökümü ve gerçekleşen süre farkı eksik. |
 | 3 — Eğitim içerik motoru | ✅ Tamamlandı (ilk paket) | 15 konu; kapsam genişletmesi bekliyor. |
 | 4 — İngilizce A1/A2 + SRS | 🟡 Kısmen | A1 var, A2 yok; SRS motoru TYT Matematik'e bağlandı, İngilizce yayılımı bekliyor. |
 | 5 — Yazılım öğrenimi | 🟡 Kısmen | 5 C# konusu var; mini projeler yok. |
 | 6 — Kaynak kataloğu | ✅ Tamamlandı (ilk küme) | 12 kaynak; Exercism/Microsoft Learn tr-tr/Anki eklenebilir. |
 | 7 — Gelişmiş analiz | 🟡 Kısmen | SRS motoru ve hata nedeni analizi TYT Matematik'te aktif; net grafikleri planlandı. |
 | 8 — AI / ileri özellikler | 🟡 Kısmen | Çevrimdışı öğretmen var; provider abstraction ve optik okuma yok. |
-| 9 — Son kalite | 🟡 Kısmen | Test/build/CI var; installer ve geri yükleme testi yok. |
+| 9 — Son kalite | 🟡 Kısmen | Test/build/CI ve geri yükleme testleri var; installer yok, SDK pin sonrası canlı CI doğrulanmadı. |
 
 **İlk dikey dilim (Aşama 12'de tamamlandı):** “TYT Matematik konusu → mini test → yanlış kaydı (hata nedeniyle) → SRS tekrarı → doğru çözümden sonra öğrenildi”. Aynı altyapı daha sonra İngilizce ve C#'a genişletilecek. v5 eklemeli şemayla `question_attempts`, `question_errors`, `review_history` verisi korundu.
 
-**Denetim sonrası güncel durum (2026-11-24, Birleşik plan Aşama 1 + §6 A):** Sürüm 0.7.0, kod şeması v6, 68 test. Aşama 0 (`9b6175a`, `9f0eb9d`) ve Aşama 1 core (`74cc28f`, `89e0639`) push edildi; v0.7.0 çalışması commit/push onayı bekliyor. Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; ayrıca gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı quiz yazımı ve onaylı/arşivli CRUD tamamlandı. İzole WPF kanıtları: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`, `18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`. Kalan işler: v6 ön koşul grafiği (ayrı onay), Birleşik plan §6 B–E ve Aşama 2–7.
+**Denetim sonrası güncel durum (2026-11-24, Birleşik plan Aşama 1 + §6 A):** Sürüm 0.7.0, kod şeması v6, 68 test. Aşama 0 (`9b6175a`, `9f0eb9d`) ve Aşama 1 core (`74cc28f`, `89e0639`) push edildi; v0.7.0 çalışması o an commit/push onayı bekliyordu ve sonraki kod turunda `8a28e40` ile push edildi. Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; ayrıca gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı quiz yazımı ve onaylı/arşivli CRUD tamamlandı. İzole WPF kanıtları: `docs/images/16-ders-yonetimi.png`, `17-konu-secimi.png`, `18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`. O an kalan işler: ön koşul grafiği (ayrı onay), Birleşik plan §6 B–E ve Aşama 2–7.
 
 ## 10. Denetim sınırları
 

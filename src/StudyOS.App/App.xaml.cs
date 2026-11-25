@@ -75,7 +75,9 @@ public partial class App : Application
             _startupStage = "başlangıç içeriği";
             var entities = new EntityRepository(_databaseContext);
             await new SeedDataService(entities).SeedAsync();
-            await new EducationContentSeedService(entities).SeedAsync();
+            var contentSeed = new EducationContentSeedService(entities);
+            await contentSeed.SeedAsync();
+            warnings = [.. warnings, .. contentSeed.Warnings];
         }
         catch (Exception ex)
         {

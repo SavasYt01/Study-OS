@@ -1,6 +1,6 @@
 # Study OS – mimari ve geliştirme yol haritası
 
-> **Güncel durum (2026-11-25):** kod şeması **v8**, üretim DB hâlâ **v5** (salt-okunur), uygulama sürümü `0.7.0`. Aşağıdaki aşama kayıtları tarihsel ilerlemeyi anlatır; “tamamlandı” ifadeleri kendi tarihine aittir. Bu oturumda migration/restore güvenliği, SRS/seed tutarlılığı ve gerçek Dashboard/UI akışları düzeltildi; temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **158/158** geçti; commit/push yapılmadı. Ayrıntılar `DEVELOPMENT_PLAN.md` ve `CHANGELOG.md` içinde.
+> **Güncel durum (2026-11-25):** kod şeması **v9**, üretim DB hâlâ **v5** (salt-okunur), uygulama sürümü `0.7.0`. Aşağıdaki aşama kayıtları tarihsel ilerlemeyi anlatır; “tamamlandı” ifadeleri kendi tarihine aittir. Migration/restore güvenliği, SRS/seed tutarlılığı ve gerçek Dashboard/UI akışlarını içeren kod turu `8a28e40` ile `origin/main`'e push edildi. Bu turda v9 haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama eklendi; commit/push yapılmadı. Temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **172/172** geçti. Ayrıntılar `DEVELOPMENT_PLAN.md` ve `CHANGELOG.md` içinde.
 
 ## Ürün hedefi
 
@@ -45,13 +45,14 @@ TYT + AYT + okul dersleri + İngilizce + yazılım öğrenimini tek masaüstü u
 - Zayıf konu uyarıları.
 - Tekrarı gelen sorular.
 
-### 2. Çalışma Planım
+### 2. Çalışma Planım (✅ v9’da uygulandı)
 
-- Haftalık takvim ve günlük liste görünümü.
-- Okul saatleri ve kişisel uygunluk blokları.
-- Görev süreleri, öncelik, ders ve konu bağlantısı.
-- Ertelenen görevi yeniden planlama.
-- Planlanan süre / gerçekleşen süre farkı.
+- Haftalık gün gruplama; boş hafta ve yükleme hatası durumları; görev seçimi mevcut düzenleme akışına bağlı.
+- Okul saatleri ve kişisel uygunluk blokları öneri çakışmalarında okunur; otomatik tarih/saat yazımı yapılmaz.
+- Görev tarihi, isteğe bağlı `HH:mm` saati (“Saat belirtilmedi”), `low/normal/high` önceliği, ders ve konu bağlantısı.
+- Ertelenen görev bugün listesinde gizlenir, Planlayıcı durumundan `planned`/`done` yapılabilir.
+- Planlanan süre / gerçekleşen süre farkı: yalnızca tamamlanmış bağlı oturumlar gerçekleşen dakikaya girer; aktif oturumlar ayrı, bağlantısız oturumlar genel çalışma süresidir.
+- “Öneri hazırla” salt okunur önizleme; aynı günde yer yoksa haftanın diğer günleri denenir. Yalnızca seçilen/onaylanan öneriler tek transaction'da yazılır; onaylanan ertelenmiş görev `planned` olur, ret ve hata yazım/durum değişikliği bırakmaz. Hafta dışı taşıma önerisi açık karar (`DEVELOPMENT_PLAN.md` §0.2).
 
 ### 3. Dersler ve Konular
 
@@ -63,7 +64,7 @@ Beş ana öğrenme alanı:
 - İngilizce: kelime, dil bilgisi, okuma, dinleme ve yazma.
 - Yazılım: aynı anda tek ana dil; başlangıçta C# temelleri, sonra proje odaklı ilerleme.
 
-Her konu için: öğrenme durumu, ustalık yüzdesi, son çalışma tarihi, doğru/yanlış sayısı, tekrar tarihi, kaynak bağlantıları ve ön koşul konuları tutulur.
+Her konu için: öğrenme durumu, ustalık yüzdesi, son çalışma tarihi, doğru/yanlış sayısı, tekrar tarihi ve kaynak bağlantıları tutulur. Ön koşul grafiği eklenmedi; otomatik ilişki kurulmaz (bkz. `DEVELOPMENT_PLAN.md` §0.2).
 
 ### 4. Soru Merkezi
 
@@ -174,7 +175,9 @@ Aşama 11'de v4 ile eklendi: `content_tracks`, `content_topics`, `lesson_exercis
 
 Aşama 12'de v5 ile eklendi: `learning_review_items`, `learning_review_events`. Mevcut tablolara DROP/DELETE/ALTER uygulanmadı; v2/v3/v4 → v5 yedekli ve transaction içinde.
 
-Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süreli test çözüm ekranı, soru görselleri, net grafikleri, uzak AI sağlayıcısı ve geri yükleme/kurulum paketi.
+v6–v8 eklemeli tablolar arşiv durumu, yanlış defteri-tekrar bağlantısı, eski kuyruk, kaynak ilerlemesi ve kullanıcı kontrollü konu eşleştirmesini ekledi. v9 ile `study_task_plan_details` ve `study_session_task_links` yan tabloları eklendi; `study_tasks` / `study_sessions` değişmedi.
+
+Aşama 10'da derinleştirilebilecek alanlar: süreli test çözüm ekranı, soru görselleri, net grafikleri, uzak AI sağlayıcısı ve kurulum paketi. Takvim/öncelik/onaylı planlama v9'da tamamlandı; geri yükleme arayüzü önceki kod turunda tamamlandı.
 
 ## Geliştirme aşamaları
 
@@ -207,7 +210,7 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 ### Aşama 4 – Planlama motoru ✅ tamamlandı (ana akış)
 
 - `study_tasks` üzerinde gerçek görev CRUD; tarih, süre ve durum alanları.
-- **Kabul ölçütleri:** UI'dan görev eklenip silindi, DB satırı doğrulandı. Haftalık takvim, öncelik ve otomatik yeniden planlama Aşama 10'da.
+- **Kabul ölçütleri:** UI'dan görev eklenip silindi, DB satırı doğrulandı. Haftalık takvim, öncelik ve kullanıcı onaylı yeniden planlama v9'da tamamlandı; öneri yazımı otomatik değildir.
 
 ### Aşama 5 – Soru, yanlış defteri ve tekrar ✅ tamamlandı (ana akış)
 
@@ -237,7 +240,7 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 - xUnit testleri: 35 test ile başladı; Aşama 11'de 41'e, Aşama 12'de 50'ye çıktı. Yalnızca geçici veritabanları.
 - `app_errors` hata kaydı ve kullanıcı tarafından tetiklenen `VACUUM INTO` yedeği.
-- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 sonrası 41/41, Aşama 12 sonrası 50/50. Kurulum paketi ve geri yükleme arayüzü Aşama 10'da.
+- **Kabul ölçütleri:** `dotnet build` 0 uyarı/0 hata; o dönemde `dotnet test` 35/35. Aşama 11 sonrası 41/41, Aşama 12 sonrası 50/50. Kurulum paketi Aşama 10'da; geri yükleme arayüzü sonraki kod turunda tamamlandı.
 
 ### Aşama 10.5 – UI profesyonelleştirme ✅ tamamlandı ve doğrulandı
 
@@ -270,7 +273,7 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 ### Aşama 0 – Doğrulama ve sürüm birliği ✅ doğrulandı
 
-- `RESEARCH_VALIDATION.md` 10 depo üzerinden GitHub API ile yeniden doğrulandı; GPL-3.0 / `NOASSERTION` / lisanssız kaynaklardan kod kopyalanmıyor.
+- Aşama 0'da 10 depo GitHub API ile yeniden doğrulandı; GPL-3.0 / `NOASSERTION` / lisanssız kaynaklardan kod kopyalanmıyor. Tek seferlik araştırma notu 2026-11-25 doküman turunda kaldırıldı.
 - Sürüm tek kaynağa bağlandı: `csproj <Version>` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi aynı değeri okur. Gerçek WPF'te `STUDY OS • v0.5.0` doğrulandı.
 - Boş izole DB ile 6 adımlı ilk kurulum gerçek UI'da tamamlandı; profil + 19 ders, `onboarding_deferred=0`, `stderr` boş. Kanıt: `docs/images/15-onboarding-tamamlandi.png`.
 - Üretim DB salt-okunur doğrulandı: v5/WAL, `integrity_check=ok`, `foreign_key_check=[]`, 35 tablo, kullanıcı verisi 0.
@@ -292,10 +295,10 @@ Aşama 10'da derinleştirilebilecek alanlar: takvim/öncelik görünümü, süre
 
 ### Aşama 10 ve sonrası – Derinleştirme ve dağıtım (sonraki adım)
 
-- Takvim/öncelik/otomatik yeniden planlama.
+- Takvim/öncelik/onaylı yeniden planlama tamamlandı; kalan: süreli test çözümü, soru görselleri ve deneme grafikleri.
 - Süreli test çözümü, soru görseli ve deneme grafikleri.
 - İsteğe bağlı uzak AI + DPAPI/Credential Manager ile güvenli anahtar saklama.
-- Geri yükleme arayüzü, sürümleme ve Windows kurulum paketi.
+- Sürümleme ve Windows kurulum paketi; geri yükleme arayüzü tamamlandı.
 
 ## Önemli ürün sınırları
 

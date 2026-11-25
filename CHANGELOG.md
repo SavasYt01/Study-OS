@@ -1,6 +1,26 @@
 # Değişiklik günlüğü
 
-## Çalışma ağacı (2026-11-25) – henüz commit/push edilmedi
+## Haftalık planlama, v9 ve doğrulama turu (2026-11-25) – commit/push yok
+
+- **Şema:** `DatabaseSchema.CurrentVersion = 9`; yeni `study_task_plan_details` (`planned_time`, `priority`) ve `study_session_task_links` yan tabloları eklendi. `study_tasks` / `study_sessions` üzerinde `DROP/DELETE/ALTER` yok; v2–v8 → v9 zinciri, yeni DB ve rebuild yolları test edildi.
+- **Planlama:** `Çalışma Planım` haftalık gruplama, boş hafta/yükleme hatası, isteğe bağlı `HH:mm` saati (“Saat belirtilmedi”), `low/normal/high` önceliği ve görev seçimiyle mevcut düzenleme akışını içeriyor. Tarih/saat otomatik değiştirilmiyor.
+- **Süre ve oturum:** tamamlanmış bağlı oturumlar gerçekleşen dakikayı hesaplar; aktif oturumlar ayrı, bağlantısız oturumlar genel çalışma süresidir. Genel Bakış saat/önceliğe göre sıralar ve “Bu görevle oturum” bağlantısını yan tabloya yazar; ikinci oturum açılmaz.
+- **Yeniden planlama:** öneri okunur önizlemedir; okul/uygunluk blokları ve günlük hedef dikkate alınır. Yalnızca kullanıcının seçip onayladığı öneriler tek transaction'da yazılır; ret veya hata durumunda hiçbir görev tarih/saati değişmez.
+- **Yeniden planlama kapanışı:** aynı günde uygun saat yoksa gösterilen haftanın diğer günleri yakınlığa göre denenir; öneri yeni günü/saati açıkça gösterir. Onaylanan ertelenmiş görev aynı transaction'da `planned` yapılır; seçilmeyen veya geri alınan öneri `postponed` durumunu korur. Hafta dışına taşıma önerisi yoktur (kullanıcı haftayı değiştirip yeniden önizleyebilir).
+- **Dosya kapısı doğrulaması:** `HEAD 8a28e40` içindeki `DatabaseFileGate.EnterExclusiveAsync` dosya başına `SemaphoreSlim` tutar; `Enter`/`EnterAsync` kilit alınmadan sayacı artıramaz, dolayısıyla quiescence ile dosya değişimi arasına yeni bağlantı giremez. Kanıt: `MigrationTests.FileGate_ExclusiveLease_BlocksNewConnections_UntilReleased`, `...ReleasesGate_WhenQuiescenceTimesOut`, `...SerializesConcurrentReplacers` ve `VersionOneMigration_BlocksNewConnections_DuringFileReplace`. Bu turda koda ekleme yapılmadı; kaynak/HEAD doğrulandı.
+- **Analiz/AI/startup:** haftalık gerçek metrikler, bağlı/bağlantısız oturum ayrımı, metrik bazlı az veri eşikleri; Türkçe `İ`/`i̇` niyet normalizasyonu; genel plan yanıtı konu saymıyor; seed uyarıları açılışta gösteriliyor.
+- **Test boşluğu kapandı:** yeni `PlannerTests.cs` migration, alan doğrulama, ertelenen görev düzenleme, haftalık gruplama, süre karşılaştırması, önizleme/onay/ret/rollback, günler arası öneri, ertelenmiş durumun `planned` geçişi ve geri alma, analiz eşikleri, AI niyetleri ve isim birleştirmeme senaryolarını kapsıyor; toplam 158 → 172.
+- **Doğrulama:** `dotnet clean` → tamamlandı; `dotnet build --no-restore -c Release` → 0 uyarı / 0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 172, Atlanan: 0, Toplam: 172**. İzole WPF smoke: `STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db`, planner ekranı açıldı, `stdout`/`stderr` boş; salt-okunur DB kontrolü `schema_version=9`, `integrity_check=ok`, FK 0, `app_errors=0`, v9 tabloları mevcut. Üretim DB hash’i değişmedi. CI canlı çalışması bu turda doğrulanmadı.
+- **Açık ürün kararları:** ön koşul grafiği, bilinmeyen/boş arşiv durumunun geri alma politikası, profil kapsamına göre içerik filtreleme/kişiselleştirme ve kullanıcı eşleştirmelerinin ilerleme metriklerine dahil edilmesi; seçenekler/etki `DEVELOPMENT_PLAN.md` §0.2’de.
+
+## Belge temizliği (2026-11-25, v8 anı) – kod değişikliği yok, commit/push yok
+
+- Tek seferlik `RESEARCH_VALIDATION.md` araştırma notu silindi; lisans/idAA karar özeti `DEVELOPMENT_PLAN.md` ve `PROJECT_AUDIT.md` içinde korundu.
+- README, SECURITY, CONTRIBUTING, DEVELOPMENT_PLAN, PROJECT_AUDIT, ROADMAP, YAPTIKLARIM ve NEXT_STEP_PROMPT; `8a28e40` sonrası durum, o anki gerçek 158 test çıktısı, geri yüklemenin uygulanmış olduğu ve kalan açık işlerle eşitlendi.
+- Kod iddiaları yeniden okundu: bilinmeyen/boş arşiv durumu hâlâ `not_started` gösteriliyor (açık); profil kapsamı menü sırasına ek olarak ilk ders tohumlamasını ve onboarding doğrulamasını etkiliyor; genel AI “çalışma/plan” yanıtı konu saymıyor.
+- O doküman turunda build, test, WPF ve CI çalıştırılmadı; üretim DB yalnızca salt-okunur doğrulandı (v5, `integrity_check=ok`, FK 0, `app_errors=0`, hash değişmedi).
+
+## 0.7.0 bakım turu (2026-11-25) – `8a28e40` ile push edildi
 
 - **P0 veri güvenliği:** `DatabaseFileGate` ile dosya değiştirme öncesi gerçek bağlantı sayacı ve WAL checkpoint doğrulaması; `ClearAllPools()` güvenme bırakıldı. v1 etiketli ama v2+/bilinmeyen tablo içeren DB migration'ı veri kaybını önlemek için durduruluyor. İleri sürüm DB/yedek reddediliyor.
 - **P0 restore:** koruyucu yedek ve geri dönüş doğrulaması artık mevcut dosyanın kendi sürümünü kullanıyor; eski sürümlü hedefte geri alma başarısız olmuyordu, düzeltildi. Forensic `studyos_failed_restore_*.db` kopyaları korunuyor.
@@ -8,17 +28,19 @@
 - **P1 seed:** alıştırma/quiz içerik güncellemeleri kalıcı kimlikleri ve kullanıcı geçmişini koruyor; katalog dışı kaynak bağlantıları otomatik silinmiyor, uyarı olarak raporlanıyor.
 - **P2 arayüz:** menü/odak/boş durum ve quiz seçenek akışları düzeltildi; Genel Bakış gerçek veriden besleniyor.
 - **Test/CI:** yeni migration/restore/SRS/seed/UI/pending-review regresyonları eklendi; workflow SDK pin’i `global.json` ile eşitlendi (canlı çalışma doğrulanmadı).
-- **Doğrulama:** `dotnet clean -c Release` → tamamlandı; `dotnet build --no-restore -c Release` → 0 uyarı / 0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. `git diff --check` yalnızca LF/CRLF uyarıları; üretim DB hash’i değişmedi.
+- **Doğrulama (kod turu):** `dotnet clean -c Release` → tamamlandı; `dotnet build --no-restore -c Release` → 0 uyarı / 0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. `git diff --check` yalnızca LF/CRLF uyarıları; üretim DB hash’i değişmedi.
 
-## Ek Aşamalar kapanışı (2026-11-25) – commit/push yok
+## Ek Aşamalar kapanışı (2026-11-25) – o turda commit/push yok, sonra `8a28e40` ile push edildi
 
 - **Düzeltildi – exclusive file gate:** `DatabaseFileGate.EnterExclusiveAsync` dosya başına `SemaphoreSlim` alıyor; quiescence bu kilit altında bekleniyor, `Enter`/`EnterAsync` yalnızca sayaç artışı için kilidi bekliyor. Migration replace, rollback ve restore/geri alma swap'leri özel kilidi yalnızca dosya işlemi süresince tutuyor; zaman aşımı/iptal kilidi sızdırmıyor. Async bağlantı yolu `RegisterAsync` kullanıyor. Kanıt: `MigrationTests` içinde 5 yeni test (`FileGate_ExclusiveLease_BlocksNewConnections_UntilReleased`, `...ReleasesGate_WhenQuiescenceTimesOut`, `...SerializesConcurrentReplacers`, `VersionOneMigration_BlocksNewConnections_DuringFileReplace` ve mevcut gate testi); Migration/Backup filtresi 25/25.
 - **Düzeltildi – manuel kayıt kuyruğu:** `ModuleViewModel.InsertCurrentRecordAsync` gerçek yeni id'yi aynı transaction'da alıp `legacy_review_schedule` yazıyor; update/silme de aynı transaction'da senkronize oluyor. Ustalık `1 → 0` yeniden açılıp ilk güne dönüyor; SRS bağlantılı yanlış kayıt için ikinci `legacy:` kartı oluşturulmuyor. Kanıt: yeni `LegacyReviewScheduleSyncTests` 7 test/7 geçti; `WrongBook_MasteryAdvancesReviewInterval` ve `ReviewScheduleFailure_RollsBackMasteryUpdate` korundu.
 - **Düzeltildi – çalışma oturumu:** `DashboardViewModel.ToggleSessionAsync` gerçek `study_sessions` satırı açıp kapatıyor; `ÇALİŞMA RİTMİ` kartı butonu ve yerel saat kaydı eklendi. Ertelenen görevler bugün listesinden çıkarıldı, `study_tasks` satırı değiştirilmiyor. Kanıt: `DashboardTests` 2 yeni test; izole WPF smoke'ta buton tıklandı, DB'de yerel saatli oturum satırı oluştu.
-- **Düzeltildi – AI/Analiz/tarih:** AI öğretmeninde İngilizce/kelime niyeti genel "çalışma/plan" ve tekrar kontrolünden önce geliyor; konu sayısı `content_topics` üzerinden. Analiz `Konu` metriği `topic_progress` ilerlemesi, ustalık içerik adımlarından hesaplanıyor; eşleştirme tablosu çift sayım yapmıyor. `exam_date` varsayılanı yerel takvim günü. Kanıt: yeni `ContentAndMetricsRegressionTests` 3/3; ilgili filtre 8/8.
+- **Düzeltildi – AI/Analiz/tarih:** AI öğretmeninde İngilizce/kelime niyeti genel "çalışma/plan" ve tekrar kontrolünden önce geliyor; matematik/TYT/AYT/yazılım niyetlerinde konu sayısı `content_topics` üzerinden. Genel “çalışma/plan” yanıtı açık görev sayısını veriyor, konu saymıyor. Analiz `Konu` metriği `topic_progress` ilerlemesi, ustalık içerik adımlarından hesaplanıyor; eşleştirme tablosu çift sayım yapmıyor. `exam_date` varsayılanı yerel takvim günü (uzun süre açık kalan oturumda statik başlangıç değeri korunur). Kanıt: yeni `ContentAndMetricsRegressionTests` 3/3; ilgili filtre 8/8.
+- **Düzeltildi – ertelenen görev:** bugün listesinden çıkarıldı ve DB kaydı korundu; Planlayıcı modülündeki durum alanından tamamlanabilir. Dashboard checkbox'ı ertelenen satırı göstermez.
 - **Test boşluğu kapandı:** 5 gate + 7 manuel çizelge + 2 dashboard + 3 AI/Analytics/tarih = 17 yeni test; toplam 142 → 158.
-- **Ürün kararı gerekiyor:** "Okul ve uygunluk saatlerinin gerçek kullanımı" (C1) ve profil alanlarının menü dışında karar vermesi (C2) kullanıcı onayı bekliyor; otomatik planlama uydurma veri üretmeden eklenmedi.
+- **Ürün kararı gerekiyor:** okul/uygunluk saatleri otomatik planlamada henüz kullanılmıyor. Profil kapsamı menü sırasına ek olarak ilk ders tohumlamasını ve onboarding doğrulamasını etkiliyor; içerikte filtreleme/otomatik kişiselleştirme yok.
 - **Bilinçli olarak ertelendi:** `topic_content_links` kullanıcıya fayda sağlayan yeni bir ekran/öneri kuralı eklenmedi; mevcut eşleştirme CRUD'u ve FK korumaları korundu. CI canlı workflow kimlikli çalışma doğrulanmadı; SDK pin'i yalnızca kaynakta sabit.
+- **Açık kalan veri kusuru:** bilinmeyen/boş arşiv durumu hâlâ `not_started` gösteriliyor; v6 migration backfill'i SRS bağlantılı eski yanlış kayıtlar için ikinci `legacy:` satırı oluşturabiliyor (yeni kayıtlarda çift kart üretilmiyor).
 
 ## 0.7.0 – v6 veri doğruluğu, gerçek tekrar seçenekleri ve güvenli CRUD (tarihsel)
 

@@ -22,9 +22,9 @@ Bu klasör, kişisel eğitim platformu **Study OS** projesinin çalışan kaynak
 - Aşama 11: v4 şema, 15 özgün konu, İçerik Merkezi, Kaynak Kataloğu, idempotent seed, ilerleme/tekrar ve kaynak filtreleri.
 - Aşama 12: v5 eklemeli şema, deterministik SRS, TYT Matematik mini test → hata nedeni → tekrar → doğru çözüm → ustalık döngüsü; `Öğrenildi` kilidi.
 - `StudyOS.Tests`: güncel sayı ve sonuç `README.md` / `DEVELOPMENT_PLAN.md` içindeki son doğrulama kaydındadır; testler yalnızca geçici veritabanı kullanır. Gerçek WPF UI testleri `STUDYOS_DATABASE_PATH` ile izole DB kullanmalı; varsayılan üretim yolu değiştirilmez.
-- Üretim veritabanı son salt-okunur kontrolde **v5/WAL**, SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226`; bu oturumda yazılmadı. Kod şeması **v8**, izole smoke DB v8/WAL.
-- v0.7.0 / v6 kaydı tarihsel; güncel çalışma ağacında v8 eşleştirme, tek SRS kuralı, güvenli restore, seed kimlik koruması ve gerçek Dashboard var. Commit/push yapılmadı.
-- Aşama 0 yeniden doğrulaması: sürüm tek kaynağa (`AppVersionInfo`) bağlandı; boş izole DB ile gerçek 6 adımlı onboarding tamamlandı; `RESEARCH_VALIDATION.md` lisans/idAA açısından yeniden doğrulandı; `DEVELOPMENT_PLAN.md` oluşturuldu.
+- Üretim veritabanı son salt-okunur kontrolde **v5/WAL**, SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226`; bu turda yazılmadı. Kod şeması **v9**, izole smoke DB v9/WAL.
+- v0.7.0 / v6 kaydı tarihsel; sonraki kod turunda v8 eşleştirme, tek SRS kuralı, güvenli restore, seed kimlik koruması ve gerçek Dashboard tamamlandı. Bu turda v9 ile haftalık planlama, saat/öncelik, süre karşılaştırması ve onaylı yeniden planlama eklendi. Son push `8a28e40`; bu turda commit/push yapılmadı.
+- Aşama 0 yeniden doğrulaması: sürüm tek kaynağa (`AppVersionInfo`) bağlandı; boş izole DB ile gerçek 6 adımlı onboarding tamamlandı; lisans/idAA kontrolü yapıldı (tek seferlik araştırma notu kaldırıldı); `DEVELOPMENT_PLAN.md` oluşturuldu.
 
 Her değişiklikten sonra gerçek komutları çalıştır:
 
@@ -33,14 +33,18 @@ dotnet build .\StudyOS.sln --no-restore
 dotnet test .\StudyOS.sln --no-restore
 ```
 
-## Sonraki görev: Birleşik plan Aşama 2 — gerçek çalışma paneli
+## Sonraki görev: kalan planlama, analiz ve ürün kararları
 
-Ayrıntılı sıralama `DEVELOPMENT_PLAN.md` içinde. Aşama 1 (ders/konu CRUD) ve §6 A veri doğruluğu tamamlandı; çalışan CRUD ve migration altyapısını bozma:
+Ayrıntılı sıralama `DEVELOPMENT_PLAN.md` içinde. Ders/konu CRUD, §6 A veri doğruluğu ve gerçek Genel Bakış tamamlandı; çalışan CRUD ve migration altyapısını bozma:
 
-- Genel Bakış gerçek görev/tekrar/hedef verisini okuyor; haftalık takvim, öncelik ve süre takibi hâlâ ayrı geliştirme alanı.
-- Otomatik yeniden planlama yalnızca öneri üretecek; kullanıcı onayı olmadan uygulanmayacak.
-- `topic_prerequisites` / ön koşul grafiği eklenmedi; ayrı ürün kararı bekliyor.
+- Genel Bakış gerçek görev/tekrar/oturum verisini okuyor; haftalık takvim, isteğe bağlı saat, öncelik, gerçekleşen süre farkı ve kullanıcı onaylı yeniden planlama v9'da tamamlandı. Okul saatleri/uygunluk blokları öneride okunur; aynı gün doluysa hafta içinde başka gün önerilir, onaylanan ertelenmiş görev `planned` olur. Otomatik tarih/saat yazımı yapılmaz; hafta dışı taşıma açık karar (`DEVELOPMENT_PLAN.md` §0.2).
+- Ertelenen görevler bugün listesinden çıkarılıyor; Planlayıcı modülündeki `Durum` alanından `done` / `planned` yapılabiliyor. Dashboard checkbox'ı ertelenen satırı göstermez.
+- `topic_prerequisites` / ön koşul grafiği eklenmedi; seçenekler ve etki `DEVELOPMENT_PLAN.md` §0.2'de.
 - Katalog dışı kaynak bağlantıları kullanıcı verisi sayılır; otomatik silme yerine uyarı raporlanır.
+- Bilinmeyen/boş arşiv durumu sessizce normalize edilmeden `not_started` olarak gösteriliyor; geri alma politikası açık ürün kararı (`DEVELOPMENT_PLAN.md` §0.2).
+- Profil kapsamı menü sırasını, ilk ders tohumlamasını ve onboarding doğrulamasını etkiliyor; içerikte filtreleme/otomatik kişiselleştirme yok, tüm modüller “Tüm modüller” ile erişilebilir. Filtreleme/kişiselleştirme kararı `DEVELOPMENT_PLAN.md` §0.2'de.
+- `topic_content_links` yalnızca kullanıcı eşleştirmesi; Analytics içerik konularını birincil, kullanıcı konularını yedek sayar; isim benzerliğiyle birleştirme yapılmaz. Metriklere dahil etme kararı açık (`DEVELOPMENT_PLAN.md` §0.2).
+- Genel AI “çalışma/plan” yanıtı açık görev sayısını veriyor; konu sayımı yalnızca matematik/TYT/AYT/yazılım niyetlerinde kullanılıyor; Türkçe `İ`/`i̇` normalizasyonu var.
 - Değişiklikten sonra `dotnet clean` → `dotnet build --no-restore --configuration Release` → `dotnet test --no-restore --configuration Release` sırayla çalıştır.
 - Gerçek WPF duman testlerinde `STUDYOS_DATABASE_PATH` ile izole DB kullan; üretim veritabanına erişme.
 - Commit/push yalnızca kullanıcı açıkça onayladığında.
