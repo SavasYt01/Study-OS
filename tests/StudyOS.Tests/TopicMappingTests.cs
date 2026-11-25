@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
@@ -119,27 +120,71 @@ public class TopicMappingTests
     public async Task VersionSevenDatabase_UpgradesToEight_WithoutLosingUserProgress()
     {
         using var temp = new TempDatabase();
-        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
-        var repository = new EntityRepository(temp.Context);
-        await new EducationContentSeedService(repository).SeedAsync();
-        await CreateSubjectAndTopicAsync(repository, "Üslü ifadeler");
-        await repository.ExecuteAsync(
-            "INSERT INTO topic_content_links (topic_id, content_topic_key, note) VALUES (1, 'tyt-mat-01', 'korunacak');");
-        await repository.ExecuteAsync(
-            "INSERT INTO lesson_exercise_progress (exercise_key, is_solved) " +
-            "SELECT exercise_key, 1 FROM lesson_exercise_keys LIMIT 1;");
+        CreateRealVersionSevenDatabase(temp.DatabasePath);
 
-        await repository.ExecuteAsync(
-            $"UPDATE schema_version SET version = {DatabaseSchema.Version7};");
+        var repository = new EntityRepository(temp.Context);
+        Assert.Equal(0, Convert.ToInt32(await ScalarAsync(temp.Context,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='topic_content_links';")));
         Assert.Equal(DatabaseSchema.Version7, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
 
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
         Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(temp.Context,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='topic_content_links';")));
+        var pairIndex = DatabaseSchema.RequiredIndexes.Single(i => i.Contains("topic_content_links_pair"));
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(temp.Context,
+            $"SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='{pairIndex}';")));
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(temp.Context,
+            "SELECT COUNT(*) FROM lesson_exercise_progress WHERE is_solved = 1;")));
+        Assert.Equal("Üslü ifadeler", Assert.Single(await repository.QueryAsync(
+            "SELECT name FROM topics WHERE id = 1;")).Text("name"));
+
+        await repository.ExecuteAsync(
+            "INSERT INTO topic_content_links (topic_id, content_topic_key, note) VALUES (1, 'tyt-mat-01', 'korunacak');");
         Assert.Equal("korunacak", Assert.Single(await repository.QueryAsync(
             "SELECT note FROM topic_content_links;")).Text("note"));
-        Assert.Equal(1, Assert.Single(await repository.QueryAsync(
-            "SELECT COUNT(*) AS n FROM lesson_exercise_progress WHERE is_solved = 1;")).Number("n"));
+    }
+
+    private static void CreateRealVersionSevenDatabase(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
+        connection.Open();
+        void Execute(string sql)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.ExecuteNonQuery();
+        }
+
+        Execute(DatabaseSchema.Version1Script);
+        Execute(DatabaseSchema.SchemaVersionTableScript);
+        Execute($"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});");
+        Execute(DatabaseSchema.Version2Script);
+        Execute(DatabaseSchema.Version3Script);
+        Execute(DatabaseSchema.Version4Script);
+        Execute(DatabaseSchema.Version5Script);
+        Execute(DatabaseSchema.Version6Script);
+        Execute(DatabaseSchema.Version6BackfillScript);
+        Execute(DatabaseSchema.Version7Script);
+        Execute($"""
+            UPDATE schema_version SET version = {DatabaseSchema.Version7};
+            INSERT INTO subjects (id, name, category, sort_order) VALUES (1, 'Matematik', 'tyt', 1);
+            INSERT INTO topics (id, subject_id, name, status, mastery_percent) VALUES (1, 1, 'Üslü ifadeler', 'not_started', 0);
+            INSERT INTO content_tracks (id, stable_key, title) VALUES (1, 'tyt-mat', 'Matematik');
+            INSERT INTO content_topics (id, stable_key, track_key, title) VALUES (1, 'tyt-mat-01', 'tyt-mat', 'Üslü ifadeler');
+            INSERT INTO lesson_exercises (id, topic_key, prompt, answer) VALUES (1, 'tyt-mat-01', '2^3?', '8');
+            INSERT INTO lesson_exercise_keys (exercise_key, topic_key, exercise_id, prompt) VALUES ('ex-1', 'tyt-mat-01', 1, '2^3?');
+            INSERT INTO lesson_exercise_progress (exercise_key, is_solved) VALUES ('ex-1', 1);
+            """);
+    }
+
+    private static async Task<object?> ScalarAsync(DatabaseContext context, string sql)
+    {
+        await using var connection = await context.CreateConnectionAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteScalarAsync();
     }
 
     private static async Task CreateSubjectAndTopicAsync(EntityRepository repository, string topicName)

@@ -30,9 +30,35 @@ public sealed class ActiveNavConverter : IMultiValueConverter
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
         if (values.Length < 2) return "Inactive";
-        var current = values[0] as string;
-        var key = values[1] as string;
+        var current = (values[0] as string)?.Trim();
+        var key = (values[1] as string)?.Trim();
+        if (string.IsNullOrEmpty(current) || string.IsNullOrEmpty(key)) return "Inactive";
         return string.Equals(current, key, StringComparison.OrdinalIgnoreCase) ? "Active" : "Inactive";
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        [Binding.DoNothing, Binding.DoNothing];
+}
+
+/// <summary>
+/// Boş durum mesajlarını yalnızca veri gerçekten boşsa ve yükleme bitmişse gösterir.
+/// İlk değer bool, int (öğe sayısı) veya bir koleksiyon olabilir; ikinci değer IsBusy.
+/// </summary>
+public sealed class EmptyStateVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length < 2) return Visibility.Collapsed;
+        var hasItems = values[0] switch
+        {
+            bool flag => flag,
+            int count => count > 0,
+            long count => count > 0,
+            System.Collections.IEnumerable items => items.Cast<object>().Any(),
+            _ => false
+        };
+        var isBusy = values[1] is true;
+        return !hasItems && !isBusy ? Visibility.Visible : Visibility.Collapsed;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>

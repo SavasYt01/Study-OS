@@ -309,9 +309,12 @@ public class EducationContentTests
             "SELECT is_mastered, interval_days, due_at FROM learning_review_items WHERE item_key = $key",
             ("$key", itemKey)));
         Assert.Equal(1, Convert.ToInt32(maintenance.Number("is_mastered")));
-        Assert.Equal(30, Convert.ToInt32(maintenance.Number("interval_days")));
+        // Doğru cevap artık tek SRS kuralından geçiyor; eski sabit 30 günlük
+        // "master" kısayolu kaldırıldı (yanlış sonrası ilk doğru 14 gün).
+        var expectedInterval = ReviewSchedulingService.ScheduleCorrectAnswer(0).IntervalDays;
+        Assert.Equal(expectedInterval, Convert.ToInt32(maintenance.Number("interval_days")));
         Assert.True(DateTime.TryParse(maintenance.Text("due_at"), out var maintenanceDue) &&
-                    maintenanceDue > DateTime.UtcNow.AddDays(20));
+                    maintenanceDue > DateTime.UtcNow.AddDays(expectedInterval - 2));
         Assert.DoesNotContain(await service.GetDueReviewsAsync(), d => d.ItemKey == itemKey);
         var masteredWrongBook = Assert.Single(await repository.QueryAsync("SELECT * FROM question_errors"));
         Assert.Equal(1, Convert.ToInt32(masteredWrongBook.Number("is_mastered")));
@@ -401,9 +404,12 @@ public class EducationContentTests
             "SELECT is_mastered, interval_days, due_at FROM learning_review_items WHERE item_key = $key",
             ("$key", itemKey)));
         Assert.Equal(1, Convert.ToInt32(maintenance.Number("is_mastered")));
-        Assert.Equal(30, Convert.ToInt32(maintenance.Number("interval_days")));
+        // Doğru cevap artık tek SRS kuralından geçiyor; eski sabit 30 günlük
+        // "master" kısayolu kaldırıldı (yanlış sonrası ilk doğru 14 gün).
+        var expectedInterval = ReviewSchedulingService.ScheduleCorrectAnswer(0).IntervalDays;
+        Assert.Equal(expectedInterval, Convert.ToInt32(maintenance.Number("interval_days")));
         Assert.True(DateTime.TryParse(maintenance.Text("due_at"), out var maintenanceDue) &&
-                    maintenanceDue > DateTime.UtcNow.AddDays(20));
+                    maintenanceDue > DateTime.UtcNow.AddDays(expectedInterval - 2));
         Assert.DoesNotContain(await service.GetDueReviewsAsync(), d => d.ItemKey == itemKey);
         await service.SetTopicStatusAsync(topicKey, "learned");
     }

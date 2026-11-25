@@ -28,8 +28,23 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string rhythmDetail = "Çalışma oturumu kaydedilmedi";
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private bool hasActiveSession;
+    [ObservableProperty] private long activeSessionId;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
+    public bool CanToggleTask => !IsBusy;
+    public bool CanManageSession => !IsBusy;
+    public string SessionActionLabel => HasActiveSession ? "Oturumu bitir" : "Oturumu başlat";
+
+    partial void OnHasActiveSessionChanged(bool value) => OnPropertyChanged(nameof(SessionActionLabel));
+
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanToggleTask));
+        OnPropertyChanged(nameof(CanManageSession));
+        ToggleTaskCommand.NotifyCanExecuteChanged();
+        ToggleSessionCommand.NotifyCanExecuteChanged();
+    }
 
     public int CompletedTaskCount => TodayTasks.Count(task => task.IsCompleted);
     public int TotalTaskCount => TodayTasks.Count;
@@ -58,6 +73,7 @@ public partial class DashboardViewModel : ObservableObject
                 FROM study_tasks t
                 LEFT JOIN subjects s ON s.id = t.subject_id
                 WHERE date(t.planned_start) = date('now', 'localtime')
+                  AND t.status <> 'postponed'
                 ORDER BY (t.status = 'done'), t.planned_minutes, t.id;
                 """);
 
@@ -117,6 +133,11 @@ public partial class DashboardViewModel : ObservableObject
                 ? "Çalışma oturumu kaydedilmedi"
                 : $"{sessionCount} çalışma oturumu kaydedildi";
 
+            var activeRows = await _entities.QueryAsync(
+                "SELECT id FROM study_sessions WHERE ended_at IS NULL ORDER BY id DESC LIMIT 1;");
+            ActiveSessionId = activeRows.FirstOrDefault()?.Id ?? 0;
+            HasActiveSession = ActiveSessionId > 0;
+
             HasTodayTasks = TodayTasks.Count > 0;
             HasProgress = SubjectProgresses.Count > 0;
             OnPropertyChanged(nameof(CompletedTaskCount));
@@ -135,7 +156,7 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanToggleTask))]
     private async Task ToggleTaskAsync(StudyTask? task)
     {
         if (task is null || task.Id <= 0 || IsBusy)
@@ -143,10 +164,10 @@ public partial class DashboardViewModel : ObservableObject
             return;
         }
 
+        var completed = !task.IsCompleted;
         IsBusy = true;
         try
         {
-            var completed = !task.IsCompleted;
             var completedAt = completed
                 ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                 : null;
@@ -159,8 +180,66 @@ public partial class DashboardViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            ErrorMessage = $"Görev durumu güncellenemedi: {exception.Message}";
+            var message = $"Görev durumu güncellenemedi: {exception.Message}";
             await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.ToggleTaskAsync");
+            try
+            {
+                // CheckBox OneWay bağlı: görevleri veritabanından yeniden yükleyerek
+                // yerel IsChecked göstergesinin eski duruma dönmesini sağla.
+                await LoadAsync();
+            }
+            finally
+            {
+                // Yeniden yükleme başarısız olsa bile OneWay bağlı yerel IsChecked
+                // göstergesini eski değere döndürmek için iki yönlü PropertyChanged üret.
+                task.IsCompleted = completed;
+                task.IsCompleted = !completed;
+                // LoadAsync hata mesajını temizler; kullanıcının gördüğü neden korunur.
+                ErrorMessage = message;
+                IsBusy = false;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gerçek çalışma oturumu kaydı açar/bitirir. Yerel takvim saati kullanılır;
+    /// ritim kartı aynı tabloyu okuduğu için değer hemen yeniden yüklenir.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanManageSession))]
+    private async Task ToggleSessionAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            if (HasActiveSession && ActiveSessionId > 0)
+            {
+                await _entities.ExecuteAsync(
+                    """
+                    UPDATE study_sessions
+                    SET ended_at = $ended,
+                        duration_seconds = MAX(0, CAST((julianday($ended) - julianday(started_at)) * 86400 AS INTEGER))
+                    WHERE id = $id AND ended_at IS NULL;
+                    """,
+                    ("$ended", now), ("$id", ActiveSessionId));
+            }
+            else
+            {
+                await _entities.ExecuteAsync(
+                    "INSERT INTO study_sessions (started_at, ended_at, duration_seconds, notes) VALUES ($started, NULL, 0, NULL);",
+                    ("$started", now));
+            }
+            ErrorMessage = null;
+            await LoadAsync();
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = $"Çalışma oturumu güncellenemedi: {exception.Message}";
+            await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.ToggleSessionAsync");
+        }
+        finally
+        {
             IsBusy = false;
         }
     }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
+using StudyOS.App.Services;
 
 namespace StudyOS.App.ViewModels;
 
@@ -12,8 +13,13 @@ namespace StudyOS.App.ViewModels;
 public sealed partial class AiTutorViewModel : ObservableObject
 {
     private readonly EntityRepository _repository;
+    private readonly EducationContentService _content;
 
-    public AiTutorViewModel(EntityRepository repository) => _repository = repository;
+    public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null)
+    {
+        _repository = repository;
+        _content = content ?? new EducationContentService(repository);
+    }
 
     public ObservableCollection<string> History { get; } = [];
 
@@ -109,34 +115,36 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private async Task<string> BuildOfflineAnswerAsync(string question)
     {
         var lower = question.ToLowerInvariant();
-        var topics = await CountAsync("SELECT COUNT(*) AS n FROM topics");
-        var pending = await CountAsync("SELECT COUNT(*) AS n FROM question_errors WHERE is_mastered = 0");
+        var contentTopics = await CountAsync("SELECT COUNT(*) AS n FROM content_topics");
+        var pending = await _content.GetPendingReviewCountAsync();
         var tasksOpen = await CountAsync("SELECT COUNT(*) AS n FROM study_tasks WHERE status <> 'done'");
         var cards = await CountAsync("SELECT COUNT(*) AS n FROM flashcards WHERE is_mastered = 0");
 
-        if (lower.Contains("tekrar") || lower.Contains("yanlış"))
-        {
-            return pending == 0
-                ? "Yanlış defterinde bekleyen kayıt yok. Yeni bir soru eklediğinde 1 günlük aralıkla planlanır; doğru tekrarlarda 3, 7, 14 ve 30 güne açılır."
-                : $"Yanlış defterinde {pending} kayıt bekliyor. Önce en eski tekrar tarihli olanları çöz; 'Güncelle' ile ustalaşıldı işaretlersen aralık otomatik uzar.";
-        }
-        if (lower.Contains("plan") || lower.Contains("görev") || lower.Contains("çalışma"))
-        {
-            return tasksOpen == 0
-                ? "Açık görev yok. Çalışma Planım ekranından tarih ve süreli bir görev ekleyerek başla."
-                : $"{tasksOpen} açık görevin var. Günlük hedef süreni aşmayacak şekilde en erken tarihli olanı seç; küçük ve bitirilebilir bloklar daha sürdürülebilir.";
-        }
+        // Özel niyetler genel "çalışma/plan" anahtarlarından önce değerlendirilir;
+        // "İngilizce kelime tekrarı" yanlış defteri yanıtına düşmesin.
         if (lower.Contains("ingilizce") || lower.Contains("kelime") || lower.Contains("english"))
         {
             return cards == 0
                 ? "İngilizce ekranından seviyene uygun kelime kartları ekle. Kartlar aralıklı tekrar takvimine girer."
                 : $"Ustalaşılmamış {cards} kelime kartın var. Günde küçük bir grup halinde tekrar et; kartı 'ustalaşıldı' olarak güncellediğinde sonraki tarih otomatik ilerler.";
         }
+        if (lower.Contains("tekrar") || lower.Contains("yanlış"))
+        {
+            return pending == 0
+                ? "Tekrar kuyruğunda açık kayıt yok. Yanlış cevap ve ustalaşılmamış kelime kartları tek kuyrukta planlanır; doğru tekrarlarda aralık otomatik uzar."
+                : $"Tekrar kuyruğunda {pending} açık kayıt var. Önce en eski tekrar tarihli olanları çöz; doğru cevapta aralık tek SRS kuralıyla uzar.";
+        }
         if (lower.Contains("matematik") || lower.Contains("tyt") || lower.Contains("ayt") || lower.Contains("yazılım") || lower.Contains("c#"))
         {
-            return topics == 0
-                ? "Bu alan için henüz konu kaydı yok. Dersler ve Konular ekranından ilk konuyu ekle; durum ve ustalık yüzdesini orada takip et."
-                : $"{topics} konu kaydın var. Zayıf olduğun konuyu 'studying' durumuna alıp ustalık yüzdesini güncelle, ardından o konuya kısa bir görev bağla.";
+            return contentTopics == 0
+                ? "Bu alan için henüz içerik konusu yok. İçerik Merkezi'nden ilk konuyu aç; durum ve ilerlemeyi orada takip et."
+                : $"{contentTopics} içerik konun var. Zayıf olduğun konuyu çalışıp ilerleme durumunu güncelle, ardından o konuya kısa bir görev bağla.";
+        }
+        if (lower.Contains("plan") || lower.Contains("görev") || lower.Contains("çalışma"))
+        {
+            return tasksOpen == 0
+                ? "Açık görev yok. Çalışma Planım ekranından tarih ve süreli bir görev ekleyerek başla."
+                : $"{tasksOpen} açık görevin var. Günlük hedef süreni aşmayacak şekilde en erken tarihli olanı seç; küçük ve bitirilebilir bloklar daha sürdürülebilir.";
         }
         if (lower.Contains("ai") || lower.Contains("yapay") || lower.Contains("internet"))
         {

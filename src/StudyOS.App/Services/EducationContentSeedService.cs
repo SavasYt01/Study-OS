@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using StudyOS.App.Data;
+using StudyOS.App.Models;
 
 namespace StudyOS.App.Services;
 
@@ -9,9 +10,14 @@ namespace StudyOS.App.Services;
 /// öncesinde doğrulanır; tüm yazımlar tek transaction içinde yapılır ve hata
 /// durumunda geri alınır. Mevcut içerik stable_key üzerinden güncellenir;
 /// kullanıcı notları, favorileri ve ilerlemesi hiçbir zaman silinmez.
+/// Alıştırmalar kalıcı exercise_key / (topic_key, prompt) ikilisiyle, quiz soruları
+/// (topic_key, prompt) eşleşmesiyle güncellenir; kimlik ve kullanıcı geçmişi korunur.
 /// </summary>
 public sealed class EducationContentSeedService(EntityRepository repository)
 {
+    /// <summary>Katalog dışında kalan bağlantılar kullanıcı eklemiş olabileceği için silinmez; raporlanır.</summary>
+    public List<string> Warnings { get; } = [];
+
     /// <summary>Yalnızca yeni eklenen kayıt sayısıdır; güncellemeler sayılmaz.</summary>
     public async Task<int> SeedAsync(CancellationToken cancellationToken = default)
     {
@@ -82,111 +88,9 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                     ["estimated_minutes"] = topic.EstimatedMinutes
                 });
 
-                var resourceOrder = 0;
-                foreach (var resourceKey in topic.ResourceKeys)
-                {
-                    var resourceRows = await scoped.QueryAsync(
-                        "SELECT id FROM resource_catalog WHERE stable_key = $key;", ("$key", resourceKey));
-                    if (resourceRows.Count == 0)
-                    {
-                        throw new InvalidOperationException(
-                            $"'{topic.Key}' konusunun beklediği '{resourceKey}' kaynağı katalogda yok.");
-                    }
-
-                    var resourceId = resourceRows[0].Id;
-                    var link = await scoped.QueryAsync(
-                        "SELECT sort_order FROM resource_topic_links WHERE topic_key = $key AND resource_id = $id;",
-                        ("$key", topic.Key), ("$id", resourceId));
-                    if (link.Count == 0)
-                    {
-                        await scoped.InsertAsync("resource_topic_links", new Dictionary<string, object?>
-                        {
-                            ["topic_key"] = topic.Key,
-                            ["resource_id"] = resourceId,
-                            ["sort_order"] = resourceOrder
-                        });
-                        inserted++;
-                    }
-                    else
-                    {
-                        var currentOrder = link[0].Values.TryGetValue("sort_order", out var value)
-                            ? Convert.ToInt32(value)
-                            : -1;
-                        if (currentOrder != resourceOrder)
-                        {
-                            await scoped.ExecuteAsync(
-                                """
-                                UPDATE resource_topic_links SET sort_order = $order
-                                WHERE topic_key = $key AND resource_id = $id;
-                                """,
-                                ("$order", resourceOrder), ("$key", topic.Key), ("$id", resourceId));
-                        }
-                    }
-
-                    resourceOrder++;
-                }
-
-                var exerciseOrder = 0;
-                foreach (var exercise in topic.Exercises)
-                {
-                    var exists = await scoped.QueryAsync(
-                        "SELECT id FROM lesson_exercises WHERE topic_key = $key AND prompt = $prompt;",
-                        ("$key", topic.Key), ("$prompt", exercise.Prompt));
-                    if (exists.Count > 0)
-                    {
-                        continue;
-                    }
-
-                    var exerciseId = await scoped.InsertAsync("lesson_exercises", new Dictionary<string, object?>
-                    {
-                        ["topic_key"] = topic.Key,
-                        ["prompt"] = exercise.Prompt,
-                        ["hint"] = exercise.Hint,
-                        ["answer"] = exercise.Answer,
-                        ["solution"] = exercise.Solution,
-                        ["sort_order"] = 0
-                    });
-                    await EnsureExerciseKeyAsync(scoped, topic.Key, exerciseId, exercise.Prompt, exerciseOrder);
-                    inserted++;
-                    exerciseOrder++;
-                }
-
-                var order = 0;
-                foreach (var question in topic.Questions)
-                {
-                    var exists = await scoped.QueryAsync(
-                        """
-                        SELECT q.id FROM questions q
-                        JOIN lesson_quiz_map m ON m.question_id = q.id
-                        WHERE m.topic_key = $key AND q.prompt = $prompt;
-                        """,
-                        ("$key", topic.Key), ("$prompt", question.Prompt));
-                    if (exists.Count > 0)
-                    {
-                        order++;
-                        continue;
-                    }
-
-                    var questionId = await scoped.InsertAsync("questions", new Dictionary<string, object?>
-                    {
-                        ["subject_id"] = null,
-                        ["topic_id"] = null,
-                        ["prompt"] = question.Prompt,
-                        ["option_a"] = question.OptionA,
-                        ["option_b"] = question.OptionB,
-                        ["option_c"] = question.OptionC,
-                        ["option_d"] = question.OptionD,
-                        ["correct_option"] = question.CorrectOption,
-                        ["explanation"] = question.Explanation
-                    });
-                    await scoped.InsertAsync("lesson_quiz_map", new Dictionary<string, object?>
-                    {
-                        ["question_id"] = questionId,
-                        ["topic_key"] = topic.Key,
-                        ["sort_order"] = order++
-                    });
-                    inserted++;
-                }
+                inserted += await SyncResourceLinksAsync(scoped, topic.Key, topic.ResourceKeys, Warnings);
+                inserted += await UpsertExercisesAsync(scoped, topic.Key, topic.Exercises);
+                inserted += await UpsertQuestionsAsync(scoped, topic.Key, topic.Questions);
             }
 
             await BackfillExerciseKeysAsync(scoped);
@@ -197,9 +101,271 @@ public sealed class EducationContentSeedService(EntityRepository repository)
     }
 
     /// <summary>
-    /// Alıştırmaya prompt'tan türetilen kalıcı kimlik verilir. Katalog sırası
-    /// değişse veya veritabanı yeniden seed edilse de aynı alıştırmanın kimliği
-    /// aynı kalır; kullanıcı çözüm işareti kaybolmaz.
+    /// Katalog konularına eksik kaynak bağlantılarını ekler. Katalog dışında kalan
+    /// bağlantılar kullanıcı tarafından eklenmiş olabilir; otomatik silinmez,
+    /// yalnızca uyarı olarak raporlanır. Kullanıcı konularının bağlantıları, notlar,
+    /// favoriler ve izleme kayıtları dokunulmaz.
+    /// </summary>
+    private static async Task<int> SyncResourceLinksAsync(
+        EntityRepository repository, string topicKey, IReadOnlyList<string> resourceKeys, List<string> warnings)
+    {
+        var inserted = 0;
+        var expectedIds = new HashSet<long>();
+        var resourceOrder = 0;
+        foreach (var resourceKey in resourceKeys)
+        {
+            var resourceRows = await repository.QueryAsync(
+                "SELECT id FROM resource_catalog WHERE stable_key = $key;", ("$key", resourceKey));
+            if (resourceRows.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    $"'{topicKey}' konusunun beklediği '{resourceKey}' kaynağı katalogda yok.");
+            }
+
+            var resourceId = resourceRows[0].Id;
+            expectedIds.Add(resourceId);
+            var link = await repository.QueryAsync(
+                "SELECT sort_order FROM resource_topic_links WHERE topic_key = $key AND resource_id = $id;",
+                ("$key", topicKey), ("$id", resourceId));
+            if (link.Count == 0)
+            {
+                await repository.InsertAsync("resource_topic_links", new Dictionary<string, object?>
+                {
+                    ["topic_key"] = topicKey,
+                    ["resource_id"] = resourceId,
+                    ["sort_order"] = resourceOrder
+                });
+                inserted++;
+            }
+            else
+            {
+                var currentOrder = link[0].Values.TryGetValue("sort_order", out var value)
+                    ? Convert.ToInt32(value)
+                    : -1;
+                if (currentOrder != resourceOrder)
+                {
+                    await repository.ExecuteAsync(
+                        """
+                        UPDATE resource_topic_links SET sort_order = $order
+                        WHERE topic_key = $key AND resource_id = $id;
+                        """,
+                        ("$order", resourceOrder), ("$key", topicKey), ("$id", resourceId));
+                }
+            }
+
+            resourceOrder++;
+        }
+
+        var existing = await repository.QueryAsync(
+            "SELECT resource_id FROM resource_topic_links WHERE topic_key = $key;", ("$key", topicKey));
+        var unexpectedResourceIds = new List<long>();
+        foreach (var row in existing)
+        {
+            var resourceId = Convert.ToInt64(row.Values["resource_id"]);
+            if (expectedIds.Contains(resourceId))
+            {
+                continue;
+            }
+
+            unexpectedResourceIds.Add(resourceId);
+        }
+
+        if (unexpectedResourceIds.Count > 0)
+        {
+            warnings.Add($"'{topicKey}' konusunda katalog dışında {unexpectedResourceIds.Count} kaynak bağlantısı var " +
+                         $"(resource_id: {string.Join(", ", unexpectedResourceIds)}). " +
+                         "Kullanıcı verisi olabileceği için silinmedi; elle inceleyin.");
+        }
+
+        return inserted;
+    }
+
+    /// <summary>
+    /// Alıştırmaları stabil kimlikle günceller. Önce (topic_key, prompt) tam
+    /// eşleşmesi aranır; bulunamazsa yalnızca tek ve daha önce kullanılmamış bir
+    /// sıra adayı kimliği devralır. Birden fazla aday varsa birleştirme yapılmaz,
+    /// yeni alıştırma eklenir. exercise_key hiçbir zaman yeniden üretilmez;
+    /// lesson_exercise_progress aynı kimliğe bağlı kalır.
+    /// </summary>
+    private static async Task<int> UpsertExercisesAsync(
+        EntityRepository repository, string topicKey, IReadOnlyList<ExerciseSeed> exercises)
+    {
+        var inserted = 0;
+        var rows = await repository.QueryAsync(
+            """
+            SELECT e.id, e.prompt, e.sort_order AS exercise_sort,
+                   k.exercise_key, k.sort_order AS key_sort
+            FROM lesson_exercises e
+            LEFT JOIN lesson_exercise_keys k ON k.exercise_id = e.id
+            WHERE e.topic_key = $topic;
+            """, ("$topic", topicKey));
+
+        var matched = new Dictionary<int, EntityRow>();
+        var used = new HashSet<long>();
+
+        for (var index = 0; index < exercises.Count; index++)
+        {
+            var prompt = exercises[index].Prompt;
+            var exact = rows.FirstOrDefault(row =>
+                !used.Contains(row.Id) &&
+                string.Equals(row.Text("prompt"), prompt, StringComparison.Ordinal));
+            if (exact is not null)
+            {
+                matched[index] = exact;
+                used.Add(exact.Id);
+            }
+        }
+
+        for (var index = 0; index < exercises.Count; index++)
+        {
+            if (matched.ContainsKey(index))
+            {
+                continue;
+            }
+
+            var candidates = rows
+                .Where(row => !used.Contains(row.Id) && ExerciseSlot(row) == index)
+                .ToList();
+            if (candidates.Count == 1)
+            {
+                matched[index] = candidates[0];
+                used.Add(candidates[0].Id);
+            }
+        }
+
+        foreach (var index in matched.Keys.OrderBy(key => key))
+        {
+            var row = matched[index];
+            var exercise = exercises[index];
+            await repository.UpdateAsync("lesson_exercises", row.Id, new Dictionary<string, object?>
+            {
+                ["prompt"] = exercise.Prompt,
+                ["hint"] = exercise.Hint,
+                ["answer"] = exercise.Answer,
+                ["solution"] = exercise.Solution,
+                ["sort_order"] = index
+            });
+
+            var key = row.Text("exercise_key");
+            if (string.IsNullOrEmpty(key))
+            {
+                await EnsureExerciseKeyAsync(repository, topicKey, row.Id, exercise.Prompt, index);
+            }
+            else
+            {
+                await repository.ExecuteAsync(
+                    """
+                    UPDATE lesson_exercise_keys SET prompt = $prompt, sort_order = $order
+                    WHERE exercise_key = $key;
+                    """,
+                    ("$prompt", exercise.Prompt), ("$order", index), ("$key", key));
+            }
+        }
+
+        for (var index = 0; index < exercises.Count; index++)
+        {
+            if (matched.ContainsKey(index))
+            {
+                continue;
+            }
+
+            var exercise = exercises[index];
+            var exerciseId = await repository.InsertAsync("lesson_exercises", new Dictionary<string, object?>
+            {
+                ["topic_key"] = topicKey,
+                ["prompt"] = exercise.Prompt,
+                ["hint"] = exercise.Hint,
+                ["answer"] = exercise.Answer,
+                ["solution"] = exercise.Solution,
+                ["sort_order"] = index
+            });
+            await EnsureExerciseKeyAsync(repository, topicKey, exerciseId, exercise.Prompt, index);
+            inserted++;
+        }
+
+        return inserted;
+    }
+
+    private static int ExerciseSlot(EntityRow row) =>
+        row.Values.TryGetValue("key_sort", out var value) && value is not null
+            ? Convert.ToInt32(value)
+            : Convert.ToInt32(row.Number("exercise_sort"));
+
+    /// <summary>
+    /// Quiz sorularını (topic_key, prompt) eşleşmesinden bulur; aynı sorunun id'sini
+    /// ve lesson_quiz_map kaydını koruyup sort_order'ı katalog sırasına çeker.
+    /// Denemeler, wrongbook ve SRS kayıtları question_id'ye bağlı olduğu için
+    /// dokunulmaz. Birden fazla eşleşme varsa otomatik birleştirme yapılmaz.
+    /// </summary>
+    private static async Task<int> UpsertQuestionsAsync(
+        EntityRepository repository, string topicKey, IReadOnlyList<QuizSeed> questions)
+    {
+        var inserted = 0;
+        var maps = await repository.QueryAsync(
+            """
+            SELECT q.id, q.prompt, m.sort_order
+            FROM lesson_quiz_map m
+            JOIN questions q ON q.id = m.question_id
+            WHERE m.topic_key = $topic;
+            """, ("$topic", topicKey));
+
+        var used = new HashSet<long>();
+        for (var index = 0; index < questions.Count; index++)
+        {
+            var question = questions[index];
+            var candidates = maps.Where(row =>
+                !used.Contains(row.Id) &&
+                string.Equals(row.Text("prompt"), question.Prompt, StringComparison.Ordinal)).ToList();
+            if (candidates.Count == 1)
+            {
+                var row = candidates[0];
+                used.Add(row.Id);
+                await repository.ExecuteAsync(
+                    """
+                    UPDATE lesson_quiz_map SET sort_order = $order
+                    WHERE topic_key = $topic AND question_id = $id;
+                    """,
+                    ("$order", index), ("$topic", topicKey), ("$id", row.Id));
+                await repository.UpdateAsync("questions", row.Id, new Dictionary<string, object?>
+                {
+                    ["option_a"] = question.OptionA,
+                    ["option_b"] = question.OptionB,
+                    ["option_c"] = question.OptionC,
+                    ["option_d"] = question.OptionD,
+                    ["correct_option"] = question.CorrectOption,
+                    ["explanation"] = question.Explanation
+                });
+                continue;
+            }
+
+            var questionId = await repository.InsertAsync("questions", new Dictionary<string, object?>
+            {
+                ["subject_id"] = null,
+                ["topic_id"] = null,
+                ["prompt"] = question.Prompt,
+                ["option_a"] = question.OptionA,
+                ["option_b"] = question.OptionB,
+                ["option_c"] = question.OptionC,
+                ["option_d"] = question.OptionD,
+                ["correct_option"] = question.CorrectOption,
+                ["explanation"] = question.Explanation
+            });
+            await repository.InsertAsync("lesson_quiz_map", new Dictionary<string, object?>
+            {
+                ["question_id"] = questionId,
+                ["topic_key"] = topicKey,
+                ["sort_order"] = index
+            });
+            inserted++;
+        }
+
+        return inserted;
+    }
+
+    /// <summary>
+    /// Alıştırmaya prompt'tan türetilen kalıcı kimlik verilir. Yeni prompt için
+    /// üretilen anahtar başka bir alıştırmada kullanılmışsa ayırıcı eklenir.
+    /// Mevcut kimlik korunur; prompt değişse de kullanıcı işareti kaybolmaz.
     /// </summary>
     private static string BuildExerciseKey(string topicKey, string prompt)
     {
@@ -210,13 +376,33 @@ public sealed class EducationContentSeedService(EntityRepository repository)
     private static async Task EnsureExerciseKeyAsync(
         EntityRepository repository, string topicKey, long exerciseId, string prompt, int sortOrder)
     {
+        var baseKey = BuildExerciseKey(topicKey, prompt);
+        var key = baseKey;
+        var suffix = 0;
+        while (true)
+        {
+            var owner = await repository.QueryAsync(
+                "SELECT exercise_id FROM lesson_exercise_keys WHERE exercise_key = $key;", ("$key", key));
+            if (owner.Count == 0 || Convert.ToInt64(owner[0].Values["exercise_id"]) == exerciseId)
+            {
+                break;
+            }
+
+            suffix++;
+            key = $"{baseKey}:{suffix}";
+        }
+
         await repository.ExecuteAsync(
             """
-            INSERT OR IGNORE INTO lesson_exercise_keys
+            INSERT INTO lesson_exercise_keys
                 (exercise_key, topic_key, exercise_id, prompt, sort_order)
-            VALUES ($key, $topic, $id, $prompt, $order);
+            VALUES ($key, $topic, $id, $prompt, $order)
+            ON CONFLICT(exercise_id) DO UPDATE SET
+                topic_key = excluded.topic_key,
+                prompt = excluded.prompt,
+                sort_order = excluded.sort_order;
             """,
-            ("$key", BuildExerciseKey(topicKey, prompt)),
+            ("$key", key),
             ("$topic", topicKey),
             ("$id", exerciseId),
             ("$prompt", prompt),

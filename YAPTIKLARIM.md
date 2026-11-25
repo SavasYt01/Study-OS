@@ -2,6 +2,8 @@
 
 Bu dosya, Aşama 1'den Aşama 9'a kadar yapılan işleri, verilen kararları ve **gerçek doğrulama sonuçlarını** tek yerde toplar. Üretim veritabanına ait son durum en alttadır.
 
+> **Güncel durum (2026-11-25, bu çalışma ağacı):** aşağıdaki 31/50/68 test kayıtları kendi tarihlerine aittir. Bu oturumda uygulama `0.7.0`, kod şeması **v8**, üretim DB hâlâ **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` ile değişmedi. Temiz build 0 uyarı/0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. migration/restore/SRS/seed/UI düzeltmeleri ve kalan riskler `CHANGELOG.md` / `DEVELOPMENT_PLAN.md` içinde; commit/push yapılmadı.
+
 ---
 
 ## 1. Aşama 1 – Temel kabuğun doğrulanması

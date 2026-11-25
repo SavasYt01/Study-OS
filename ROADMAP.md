@@ -1,5 +1,7 @@
 # Study OS – mimari ve geliştirme yol haritası
 
+> **Güncel durum (2026-11-25):** kod şeması **v8**, üretim DB hâlâ **v5** (salt-okunur), uygulama sürümü `0.7.0`. Aşağıdaki aşama kayıtları tarihsel ilerlemeyi anlatır; “tamamlandı” ifadeleri kendi tarihine aittir. Bu oturumda migration/restore güvenliği, SRS/seed tutarlılığı ve gerçek Dashboard/UI akışları düzeltildi; temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **158/158** geçti; commit/push yapılmadı. Ayrıntılar `DEVELOPMENT_PLAN.md` ve `CHANGELOG.md` içinde.
+
 ## Ürün hedefi
 
 TYT + AYT + okul dersleri + İngilizce + yazılım öğrenimini tek masaüstü uygulamasında birleştirmek. Sistem öğrencinin yalnızca çalışma süresini değil, konu hâkimiyetini ve tekrar ihtiyacını da takip etmeli.

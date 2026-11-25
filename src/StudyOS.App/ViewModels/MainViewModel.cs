@@ -42,6 +42,7 @@ public partial class MainViewModel : ObservableObject
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
 
         currentPage = _dashboard;
+        RebuildMenuSections();
     }
 
     [ObservableProperty] private object currentPage;
@@ -52,23 +53,52 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool isSidebarCollapsed;
     [ObservableProperty] private bool showAllModules = true;
     [ObservableProperty] private bool hasRecommended;
+    [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string scopeLabel = "Profil kapsamı seçilmedi";
 
+    // Tek bir benzersiz anahtar kümesinden beslenir: önerilen kısayollar ile
+    // bölüm menüleri aynı sayfayı iki kez göstermez, ikisi de aynı aktif stili üretmez.
     public ObservableCollection<NavigationItem> PrimaryNavItems { get; } = [];
+    public ObservableCollection<NavigationItem> WorkspaceNavItems { get; } = [];
+    public ObservableCollection<NavigationItem> ContentNavItems { get; } = [];
+    public ObservableCollection<NavigationItem> GrowthNavItems { get; } = [];
+    public ObservableCollection<NavigationItem> OtherNavItems { get; } = [];
 
     public string AllModulesToggleLabel => ShowAllModules ? "Önerilenlere dön" : "Tüm modüller";
 
+    // Daralt/genişlet durumu tek kaynaktan (IsSidebarCollapsed) türetilir.
+    public string SidebarToggleLabel => IsSidebarCollapsed ? "Genişlet" : "Daralt";
+    public string SidebarToggleGlyph => IsSidebarCollapsed ? "⇥" : "⇤";
+    public string SidebarToggleTooltip => IsSidebarCollapsed
+        ? "Menüyü genişlet (⇥)"
+        : "Menüyü daralt (⇤)";
+
     partial void OnShowAllModulesChanged(bool value) => OnPropertyChanged(nameof(AllModulesToggleLabel));
+
+    partial void OnIsSidebarCollapsedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(SidebarToggleLabel));
+        OnPropertyChanged(nameof(SidebarToggleGlyph));
+        OnPropertyChanged(nameof(SidebarToggleTooltip));
+    }
 
     public event Action? RequestSetup;
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
-        NeedsSetup = !await _repository.HasProfileAsync(cancellationToken);
-        ApplyProfileScope(await _repository.LoadAsync(cancellationToken));
-        await _dashboard.LoadAsync(cancellationToken);
-        await _settings.LoadAsync();
-        await _analytics.LoadAsync();
+        IsBusy = true;
+        try
+        {
+            NeedsSetup = !await _repository.HasProfileAsync(cancellationToken);
+            ApplyProfileScope(await _repository.LoadAsync(cancellationToken));
+            await _dashboard.LoadAsync(cancellationToken);
+            await _settings.LoadAsync();
+            await _analytics.LoadAsync();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     /// <summary>
@@ -83,6 +113,7 @@ public partial class MainViewModel : ObservableObject
             ScopeLabel = "Profil kapsamı seçilmedi • tüm modüller görünür";
             HasRecommended = false;
             ShowAllModules = true;
+            RebuildMenuSections();
             return;
         }
 
@@ -120,10 +151,49 @@ public partial class MainViewModel : ObservableObject
         ScopeLabel = string.Join(" • ", labels);
         HasRecommended = PrimaryNavItems.Count > 0;
         ShowAllModules = !HasRecommended;
+        RebuildMenuSections();
+    }
+
+    private static readonly string[] WorkspaceKeys =
+        ["dashboard", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
+    private static readonly string[] ContentKeys = ["learning-hub", "resource-catalog"];
+    private static readonly string[] GrowthKeys = ["analytics", "ai"];
+    private static readonly string[] OtherKeys = ["english", "coding", "library"];
+
+    /// <summary>
+    /// Tüm bölümler aynı anahtar listesinden üretilir; önerilen kısayolların
+    /// anahtarları bölümlerde tekrar edilmez. Böylece her sayfanın tek bir menü
+    /// düğmesi ve tek bir aktif menü stili vardır.
+    /// </summary>
+    private void RebuildMenuSections()
+    {
+        var recommended = new HashSet<string>(
+            PrimaryNavItems.Select(item => item.Key), StringComparer.OrdinalIgnoreCase);
+        Fill(WorkspaceNavItems, WorkspaceKeys, recommended);
+        Fill(ContentNavItems, ContentKeys, recommended);
+        Fill(GrowthNavItems, GrowthKeys, recommended);
+        Fill(OtherNavItems, OtherKeys, recommended);
+    }
+
+    private static void Fill(
+        ObservableCollection<NavigationItem> target, string[] keys, HashSet<string> recommended)
+    {
+        target.Clear();
+        foreach (var key in keys)
+        {
+            if (!recommended.Contains(key))
+            {
+                target.Add(CreateNavItem(key));
+            }
+        }
     }
 
     private static NavigationItem CreateNavItem(string key) => key switch
     {
+        "dashboard" => new(key, "Genel Bakış", "⌂"),
+        "ai" => new(key, "AI Öğretmen", "✳"),
+        "library" => new(key, "Kütüphanem", "▤"),
+        "settings" => new(key, "Ayarlar", "⚙"),
         "planner" => new(key, "Çalışma Planım", "▦"),
         "subjects" => new(key, "Derslerim", "◈"),
         "learning" => new(key, "Dersler ve Konular", "▤"),

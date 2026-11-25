@@ -27,6 +27,17 @@ public static class ReviewSchedulingService
         (3, "Kolay hatırladım")
     ];
 
+    /// <summary>Doğru cevabın tek kalite değeri. SRS yazımlarının tamamı bunu kullanır.</summary>
+    public const int CorrectAnswerQuality = 3;
+
+    /// <summary>Doğru cevapların merdiveni boşlamadan geçtiği tek hesaplama yolu.</summary>
+    public static (int IntervalDays, int Repetitions) ScheduleCorrectAnswer(int repetitions) =>
+        Schedule(CorrectAnswerQuality, repetitions);
+
+    /// <summary>Doğru cevap için geçmiş/olay kayıtlarında kullanılan tek etiket.</summary>
+    public static string CorrectAnswerLabel =>
+        Ratings.First(r => r.Quality == CorrectAnswerQuality).Label;
+
     /// <summary>Verilen değerlendirme ve tekrar sayısı için sonraki aralığı hesaplar.</summary>
     public static (int IntervalDays, int Repetitions) Schedule(int quality, int repetitions)
     {

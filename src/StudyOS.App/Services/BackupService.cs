@@ -35,8 +35,13 @@ public sealed class BackupService
         _replaceFile = replaceFile ?? throw new ArgumentNullException(nameof(replaceFile));
     }
 
-    public async Task<string> CreateBackupAsync(
-        string? directory = null, CancellationToken cancellationToken = default)
+    public Task<string> CreateBackupAsync(
+        string? directory = null, CancellationToken cancellationToken = default) =>
+        CreateBackupAsync(directory, DatabaseSchema.CurrentVersion, cancellationToken);
+
+    /// <summary>Koruyucu yedek, mevcut dosyanın kendi sürümüyle doğrulanır.</summary>
+    private async Task<string> CreateBackupAsync(
+        string? directory, int expectedVersion, CancellationToken cancellationToken)
     {
         var targetDirectory = directory ?? Path.Combine(
             Path.GetDirectoryName(_context.DatabasePath)!, "backups");
@@ -56,7 +61,7 @@ public sealed class BackupService
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
-        await DatabaseMigrationService.VerifyBackupAsync(path, DatabaseSchema.CurrentVersion, cancellationToken);
+        await DatabaseMigrationService.VerifyBackupAsync(path, expectedVersion, cancellationToken);
         return path;
     }
 
@@ -93,6 +98,11 @@ public sealed class BackupService
         var copiedSideFiles = new List<string>();
         string? protectiveBackupPath = null;
         var hadTarget = File.Exists(databasePath);
+        // Koruyucu yedek mevcut dosyanın sürümünü taşır; geri alma doğrulaması
+        // "güncel sürüm" varsayımıyla yapılırsa eski sürümlü hedef geri getirilemez.
+        var originalVersion = hadTarget
+            ? await DatabaseMigrationService.ReadVersionAsync(_context, cancellationToken)
+            : 0;
         var targetReplaced = false;
 
         try
@@ -104,28 +114,27 @@ public sealed class BackupService
             if (hadTarget)
             {
                 protectiveBackupPath = await CreateBackupAsync(
-                    directory: Path.Combine(directory, "backups"), cancellationToken);
-                await using (var checkpointConnection = await _context.CreateConnectionAsync(cancellationToken))
-                await using (var checkpoint = checkpointConnection.CreateCommand())
+                    Path.Combine(directory, "backups"), originalVersion, cancellationToken);
+                await DatabaseMigrationService.CheckpointAndVerifyAsync(databasePath, cancellationToken);
+                using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
                 {
-                    checkpoint.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-                    await checkpoint.ExecuteScalarAsync(cancellationToken);
-                }
-                // Havuzdaki bağlantılar dosya tanıtıcısı tuttuğu için replace engellenebilir;
-                // yedek alındıktan ve checkpoint tamamlandıktan sonra boş havuzları kapatırız.
-                SqliteConnection.ClearAllPools();
-                DeleteSideFiles(databasePath);
+                    DeleteSideFiles(databasePath);
 
-                var replaceBackup = Path.Combine(directory,
-                    $"studyos_prerestore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
-                _replaceFile(tempPath, databasePath, replaceBackup);
-                targetReplaced = true;
-                DeleteSideFiles(databasePath);
+                    var replaceBackup = Path.Combine(directory,
+                        $"studyos_prerestore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+                    _replaceFile(tempPath, databasePath, replaceBackup);
+                    targetReplaced = true;
+                    DeleteSideFiles(databasePath);
+                }
             }
             else
             {
-                File.Move(tempPath, databasePath, overwrite: false);
-                targetReplaced = true;
+                // Hedef yokken de kilit alınır; tamamlanmamış dosya bırakılmaz.
+                using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
+                {
+                    File.Move(tempPath, databasePath, overwrite: false);
+                    targetReplaced = true;
+                }
             }
 
             await _migrateAfterRestore(databasePath, cancellationToken);
@@ -134,11 +143,19 @@ public sealed class BackupService
         }
         catch (Exception exception)
         {
-            if (hadTarget && targetReplaced && protectiveBackupPath is not null && File.Exists(protectiveBackupPath))
+            if (hadTarget && targetReplaced)
             {
+                if (protectiveBackupPath is null || !File.Exists(protectiveBackupPath))
+                {
+                    throw new InvalidOperationException(
+                        "Geri yükleme başarısız oldu ve koruyucu yedek bulunamadı. " +
+                        $"Mevcut dosya korunmuş olabilir; elle müdahale etmeyin. {exception.Message}", exception);
+                }
+
                 try
                 {
-                    await RollbackToProtectiveBackupAsync(protectiveBackupPath, databasePath, cancellationToken);
+                    await RollbackToProtectiveBackupAsync(
+                        protectiveBackupPath, databasePath, originalVersion, cancellationToken);
                 }
                 catch (Exception rollbackException)
                 {
@@ -156,9 +173,11 @@ public sealed class BackupService
             if (!hadTarget && targetReplaced)
             {
                 // Korunacak önceki veri yok; yarı yüklenmiş dosyayı bırakmayalım.
-                SqliteConnection.ClearAllPools();
-                DeleteSideFiles(databasePath);
-                DeleteIfExists(databasePath);
+                using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
+                {
+                    DeleteSideFiles(databasePath);
+                    DeleteIfExists(databasePath);
+                }
             }
 
             throw;
@@ -175,11 +194,11 @@ public sealed class BackupService
     }
 
     private async Task RollbackToProtectiveBackupAsync(
-        string protectiveBackupPath, string databasePath, CancellationToken cancellationToken)
+        string protectiveBackupPath, string databasePath, int expectedVersion, CancellationToken cancellationToken)
     {
         var directory = Path.GetDirectoryName(databasePath)!;
         await DatabaseMigrationService.VerifyBackupAsync(
-            protectiveBackupPath, DatabaseSchema.CurrentVersion, cancellationToken);
+            protectiveBackupPath, expectedVersion, cancellationToken);
 
         var rollbackPath = Path.Combine(directory, $"studyos.rollback.{Guid.NewGuid():N}.db");
         var copiedSideFiles = new List<string>();
@@ -188,17 +207,19 @@ public sealed class BackupService
             CopyDatabaseWithSideFiles(protectiveBackupPath, rollbackPath, copiedSideFiles);
             await CheckpointAsync(rollbackPath, cancellationToken);
             await DatabaseMigrationService.VerifyBackupAsync(
-                rollbackPath, DatabaseSchema.CurrentVersion, cancellationToken);
+                rollbackPath, expectedVersion, cancellationToken);
 
-            SqliteConnection.ClearAllPools();
-            DeleteSideFiles(databasePath);
-            var failedRestorePath = Path.Combine(directory,
-                $"studyos_failed_restore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
-            _replaceFile(rollbackPath, databasePath, failedRestorePath);
-            DeleteSideFiles(databasePath);
+            using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
+            {
+                DeleteSideFiles(databasePath);
+                var failedRestorePath = Path.Combine(directory,
+                    $"studyos_failed_restore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+                _replaceFile(rollbackPath, databasePath, failedRestorePath);
+                DeleteSideFiles(databasePath);
+            }
 
             await DatabaseMigrationService.VerifyBackupAsync(
-                databasePath, DatabaseSchema.CurrentVersion, cancellationToken);
+                databasePath, expectedVersion, cancellationToken);
             await DatabaseMigrationService.EnableWalAsync(databasePath, cancellationToken);
         }
         finally
@@ -257,14 +278,8 @@ public sealed class BackupService
         }
     }
 
-    private static async Task CheckpointAsync(string path, CancellationToken cancellationToken)
-    {
-        var context = new DatabaseContext(path);
-        await using var connection = await context.CreateConnectionAsync(cancellationToken);
-        await using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-        await command.ExecuteScalarAsync(cancellationToken);
-    }
+    private static Task CheckpointAsync(string path, CancellationToken cancellationToken) =>
+        DatabaseMigrationService.CheckpointAndVerifyAsync(path, cancellationToken);
 
     private static void DeleteSideFiles(string databasePath)
     {

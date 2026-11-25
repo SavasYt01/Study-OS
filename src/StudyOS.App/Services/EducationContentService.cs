@@ -30,6 +30,15 @@ public static class EducationLinkOpener
     }
 }
 
+/// <summary>Bekleyen tekrarların kaynak bazında dökümü (kapalı kayıtlar hariç).</summary>
+public sealed record PendingReviewCounts(
+    int SrsOpen,
+    int LegacyWrongBookOpen,
+    int LegacyFlashcardsOpen)
+{
+    public int Total => SrsOpen + LegacyWrongBookOpen + LegacyFlashcardsOpen;
+}
+
 /// <summary>
 /// Konu merkezli öğrenme akışı: içerik okuma, kaynak filtreleri, favoriler,
 /// ilerleme, mini test, kişisel not ve tekrar geçmişi. Tüm SQL parametrelidir.
@@ -53,6 +62,18 @@ public sealed class EducationContentService(EntityRepository repository)
         LEFT JOIN resource_favorites f ON f.resource_id = r.id
         LEFT JOIN resource_progress p ON p.resource_id = r.id
         LEFT JOIN resource_watch_progress w ON w.resource_id = r.id
+        """;
+
+    /// <summary>
+    /// Yanlış defteri çözüm notu için tek birleştirme kuralı: kullanıcı notu boşsa
+    /// üretilen metin yazılır; doluysa korunur ve eksik yönlendirme bir kez eklenir.
+    /// </summary>
+    private const string SolutionNoteCaseSql = """
+        CASE
+            WHEN COALESCE(solution_note, '') = '' THEN $generated
+            WHEN instr(solution_note, $guidance) > 0 THEN solution_note
+            ELSE solution_note || char(10) || $guidance
+        END
         """;
 
     /// <summary>İçerik akışı hatalarını uygulama hata kaydına yazar.</summary>
@@ -310,7 +331,27 @@ public sealed class EducationContentService(EntityRepository repository)
             var open = await repository.QueryAsync(
                 "SELECT COUNT(*) AS n FROM learning_review_items WHERE topic_key = $key AND is_mastered = 0;",
                 ("$key", topicKey));
-            if (Convert.ToInt32(open[0].Number("n")) > 0)
+            var openWrongBook = await repository.QueryAsync(
+                """
+                SELECT COUNT(DISTINCT e.id) AS n
+                FROM question_errors e
+                WHERE COALESCE(e.is_mastered, 0) = 0
+                  AND (
+                    EXISTS (
+                        SELECT 1 FROM question_error_review_links l
+                        JOIN lesson_quiz_map m ON m.question_id = l.question_id
+                        WHERE l.question_error_id = e.id AND m.topic_key = $key
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM question_error_review_links l
+                        JOIN learning_review_items i ON i.item_key = l.review_item_key
+                        WHERE l.question_error_id = e.id AND i.topic_key = $key
+                    )
+                  );
+                """,
+                ("$key", topicKey));
+            if (Convert.ToInt32(open[0].Number("n")) > 0 ||
+                Convert.ToInt32(openWrongBook[0].Number("n")) > 0)
             {
                 throw new InvalidOperationException(
                     "Bu konuda çözülmemiş yanlışlar var. Önce tekrar listesindeki soruları doğru çözerek kayıtları tamamlayın.");
@@ -430,16 +471,8 @@ public sealed class EducationContentService(EntityRepository repository)
         }
         else if (isCorrect && hadOpenReview)
         {
+            // SRS aralığı, olay kaydı ve review_history tek kuraldan üretilir.
             await MasterReviewItemAsync(db, itemKey);
-            if (!string.IsNullOrEmpty(topicKey))
-            {
-                await db.InsertAsync("review_history", new Dictionary<string, object?>
-                {
-                    ["topic_key"] = topicKey,
-                    ["action"] = "quiz_retry_correct",
-                    ["note"] = prompt
-                });
-            }
         }
 
         return new QuizResult(isCorrect, correct, explanation, !isCorrect, isCorrect && hadOpenReview);
@@ -461,7 +494,13 @@ public sealed class EducationContentService(EntityRepository repository)
     {
         var itemKey = $"quiz:{questionId}";
         var rows = await db.QueryAsync(
-            "SELECT topic_key, prompt FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+            """
+            SELECT i.topic_key, i.prompt, COALESCE(q.explanation, '') AS explanation
+            FROM learning_review_items i
+            LEFT JOIN questions q ON q.id = $question
+            WHERE i.item_key = $key;
+            """,
+            ("$key", itemKey), ("$question", questionId));
         if (rows.Count == 0)
         {
             throw new InvalidOperationException("Bu soru için açık bir yanlış kaydı bulunamadı.");
@@ -470,6 +509,7 @@ public sealed class EducationContentService(EntityRepository repository)
         var topicKey = rows[0].Text("topic_key") ?? "";
         var prompt = rows[0].Text("prompt") ?? "";
         var guidance = ReviewSchedulingService.Guidance(reason);
+        var generated = BuildGeneratedSolutionNote(rows[0].Text("explanation"), guidance);
         await db.ExecuteAsync(
             """
             UPDATE learning_review_items SET error_reason = $reason,
@@ -484,14 +524,12 @@ public sealed class EducationContentService(EntityRepository repository)
             var (placeholders, parameters) = BuildInClause(ids);
             var all = parameters.ToList();
             all.Add(("$reason", reason));
+            all.Add(("$generated", generated));
             all.Add(("$guidance", guidance));
             await db.ExecuteAsync(
                 $"""
                 UPDATE question_errors SET mistake_reason = $reason,
-                    solution_note = CASE
-                        WHEN instr(COALESCE(solution_note, ''), $guidance) > 0 THEN solution_note
-                        ELSE COALESCE(solution_note, '') || char(10) || $guidance
-                    END
+                    solution_note = {SolutionNoteCaseSql}
                 WHERE id IN ({placeholders});
                 """,
                 all.ToArray());
@@ -504,6 +542,39 @@ public sealed class EducationContentService(EntityRepository repository)
             ["action"] = "error_reason",
             ["note"] = $"{prompt} • {reason}"
         });
+    }
+
+    /// <summary>
+    /// Analiz/öğretmen ekranları için bekleyen tekrarların tek sayım API'si.
+    /// Vadeli olmasa da açık kayıtlar bekliyor sayılır; kapalı kayıtlar sayılmaz.
+    /// </summary>
+    public async Task<int> GetPendingReviewCountAsync() => (await GetPendingReviewSourcesAsync()).Total;
+
+    /// <summary>
+    /// Açık SRS kayıtları ile SRS'ye bağlanmamış eski yanlış defteri/kart
+    /// kayıtlarını kaynak bazında verir; bağlı eski satırlar çift sayılmaz.
+    /// </summary>
+    public async Task<PendingReviewCounts> GetPendingReviewSourcesAsync()
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT
+                (SELECT COUNT(*) FROM learning_review_items
+                  WHERE COALESCE(is_mastered, 0) = 0) AS srs_open,
+                (SELECT COUNT(*) FROM question_errors e
+                  WHERE COALESCE(e.is_mastered, 0) = 0
+                    AND NOT EXISTS (
+                        SELECT 1 FROM question_error_review_links l
+                        WHERE l.question_error_id = e.id AND l.review_item_key IS NOT NULL))
+                    AS legacy_wrongbook_open,
+                (SELECT COUNT(*) FROM flashcards
+                  WHERE COALESCE(is_mastered, 0) = 0) AS legacy_flashcards_open;
+            """);
+        var row = rows[0];
+        return new PendingReviewCounts(
+            Convert.ToInt32(row.Number("srs_open")),
+            Convert.ToInt32(row.Number("legacy_wrongbook_open")),
+            Convert.ToInt32(row.Number("legacy_flashcards_open")));
     }
 
     /// <summary>
@@ -661,10 +732,19 @@ public sealed class EducationContentService(EntityRepository repository)
         await repository.ExecuteInTransactionAsync(db => RateReviewItemCoreAsync(db, itemKey, quality));
     }
 
-    private static async Task RateReviewItemCoreAsync(EntityRepository db, string itemKey, int quality)
+    private static async Task RateReviewItemCoreAsync(EntityRepository db, string itemKey, int quality) =>
+        await ApplyReviewGradeAsync(db, itemKey, quality, markMastered: false);
+
+    /// <summary>
+    /// Bütün SRS değerlendirmelerinin geçtiği tek yazım yolu: aralık/yineleme
+    /// Schedule'dan gelir; kayıt, olay ve geçmiş aynı değerlerle yazılır.
+    /// </summary>
+    private static async Task ApplyReviewGradeAsync(
+        EntityRepository db, string itemKey, int quality, bool markMastered)
     {
         var rows = await db.QueryAsync(
-            "SELECT repetitions, topic_key FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
+            "SELECT repetitions, topic_key, prompt FROM learning_review_items WHERE item_key = $key;",
+            ("$key", itemKey));
         if (rows.Count == 0)
         {
             throw new InvalidOperationException("Tekrar kaydı bulunamadı.");
@@ -673,15 +753,18 @@ public sealed class EducationContentService(EntityRepository repository)
         var (interval, repetitions) = ReviewSchedulingService.Schedule(
             quality, Convert.ToInt32(rows[0].Number("repetitions")));
         var due = DateTime.UtcNow.AddDays(interval).ToString("yyyy-MM-dd HH:mm:ss");
+        var label = ReviewSchedulingService.Ratings.First(r => r.Quality == quality).Label;
+        var prompt = rows[0].Text("prompt") ?? "";
         await db.ExecuteAsync(
             """
             UPDATE learning_review_items SET interval_days = $interval,
                 repetitions = $repetitions, due_at = $due, last_quality = $quality,
-                last_reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+                last_reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
+                is_mastered = CASE WHEN $mastered = 1 THEN 1 ELSE is_mastered END
             WHERE item_key = $key;
             """,
             ("$key", itemKey), ("$interval", interval), ("$repetitions", repetitions),
-            ("$due", due), ("$quality", quality));
+            ("$due", due), ("$quality", quality), ("$mastered", markMastered ? 1 : 0));
         await db.InsertAsync("learning_review_events", new Dictionary<string, object?>
         {
             ["item_key"] = itemKey,
@@ -692,8 +775,8 @@ public sealed class EducationContentService(EntityRepository repository)
         await db.InsertAsync("review_history", new Dictionary<string, object?>
         {
             ["topic_key"] = rows[0].Text("topic_key") ?? "",
-            ["action"] = "srs_reviewed",
-            ["note"] = $"{ReviewSchedulingService.Ratings.First(r => r.Quality == quality).Label} • {interval} gün"
+            ["action"] = markMastered ? "quiz_retry_correct" : "srs_reviewed",
+            ["note"] = markMastered ? $"{prompt} • {label} • {interval} gün" : $"{label} • {interval} gün"
         });
     }
 
@@ -882,20 +965,18 @@ public sealed class EducationContentService(EntityRepository repository)
         var itemKey = $"quiz:{questionId}";
         var ids = await FindQuestionErrorIdsAsync(db, questionId, itemKey, prompt);
         var guidance = ReviewSchedulingService.Guidance(reason);
+        var generated = BuildGeneratedSolutionNote(explanation, guidance);
         if (ids.Count > 0)
         {
             var (placeholders, parameters) = BuildInClause(ids);
             var all = parameters.ToList();
             all.Add(("$reason", reason));
+            all.Add(("$generated", generated));
             all.Add(("$guidance", guidance));
-            all.Add(("$explanation", explanation));
             await db.ExecuteAsync(
                 $"""
                 UPDATE question_errors SET mistake_reason = $reason,
-                    solution_note = CASE
-                        WHEN COALESCE($explanation, '') = '' THEN $guidance
-                        ELSE $explanation || char(10) || $guidance
-                    END,
+                    solution_note = {SolutionNoteCaseSql},
                     next_review_at = datetime('now', '+1 day'),
                     review_interval_days = 1, is_mastered = 0
                 WHERE id IN ({placeholders});
@@ -909,7 +990,7 @@ public sealed class EducationContentService(EntityRepository repository)
         {
             ["question_text"] = prompt,
             ["mistake_reason"] = reason,
-            ["solution_note"] = string.IsNullOrWhiteSpace(explanation) ? guidance : explanation + Environment.NewLine + guidance,
+            ["solution_note"] = generated,
             ["next_review_at"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss"),
             ["review_interval_days"] = 1,
             ["is_mastered"] = 0
@@ -917,39 +998,31 @@ public sealed class EducationContentService(EntityRepository repository)
         await EnsureLinksAsync(db, [newId], questionId, itemKey);
     }
 
+    private static string BuildGeneratedSolutionNote(string? explanation, string guidance) =>
+        string.IsNullOrWhiteSpace(explanation) ? guidance : explanation + Environment.NewLine + guidance;
+
     private async Task MasterReviewItemAsync(EntityRepository db, string itemKey)
     {
-        var due = DateTime.UtcNow.AddDays(30).ToString("yyyy-MM-dd HH:mm:ss");
-        await db.ExecuteAsync(
-            """
-            UPDATE learning_review_items SET is_mastered = 1,
-                repetitions = 4, interval_days = 30, due_at = $due,
-                last_quality = 3, last_reviewed_at = CURRENT_TIMESTAMP,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE item_key = $key;
-            """,
-            ("$key", itemKey), ("$due", due));
-        await db.InsertAsync("learning_review_events", new Dictionary<string, object?>
-        {
-            ["item_key"] = itemKey,
-            ["quality"] = 3,
-            ["interval_days"] = 30,
-            ["due_at"] = due
-        });
+        // Doğru cevap Quality=3'tür; sabit 4/30/3 yazımı yoktur.
+        await ApplyReviewGradeAsync(db, itemKey, ReviewSchedulingService.CorrectAnswerQuality, markMastered: true);
 
-        var promptRow = await db.QueryAsync(
-            "SELECT prompt FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
-        if (promptRow.Count == 0) return;
-        var prompt = promptRow[0].Text("prompt") ?? "";
-        var ids = await FindQuestionErrorIdsAsync(db, QuestionIdFromItemKey(itemKey), itemKey, prompt);
+        var rows = await db.QueryAsync(
+            "SELECT prompt, interval_days, due_at FROM learning_review_items WHERE item_key = $key;",
+            ("$key", itemKey));
+        if (rows.Count == 0) return;
+        var interval = Convert.ToInt32(rows[0].Number("interval_days"));
+        var due = rows[0].Text("due_at") ?? "";
+        var ids = await FindQuestionErrorIdsAsync(
+            db, QuestionIdFromItemKey(itemKey), itemKey, rows[0].Text("prompt") ?? "");
         if (ids.Count == 0) return;
         var (placeholders, parameters) = BuildInClause(ids);
         var all = parameters.ToList();
         all.Add(("$due", due));
+        all.Add(("$interval", interval));
         await db.ExecuteAsync(
             $"""
             UPDATE question_errors SET is_mastered = 1,
-                next_review_at = $due, review_interval_days = 30
+                next_review_at = $due, review_interval_days = $interval
             WHERE id IN ({placeholders});
             """,
             all.ToArray());
@@ -968,8 +1041,17 @@ public sealed class EducationContentService(EntityRepository repository)
         Convert.ToInt32(row.Number("repetitions")),
         row.Text("due_at") ?? "",
         row.Number("is_mastered") != 0,
-        row.Number("last_quality") == 0 ? null : Convert.ToInt32(row.Number("last_quality")),
+        MapNullableNumber(row, "last_quality"),
         row.Text("last_reviewed_at"));
+
+    /// <summary>
+    /// Ham sütun NULL ise null, 0 ise geçerli kalite olarak okunur. Sayısal
+    /// dönüşümün 0 üretmesi NULL ile karıştırılmamalıdır.
+    /// </summary>
+    private static int? MapNullableNumber(EntityRow row, string column) =>
+        !row.Values.TryGetValue(column, out var raw) || raw is null or DBNull
+            ? null
+            : Convert.ToInt32(raw);
 
     private Task EnsureProgressAsync(string topicKey) => EnsureProgressAsync(repository, topicKey);
 

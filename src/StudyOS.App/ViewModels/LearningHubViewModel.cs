@@ -140,56 +140,92 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
     [ObservableProperty] private bool feedbackIsError;
     [ObservableProperty] private bool showRatings;
     [ObservableProperty] private bool canAnswerQuestion;
+    [ObservableProperty] private bool hasChoiceLoadError;
     [ObservableProperty] private bool isDone;
     [ObservableProperty] private bool isBusy;
+
+    public string ChoiceLoadMessage =>
+        "Bu tekrar kaydının dört seçeneği bulunamadı; yanıt düğmeleri gösterilmiyor. " +
+        "Aşağıdaki değerlendirmeyle tekrarı tamamlayabilirsiniz.";
 
     public bool CanAnswer => !IsBusy && CanAnswerQuestion && !IsDone;
     public bool CanRate => !IsBusy && ShowRatings && !IsDone;
 
-    partial void OnCanAnswerQuestionChanged(bool value) => AnswerCommand.NotifyCanExecuteChanged();
-    partial void OnShowRatingsChanged(bool value) => RateCommand.NotifyCanExecuteChanged();
+    partial void OnCanAnswerQuestionChanged(bool value)
+    {
+        AnswerCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanAnswer));
+    }
+    partial void OnShowRatingsChanged(bool value)
+    {
+        RateCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanRate));
+    }
     partial void OnIsDoneChanged(bool value)
     {
         AnswerCommand.NotifyCanExecuteChanged();
         RateCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanAnswer));
+        OnPropertyChanged(nameof(CanRate));
     }
     partial void OnIsBusyChanged(bool value)
     {
         AnswerCommand.NotifyCanExecuteChanged();
         RateCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanAnswer));
+        OnPropertyChanged(nameof(CanRate));
     }
 
     public DueReviewViewModel(LearningReviewItem item, EducationContentService service, Func<Task> onChanged)
         : this(service, onChanged)
     {
         Item = item;
-        CanAnswerQuestion = item.HasQuestion && !item.IsMastered;
+        // Seçenekler doğrulanmadan yanıt düğmeleri açılmaz; yalnızca derecelendirme
+        // yolu, soruya bağlı olmayan kayıtlar için başlangıçta kullanılabilir.
+        CanAnswerQuestion = false;
         ShowRatings = !item.HasQuestion || item.IsMastered;
     }
 
     /// <summary>Seçenek metinleri veritabanındaki gerçek sorudan yüklenir.</summary>
     public async Task InitializeAsync()
     {
-        if (!Item.HasQuestion)
+        if (!Item.QuestionId.HasValue)
         {
+            CanAnswerQuestion = false;
+            HasChoiceLoadError = false;
+            ShowRatings = true;
             return;
         }
 
         try
         {
-            Choices = await service.GetQuestionChoicesAsync(Item.QuestionId!.Value);
+            // Boş metinli satırlar gerçek seçenek sayılmaz; aksi halde dört boş
+            // yanıt düğmesi görünürdü.
+            var loaded = await service.GetQuestionChoicesAsync(Item.QuestionId.Value);
+            Choices = loaded.Where(choice => !string.IsNullOrWhiteSpace(choice.Text)).ToList();
         }
         catch (Exception ex)
         {
             FeedbackIsError = true;
             Feedback = "Soru seçenekleri yüklenemedi: " + ex.Message;
+            await service.LogErrorAsync(ex, "review.choices");
+        }
+
+        var hasFourChoices = Choices.Count == 4;
+        HasChoiceLoadError = !hasFourChoices;
+        CanAnswerQuestion = Item.QuestionId.HasValue && hasFourChoices && !Item.IsMastered;
+        ShowRatings = !CanAnswerQuestion;
+        if (HasChoiceLoadError)
+        {
+            FeedbackIsError = true;
+            Feedback = ChoiceLoadMessage;
         }
     }
 
     [RelayCommand(CanExecute = nameof(CanAnswer))]
     private async Task AnswerAsync(string letter)
     {
-        if (IsBusy || IsDone) return;
+        if (IsBusy || IsDone || !CanAnswerQuestion) return;
         IsBusy = true;
         try
         {

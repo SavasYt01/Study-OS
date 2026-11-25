@@ -1,5 +1,7 @@
 # Study OS — proje denetimi (Aşama 0)
 
+> **Güncel durum notu (2026-11-25):** Aşağıdaki rapor 2026-11-23/24 tarihli statik denetim ve o anki doğrulamalardır; `v6`, `68 test`, “dashboard demo” ve “geri yükleme yok” ifadeleri **kendi tarihlerine aittir**. Bu oturumda uygulama `0.7.0`, kod şeması **v8**, üretim DB **v5** ve SHA256 `b41b02e69e03208473f6b8926df0205a262b645fc157d2c392e525fbbc336226` (değişmedi); dashboard gerçek veriden besleniyor; Ayarlar’da doğrulanmış yedeften güvenli geri yükleme var. migration/restore/SRS/seed/UI düzeltmeleri için `CHANGELOG.md` ve `DEVELOPMENT_PLAN.md` içindeki yeni kayıtlara bakın. Son gerçek doğrulama: temiz build 0 uyarı/0 hata, `dotnet test --no-restore -c Release` **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**; `git diff --check` yalnızca LF/CRLF uyarıları. Commit/push yapılmadı.
+
 Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Bu oturumda denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
 
 ## Aşama 0 yeniden doğrulama (2026-11-23, güncel durum)

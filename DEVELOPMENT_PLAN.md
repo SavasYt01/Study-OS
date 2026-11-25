@@ -4,7 +4,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 
 ## 0. Ortak kararlar
 
-- Mevcut sürüm: **0.7.0**, kod şeması: **v6**, test: **68/68**, branch: `main`. Üretim DB son salt-okunur kontrolde v5; v6 migration bir sonraki gerçek açılışta yedekli uygulanır.
+- Mevcut sürüm: **0.7.0**, kod şeması: **v8**, branch: `main`. Güncel test sayısı aşağıdaki “Son doğrulama” kaydındadır. Üretim DB son salt-okunur kontrolde **v5**; migration yalnızca gerçek açılışta yedekli uygulanır. Bu oturumda üretime yazılmadı, commit/push yapılmadı.
 - Tek sürüm kaynağı: `StudyOS.App.csproj` → assembly → `AppVersionInfo`; Ayarlar ve pencere alt bilgisi bu değeri okur. Dokümanlar aynı değerle eşitlenir.
 - SQLite migration yalnızca eklemeli olur; mevcut tabloda `DROP/DELETE/ALTER` yapılmaz. Her migration yedekli ve transaction içinde olur.
 - Testler yalnızca geçici veritabanı kullanır. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` üzerinde test çalıştırılmaz.
@@ -12,6 +12,18 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 - Kullanıcı onayı olmadan commit, push, veri silme veya geri dönüşü zor işlem yapılmaz.
 - Lisansı GPL-3.0, `NOASSERTION` veya belirsiz projelerden kod/içerik kopyalanmaz; yalnızca fikir düzeyinde referans alınır.
 - Bir özellik; gerçek işlevi, DB kalıcılığı, hata yönetimi, UI erişimi, testi ve dokümantasyonu yoksa tamamlanmış sayılmaz.
+
+## 0.1 Son doğrulama (2026-11-25, bu çalışma ağacı)
+
+- P0: v1 etiketli ama v2+/bilinmeyen tablo içeren DB reddediliyor; dosya değiştirmeden önce WAL checkpoint sonucu ve açık bağlantı sayacı doğrulanıyor.
+- P0: restore, mevcut DB’nin kendi sürümündeki koruyucu yedekle doğrulanıyor; eski sürümlü hedefte geri alma artık başarısız olmuyor. İleri sürüm yedek/DB reddediliyor.
+- P1: tek SRS kuralı, kullanıcı çözüm notunun korunması, `last_quality=0`, konu bazlı `learned` guard’ı ve ortak pending-review API’si tamamlandı.
+- P1: seed güncellemeleri kalıcı alıştırma/quiz kimliklerini ve kullanıcı geçmişini koruyor; katalog dışı bağlantılar silinmiyor, uyarı olarak raporlanıyor.
+- P2: Dashboard gerçek veriden besleniyor; menü/odak/boş durum düzeltmeleri UI regresyon testleriyle kapsanıyor.
+- CI: workflow SDK pin’i `10.0.404` ile `global.json` uyumlu hale getirildi; canlı workflow sonucu kimlikli çalışma olmadan doğrulanmadı.
+- Gerçek komut çıktıları: `dotnet clean -c Release` → tamamlandı; `dotnet build --no-restore -c Release` → **0 uyarı / 0 hata**; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. `git diff --check` → yalnızca LF/CRLF uyarıları; üretim DB SHA256 `b41b02e…c336226` değişmedi.
+- İzole WPF smoke: `STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v8_final\studyos.db` ile pencere açıldı, hata penceresi/yükleniyor metni yok, menü glifleri görünür; DB `schema_version=8`, v7/v8 tabloları mevcut, `integrity_check=ok`, `foreign_key_check=0`, `app_errors=0`, stdout/stderr boş.
+- Aşağıdaki bölümler tarihsel plan/kapanış kayıtlarıdır; “güncel” ifadeleri kendi tarihlerine aittir.
 
 ## 1. Kullanıcı öncelik listesinin güncel karşılığı
 
@@ -21,7 +33,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 | P0 | Sürüm tutarsızlığı | ✅ Tamamlandı | 0.7.0 tek kaynaktan okunuyor. Aşama 0'da `AppVersionInfo` eklendi; alt bilgi assembly'den bağlandı. Belgeler eşitlendi. |
 | P0 | İlk açılış | ✅ Gerçek UI'da doğrulandı | Boş izole DB ile 6 adımlı sihirbaz tıklandı; profil + 19 ders oluştu, `onboarding_deferred=0`, `stderr` boş, ana pencere açıldı. |
 | P1 | Konu yönetimi | ✅ Tamamlandı | Aşama 1'de bağımsız ders CRUD, gerçek `subject_id` seçimi, yumuşak arşivleme ve bağımlılık korumalı silme eklendi. |
-| P1 | Dashboard | 🟡 Kısmen | Demo dashboard korunuyor; gerçek verilerle çalışan ayrı panel yok. Aşama 2'de yapılacak. |
+| P1 | Dashboard | ✅ Güncellendi | Genel Bakış gerçek görev/ilerleme kayıtlarını okuyor; veri yoksa boş durum gösteriliyor. |
 
 > Not: Kullanıcı değerlendirmesindeki “csproj 0.3.1 / alt bilgi v0.4 / v4 / 41 test” değerleri denetim anına aitti. 0.5.0 çalışması bunları çözmüş ve `2612eca` ile yayımlamıştır.
 
@@ -38,7 +50,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 - [x] RESEARCH_VALIDATION lisans/idAA doğrulaması yapıldı.
 - [x] Boş DB ile gerçek onboarding tamamlandı.
 - [x] Üretim DB bütünlüğü ve yedek varlığı doğrulandı.
-- [ ] Yedekten geri yükleme akışı henüz UI'da yok (Birleşik plan Aşama 7'ye alındı).
+- [x] Yedekten geri yükleme akışı Ayarlar ekranında; doğrulama, koruyucu yedek ve otomatik geri dönüş testleri var.
 - [x] Bu Aşama 0 değişiklikleri kullanıcı onayıyla commit/push edildi (`9b6175a`, `9f0eb9d`).
 
 **Kabul ölçütleri:** gerçek build/test çıktısı, gerçek UI çıktısı, üretim DB salt-okunur doğrulama, belgeler arasında sürüm/şema/test tutarlılığı.
@@ -247,3 +259,216 @@ OpenCode'un A1 raporundaki değişiklikler yerel çalışma ağacında bulundu v
 - **Doğrulama:** `dotnet clean` → `build --no-restore -c Release` → `test --no-restore -c Release` sırayla; build 0 uyarı/0 hata, test **68/68**. İzole WPF smoke `STUDYOS_DATABASE_PATH` ile, `stderr`/`stdout` boş, `app_errors=0`, `integrity_check=ok`, `foreign_key_check=[]`, `schema_version=6`, 38 tablo, WAL. Kanıt: `docs/images/18-v6-baslangic.png`–`21-v6-tekrar-secenekleri.png`.
 - **ENV-1:** `STUDYOS_DATABASE_PATH` yönlendirmesi gerçek WPF çalıştırmasında doğrulandı; smoke yalnızca `%TEMP%\opencode\studyos_v6_isolated` altındaki DB'ye yazdı. Üretim DB `C:\Users\Baris\AppData\Local\StudyOS\studyos.db` bu turda salt okundu/yazılmadı, v5/WAL durumunda kaldı.
 - **Dağıtım:** commit/push kullanıcı onayı olmadan yapılmadı; onay sonrası normal `git push origin main` planlandı (force push/tag/public release yok).
+
+# Ek Aşamalar — İkinci Copilot taramasının bulguları
+
+Aşağıdaki maddeler önce v8 kaynak kodunda yeniden doğrulandı, ardından bu oturumda uygulandı. Önceki planda bulunan migration, restore, seed, SRS, Dashboard/Analytics, UI, doküman ve test işleri geçerliliğini korur.
+
+**Durum özeti (2026-11-25, kanıtları `CHANGELOG.md` “Ek Aşamalar kapanışı” bölümünde):**
+
+| Madde | Durum |
+|---|---|
+| A1/A4 manuel kayıt çizelgesi ve ustalık geri dönüşü | Düzeltildi + test boşluğu kapandı |
+| B1/B2 AI/Analytics içerik konusu ve niyet önceliği | Düzeltildi + test boşluğu kapandı |
+| B3 ortak pending-review sayımı | Düzeltildi (önceki tur) + test boşluğu kapandı |
+| B4 çalışma oturumu akışı | Düzeltildi + test boşluğu kapandı |
+| B5 ertelenen görev | Düzeltildi + test boşluğu kapandı |
+| C1/C2 profil vaatleri ve kullanım saatleri | Ürün kararı gerekiyor |
+| D1/D2 `topic_content_links` kullanıcı faydası | Bilinçli olarak ertelendi (CRUD/FK korundu) |
+| D3 yerel tarih varsayılanı | Düzeltildi + test boşluğu kapandı |
+| E son doğrulama | Düzeltildi; CI canlı çalışması doğrulanmadı |
+
+Aşağıdaki maddelerin kendi metinleri denetim bulgusu olarak korunmuştur; uygulama kanıtı yukarıdaki tablo ve değişiklik günlüğündedir.
+
+## Öncelik A — Manuel tekrar kayıtları ve kuyruk tutarlılığı
+
+### A1. Yeni yanlış defteri ve kelime kartı kayıtlarını tekrar kuyruğuna ekle
+
+`ModuleViewModel.InsertCurrentRecordAsync` yalnızca `question_errors` veya `flashcards` kaydı ekliyorsa, yeni kayıt `legacy_review_schedule` içine yazılmıyor demektir. `EducationContentService.GetDueReviewsAsync` legacy kayıtları bu çizelgeyle birleştirdiği için yeni manuel kayıtlar İçerik Merkezi tekrar listesinde görünmeyebilir.
+
+Uygulama:
+
+1. `wrongbook` ve `english` modüllerinin ekleme, güncelleme, arşivleme ve silme akışlarını ayrı ayrı incele.
+2. Yeni yanlış/kart DB kaydı oluşturulduktan sonra gerçek yeni `id` değerini al.
+3. Aynı transaction içinde `legacy_review_schedule` satırını yaz:
+   - kaynak tablo ve yeni kayıt ID’si,
+   - `is_open`,
+   - ilk `due_at`,
+   - `interval_days`.
+4. İlk tekrar tarihinin ve açık/kapalı değerinin ürün anlamını belirle; quiz wrongbook akışıyla aynı davranışı kullan.
+5. Kullanıcı kaydı düzenlerse kaynak kayıtla çizelge aynı transaction içinde güncellensin.
+6. Kullanıcı ustalığı geri alırsa schedule tekrar açık hâle gelsin; kullanılacak yeni tarih politikasını açıkça belirle.
+7. Kayıt silinir/arşivlenirse schedule artığı kalmasın. Kaynak tabloda cascade yoksa çizelgeyi transaction içinde açıkça temizle.
+8. Bir adım başarısız olursa ana kayıt veya schedule tek başına kalmamalı.
+
+Testler:
+
+- Manuel yanlış ekle → due listesinde görünür.
+- Manuel kelime kartı ekle → due listesinde görünür.
+- Ustalaşılmamış kaydı ustalaşıldı yap → queue davranışı tanımlı ve doğru.
+- Ustalaşıldı kaydı tekrar açık yap → yeniden queue’da görünür.
+- Kaynak kayıt güncelleme/silme/arşivleme → schedule senkron.
+- Transaction ortasında hata → kaynak ve schedule birlikte rollback.
+
+### A2. Yeni ve legacy tekrar durumunun tek kuralını tanımla
+
+`learning_review_items`, `question_errors`, `flashcards` ve `legacy_review_schedule` birlikte kullanılıyor. Tüm ekranlar aynı “bekleyen tekrar” tanımını kullanmalı.
+
+- Ortak bir review-query/service metodu oluştur.
+- Learning Hub, Analytics, AI öğretmeni ve “konuyu öğrenildi işaretle” koruması aynı veri kuralına bağlansın.
+- Yeni quiz kaydı, manuel yanlış, kelime kartı ve legacy backfill senaryolarını ayrı test et.
+- Kayıtlar birden fazla kaynakta temsil ediliyorsa çift saymayı önle.
+- Konuyla ilişkilendirilemeyen manuel yanlış kaydının konuya özel guard’ı nasıl etkileyeceğini açıkça belirle; ilişki yoksa yanlış konuyu engelleme.
+
+### A3. Doğru retry SRS aralığını ve geçmişini normalleştir
+
+`MasterReviewItemAsync` doğru retry’de sabit `repetitions=4` ve `interval_days=30` yazıyorsa normal `ReviewSchedulingService.Schedule(...)` kuralından neden ayrıldığını belirle.
+
+- Ürün kuralı kalite 3 ise Schedule üzerinden mevcut tekrar sayısıyla hesapla.
+- Özel “öğrenildi, bakım tekrarı 30 gün sonra” kuralı isteniyorsa bunu ayrı ad ve davranışla belirt; normal kalite puanlaması gibi gösterme.
+- `learning_review_events`, `review_history`, `last_quality`, `last_reviewed_at`, `due_at` ve bağlı legacy kaydın tutarlılığını sağla.
+- Kalite 0’ın `NULL` gibi görünmesi sorununu da test kapsamına ekle.
+
+### A4. Ustalık geri alınırken legacy schedule’ı aç
+
+`ApplySpacedRepetition` yalnızca `is_mastered=1` olduğunda schedule yazıyorsa `1 → 0` değişikliği çizelgeyi eski kapalı durumunda bırakabilir.
+
+- Ustalık hem açılırken hem kapanırken schedule’ı senkronize et.
+- Ustalık geri alınırken kayıt `is_open=1` olmalı ve yeni due tarihi belirlenen politikaya göre ayarlanmalı.
+- Güncelleme ve schedule yazımı aynı transaction’da olmalı.
+- UI başarı mesajını ancak iki yazım da başarılıysa göster.
+- `1 → 0`, `0 → 1`, aynı değeri yeniden kaydetme ve hata senaryolarını test et.
+
+## Öncelik B — Analiz, Dashboard ve AI öğretmeni aynı veriyi kullansın
+
+### B1. Analytics içerik merkezi ilerlemesini de hesaba katsın
+
+`AnalyticsViewModel` yalnızca `topics` ve `topics.mastery_percent` okuyorsa, yalnızca `content_topics`/`topic_progress` kullanan öğrenci analizde eksik veya sıfır değer görebilir.
+
+- Önce v8 `topic_content_links` ilişkisinin bu iki evreni bağlamak için nasıl kullanılacağını belirle.
+- Açık eşleştirme varsa analytics’te ilgili kullanıcı konusu ve içerik konusunu nasıl sayacağını tanımla.
+- Çoktan-çoğa eşleşmede aynı konuyu iki kez sayma.
+- Eşleştirilmemiş içerik konularını kaybetme; “eşleşmiş kullanıcı konuları” ile “içerik kataloğu ilerlemesi”ni gerekirse ayrı metrik göster.
+- Dashboard, Analytics ve AI aynı ilerleme tanımlarını kullanmalı.
+
+Testler:
+
+- Sadece `topics` verisi olan profil.
+- Sadece `content_topics`/`topic_progress` verisi olan profil.
+- Açık eşleştirmeli kayıt.
+- Eşleşmemiş kayıt.
+- Çoktan-çoğa eşleşmede duplicate sayım.
+
+### B2. AI öğretmeninin verisini ve niyet sınıflandırmasını düzelt
+
+`AiTutorViewModel.BuildOfflineAnswerAsync` eski `topics` ve `question_errors` sayılarını kullanıyorsa İçerik Merkezi kayıtları veya legacy queue görünmeyebilir.
+
+- Konu sayısını ortak ilerleme sorgusuna bağla.
+- Bekleyen tekrar sayısını ortak review service’inden al.
+- İstek metnini önce bir niyet sınıfına ayır; sonra yanıt üret.
+- “İngilizce kelime tekrarı” hem İngilizce hem tekrar kelimesi içerdiğinde hangi yanıtın seçileceği açık olmalı. İngilizce kart niyetini tekrar genel yanlış defteri dalından önce doğru yakala.
+- Türkçe karakter normalizasyonunu değerlendir (`yanlış`, `ingilizce`, `İngilizce` gibi yazımlar).
+- Her niyetin örnek cümlelerini ve karışık anahtar sözcük durumlarını test et.
+- AI önerisindeki durum adı gerçek durum sözlüğüyle eşleşsin; `studying` gibi geçersiz/başka modelden gelen değerleri önermesin.
+
+### B3. Analiz seyrek veri kuralını metrik bazında uygula
+
+Mevcut kod 5 görev, 10 soru denemesi ve 2 denemeyi aynı anda istiyorsa kullanıcı çok çalışmış olsa bile “yeterli veri yok” uyarısı kalabilir.
+
+- `IsLoading` ile `IsSparse` ayrı durumlar olsun.
+- Her metrik/öneri kendi veri eşiğini kullansın.
+- Sınav kaydı olmayan kullanıcının soru doğruluğu metriği gösterilebilsin.
+- Örneklem yetersiz olan metrik için yalnızca o metriğe uyarı göster.
+- Kesin öneri üretmek için hangi veri gerektiğini kullanıcıya açıklayan metin ekle.
+- Sadece içerik merkezi kullanan öğrenci için de doğru analiz davranışını test et.
+
+### B4. Dashboard çalışma oturumu kartını gerçek akışa bağla
+
+Dashboard `study_sessions` okuyor; uygulamada bu tabloya kayıt oluşturan gerçek kullanıcı akışı yoksa kart normal kullanımda boş kalır.
+
+Birini uygula:
+
+1. Kullanıcının başlatıp bitireceği çalışma oturumu akışı ekle; süreyi ve ilgili konu/görev bağlantısını güvenli şekilde kaydet.
+2. Bu özellik mevcut kapsamda değilse çalışma ritmi kartını kaldır veya kullanıcı tarafından gerçekten girilen mevcut bir metriğe dönüştür.
+
+Testler:
+
+- Oturum başlat, tamamla, yeniden aç ve kaydın durduğunu doğrula.
+- Uygulama kapanması/iptal durumundaki yarım oturum politikasını belirle.
+- Bugünün yerel takvim günüyle oturum sayımının UTC nedeniyle kaymadığını doğrula.
+
+### B5. Ertelenmiş görevleri koru
+
+- Dashboard’da `postponed` görevlerin “kalan iş” ve tamamlanma oranına dahil edilip edilmeyeceğini belirle.
+- Checkbox tıklaması `postponed` durumunu `planned` veya `done` yapıp ertelemeyi silmemeli.
+- Erteleme ayrı eylem/durum olarak kalmalı veya ertelenen kayıtlar bugünkü görev listesinden filtrelenmeli.
+- DB yazımı başarısız olduğunda checkbox UI’ı geri alınmalı.
+- Ertelenen görev, sayaç ve checkbox hata yolu için test ekle.
+
+## Öncelik C — Profil ve kurulum vaatleri
+
+### C1. Okul ve uygunluk saatlerinin gerçek kullanımını belirle
+
+Onboarding “plan bu saatleri temel alacak, okul saatlerine rastgele görev yazmayacak” diyorsa ama planlayıcı yalnızca manuel tarih/süre CRUD yapıyor ve `study_availability` okumuyorsa bu vaat karşılanmıyor.
+
+- Bu slotların gerçekten otomatik planlamada kullanılıp kullanılacağını belirle.
+- Kullanılacaksa plan üretimini uygunluk saatleri ve okul bloklarıyla sınırla; çakışmaları test et.
+- Yakın zamanda kullanılmayacaksa metni “planlama tercihleri olarak saklanır, otomatik planlamada henüz kullanılmaz” diye düzelt veya alanları isteğe bağlı ayrı ayarlara taşı.
+- Kullanılmayan veriyi “planlayıcı kullanıyor” diye sunma.
+
+### C2. İngilizce seviyesi, yazılım hedefi ve AYT seçimlerini gerçek davranışla eşleştir
+
+- `EnglishLevel`, `CodingGoal`, `ScopeAyt` alanlarının nerede okunduğunu haritala.
+- İngilizce seviyesi gerçekten rota/kaynak/öneri filtrelemiyorsa kurulumdaki vaat ve açıklamayı düzelt veya filtrelemeyi uygula.
+- Coding goal seçimi rotayı değiştirmiyorsa bunu açıkça bildir; mevcut katalogda yalnızca C# başlangıç içeriği varsa hedef seçimini gereksiz seçeneklerle yanıltıcı yapma.
+- AYT seçimi menüde İçerik Merkezi’ni öne çıkarıyor ancak katalogda AYT rotası yoksa bunu kullanıcıya belirt veya uygun katalog ekle.
+- Profil kapsamı menüde “öncelik” mi, “içerik filtresi” mi netleştir; tüm modüller erişimini koru.
+- Her profil alanı için “saklanıyor”, “menüyü sıralıyor”, “seed’i filtreliyor” veya “öneri üretiyor” davranışını dokümante et.
+
+## Öncelik D — Konu eşleştirme, eski metotlar ve tarih
+
+### D1. Konu eşleştirme modülüne görünür kullanıcı faydası kazandır
+
+`topic_content_links` yalnızca eklenip listeleniyorsa ve diğer ekranlar okumuyorsa:
+
+- Eşleştirmenin bugün hangi işlemi mümkün kıldığını arayüzde açıkça anlat.
+- İlk entegrasyon olarak Analytics/Dashboard’da eşleşen iki konu evrenini kontrollü bağla veya modülü metadata yönetimi olarak açıkça etiketle.
+- Eşleme olmadan isimden otomatik ilişki üretme.
+- Eşleme silme ve çoktan-çoğa sayımın etkisini test et.
+
+### D2. Eski topic-geneli ilerleme metotlarını ayır veya kaldır
+
+`MarkVideoWatchedAsync` ve `MarkExerciseSolvedAsync` arayüzden çağrılmıyor, yeni akış `SetResourceWatchedAsync` ve `SetExerciseSolvedAsync` kullanıyorsa:
+
+- Önce tüm üretim çağrılarını, test ve backfill kullanımını ara.
+- Geriye uyumluluk gerekiyorsa metotları açıkça `Legacy` olarak adlandır ve yalnızca migration/backfill için kullan.
+- Üretim çağrısı yoksa kaldır; iki ayrı ilerleme otoritesi bırakma.
+- Eski metotları kaldırmadan önce legacy flag backfill ve kullanıcı verisi geçişi güvenli olmalı.
+
+### D3. Deneme tarihi varsayılanını yerel günle başlat
+
+`ModuleCatalog` varsayılan `exam_date` değerini `DateTime.UtcNow` ile kuruyorsa Türkiye’de yerel gün ile UTC günü farklı olduğunda tarih önceki gün görünebilir.
+
+- Takvim günü alanı için yerel gün/`DateOnly` kullan.
+- Gerçek zaman damgalarını UTC saklama kuralını değiştirme.
+- UTC gününün henüz değişmediği Türkiye akşam saatleri için test ekle.
+- Kullanıcının seçtiği tarihi kayıt ve liste sıralamasında aynı gün göster.
+
+## Öncelik E — Son doğrulama
+
+- Bu ek maddeleri mevcut v8 deposunda önce testle yeniden doğrula.
+- İlgili yeni testleri izole DB’de ekle.
+- Release build ve tüm testleri çalıştır; test sayısını sadece gerçek çıktıdan yaz.
+- WPF smoke içinde manuel yanlış/kart eklemenin tekrar listesinde görünmesini, Analytics ve AI sayılarının ortak kaynak kullanmasını, ertelenmiş görev davranışını ve profil vaatlerini doğrula.
+- Üretim DB’sine yazma; hash’in aynı kaldığını salt okunur kontrolde doğrula.
+- Dokümanlardaki v6/68/50 test ve restore “planlandı” çelişkilerini tek seferde düzelt; tarihsel changelog kayıtlarını silme.
+- Son raporda her madde için “düzeltildi”, “test boşluğu kapandı”, “ürün kararı gerekiyor” veya “bilinçli olarak ertelendi” durumunu ve kanıtını belirt.
+- Commit veya push yapma.
+
+### Ek Aşamalar sonucu (2026-11-25)
+
+- Exclusive gate: `EnterExclusiveAsync` + `EnterAsync` + 5 yeni test; migration/restore swap'leri kilit altında.
+- Manuel yanlış/kart: insert/update/delete aynı transaction, `1 → 0` yeniden açılır, SRS bağlantılı kayıtta çift kuyruk yok; 7 yeni test.
+- Dashboard: gerçek oturum aç/bit butonu ve yerel saat kaydı; postponed görev gizlenir ama DB'de korunur; 2 yeni test.
+- AI/Analytics/tarih: İngilizce niyet önceliği, `content_topics` sayımı, çift sayımsız ilerleme, yerel `exam_date`; 3 yeni test.
+- Gerçek doğrulama: temiz build 0/0, `dotnet test --no-restore -c Release` → 158/158; izole WPF smoke v8, `integrity ok`, FK 0, `app_errors=0`, oturum satırı mevcut; üretim DB hash’i değişmedi. Commit/push yapılmadı.

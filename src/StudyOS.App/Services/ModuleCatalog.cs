@@ -269,7 +269,10 @@ public static class ModuleCatalog
             [
                 new ModuleField("exam_name", "Deneme adı", "Örn. TTY 1"),
                 new ModuleField("exam_type", "Tür", "tyt / ayt / school", "tyt", ExamTypeChoices),
-                new ModuleField("exam_date", "Tarih", "yyyy-MM-dd", DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                // UTC tarihi Türkiye'de akşam saatlerinde önceki günü gösterir;
+                // varsayılan her zaman kullanıcının yerel takvim günü olur.
+                new ModuleField("exam_date", "Tarih", "yyyy-MM-dd",
+                    DateOnly.FromDateTime(DateTime.Now).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 new ModuleField("correct_count", "Doğru", "0", "0"),
                 new ModuleField("wrong_count", "Yanlış", "0", "0"),
                 new ModuleField("blank_count", "Boş", "0", "0"),

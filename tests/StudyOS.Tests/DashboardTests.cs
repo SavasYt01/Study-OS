@@ -74,6 +74,58 @@ public class DashboardTests
         Assert.Null(reopened[0].Text("completed_at"));
     }
 
+    [Fact]
+    public async Task Dashboard_ToggleSession_CreatesAndFinishesRealSession()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var entities = new EntityRepository(temp.Context);
+        var dashboard = new DashboardViewModel(entities);
+        await dashboard.LoadAsync();
+
+        Assert.Equal("Oturumu başlat", dashboard.SessionActionLabel);
+        Assert.False(dashboard.HasActiveSession);
+        await dashboard.ToggleSessionCommand.ExecuteAsync(null);
+
+        Assert.True(dashboard.HasActiveSession);
+        Assert.Equal("Oturumu bitir", dashboard.SessionActionLabel);
+        Assert.Single(await entities.QueryAsync(
+            "SELECT id FROM study_sessions WHERE ended_at IS NULL;"));
+        Assert.Null(dashboard.ErrorMessage);
+
+        await dashboard.ToggleSessionCommand.ExecuteAsync(null);
+
+        Assert.False(dashboard.HasActiveSession);
+        Assert.Equal("Oturumu başlat", dashboard.SessionActionLabel);
+        var finished = Assert.Single(await entities.QueryAsync("SELECT * FROM study_sessions;"));
+        Assert.False(string.IsNullOrWhiteSpace(finished.Text("ended_at")));
+        Assert.True(finished.Number("duration_seconds") >= 0);
+        Assert.Contains("oturum", dashboard.RhythmDetail, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(dashboard.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Dashboard_PostponedTask_IsHiddenButPreservedInDatabase()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var entities = new EntityRepository(temp.Context);
+        await entities.ExecuteAsync("""
+            INSERT INTO study_tasks (id, title, planned_start, planned_minutes, status)
+            VALUES (1, 'Bugün yapılacak', date('now', 'localtime'), 25, 'planned'),
+                   (2, 'Ertelendi', date('now', 'localtime'), 25, 'postponed');
+            """);
+
+        var dashboard = new DashboardViewModel(entities);
+        await dashboard.LoadAsync();
+
+        Assert.Equal(1, dashboard.TotalTaskCount);
+        Assert.Equal("Bugün yapılacak", Assert.Single(dashboard.TodayTasks).Title);
+        var rows = await entities.QueryAsync("SELECT id, status FROM study_tasks ORDER BY id;");
+        Assert.Equal("planned", rows[0].Text("status"));
+        Assert.Equal("postponed", rows[1].Text("status"));
+    }
+
     private static async Task SeedDataAsync(DatabaseContext context)
     {
         var entities = new EntityRepository(context);

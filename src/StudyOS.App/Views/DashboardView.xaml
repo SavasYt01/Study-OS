@@ -4,9 +4,16 @@
              xmlns:converters="clr-namespace:StudyOS.App.Converters">
     <UserControl.Resources>
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Text="Genel bakış yükleniyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
             <Grid Margin="0,0,0,22">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -55,6 +62,10 @@
                         <TextBlock Text="ÇALIŞMA RİTMİ" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
                         <TextBlock Text="{Binding RhythmLabel}" FontSize="25" FontWeight="SemiBold" Margin="0,12,0,5" />
                         <TextBlock Text="{Binding RhythmDetail}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <Button Content="{Binding SessionActionLabel}"
+                                Command="{Binding ToggleSessionCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                Padding="10,6" HorizontalAlignment="Left" Margin="0,10,0,0" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -83,10 +94,11 @@
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <CheckBox IsChecked="{Binding IsCompleted, Mode=OneWay}"
+                                                      IsEnabled="{Binding DataContext.CanToggleTask, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                       Command="{Binding DataContext.ToggleTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                       CommandParameter="{Binding}"
                                                       VerticalAlignment="Center"
-                                                      ToolTip="Görev durumunu değiştirir." />
+                                                      ToolTip="Görev durumunu değiştirir. Kayıt sırasında bekleyin." />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Text="{Binding Subject}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
                                                 <TextBlock Text="{Binding Title}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,0" />
@@ -99,8 +111,14 @@
                         </ItemsControl>
                         <TextBlock Text="Bugün için planlanmış görev yok. Çalışma Planım bölümünden görev ekleyebilirsin."
                                    Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap"
-                                   Margin="0,14,0,2"
-                                   Visibility="{Binding HasTodayTasks, Converter={StaticResource InverseBoolToVisibility}}" />
+                                   Margin="0,14,0,2">
+                            <TextBlock.Visibility>
+                                <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                    <Binding Path="HasTodayTasks" />
+                                    <Binding Path="IsBusy" />
+                                </MultiBinding>
+                            </TextBlock.Visibility>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
 
@@ -125,8 +143,14 @@
                             </ItemsControl>
                             <TextBlock Text="Henüz kayıtlı konu ilerlemesi yok. İçerik Merkezi'nde bir konu çalıştığında burada görünür."
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" TextWrapping="Wrap"
-                                       Margin="0,0,0,10"
-                                       Visibility="{Binding HasProgress, Converter={StaticResource InverseBoolToVisibility}}" />
+                                       Margin="0,0,0,10">
+                                <TextBlock.Visibility>
+                                    <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                        <Binding Path="HasProgress" />
+                                        <Binding Path="IsBusy" />
+                                    </MultiBinding>
+                                </TextBlock.Visibility>
+                            </TextBlock>
                         </StackPanel>
                     </Border>
                     <Border Background="#1A2027" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="15" Padding="18">

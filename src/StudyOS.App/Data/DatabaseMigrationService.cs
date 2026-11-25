@@ -14,21 +14,27 @@ public sealed class DatabaseMigrationService
     private readonly string _databasePath;
     private readonly string _backupDirectory;
     private readonly Action<string, string, string?> _replaceFile;
+    private readonly Func<string, CancellationToken, Task>? _migrationHook;
 
     public DatabaseMigrationService(string databasePath, string? backupDirectory = null)
-        : this(databasePath, backupDirectory, File.Replace)
+        : this(databasePath, backupDirectory, File.Replace, null)
     {
     }
 
-    /// <summary>Testlerde dosya değiştirme adımını hata enjekte etmek için kullanılır.</summary>
+    /// <summary>
+    /// Testlerde dosya değiştirme veya migration adımlarında hata enjekte etmek için kullanılır.
+    /// Varsayılan davranış üretim koduyla birebir aynıdır.
+    /// </summary>
     public DatabaseMigrationService(
         string databasePath,
         string? backupDirectory,
-        Action<string, string, string?> replaceFile)
+        Action<string, string, string?> replaceFile,
+        Func<string, CancellationToken, Task>? migrationHook = null)
     {
         _databasePath = databasePath;
         _backupDirectory = backupDirectory ?? Path.Combine(Path.GetDirectoryName(databasePath)!, "backups");
         _replaceFile = replaceFile ?? throw new ArgumentNullException(nameof(replaceFile));
+        _migrationHook = migrationHook;
     }
 
     /// <summary>Migrasyon sırasında oluşan, kullanıcıya gösterilebilecek uyarılar.</summary>
@@ -67,8 +73,13 @@ public sealed class DatabaseMigrationService
             return;
         }
 
-        await VerifySourceIsVersionOneAsync(context, cancellationToken);
         var sourceCounts = await SnapshotVersionOneCountsAsync(context, cancellationToken);
+        // Bu kontrol yalnızca v0/v1 rebuild yolunda anlamlıdır. v2+ yolları
+        // eklemeli migration kullanır; zaten var olan v2+ tabloları beklenir.
+        if (existingVersion <= DatabaseSchema.Version1)
+        {
+            await VerifySourceIsVersionOneAsync(context, cancellationToken);
+        }
 
         // v2–v7 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
         // gerekmeden doğrulanmış yedek alıp tek transaction içinde uygulanır. Mevcut
@@ -183,6 +194,37 @@ public sealed class DatabaseMigrationService
                 "Mevcut veritabanı beklenen v1 şemasına uymuyor. Eksik tablolar: " + string.Join(", ", missing));
         }
 
+        // v1 etiketi taşıyan bir dosyada v2+ tablo varsa rebuild yolu yalnızca v1
+        // tablolarını kopyalar ve kullanıcı verisini sessizce kaybeder. Bilinmeyen
+        // tablolar da aynı şekilde korunamaz; migration durdurulmalıdır.
+        var futureTables = DatabaseSchema.RequiredTables
+            .Where(t => !DatabaseSchema.Version1Tables.Contains(t, StringComparer.OrdinalIgnoreCase))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var unexpected = tables
+            .Where(t => !t.Equals("schema_version", StringComparison.OrdinalIgnoreCase)
+                        && !t.StartsWith("sqlite_", StringComparison.OrdinalIgnoreCase)
+                        && !DatabaseSchema.Version1Tables.Contains(t, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        if (unexpected.Count > 0)
+        {
+            var known = unexpected.Where(t => futureTables.Contains(t)).ToList();
+            var unknown = unexpected.Where(t => !futureTables.Contains(t)).ToList();
+            var detail = string.Empty;
+            if (known.Count > 0)
+            {
+                detail += "Beklenmeyen v2+ tabloları: " + string.Join(", ", known) + ". ";
+            }
+            if (unknown.Count > 0)
+            {
+                detail += "Bilinmeyen tablolar: " + string.Join(", ", unknown) + ". ";
+            }
+
+            throw new InvalidOperationException(
+                "Veritabanı sürümü v1 olarak işaretli olmasına rağmen daha yeni tablolar içeriyor. " +
+                detail + "Bu veriler güvenli biçimde taşınamadığı için migration durduruldu; " +
+                "hiçbir dosya değiştirilmedi.");
+        }
+
         for (var i = 0; i < DatabaseSchema.Version1Tables.Length; i++)
         {
             var table = DatabaseSchema.Version1Tables[i];
@@ -258,15 +300,27 @@ public sealed class DatabaseMigrationService
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
         try
         {
-            foreach (var script in scripts)
+            for (var i = 0; i < scripts.Count; i++)
             {
-                await ExecuteAsync(connection, transaction, script, cancellationToken);
+                await ExecuteAsync(connection, transaction, scripts[i], cancellationToken);
+                if (_migrationHook is not null)
+                {
+                    await _migrationHook($"script:{i}", cancellationToken);
+                }
             }
 
             await ExecuteAsync(connection, transaction,
                 $"UPDATE schema_version SET version = {DatabaseSchema.CurrentVersion}, applied_at = CURRENT_TIMESTAMP;",
                 cancellationToken);
+            if (_migrationHook is not null)
+            {
+                await _migrationHook("after-version", cancellationToken);
+            }
             await transaction.CommitAsync(cancellationToken);
+            if (_migrationHook is not null)
+            {
+                await _migrationHook("after-commit", cancellationToken);
+            }
         }
         catch
         {
@@ -625,21 +679,23 @@ public sealed class DatabaseMigrationService
             throw new InvalidOperationException("Yedek dosyası oluşturulmadan veritabanı değiştirilemez.");
         }
 
-        // Kaynak bağlantıyı kapatıp WAL içeriğini ana dosyaya yaz; böylece değiştirilecek dosya tutarlı olur.
-        await using (var checkpointConnection = await source.CreateConnectionAsync(cancellationToken))
-        {
-            await using var checkpoint = checkpointConnection.CreateCommand();
-            checkpoint.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-            await checkpoint.ExecuteScalarAsync(cancellationToken);
-        }
-        DeleteSideFiles(source.DatabasePath);
+        // WAL içeriğini ana dosyaya yaz ve bağlantıların kapandığını doğrula;
+        // Pooling kapalı olduğu için ClearAllPools() yerine gerçek sayaç kullanılır.
+        await CheckpointAndVerifyAsync(source.DatabasePath, cancellationToken);
 
         var replaceBackupPath = Path.Combine(Path.GetDirectoryName(source.DatabasePath)!,
             $"studyos_replace_backup_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
         try
         {
-            _replaceFile(tempPath, source.DatabasePath, replaceBackupPath);
-            DeleteSideFiles(source.DatabasePath);
+            // Özel kilit quiescence'dan ÖNCE alınır: sayaç sıfırlanırken yeni
+            // bağlantılar giremez. Kilit yalnızca dosya işlemlerini kapsar;
+            // doğrulama/WAL bağlantıları kilit bırakıldıktan sonra açılır.
+            using (await DatabaseFileGate.EnterExclusiveAsync(source.DatabasePath, cancellationToken))
+            {
+                DeleteSideFiles(source.DatabasePath);
+                _replaceFile(tempPath, source.DatabasePath, replaceBackupPath);
+                DeleteSideFiles(source.DatabasePath);
+            }
             await VerifyCurrentSchemaAsync(source, expectedCounts, cancellationToken);
             await EnableWalAsync(source.DatabasePath, cancellationToken);
         }
@@ -716,21 +772,17 @@ public sealed class DatabaseMigrationService
                 copiedSideFiles.Add(sideDestination);
             }
 
-            var rollbackContext = new DatabaseContext(rollbackPath);
-            await using (var connection = await rollbackContext.CreateConnectionAsync(cancellationToken))
-            await using (var command = connection.CreateCommand())
-            {
-                command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
-                await command.ExecuteScalarAsync(cancellationToken);
-            }
+            await CheckpointAndVerifyAsync(rollbackPath, cancellationToken);
             await VerifyBackupAsync(rollbackPath, expectedVersion, cancellationToken);
 
-            SqliteConnection.ClearAllPools();
-            DeleteSideFiles(databasePath);
-            var failedMigrationPath = Path.Combine(directory,
-                $"studyos_failed_migration_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
-            _replaceFile(rollbackPath, databasePath, failedMigrationPath);
-            DeleteSideFiles(databasePath);
+            using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
+            {
+                DeleteSideFiles(databasePath);
+                var failedMigrationPath = Path.Combine(directory,
+                    $"studyos_failed_migration_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+                _replaceFile(rollbackPath, databasePath, failedMigrationPath);
+                DeleteSideFiles(databasePath);
+            }
 
             await VerifyBackupAsync(databasePath, expectedVersion, cancellationToken);
             await EnableWalAsync(databasePath, cancellationToken);
@@ -742,6 +794,31 @@ public sealed class DatabaseMigrationService
                 DeleteIfExists(sideFile);
             }
             DeleteDatabaseFiles(rollbackPath);
+        }
+    }
+
+    /// <summary>
+    /// WAL içeriğini ana dosyaya yazar ve checkpoint sonucunu doğrular. busy dönerse
+    /// dosya değiştirilmeden önce hata verilir; yan dosyalar koşulsuz silinmez.
+    /// </summary>
+    public static async Task CheckpointAndVerifyAsync(
+        string databasePath, CancellationToken cancellationToken = default)
+    {
+        var context = new DatabaseContext(databasePath);
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            throw new InvalidOperationException("WAL checkpoint sonucu okunamadı; dosya değiştirilmedi.");
+        }
+
+        var busy = Convert.ToInt32(reader.GetValue(0));
+        if (busy != 0)
+        {
+            throw new InvalidOperationException(
+                $"WAL checkpoint tamamlanamadı (busy={busy}); dosya değiştirilmedi.");
         }
     }
 

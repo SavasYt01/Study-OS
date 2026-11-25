@@ -90,6 +90,15 @@ public sealed partial class ModuleViewModel : ObservableObject
     public bool CanEdit => SelectedItem is not null && !IsBusy;
     public bool IsEmpty => Items.Count == 0;
     public bool HasArchive => Definition.ArchiveColumn.Length > 0;
+
+    /// <summary>Manuel yanlış defteri/kelime kartı kayıtlarının legacy kuyruk tablosu.</summary>
+    private string? LegacySourceTable => Definition.Key switch
+    {
+        "wrongbook" => "question_errors",
+        "english" => "flashcards",
+        _ => null
+    };
+
     public bool CanArchive => HasArchive && Definition.DeleteGuard is not null && CanEdit && !IsSelectedArchived;
     public bool CanRestore => HasArchive && CanEdit && IsSelectedArchived;
 
@@ -395,7 +404,22 @@ public sealed partial class ModuleViewModel : ObservableObject
             ErrorMessage = relationError;
             return;
         }
-        await _repository.InsertAsync(Definition.Table, values);
+
+        if (LegacySourceTable is not null)
+        {
+            EnsureLegacyReviewDefaults(values);
+            // Gerçek yeni id aynı bağlantı/transaction içinden alınır; çizelge
+            // kaydı ana kayıtla birlikte ya tamamlanır ya da birlikte geri alınır.
+            await _repository.ExecuteInTransactionAsync(async db =>
+            {
+                var newId = await db.InsertAsync(Definition.Table, values);
+                await SyncLegacyScheduleAsync(db, newId, values);
+            });
+        }
+        else
+        {
+            await _repository.InsertAsync(Definition.Table, values);
+        }
         await LoadAsync();
     }
 
@@ -417,14 +441,15 @@ public sealed partial class ModuleViewModel : ObservableObject
             ErrorMessage = relationError;
             return;
         }
-        var writeReviewSchedule = ApplySpacedRepetition(values);
+        ApplySpacedRepetition(values);
+        ApplyReviewReopen(values);
+        EnsureLegacyReviewDefaults(values);
         await _repository.ExecuteInTransactionAsync(async scoped =>
         {
             await scoped.UpdateAsync(Definition.Table, SelectedItem.Id, values);
-            if (writeReviewSchedule)
-            {
-                await WriteLegacyReviewScheduleAsync(scoped, values);
-            }
+            // Ustalık açık/kapalı fark etmeksizin kaynak ve çizelge aynı transaction'da
+            // güncellenir; tarih veya aralık düzenlemesi kuyruğa yansır.
+            await SyncLegacyScheduleAsync(scoped, SelectedItem.Id, values);
         });
         await LoadAsync();
     }
@@ -461,6 +486,18 @@ public sealed partial class ModuleViewModel : ObservableObject
             if (HasArchive)
             {
                 await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
+            }
+            else if (LegacySourceTable is { } sourceTable)
+            {
+                // legacy_review_schedule'da FK/cascade yok; temizlik aynı
+                // transaction'da yapılmazsa yetim çizelge satırı kalır.
+                await _repository.ExecuteInTransactionAsync(async db =>
+                {
+                    await db.ExecuteAsync(
+                        "DELETE FROM legacy_review_schedule WHERE source_table = $table AND source_id = $id;",
+                        ("$table", sourceTable), ("$id", SelectedItem.Id));
+                    await db.DeleteAsync(Definition.Table, SelectedItem.Id);
+                });
             }
             else
             {
@@ -805,20 +842,87 @@ public sealed partial class ModuleViewModel : ObservableObject
         return true;
     }
 
-    private async Task WriteLegacyReviewScheduleAsync(
-        EntityRepository repository, IReadOnlyDictionary<string, object?> values)
+    private static bool IsMastered(IReadOnlyDictionary<string, object?> values) =>
+        string.Equals(values.TryGetValue("is_mastered", out var value) ? value?.ToString() : "0",
+            "1", StringComparison.Ordinal);
+
+    private static int LegacyInterval(IReadOnlyDictionary<string, object?> values)
     {
-        var sourceTable = Definition.Key == "wrongbook" ? "question_errors" : "flashcards";
-        var due = values["next_review_at"]?.ToString() ?? DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var interval = Convert.ToInt32(values["review_interval_days"]);
+        if (values.TryGetValue("review_interval_days", out var raw) && raw is not null && raw != DBNull.Value &&
+            int.TryParse(raw.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var interval) &&
+            interval > 0)
+        {
+            return interval;
+        }
+        return 1;
+    }
+
+    /// <summary>Boş tekrar tarihini quiz akışıyla aynı varsayılana çeker; kullanıcı tarihine dokunmaz.</summary>
+    private void EnsureLegacyReviewDefaults(Dictionary<string, object?> values)
+    {
+        if (LegacySourceTable is null) return;
+        if (!values.TryGetValue("next_review_at", out var raw) || string.IsNullOrWhiteSpace(raw?.ToString()))
+        {
+            values["next_review_at"] = DateTime.UtcNow.AddDays(1)
+                .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+        values["review_interval_days"] = LegacyInterval(values);
+    }
+
+    /// <summary>Ustalaşılmış kaydı yeniden açınca yeni hata gibi ilk güne döner.</summary>
+    private bool ApplyReviewReopen(Dictionary<string, object?> values)
+    {
+        if (LegacySourceTable is null || SelectedItem is null || IsMastered(values)) return false;
+        var wasMastered = SelectedItem.Values.TryGetValue("is_mastered", out var old) &&
+                          string.Equals(old?.ToString(), "1", StringComparison.Ordinal);
+        if (!wasMastered) return false;
+
+        values["review_interval_days"] = 1;
+        var original = values.TryGetValue("next_review_at", out var due) ? due?.ToString() ?? string.Empty : string.Empty;
+        values["next_review_at"] = DateText.FormatForStorage(
+            DateTime.Now.AddDays(1), original, true);
+        return true;
+    }
+
+    private static async Task<bool> HasSrsLinkAsync(EntityRepository repository, long id)
+    {
+        var links = await repository.QueryAsync(
+            """
+            SELECT 1 AS n FROM question_error_review_links
+            WHERE question_error_id = $id AND review_item_key IS NOT NULL
+            LIMIT 1;
+            """,
+            ("$id", id));
+        return links.Count > 0;
+    }
+
+    private async Task SyncLegacyScheduleAsync(
+        EntityRepository repository, long id, IReadOnlyDictionary<string, object?> values)
+    {
+        var sourceTable = LegacySourceTable;
+        if (sourceTable is null) return;
+
+        // Quiz kaynağından gelen yanlış defteri kaydının SRS kartı zaten var;
+        // ikinci bir 'legacy:' kuyruk kartı ekleyip çift sayım yapmayız.
+        if (sourceTable == "question_errors" && await HasSrsLinkAsync(repository, id)) return;
+
+        var due = values.TryGetValue("next_review_at", out var rawDue) ? rawDue?.ToString() : null;
+        if (string.IsNullOrWhiteSpace(due))
+        {
+            due = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+
         await repository.ExecuteAsync(
             """
             INSERT INTO legacy_review_schedule (source_table, source_id, is_open, due_at, interval_days)
-            VALUES ($table, $id, 0, $due, $interval)
+            VALUES ($table, $id, $open, $due, $interval)
             ON CONFLICT(source_table, source_id) DO UPDATE SET
-                is_open = 0, due_at = excluded.due_at, interval_days = excluded.interval_days;
+                is_open = excluded.is_open,
+                due_at = excluded.due_at,
+                interval_days = excluded.interval_days;
             """,
-            ("$table", sourceTable), ("$id", SelectedItem!.Id), ("$due", due), ("$interval", interval));
+            ("$table", sourceTable), ("$id", id), ("$open", IsMastered(values) ? 0 : 1),
+            ("$due", due), ("$interval", LegacyInterval(values)));
     }
 
     private void ResetFields()

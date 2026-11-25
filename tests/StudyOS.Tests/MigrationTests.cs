@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
 using Xunit;
@@ -143,6 +144,189 @@ public class MigrationTests
     }
 
     [Fact]
+    public async Task FileGate_BlocksFileReplacement_WhileConnectionIsOpen()
+    {
+        using var temp = new TempDatabase();
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        {
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DatabaseFileGate.WaitForQuiescenceAsync(temp.DatabasePath, timeoutMilliseconds: 50));
+
+            Assert.Contains("açık bağlantı", exception.Message, StringComparison.Ordinal);
+        }
+
+        await DatabaseFileGate.WaitForQuiescenceAsync(temp.DatabasePath, timeoutMilliseconds: 50);
+    }
+
+    [Fact]
+    public async Task FileGate_ExclusiveLease_BlocksNewConnections_UntilReleased()
+    {
+        using var temp = new TempDatabase();
+        using var cts = new CancellationTokenSource(5000);
+        Task attempt;
+
+        using (await DatabaseFileGate.EnterExclusiveAsync(temp.DatabasePath, timeoutMilliseconds: 1000))
+        {
+            attempt = Task.Run(async () =>
+            {
+                await DatabaseFileGate.EnterAsync(temp.DatabasePath, cts.Token);
+                DatabaseFileGate.Exit(temp.DatabasePath);
+            }, cts.Token);
+
+            await Task.Delay(150);
+            Assert.False(attempt.IsCompleted);
+        }
+
+        await attempt.WaitAsync(TimeSpan.FromSeconds(2));
+        await DatabaseFileGate.EnterAsync(temp.DatabasePath);
+        DatabaseFileGate.Exit(temp.DatabasePath);
+    }
+
+    [Fact]
+    public async Task FileGate_ExclusiveLease_ReleasesGate_WhenQuiescenceTimesOut()
+    {
+        using var temp = new TempDatabase();
+        await using (var connection = await temp.Context.CreateConnectionAsync())
+        {
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                DatabaseFileGate.EnterExclusiveAsync(temp.DatabasePath, timeoutMilliseconds: 50));
+
+            Assert.Contains("açık bağlantı", exception.Message, StringComparison.Ordinal);
+        }
+
+        // Zaman aşımı kilidi sızdırmamalı; sonraki işlemler devam edebilmeli.
+        using (await DatabaseFileGate.EnterExclusiveAsync(temp.DatabasePath, timeoutMilliseconds: 1000)) { }
+        await DatabaseFileGate.WaitForQuiescenceAsync(temp.DatabasePath, timeoutMilliseconds: 1000);
+    }
+
+    [Fact]
+    public async Task FileGate_ExclusiveLease_SerializesConcurrentReplacers()
+    {
+        using var temp = new TempDatabase();
+        using var first = await DatabaseFileGate.EnterExclusiveAsync(temp.DatabasePath, timeoutMilliseconds: 1000);
+        using var cts = new CancellationTokenSource(150);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            DatabaseFileGate.EnterExclusiveAsync(temp.DatabasePath, cts.Token, 1000));
+    }
+
+    [Fact]
+    public async Task VersionOneMigration_BlocksNewConnections_DuringFileReplace()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionOneDatabase(temp.DatabasePath);
+        SeedVersionOneData(temp.DatabasePath, withDuplicates: false);
+
+        var blocked = false;
+        var service = new DatabaseMigrationService(
+            temp.DatabasePath,
+            temp.BackupDirectory,
+            (source, destination, backup) =>
+            {
+                // Gerçek File.Replace anında yeni bağlantı denemesi kilitle
+                // karşılaşmalı; aksi halde dosya açıkken değiştirilebilir.
+                using var cts = new CancellationTokenSource(2000);
+                blocked = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await DatabaseFileGate.EnterAsync(destination, cts.Token);
+                        DatabaseFileGate.Exit(destination);
+                        return false;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return true;
+                    }
+                }, cts.Token).GetAwaiter().GetResult();
+
+                File.Replace(source, destination, backup);
+            });
+
+        await service.MigrateAsync();
+
+        Assert.True(blocked);
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+    }
+
+    [Fact]
+    public async Task VersionOneLabelWithNewerTables_IsRejectedWithoutChangingFile()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionOneDatabase(temp.DatabasePath);
+        CreateVersionOneLabelWithNewerTables(temp.DatabasePath);
+        var originalHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp.DatabasePath)));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory));
+
+        Assert.Contains("daha yeni tablolar", exception.Message);
+        Assert.Equal(originalHash, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp.DatabasePath))));
+        Assert.Empty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+        Assert.Empty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_migration_*.db"));
+    }
+
+    [Fact]
+    public async Task VersionOneLabelWithUnknownTable_IsRejectedWithoutChangingFile()
+    {
+        using var temp = new TempDatabase();
+        CreateVersionOneDatabase(temp.DatabasePath);
+        CreateVersionOneLabelWithUnknownTable(temp.DatabasePath);
+        var originalHash = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp.DatabasePath)));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory));
+
+        Assert.Contains("Bilinmeyen tablolar", exception.Message);
+        Assert.Equal(originalHash, Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp.DatabasePath))));
+        Assert.Empty(Directory.GetFiles(temp.BackupDirectory, "*.db"));
+    }
+
+    [Theory]
+    [InlineData(DatabaseSchema.Version5, "script:0")]
+    [InlineData(DatabaseSchema.Version6, "script:0")]
+    [InlineData(DatabaseSchema.Version7, "script:0")]
+    [InlineData(DatabaseSchema.Version7, "after-commit")]
+    public async Task InPlaceMigration_RollsBackWhenAStepFails(int version, string failurePhase)
+    {
+        using var temp = new TempDatabase();
+        switch (version)
+        {
+            case DatabaseSchema.Version5:
+                CreateVersionFiveDatabase(temp.DatabasePath);
+                break;
+            case DatabaseSchema.Version6:
+                CreateVersionSixDatabase(temp.DatabasePath);
+                break;
+            default:
+                CreateVersionSevenDatabase(temp.DatabasePath);
+                break;
+        }
+
+        var service = new DatabaseMigrationService(
+            temp.DatabasePath,
+            temp.BackupDirectory,
+            File.Replace,
+            (phase, _) => phase == failurePhase
+                ? throw new IOException($"Simüle edilen migration hatası: {phase}")
+                : Task.CompletedTask);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.MigrateAsync());
+
+        Assert.Contains("otomatik olarak geri konuldu", exception.Message);
+        Assert.Equal(version, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal("ok", (await ScalarAsync(connection, "PRAGMA integrity_check;"))?.ToString());
+        await using var fk = connection.CreateCommand();
+        fk.CommandText = "PRAGMA foreign_key_check;";
+        await using var fkReader = await fk.ExecuteReaderAsync();
+        Assert.False(await fkReader.ReadAsync());
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM subjects WHERE id = 1 AND name = 'Matematik';")));
+        Assert.NotEmpty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_migration_*.db"));
+    }
+
+    [Fact]
     public async Task VersionOneMigration_RollsBackWhenPostSwapVerificationFails()
     {
         using var temp = new TempDatabase();
@@ -203,6 +387,32 @@ public class MigrationTests
         connection.Close();
     }
 
+    private static void CreateVersionSixDatabase(string path)
+    {
+        CreateVersionFiveDatabase(path);
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseSchema.Version6Script;
+        command.ExecuteNonQuery();
+        command.CommandText = DatabaseSchema.Version6BackfillScript;
+        command.ExecuteNonQuery();
+        command.CommandText = $"UPDATE schema_version SET version = {DatabaseSchema.Version6};";
+        command.ExecuteNonQuery();
+    }
+
+    private static void CreateVersionSevenDatabase(string path)
+    {
+        CreateVersionSixDatabase(path);
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseSchema.Version7Script;
+        command.ExecuteNonQuery();
+        command.CommandText = $"UPDATE schema_version SET version = {DatabaseSchema.Version7};";
+        command.ExecuteNonQuery();
+    }
+
     private static void CreateVersionOneDatabase(string path)
     {
         var connectionString = new SqliteConnectionStringBuilder
@@ -215,6 +425,34 @@ public class MigrationTests
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = DatabaseSchema.Version1Script;
+        command.ExecuteNonQuery();
+    }
+
+    private static void CreateVersionOneLabelWithNewerTables(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseSchema.SchemaVersionTableScript;
+        command.ExecuteNonQuery();
+        command.CommandText = $"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});";
+        command.ExecuteNonQuery();
+        command.CommandText = DatabaseSchema.Version2Script;
+        command.ExecuteNonQuery();
+        command.CommandText = "INSERT INTO student_profile (display_name) VALUES ('Kullanıcı');";
+        command.ExecuteNonQuery();
+    }
+
+    private static void CreateVersionOneLabelWithUnknownTable(string path)
+    {
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = DatabaseSchema.SchemaVersionTableScript;
+        command.ExecuteNonQuery();
+        command.CommandText = $"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});";
+        command.ExecuteNonQuery();
+        command.CommandText = "CREATE TABLE gelecek_surum_tablosu (id INTEGER PRIMARY KEY, value TEXT);";
         command.ExecuteNonQuery();
     }
 

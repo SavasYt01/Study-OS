@@ -130,6 +130,37 @@ public class BackupTests
     }
 
     [Fact]
+    public async Task Restore_KeepsOldTargetVersion_WhenMigrationFailsAfterSwap()
+    {
+        using var temp = new TempDatabase();
+        var oldTargetBackup = Path.Combine(temp.DirectoryPath, "mevcut-v5.db");
+        CreateVersionFiveBackup(oldTargetBackup, temp.DirectoryPath, temp.BackupDirectory, "Mevcut v5 verisi");
+        File.Copy(oldTargetBackup, temp.DatabasePath, overwrite: true);
+        var restoreBackup = Path.Combine(temp.DirectoryPath, "restore-v5.db");
+        CreateVersionFiveBackup(restoreBackup, temp.DirectoryPath, temp.BackupDirectory, "Geri yüklenen v5");
+        Assert.Equal(DatabaseSchema.Version5, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+
+        var service = new BackupService(
+            temp.Context,
+            (path, token) => new DatabaseMigrationService(
+                path, temp.BackupDirectory, File.Replace,
+                (phase, _) => phase == "after-commit"
+                    ? throw new IOException("Simüle edilen migration hatası")
+                    : Task.CompletedTask).MigrateAsync(token),
+            File.Replace);
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.RestoreAsync(restoreBackup));
+
+        Assert.Contains("otomatik olarak geri konuldu", exception.Message);
+        await using var connection = await temp.Context.CreateConnectionAsync();
+        Assert.Equal(DatabaseSchema.Version5, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal("Mevcut v5 verisi", (await ScalarAsync(connection,
+            "SELECT name FROM subjects WHERE id = 7;"))?.ToString());
+        Assert.Equal(0, Convert.ToInt32(await ScalarAsync(connection,
+            "SELECT COUNT(*) FROM subjects WHERE name = 'Geri yüklenen v5';")));
+        Assert.NotEmpty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_restore_*.db"));
+    }
+
+    [Fact]
     public async Task Restore_LeavesTargetUnchanged_WhenFileReplaceFails()
     {
         using var temp = new TempDatabase();
@@ -162,7 +193,8 @@ public class BackupTests
         }
     }
 
-    private static void CreateVersionFiveBackup(string backupPath, string directoryPath, string backupDirectory)
+    private static void CreateVersionFiveBackup(
+        string backupPath, string directoryPath, string backupDirectory, string subjectName = "Geri yüklenen")
     {
         Directory.CreateDirectory(backupDirectory);
         var sourcePath = Path.Combine(directoryPath, "v5-source.db");
@@ -187,6 +219,7 @@ public class BackupTests
             INSERT INTO study_tasks (id, title, subject_id) VALUES (9, 'Geri görev', 7);
             UPDATE schema_version SET version = 5;
             """);
+        Execute($"UPDATE subjects SET name = '{subjectName.Replace("'", "''", StringComparison.Ordinal)}' WHERE id = 7;");
         Execute($"VACUUM INTO '{backupPath.Replace("'", "''", StringComparison.Ordinal)}';");
         connection.Close();
         File.Delete(sourcePath);

@@ -1,7 +1,11 @@
 <UserControl x:Class="StudyOS.App.Views.LearningHubView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
              Background="Transparent">
+    <UserControl.Resources>
+        <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
+    </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="248" MinWidth="210" MaxWidth="320" />
@@ -75,6 +79,12 @@
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                    <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="İçerik yükleniyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
                     <StackPanel>
                         <DockPanel>
@@ -261,7 +271,7 @@
                                                         Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                                 <Button Content="{Binding WatchButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Margin="7,0,0,0" CommandParameter="{Binding}"
-                                                        ToolTip="İzleme durumu yalnızca bu kaynağa ait kaydedilir."
+                                                        ToolTip="İzleme durumu yalnızca bu kaynağa ait kaydedilir. Ayrıca seçili konunun durumu 'Başlanmadı'ysa 'Çalışılıyor' olarak güncellenir."
                                                         Visibility="{Binding IsVideo, Converter={StaticResource BoolToVisibility}}"
                                                         Command="{Binding DataContext.MarkVideoWatchedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             </StackPanel>
@@ -310,21 +320,28 @@
                                                        Margin="0,5,0,0" />
                                             <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
-                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
-                                                        Visibility="{Binding CanAnswerQuestion, Converter={StaticResource BoolToVisibility}}">
-                                                <Button Content="{Binding Choices[0].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
-                                                        CommandParameter="{Binding Choices[0].Letter}" />
-                                                <Button Content="{Binding Choices[1].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
-                                                        CommandParameter="{Binding Choices[1].Letter}" />
-                                                <Button Content="{Binding Choices[2].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Margin="0,0,6,0" Command="{Binding AnswerCommand}"
-                                                        CommandParameter="{Binding Choices[2].Letter}" />
-                                                <Button Content="{Binding Choices[3].Text}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                                        Command="{Binding AnswerCommand}"
-                                                        CommandParameter="{Binding Choices[3].Letter}" />
-                                            </StackPanel>
+                                            <!-- Eski Choices[0].Text / Choices[1].Text / Choices[2].Text / Choices[3].Text sabit
+                                                 indeksleri yerine Choices ItemsSource kullanılır; eksik seçenek varsa boş buton çıkmaz. -->
+                                            <ItemsControl ItemsSource="{Binding Choices}" Margin="0,10,0,0"
+                                                          Visibility="{Binding CanAnswerQuestion, Converter={StaticResource BoolToVisibility}}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button Content="{Binding Text}" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                                Padding="10,6" Margin="0,0,6,6"
+                                                                IsEnabled="{Binding DataContext.CanAnswer, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                Command="{Binding DataContext.AnswerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                CommandParameter="{Binding Letter}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Text="{Binding ChoiceLoadMessage}" FontSize="11" TextWrapping="Wrap"
+                                                       Foreground="{StaticResource WarningBrush}" Margin="0,10,0,0"
+                                                       Visibility="{Binding HasChoiceLoadError, Converter={StaticResource BoolToVisibility}}" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
                                                         Visibility="{Binding ShowRatings, Converter={StaticResource BoolToVisibility}}">
                                                 <Button Content="Tekrar edemedim" Style="{StaticResource SecondaryActionButtonStyle}"
@@ -345,6 +362,16 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="Tekrar bekleyen kayıt yok. Yanlış çözülen mini test soruları burada görünür."
+                                   FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="0,12,0,0">
+                            <TextBlock.Visibility>
+                                <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                    <Binding Path="DueCount" />
+                                    <Binding Path="IsBusy" />
+                                </MultiBinding>
+                            </TextBlock.Visibility>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
 
@@ -368,6 +395,16 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
+                        <TextBlock Text="Henüz kayıtlı tekrar geçmişi yok. Mini testi çözdüğünde veya bir tekrarı değerlendirdiğinde burada görünür."
+                                   FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="0,12,0,0">
+                            <TextBlock.Visibility>
+                                <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                    <Binding Path="ReviewHistory" />
+                                    <Binding Path="IsBusy" />
+                                </MultiBinding>
+                            </TextBlock.Visibility>
+                        </TextBlock>
                     </StackPanel>
                 </Border>
             </StackPanel>

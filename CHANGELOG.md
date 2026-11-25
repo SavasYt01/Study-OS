@@ -1,6 +1,26 @@
 # Değişiklik günlüğü
 
-## 0.7.0 – v6 veri doğruluğu, gerçek tekrar seçenekleri ve güvenli CRUD
+## Çalışma ağacı (2026-11-25) – henüz commit/push edilmedi
+
+- **P0 veri güvenliği:** `DatabaseFileGate` ile dosya değiştirme öncesi gerçek bağlantı sayacı ve WAL checkpoint doğrulaması; `ClearAllPools()` güvenme bırakıldı. v1 etiketli ama v2+/bilinmeyen tablo içeren DB migration'ı veri kaybını önlemek için durduruluyor. İleri sürüm DB/yedek reddediliyor.
+- **P0 restore:** koruyucu yedek ve geri dönüş doğrulaması artık mevcut dosyanın kendi sürümünü kullanıyor; eski sürümlü hedefte geri alma başarısız olmuyordu, düzeltildi. Forensic `studyos_failed_restore_*.db` kopyaları korunuyor.
+- **P1 SRS/ilerleme:** doğru cevaplar tek `ReviewSchedulingService` kuralına bağlandı (yanlış sonrası ilk doğru 14 gün, 30 değil); yanlış defteri notu kullanıcı notunu ezmiyor; `last_quality=0` geçerli puan olarak okunuyor; `learned` guard’ı konuya bağlı açık yanlış kayıtları engelliyor.
+- **P1 seed:** alıştırma/quiz içerik güncellemeleri kalıcı kimlikleri ve kullanıcı geçmişini koruyor; katalog dışı kaynak bağlantıları otomatik silinmiyor, uyarı olarak raporlanıyor.
+- **P2 arayüz:** menü/odak/boş durum ve quiz seçenek akışları düzeltildi; Genel Bakış gerçek veriden besleniyor.
+- **Test/CI:** yeni migration/restore/SRS/seed/UI/pending-review regresyonları eklendi; workflow SDK pin’i `global.json` ile eşitlendi (canlı çalışma doğrulanmadı).
+- **Doğrulama:** `dotnet clean -c Release` → tamamlandı; `dotnet build --no-restore -c Release` → 0 uyarı / 0 hata; `dotnet test --no-restore -c Release` → **Başarısız: 0, Başarılı: 158, Atlanan: 0, Toplam: 158**. `git diff --check` yalnızca LF/CRLF uyarıları; üretim DB hash’i değişmedi.
+
+## Ek Aşamalar kapanışı (2026-11-25) – commit/push yok
+
+- **Düzeltildi – exclusive file gate:** `DatabaseFileGate.EnterExclusiveAsync` dosya başına `SemaphoreSlim` alıyor; quiescence bu kilit altında bekleniyor, `Enter`/`EnterAsync` yalnızca sayaç artışı için kilidi bekliyor. Migration replace, rollback ve restore/geri alma swap'leri özel kilidi yalnızca dosya işlemi süresince tutuyor; zaman aşımı/iptal kilidi sızdırmıyor. Async bağlantı yolu `RegisterAsync` kullanıyor. Kanıt: `MigrationTests` içinde 5 yeni test (`FileGate_ExclusiveLease_BlocksNewConnections_UntilReleased`, `...ReleasesGate_WhenQuiescenceTimesOut`, `...SerializesConcurrentReplacers`, `VersionOneMigration_BlocksNewConnections_DuringFileReplace` ve mevcut gate testi); Migration/Backup filtresi 25/25.
+- **Düzeltildi – manuel kayıt kuyruğu:** `ModuleViewModel.InsertCurrentRecordAsync` gerçek yeni id'yi aynı transaction'da alıp `legacy_review_schedule` yazıyor; update/silme de aynı transaction'da senkronize oluyor. Ustalık `1 → 0` yeniden açılıp ilk güne dönüyor; SRS bağlantılı yanlış kayıt için ikinci `legacy:` kartı oluşturulmuyor. Kanıt: yeni `LegacyReviewScheduleSyncTests` 7 test/7 geçti; `WrongBook_MasteryAdvancesReviewInterval` ve `ReviewScheduleFailure_RollsBackMasteryUpdate` korundu.
+- **Düzeltildi – çalışma oturumu:** `DashboardViewModel.ToggleSessionAsync` gerçek `study_sessions` satırı açıp kapatıyor; `ÇALİŞMA RİTMİ` kartı butonu ve yerel saat kaydı eklendi. Ertelenen görevler bugün listesinden çıkarıldı, `study_tasks` satırı değiştirilmiyor. Kanıt: `DashboardTests` 2 yeni test; izole WPF smoke'ta buton tıklandı, DB'de yerel saatli oturum satırı oluştu.
+- **Düzeltildi – AI/Analiz/tarih:** AI öğretmeninde İngilizce/kelime niyeti genel "çalışma/plan" ve tekrar kontrolünden önce geliyor; konu sayısı `content_topics` üzerinden. Analiz `Konu` metriği `topic_progress` ilerlemesi, ustalık içerik adımlarından hesaplanıyor; eşleştirme tablosu çift sayım yapmıyor. `exam_date` varsayılanı yerel takvim günü. Kanıt: yeni `ContentAndMetricsRegressionTests` 3/3; ilgili filtre 8/8.
+- **Test boşluğu kapandı:** 5 gate + 7 manuel çizelge + 2 dashboard + 3 AI/Analytics/tarih = 17 yeni test; toplam 142 → 158.
+- **Ürün kararı gerekiyor:** "Okul ve uygunluk saatlerinin gerçek kullanımı" (C1) ve profil alanlarının menü dışında karar vermesi (C2) kullanıcı onayı bekliyor; otomatik planlama uydurma veri üretmeden eklenmedi.
+- **Bilinçli olarak ertelendi:** `topic_content_links` kullanıcıya fayda sağlayan yeni bir ekran/öneri kuralı eklenmedi; mevcut eşleştirme CRUD'u ve FK korumaları korundu. CI canlı workflow kimlikli çalışma doğrulanmadı; SDK pin'i yalnızca kaynakta sabit.
+
+## 0.7.0 – v6 veri doğruluğu, gerçek tekrar seçenekleri ve güvenli CRUD (tarihsel)
 
 ### Tamamlandı
 

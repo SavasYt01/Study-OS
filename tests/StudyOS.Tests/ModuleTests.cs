@@ -384,7 +384,7 @@ public class ModuleTests
         tutor.Prompt = "yanlış sorularımı nasıl tekrar ederim?";
         await tutor.AskCommand.ExecuteAsync(null);
 
-        Assert.Contains("1 kayıt", tutor.Response);
+        Assert.Contains("1 açık kayıt", tutor.Response);
         Assert.Single(await repository.QueryAsync("SELECT id FROM ai_interactions"));
         Assert.Single(tutor.History);
     }
