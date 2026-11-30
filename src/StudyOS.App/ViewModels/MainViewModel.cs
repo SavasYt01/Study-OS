@@ -19,6 +19,8 @@ public partial class MainViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
     private readonly ResourceCatalogViewModel _resourceCatalog;
+    private readonly AchievementsViewModel _achievements;
+    private readonly FocusViewModel _focus;
 
     public MainViewModel(
         IStudentProfileRepository repository,
@@ -39,6 +41,8 @@ public partial class MainViewModel : ObservableObject
 
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
+        _achievements = new AchievementsViewModel(entities);
+        _focus = new FocusViewModel(entities);
         var educationContent = new EducationContentService(entities);
         _learning = new LearningHubViewModel(educationContent);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
@@ -173,7 +177,7 @@ public partial class MainViewModel : ObservableObject
     private static readonly string[] WorkspaceKeys =
         ["dashboard", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
     private static readonly string[] ContentKeys = ["learning-hub", "resource-catalog"];
-    private static readonly string[] GrowthKeys = ["analytics", "ai"];
+    private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai"];
     private static readonly string[] OtherKeys = ["english", "coding", "library"];
 
     /// <summary>
@@ -222,6 +226,8 @@ public partial class MainViewModel : ObservableObject
         "learning-hub" => new(key, "İçerik Merkezi", "\uE8B7"),
         "resource-catalog" => new(key, "Kaynak Kataloğu", "\uE8FD"),
         "analytics" => new(key, "Gelişim Analizi", "\uE9D2"),
+        "achievements" => new(key, "Başarılar", "\uE734"),
+        "focus" => new(key, "Odak Modu", "\uE916"),
         _ => new(key, ModuleCatalog.All.TryGetValue(key, out var module) ? module.Title : key, "\uE71D")
     };
 
@@ -274,6 +280,18 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageKey = key;
                 CurrentPage = new AnalyticsView { DataContext = _analytics };
                 await _analytics.LoadAsync();
+                break;
+            case "achievements":
+                CurrentPageTitle = "Başarılar";
+                CurrentPageKey = key;
+                CurrentPage = new AchievementsView { DataContext = _achievements };
+                await _achievements.LoadAsync();
+                break;
+            case "focus":
+                CurrentPageTitle = "Odak Modu";
+                CurrentPageKey = key;
+                CurrentPage = new FocusView { DataContext = _focus };
+                await _focus.LoadAsync();
                 break;
             case "ai":
                 CurrentPageTitle = "AI Öğretmen";

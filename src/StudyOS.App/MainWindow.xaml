@@ -110,7 +110,11 @@
 
                 <StackPanel Grid.Row="3">
                     <Border Background="{StaticResource FocusCardBrush}" BorderBrush="#3A3278" BorderThickness="1" CornerRadius="14" Padding="12" Margin="0,0,0,10"
+                            Cursor="Hand" ToolTip="Odak Modu'nu aç"
                             Visibility="{Binding IsSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
+                        <Border.InputBindings>
+                            <MouseBinding Gesture="LeftClick" Command="{Binding NavigateCommand}" CommandParameter="focus" />
+                        </Border.InputBindings>
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
