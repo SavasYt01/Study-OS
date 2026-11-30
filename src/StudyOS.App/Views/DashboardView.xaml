@@ -49,7 +49,8 @@
                         <WrapPanel Margin="0,18,0,0">
                             <Button Command="{Binding ToggleSessionCommand}"
                                     Style="{StaticResource OnHeroPrimaryButtonStyle}" Margin="0,0,10,0"
-                                    AutomationProperties.AutomationId="ToggleSession">
+                                    AutomationProperties.AutomationId="ToggleSession"
+                                    AutomationProperties.Name="{Binding SessionActionLabel}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <TextBlock Text="{Binding SessionActionLabel}" VerticalAlignment="Center" />
