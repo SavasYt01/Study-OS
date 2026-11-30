@@ -27,6 +27,13 @@ public partial class DashboardViewModel : ObservableObject
     private readonly DateTime _viewModelCreatedAt = TruncateToSecond(DateTime.Now);
     private DateTime? _activeSessionStartedAt;
 
+    public string GreetingLabel { get; } = DateTime.Now.Hour switch
+    {
+        < 6 => "İyi geceler",
+        < 12 => "Günaydın",
+        < 18 => "İyi günler",
+        _ => "İyi akşamlar"
+    };
     public string DateLabel { get; } = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
 
     public ObservableCollection<StudyTask> TodayTasks { get; } = [];
