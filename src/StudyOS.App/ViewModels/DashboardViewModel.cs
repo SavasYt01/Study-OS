@@ -16,9 +16,15 @@ namespace StudyOS.App.ViewModels;
 /// </summary>
 public partial class DashboardViewModel : ObservableObject
 {
+    private const string StatusBeforeDoneKey = "task_status_before_done:";
+
     private readonly EntityRepository _entities;
     private readonly DispatcherTimer _sessionTimer;
-    private readonly DateTime _viewModelCreatedAt = DateTime.Now;
+
+    // study_sessions.started_at saniye hassasiyetinde yazılıyor. VM zamanını
+    // aynı hassasiyete indirgemeden, aynı saniyede açılan oturum kendi
+    // açılışından önce başlamış sayılıyor ve yanlışlıkla "kurtarıldı" işaretleniyor.
+    private readonly DateTime _viewModelCreatedAt = TruncateToSecond(DateTime.Now);
     private DateTime? _activeSessionStartedAt;
 
     public string DateLabel { get; } = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
@@ -239,6 +245,41 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// "Tamamlandı" işaretlerken önceki durumu app_settings içinde saklar; böylece
+    /// işareti kaldıran kullanıcı görevin "tamamlanmadı" niyetini, önceki
+    /// planned/postponed durumunu koruyarak geri alır. Şema değişikliği gerekmez.
+    /// </summary>
+    private async Task<string> RememberStatusBeforeDoneAsync(long taskId)
+    {
+        var rows = await _entities.QueryAsync(
+            "SELECT COALESCE(status, 'planned') AS status FROM study_tasks WHERE id = $id;",
+            ("$id", taskId));
+        var status = rows.FirstOrDefault()?.Text("status");
+        if (status is "planned" or "postponed")
+        {
+            await _entities.ExecuteAsync(
+                """
+                INSERT INTO app_settings (key, value) VALUES ($key, $value)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
+                """,
+                ("$key", StatusBeforeDoneKey + taskId.ToString(CultureInfo.InvariantCulture)),
+                ("$value", status));
+        }
+        return "done";
+    }
+
+    private async Task<string> RestoreStatusBeforeDoneAsync(long taskId)
+    {
+        var key = StatusBeforeDoneKey + taskId.ToString(CultureInfo.InvariantCulture);
+        var rows = await _entities.QueryAsync(
+            "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
+        var status = rows.FirstOrDefault()?.Text("value");
+        await _entities.ExecuteAsync("DELETE FROM app_settings WHERE key = $key;", ("$key", key));
+        // Başka ekranda tamamlanan görevler için kayıt yoksa güvenli varsayılan "planned".
+        return status is "planned" or "postponed" ? status! : "planned";
+    }
+
     [RelayCommand(CanExecute = nameof(CanToggleTask))]
     private async Task ToggleTaskAsync(StudyTask? task)
     {
@@ -254,9 +295,12 @@ public partial class DashboardViewModel : ObservableObject
             var completedAt = completed
                 ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
                 : null;
+            var restoredStatus = completed
+                ? await RememberStatusBeforeDoneAsync(task.Id)
+                : await RestoreStatusBeforeDoneAsync(task.Id);
             await _entities.ExecuteAsync(
                 "UPDATE study_tasks SET status = $status, completed_at = $completed WHERE id = $id;",
-                ("$status", completed ? "done" : "planned"),
+                ("$status", completed ? "done" : restoredStatus),
                 ("$completed", completedAt),
                 ("$id", task.Id));
             await LoadAsync();
@@ -393,6 +437,9 @@ public partial class DashboardViewModel : ObservableObject
             """,
             ("$session", sessionId), ("$task", taskId));
     }
+
+    private static DateTime TruncateToSecond(DateTime value) =>
+        value.AddTicks(-(value.Ticks % TimeSpan.TicksPerSecond));
 
     private static string PriorityText(string? priority) => priority switch
     {

@@ -85,7 +85,8 @@ public sealed partial class ReplanSuggestion : ObservableObject
         Reason = reason;
         CanApply = canApply;
         WasPostponed = wasPostponed;
-        IsSelected = canApply;
+        // Varsayılan seçim yok: kullanıcı öneriyi inceleyip açıkça işaretler.
+        IsSelected = false;
     }
 
     public long TaskId { get; }

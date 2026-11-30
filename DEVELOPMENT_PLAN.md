@@ -1,6 +1,6 @@
 # Study OS — geliştirme planı (Aşama 0 doğrulaması sonrası)
 
-> Son düzeltme durumu (2026-11-25): SRS/yanlış defteri tutarlılığı, Planner zamanı ve form akışı, arşiv/silme ayrımı, durum adları, erişilebilirlik ve kullanıcıya gösterilen açıklamalara ek düzeltmeler yapıldı. Release build 0 uyarı/0 hata; testler ve canlı WPF smoke bu düzeltmelerden sonra çalıştırılmadı. Aşağıdaki doğrulama sayıları kendi tarihsel turlarına aittir.
+> **Arşiv notu (2026-11-25 turu):** SRS/yanlış defteri tutarlılığı, Planner zamanı ve form akışı, arşiv/silme ayrımı, durum adları, erişilebilirlik ve kullanıcıya gösterilen açıklamalara ek düzeltmeler yapıldı. Aşağıdaki doğrulama sayıları kendi tarihsel turlarına aittir. **Güncel durum tek kaynağı [`README.md`](README.md)**; 2026-11-30 P0/P1/P2 sonuçları [`SINGLE_USER_AUDIT_PLAN.md`](SINGLE_USER_AUDIT_PLAN.md) dosyasında.
 
 Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master prompt ve `PROJECT_AUDIT.md` bulguları temel alınarak güncellenmiştir. Mevcut kod yeniden yazılmayacak; çalışan akışlar korunarak eklemeli geliştirme yapılacaktır.
 
@@ -22,7 +22,7 @@ Tarih: **2026-11-23**. Bu dosya, kullanıcı tarafından paylaşılan master pro
 - P2 süre doğruluğu: yalnızca tamamlanmış ve göreve bağlı oturumlar gerçekleşen dakikaya sayılır; aktif oturumlar ayrı gösterilir, bağlantısız oturumlar genel çalışma süresi kalır. Plan önerisi okunur; aynı günde yer yoksa gösterilen haftanın diğer günleri denenir. Yalnızca onaylanan seçimler tek transaction'da yazılır; ertelenmiş görev onayla birlikte `planned` olur, ret veya yazım hatası hiçbir görev tarih/saatini/durumunu değiştirmez. Hafta dışına taşıma önerilmez.
 - P2 analiz/AI: haftalık metrikler, bağlı/bağlantısız oturum ayrımı ve metrik bazlı eşikler; AI niyet yönlendirmesi ve Türkçe `İ`/`i̇` normalizasyonu; genel plan yanıtı konu saymıyor. Seed uyarıları açılışta gösteriliyor.
 - CI: workflow SDK pin’i `10.0.404` ile `global.json` uyumlu hale getirildi; canlı workflow sonucu kimlikli çalışma olmadan doğrulanmadı.
-- Gerçek komut çıktıları (önceki turlar): `dotnet test --no-restore -c Release` → **177/177**. Bu sayım yeni yerel düzeltmelerden öncedir; bu düzeltmelerden sonra `dotnet build --no-restore --configuration Release` → **0 uyarı / 0 hata**, testler tekrar çalıştırılmadı. Üretim DB kullanılmadı.
+- Gerçek komut çıktıları (önceki turlar): `dotnet test --no-restore -c Release` → **177/177**. Bu sayım o turun düzeltmelerindendir; güncel sayı README’deki tek kaynakta verilir. Üretim DB kullanılmadı.
 - İzole WPF smoke: `STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db` ile onboarding atlandı, ana pencere ve “Çalışma Planım” menüsü açıldı; `HAFTALIK GÖRÜNÜM`, `PLANLANAN / GERÇEKLEŞEN`, `Öneri hazırla` görünür, `stdout`/`stderr` boş. Ayrı salt-okunur DB kontrolü: `schema_version=9`, v9 yan tabloları mevcut, `integrity_check=ok`, `foreign_key_check=0`, `app_errors=0`. Ekran görüntüsü: `...\studyos_smoke_v9\planner.png` (repo dışı geçici kanıt).
 - Aşağıdaki bölümler tarihsel plan/kapanış kayıtlarıdır; “güncel” ifadeleri kendi tarihlerine aittir.
 

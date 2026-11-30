@@ -1,5 +1,25 @@
 # Değişiklik günlüğü
 
+> **Güncel durum tek kaynağı:** [`README.md`](README.md) → “Test sonuçları ve CI”. Aşağıdaki kayıtlar kendi tarihlerine aittir; tüm değişiklikler çalışma ağacında, commit/push edilmedi.
+
+## Tek kullanıcı denetimi P1 + P2 düzeltmeleri (2026-11-30, yerel çalışma ağacı)
+
+- **P1-1:** `questions` modülüne silme koruması eklendi; `lesson_quiz_map` veya `question_attempts` olan sorular silinmez ve neden gösterilir. Katalog soruları listede “Yerleşik”, kullanıcı soruları “Kendi sorun” olarak etiketlenir. Şema sürümü değişmedi.
+- **P1-2:** Kurulum uyarısı profil oluşturulana kadar yalnızca Genel Bakış’ta görünür; Ayarlar’dan profil düzenleme her zaman erişilebilir.
+- **P1-3:** Geçmiş gün/hafta için açık mesaj eklendi; öneriler varsayılan olarak seçili gelmez, onay açık kullanıcı seçimi ister.
+- **P1-4:** `PlannerViewModel`, Analytics haftalık sayısal metrikler, Settings/ResourceCatalog/ExerciseViewModel ve açılış kararı test edildi; yanlış adlandırılmış onboarding testleri düzeltildi.
+- **P2:** XAML kaynak regresyon testleri, XML ayrıştırma, converter `Convert`/`ConvertBack` tabloları, `Version9Tables` doğrulaması, içerik anlatım alanı kontrolleri, `CopyCode` hata mesajı, görev işareti kaldırmada önceki durumun korunması, kritik `AutomationId`’ler ve MSBuild tabanlı repo kökü eklendi. Analytics’te bağlantısız oturum süresi artık yalnızca açık haftayı kapsıyor.
+- **Test izolasyonu düzeltmesi:** `MigrationTests.CreateVersionFiveDatabase` ve `EducationContentTests` v3/v4 yardımcıları havuzlu bağlantı açıyordu; fiziksel bağlantı dosyada kilit bıraktığı için rollback sırasında `File.Replace` “dosya kullanılıyor” hatası veriyordu. Tam suite'te diğer testlerin `ClearAllPools()` çağrısı bunu tesadüfen maskeliyordu. `Pooling=false` ile giderildi; ilgili testler tek başına filtrelendiğinde de geçiyor.
+- Doğrulama: `dotnet clean` → 0 uyarı / 0 hata; `dotnet build --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test --no-restore --configuration Release` → **Başarısız: 0, Başarılı: 206, Atlanan: 0, Toplam: 206**. İzole WPF smoke: 16 ekran açıldı, `stdout`/`stderr` 0 bayt, kurulum banner’ı yalnızca Genel Bakış’ta göründü. Üretim DB açılmadı/yazılmadı. Commit/push yapılmadı; canlı CI sonucu doğrulanmadı.
+
+## Tek kullanıcı denetimi P0 düzeltmeleri (2026-11-30, yerel çalışma ağacı)
+
+- `PlannerService` isteğe bağlı `TimeProvider` alıyor; üretim `TimeProvider.System` ile aynı davranıyor, planner testleri sabit Pazartesi 08:00 ile saat bağımlılığından Kurtarıldı. `DateTime.Now` service ve planner testlerinden kaldırıldı.
+- Konu durumu testleri tek sözlüğe çekildi: `studying` yerine `in_progress`; arşiv geri yükleme ve v5→v6 migration beklentisi `unknown`.
+- `DashboardViewModel` oluşturma zamanı saniye hassasiyetine indirildi; aynı saniyede açılan oturum artık yanlışlıkla “önceki açılıştan kalan” sayılmıyor. Test gerçek “Aktif oturum:” metnini doğruluyor.
+- README güncel durum, test sayısı, TFM notu ve commit/push ifadesi gerçek duruma eşitlendi.
+- Doğrulama: `dotnet clean StudyOS.sln --configuration Release` → 0 uyarı / 0 hata; `dotnet build --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test --no-restore --configuration Release` → **Başarısız: 0, Başarılı: 177, Atlanan: 0, Toplam: 177**. İzole WPF smoke: 16 ekran açıldı, `stdout`/`stderr` 0 bayt, `ERROR`/`CLICK FAIL` yok. Üretim DB açılmadı/yazılmadı. Commit/push yapılmadı; `HEAD` / `origin/main` `0aaeaa5`. CI canlı çalışması doğrulanmadı.
+
 ## Yeniden denetim düzeltmeleri (2026-11-25, yerel çalışma ağacı)
 
 - Plan önizlemesi hafta değişiminde temizleniyor; onay sırasında aynı haftadaki tüm görevlerin anlık görüntüsü ve önerilen görevin tarih/saat/süre/öncelik/durumu doğrulanıyor. Sonradan eklenen veya değişen görev eski öneriyi geçersiz kılıyor.

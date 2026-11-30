@@ -65,9 +65,11 @@
                         <Button Content="{Binding SessionActionLabel}"
                                 Command="{Binding ToggleSessionCommand}"
                                 Style="{StaticResource SecondaryActionButtonStyle}"
-                                Padding="10,6" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                                Padding="10,6" HorizontalAlignment="Left" Margin="0,10,0,0"
+                                AutomationProperties.AutomationId="ToggleSession" />
                         <Button Content="Önceki oturumu sıfırla"
                                 Command="{Binding ResetRecoveredSessionCommand}"
+                                AutomationProperties.AutomationId="ResetRecoveredSession"
                                 Style="{StaticResource SecondaryActionButtonStyle}"
                                 Padding="10,6" HorizontalAlignment="Left" Margin="0,6,0,0"
                                 ToolTip="Uygulama kapalıyken geçen süreyi çalışma süresinden çıkarır."
@@ -104,6 +106,8 @@
                                                       Command="{Binding DataContext.ToggleTaskCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                       CommandParameter="{Binding}"
                                                       VerticalAlignment="Center"
+                                                      AutomationProperties.AutomationId="ToggleTask"
+                                                      AutomationProperties.Name="{Binding Title}"
                                                       ToolTip="Görev durumunu değiştirir. Kayıt sırasında bekleyin." />
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Text="{Binding Subject}" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
@@ -118,6 +122,7 @@
                                                         CommandParameter="{Binding}"
                                                         IsEnabled="{Binding DataContext.CanManageSession, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         Padding="8,3" FontSize="10"
+                                                        AutomationProperties.AutomationId="StartTaskSession"
                                                         ToolTip="Devam eden oturum başka göreve sessizce aktarılmaz."
                                                         Style="{StaticResource SecondaryActionButtonStyle}" />
                                             </StackPanel>

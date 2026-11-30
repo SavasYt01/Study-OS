@@ -206,18 +206,17 @@ public class UiInfrastructureTests
     }
 
     [Fact]
-    public void LearningHubXaml_UsesAccessibleColoredFeedback_AndModuleXamlUsesExplicitComboBoxStyle()
+    public void LearningHubXamlSource_UsesAccessibleColoredFeedback_AndModuleXamlUsesExplicitComboBoxStyle()
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var theme = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Resources", "Theme.xaml"));
-        var learning = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "LearningHubView.xaml"));
-        var module = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "ModuleView.xaml"));
-        var dashboard = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "DashboardView.xaml"));
-        var analytics = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "AnalyticsView.xaml"));
-        var settings = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "Views", "SettingsView.xaml"));
-        var main = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "MainViewModel.cs"));
-        var onboarding = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "OnboardingViewModel.cs"));
-        var hubCode = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "LearningHubViewModel.cs"));
+        var theme = File.ReadAllText(TestPaths.AppFile("Resources", "Theme.xaml"));
+        var learning = File.ReadAllText(TestPaths.AppFile("Views", "LearningHubView.xaml"));
+        var module = File.ReadAllText(TestPaths.AppFile("Views", "ModuleView.xaml"));
+        var dashboard = File.ReadAllText(TestPaths.AppFile("Views", "DashboardView.xaml"));
+        var analytics = File.ReadAllText(TestPaths.AppFile("Views", "AnalyticsView.xaml"));
+        var settings = File.ReadAllText(TestPaths.AppFile("Views", "SettingsView.xaml"));
+        var main = File.ReadAllText(TestPaths.AppFile("ViewModels", "MainViewModel.cs"));
+        var onboarding = File.ReadAllText(TestPaths.AppFile("ViewModels", "OnboardingViewModel.cs"));
+        var hubCode = File.ReadAllText(TestPaths.AppFile("ViewModels", "LearningHubViewModel.cs"));
 
         Assert.Contains("FeedbackTextBlockStyle", theme);
         Assert.Contains("ControlTemplate TargetType=\"ComboBox\"", theme);
@@ -253,15 +252,14 @@ public class UiInfrastructureTests
     [Fact]
     public void UnusedPlaceholderPage_IsRemovedFromViewTemplateChain()
     {
-        var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        var app = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "App.xaml"));
-        var main = File.ReadAllText(Path.Combine(root, "src", "StudyOS.App", "MainWindow.xaml"));
+        var app = File.ReadAllText(TestPaths.AppFile("App.xaml"));
+        var main = File.ReadAllText(TestPaths.AppFile("MainWindow.xaml"));
 
         Assert.DoesNotContain("PlaceholderPageViewModel", app);
         Assert.DoesNotContain("PlaceholderPageView", app);
         Assert.DoesNotContain("GELİŞTİRME AŞAMASINDA", main);
-        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "ViewModels", "PlaceholderPageViewModel.cs")));
-        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "Views", "PlaceholderPageView.xaml")));
-        Assert.False(File.Exists(Path.Combine(root, "src", "StudyOS.App", "Views", "PlaceholderPageView.xaml.cs")));
+        Assert.False(File.Exists(TestPaths.AppFile("ViewModels", "PlaceholderPageViewModel.cs")));
+        Assert.False(File.Exists(TestPaths.AppFile("Views", "PlaceholderPageView.xaml")));
+        Assert.False(File.Exists(TestPaths.AppFile("Views", "PlaceholderPageView.xaml.cs")));
     }
 }

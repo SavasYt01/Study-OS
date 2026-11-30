@@ -253,7 +253,7 @@ public static class ModuleCatalog
 
         yield return new ModuleDefinition(
             "questions", "Soru Merkezi",
-            "Kendi sorularını, seçeneklerini ve doğru cevaplarını soru bankana kaydet. Bu ekran soru düzenler; mini test sonuçları İçerik Merkezi'ndeki katalog sorularından tutulur.",
+            "Kendi sorularını, seçeneklerini ve doğru cevaplarını soru bankana kaydet. 'Yerleşik' etiketli sorular İçerik Merkezi kataloğundan gelir; bunların deneme geçmişi ve eşleşmesi korunur. Bu ekran soru düzenler; mini test sonuçları katalog sorularından tutulur.",
             "questions", "created_at DESC, id DESC",
             [
                 new ModuleField("subject_id", "Ders (isteğe bağlı)", "Listeden seçin", "", null, SubjectLookup),
@@ -266,10 +266,16 @@ public static class ModuleCatalog
                 new ModuleField("correct_option", "Doğru seçenek", "A / B / C / D", "A", OptionChoices),
                 new ModuleField("explanation", "Açıklama (isteğe bağlı)", "")
             ],
-            r => r.Text("prompt") ?? "(soru)",
-            r => $"Doğru: {r.Text("correct_option")} · {r.Text("option_a")} / {r.Text("option_b")}",
+            r => $"{r.Text("source_label") ?? "Kendi sorun"} · {r.Text("prompt") ?? "(soru)"}",
+            r => $"{r.Text("source_label") ?? "Kendi sorun"} · Doğru: {r.Text("correct_option")} · " +
+                 $"{r.Text("option_a")} / {r.Text("option_b")}",
             ["subject_id", "topic_id"], [], ["prompt", "option_a", "option_b", "option_c", "option_d", "correct_option"],
-            Ranges: IdRange);
+            DeleteGuard: ModuleDeleteGuards.QuestionAsync, Ranges: IdRange,
+            ListSelectSql: """
+                SELECT q.*, CASE WHEN m.question_id IS NULL THEN 'Kendi sorun' ELSE 'Yerleşik' END AS source_label
+                FROM questions q
+                LEFT JOIN lesson_quiz_map m ON m.question_id = q.id
+                """);
 
         yield return new ModuleDefinition(
             "wrongbook", "Yanlış Defterim",

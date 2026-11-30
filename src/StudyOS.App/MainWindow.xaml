@@ -161,7 +161,8 @@
 
             <Border Grid.Row="1" Background="#262019" BorderBrush="#6B5638" BorderThickness="1"
                     CornerRadius="10" Padding="13,10" Margin="0,0,0,14"
-                    Visibility="{Binding NeedsSetup, Converter={StaticResource BoolToVisibility}}">
+                    Visibility="{Binding ShowSetupBanner, Converter={StaticResource BoolToVisibility}}"
+                     AutomationProperties.AutomationId="SetupBanner">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -173,6 +174,7 @@
                                    FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="Kurulumu tamamla" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="SetupComplete"
                             Style="{StaticResource PrimaryActionButtonStyle}"
                             Command="{Binding OpenSetupCommand}" />
                 </Grid>

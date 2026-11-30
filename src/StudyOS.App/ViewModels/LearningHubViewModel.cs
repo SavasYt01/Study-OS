@@ -110,12 +110,28 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
     }
 }
 
-public sealed partial class ExerciseViewModel(LessonExerciseItem exercise) : ObservableObject
+/// <summary>Pano erişimini test edilebilir kılan küçük soyutlama.</summary>
+public interface IClipboardWriter
 {
+    void SetText(string text);
+}
+
+public sealed class WpfClipboardWriter : IClipboardWriter
+{
+    public void SetText(string text) => Clipboard.SetText(text);
+}
+
+public sealed partial class ExerciseViewModel(
+    LessonExerciseItem exercise, IClipboardWriter? clipboard = null) : ObservableObject
+{
+    private readonly IClipboardWriter _clipboard = clipboard ?? new WpfClipboardWriter();
+
     public LessonExerciseItem Exercise { get; } = exercise;
 
     [ObservableProperty] private bool isAnswerVisible;
     [ObservableProperty] private bool isSolved = exercise.IsSolved;
+    [ObservableProperty] private string copyFeedback = "";
+    [ObservableProperty] private bool copyFeedbackIsError;
 
     [RelayCommand]
     private void ToggleAnswer() => IsAnswerVisible = !IsAnswerVisible;
@@ -126,7 +142,17 @@ public sealed partial class ExerciseViewModel(LessonExerciseItem exercise) : Obs
         var text = string.IsNullOrWhiteSpace(Exercise.Solution)
             ? Exercise.Answer
             : Exercise.Answer + Environment.NewLine + Exercise.Solution;
-        Clipboard.SetText(text);
+        try
+        {
+            _clipboard.SetText(text);
+            CopyFeedbackIsError = false;
+            CopyFeedback = "Çözüm panoya kopyalandı.";
+        }
+        catch (Exception exception)
+        {
+            CopyFeedbackIsError = true;
+            CopyFeedback = "Panoya kopyalanamadı: " + exception.Message;
+        }
     }
 }
 

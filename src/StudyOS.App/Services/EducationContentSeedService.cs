@@ -508,6 +508,12 @@ public sealed class EducationContentSeedService(EntityRepository repository)
             {
                 throw new InvalidOperationException($"'{topic.Key}' konusu bilinmeyen '{topic.TrackKey}' rotasına bağlı.");
             }
+            if (string.IsNullOrWhiteSpace(topic.Title) || string.IsNullOrWhiteSpace(topic.Summary) ||
+                string.IsNullOrWhiteSpace(topic.Objectives) || string.IsNullOrWhiteSpace(topic.Prerequisites))
+            {
+                throw new InvalidOperationException(
+                    $"'{topic.Key}' konusunun başlık, özet, hedef veya ön koşul alanı boş; İçerik Merkezi boş kart gösterir.");
+            }
             EnsureUnique(topic.ResourceKeys, $"{topic.Key} kaynak bağlantısı");
             foreach (var resourceKey in topic.ResourceKeys)
             {

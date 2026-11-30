@@ -126,13 +126,17 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 WHERE s.ended_at IS NOT NULL AND t.planned_start BETWEEN $start AND $end;
                 """,
                 ("$start", start), ("$end", end));
+            // Diğer oturum metrikleri gibi yalnızca açık haftayı kapsar; aksi halde
+            // eski oturumlar haftalık toplamı yanlış şişirir.
             var unlinkedMinutes = (int)(await FirstNumberAsync(
                 """
                 SELECT COALESCE(SUM(CASE WHEN duration_seconds > 0 THEN duration_seconds ELSE 0 END), 0) / 60.0 AS v
                 FROM study_sessions
                 WHERE ended_at IS NOT NULL
+                  AND date(started_at) BETWEEN $start AND $end
                   AND id NOT IN (SELECT session_id FROM study_session_task_links WHERE session_id IS NOT NULL);
-                """));
+                """,
+                ("$start", start), ("$end", end)));
 
             Metrics.Clear();
             // Ham sayılar için uydurma yüzde üretilmez; yalnızca gerçek oranlar çubukla gösterilir.

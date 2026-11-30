@@ -168,8 +168,13 @@
                                                 <Button Content="Yanıtı göster" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" Command="{Binding ToggleAnswerCommand}" Margin="0,0,7,0" />
                                                 <Button Content="Kodu kopyala" Style="{StaticResource SecondaryActionButtonStyle}"
-                                                        Padding="10,6" Command="{Binding CopyCodeCommand}" />
+                                                        Padding="10,6" Command="{Binding CopyCodeCommand}"
+                                                        AutomationProperties.AutomationId="ExerciseCopyCode" />
                                             </StackPanel>
+                                            <TextBlock Text="{Binding CopyFeedback}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       AutomationProperties.Name="Kopyalama sonucu"
+                                                       AutomationProperties.HelpText="{Binding CopyFeedback}"
+                                                       AutomationProperties.LiveSetting="Polite" />
                                             <StackPanel Margin="0,10,0,0"
                                                         Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock Text="{Binding Exercise.Hint}" FontSize="11"
@@ -201,7 +206,8 @@
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                             <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}"
                                                      Background="Transparent" BorderThickness="0" MaxHeight="160" Margin="0,8,0,6"
-                                                     Foreground="{StaticResource TextPrimaryBrush}">
+                                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                                     AutomationProperties.AutomationId="QuizChoices">
                                                 <ListBox.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal">
@@ -215,7 +221,8 @@
                                             </ListBox>
                                             <Button Content="Kontrol et" Style="{StaticResource PrimaryActionButtonStyle}"
                                                     Padding="10,6" HorizontalAlignment="Left"
-                                                    Command="{Binding CheckQuizCommand}" />
+                                                    Command="{Binding CheckQuizCommand}"
+                                                    AutomationProperties.AutomationId="CheckQuiz" />
                                             <TextBlock Text="{Binding Feedback}" Style="{StaticResource FeedbackTextBlockStyle}"
                                                        AutomationProperties.Name="Mini test sonucu"
                                                        AutomationProperties.HelpText="{Binding Feedback}"
@@ -229,7 +236,8 @@
                                                           HorizontalAlignment="Left" MinWidth="240" />
                                                 <Button Content="Hata nedenini kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
                                                         Padding="10,6" HorizontalAlignment="Left"
-                                                        Command="{Binding SaveReasonCommand}" />
+                                                        Command="{Binding SaveReasonCommand}"
+                                                        AutomationProperties.AutomationId="SaveErrorReason" />
                                                 <TextBlock Text="{Binding ReasonFeedback}" FontSize="11"
                                                            Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
                                                            Margin="0,6,0,0" />
@@ -288,8 +296,10 @@
                         <TextBlock Text="KİŞİSEL NOTUN" Style="{StaticResource FieldLabelStyle}" />
                         <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                  Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap"
-                                 MinHeight="90" VerticalContentAlignment="Top" />
+                                 MinHeight="90" VerticalContentAlignment="Top"
+                                 AutomationProperties.AutomationId="TopicNote" />
                         <Button Content="Notu kaydet" Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
+                                AutomationProperties.AutomationId="SaveTopicNote"
                                 HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SaveNoteCommand}" />
                     </StackPanel>
                 </Border>

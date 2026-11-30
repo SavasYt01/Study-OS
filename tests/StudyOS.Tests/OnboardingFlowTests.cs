@@ -9,7 +9,7 @@ namespace StudyOS.Tests;
 public class OnboardingFlowTests
 {
     [Fact]
-    public async Task StartupDecision_NoProfileAndNotDeferred_ShowsSetup()
+    public async Task Repository_NoProfileAndNotDeferred_HasNoProfile()
     {
         using var temp = new TempDatabase();
         await InitializeAsync(temp);
@@ -20,7 +20,7 @@ public class OnboardingFlowTests
     }
 
     [Fact]
-    public async Task DeferFlow_NoProfileButDeferred_OpensMainWithBanner()
+    public async Task DeferFlow_NoProfileButDeferred_PersistsDeferralFlag()
     {
         using var temp = new TempDatabase();
         await InitializeAsync(temp);

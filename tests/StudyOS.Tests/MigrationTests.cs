@@ -124,13 +124,14 @@ public class MigrationTests
         await using var connection = await temp.Context.CreateConnectionAsync();
         foreach (var table in DatabaseSchema.Version6Tables
                      .Concat(DatabaseSchema.Version7Tables)
-                     .Concat(DatabaseSchema.Version8Tables))
+                     .Concat(DatabaseSchema.Version8Tables)
+                     .Concat(DatabaseSchema.Version9Tables))
         {
             Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
                 $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
         }
 
-        Assert.Equal("not_started", (await ScalarAsync(connection,
+        Assert.Equal("unknown", (await ScalarAsync(connection,
             "SELECT previous_status FROM topic_archive_states;"))?.ToString());
         Assert.Equal(1, Convert.ToInt32(await ScalarAsync(connection,
             "SELECT COUNT(*) FROM question_error_review_links WHERE question_id = 1;")));
@@ -359,7 +360,10 @@ public class MigrationTests
 
     private static void CreateVersionFiveDatabase(string path)
     {
-        using var connection = new SqliteConnection($"Data Source={path}");
+        // Havuz açık kalırsa fiziksel bağlantı dosyada kilit bırakır ve rollback
+        // File.Replace sırasında "dosya kullanılıyor" hatası alınır; diğer
+        // testlerin ClearAllPools() çağrısına bağlı kalmamak için havuz kapalı.
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
         connection.Open();
         void Execute(string sql)
         {

@@ -36,11 +36,13 @@
                     <StackPanel Grid.Column="0" Grid.Row="0" Margin="0,0,10,10">
                         <TextBlock Text="ARA" Style="{StaticResource FieldLabelStyle}" />
                         <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                 Style="{StaticResource FieldTextBoxStyle}" Margin="0" />
+                                 Style="{StaticResource FieldTextBoxStyle}" Margin="0"
+                                 AutomationProperties.AutomationId="ResourceSearch" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.Row="0" Margin="0,0,10,10">
                         <TextBlock Text="DERS" Style="{StaticResource FieldLabelStyle}" />
-                        <ComboBox ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}" />
+                        <ComboBox ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}"
+                                  AutomationProperties.AutomationId="ResourceSubjectFilter" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Grid.Row="0" Margin="0,0,10,10">
                         <TextBlock Text="KONU" Style="{StaticResource FieldLabelStyle}" />
@@ -70,11 +72,13 @@
 
                     <StackPanel Grid.Column="0" Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <CheckBox Content="Yalnızca favoriler" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Center"
-                                  Margin="0,0,14,0" />
+                                  Margin="0,0,14,0" AutomationProperties.AutomationId="FavoritesOnly" />
                         <Button Content="Filtrele" Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
-                                Command="{Binding ApplyFiltersCommand}" Margin="0,0,8,0" />
+                                Command="{Binding ApplyFiltersCommand}" Margin="0,0,8,0"
+                                AutomationProperties.AutomationId="ApplyResourceFilters" />
                         <Button Content="Temizle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
-                                Command="{Binding ClearFiltersCommand}" />
+                                Command="{Binding ClearFiltersCommand}"
+                                AutomationProperties.AutomationId="ClearResourceFilters" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="2" HorizontalAlignment="Right"
                                 Margin="10,0,0,0">
@@ -126,10 +130,12 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,11,0,0">
                                     <Button Content="Tarayıcıda aç" Style="{StaticResource SecondaryActionButtonStyle}"
                                             Padding="11,7" Margin="0,0,8,0" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            Command="{Binding DataContext.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            AutomationProperties.AutomationId="OpenResource" />
                                     <Button Content="{Binding FavoriteButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                             Padding="11,7" CommandParameter="{Binding}"
-                                            Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            AutomationProperties.AutomationId="ToggleResourceFavorite" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>

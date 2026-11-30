@@ -34,4 +34,33 @@ public static class ModuleDeleteGuards
         return "Bu konu silinemedi; bağlı veriler korundu: " + string.Join(", ", reasons) +
                ". Kalıcı silme yerine arşivleyebilirsiniz.";
     }
+
+    /// <summary>
+    /// Katalog soruları lesson_quiz_map ile işaretlidir. Soru silindiğinde
+    /// question_attempts / lesson_quiz_map cascade ile kaybolacağı için bağlı
+    /// veri varsa silme engellenir; kullanıcının kendi sorusu da deneme geçmişi
+    /// varsa aynı korumadan yararlanır.
+    /// </summary>
+    public static async Task<string?> QuestionAsync(EntityRepository repository, long id)
+    {
+        (string Sql, string Label)[] checks =
+        [
+            ("SELECT COUNT(*) AS n FROM question_attempts WHERE question_id = $id", "deneme kaydı"),
+            ("SELECT COUNT(*) AS n FROM lesson_quiz_map WHERE question_id = $id", "içerik eşleşmesi"),
+            ("SELECT COUNT(*) AS n FROM learning_review_items WHERE question_id = $id", "tekrar kaydı")
+        ];
+
+        var reasons = new List<string>();
+        foreach (var (sql, label) in checks)
+        {
+            var rows = await repository.QueryAsync(sql, ("$id", id));
+            var count = rows.Count == 0 ? 0 : Convert.ToInt64(rows[0].Values.First().Value);
+            if (count > 0) reasons.Add($"{count} {label}");
+        }
+
+        if (reasons.Count == 0) return null;
+        return "Bu soru silinemedi; kullanıcı geçmişi ve katalog eşleşmesi korundu: " +
+               string.Join(", ", reasons) +
+               ". Yerleşik soruları kaldırmak için içerik kataloğunu değiştirin; kendi sorunu düzenlemek için Güncelle düğmesini kullan.";
+    }
 }

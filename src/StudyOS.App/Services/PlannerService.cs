@@ -17,11 +17,16 @@ public sealed class PlannerService
 
     private readonly EntityRepository _entities;
     private readonly IStudentProfileRepository _profiles;
+    private readonly TimeProvider _timeProvider;
 
-    public PlannerService(EntityRepository entities, IStudentProfileRepository profiles)
+    public PlannerService(
+        EntityRepository entities,
+        IStudentProfileRepository profiles,
+        TimeProvider? timeProvider = null)
     {
         _entities = entities;
         _profiles = profiles;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public static DateOnly StartOfWeek(DateOnly date) =>
@@ -50,7 +55,7 @@ public sealed class PlannerService
             ("$start", weekStart.ToString(DateFormat, CultureInfo.InvariantCulture)),
             ("$end", weekStart.AddDays(6).ToString(DateFormat, CultureInfo.InvariantCulture)));
 
-        var today = DateOnly.FromDateTime(DateTime.Now);
+        var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
         var days = Enumerable.Range(0, 7)
             .Select(offset => new WeekDayModel(weekStart.AddDays(offset), weekStart.AddDays(offset) == today))
             .ToList();
@@ -165,6 +170,9 @@ public sealed class PlannerService
             .ThenBy(task => task.PlannedTime ?? "99:99")
             .ThenBy(task => task.Id)
             .ToList();
+        var today = DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+        var pastCandidates = candidates.Where(task => task.Date < today).ToList();
+        var weekIsPast = week.Days.Count > 0 && week.Days.All(day => day.Date < today);
 
         var suggestions = new List<ReplanSuggestion>();
         var weekDates = week.Days.Select(day => day.Date).ToList();
@@ -180,7 +188,9 @@ public sealed class PlannerService
                 suggestions.Add(new ReplanSuggestion(
                     task.Id, task.Title, weekStart, previewFingerprint, task.Date, task.PlannedTime,
                     task.PlannedMinutes, task.Priority, task.Status, null, null,
-                    reason + ". Bu haftada uygun zaman bulunamadı; tarih ve saat değiştirilmedi.",
+                    reason + (task.Date < today
+                        ? ". Geçmiş gün için açık haftada uygun zaman bulunamadı; ileri bir hafta seçebilirsin."
+                        : ". Bu haftada uygun zaman bulunamadı; tarih ve saat değiştirilmedi."),
                     false, WasPostponed(task)));
                 continue;
             }
@@ -207,8 +217,16 @@ public sealed class PlannerService
         var message = suggestions.Count == 0
             ? "Bu hafta için çakışma veya ertelenmiş görev bulunmadı."
             : suggestions.Any(s => s.CanApply)
-                ? "Öneriler yalnızca önizlemedir. Onaylanan görevler transaction içinde güncellenir."
+                ? "Öneriler yalnızca önizlemedir. Uygulamak için istediklerini işaretleyip onayla; değişiklikler tek transaction'da yazılır."
                 : "Uygun zaman bulunamadı. Hiçbir görev tarihi değiştirilmedi.";
+        if (weekIsPast && suggestions.Count > 0)
+        {
+            message += " Bu haftanın tamamı geçmişte; öneri almak için ileri bir hafta seç.";
+        }
+        else if (pastCandidates.Count > 0 && suggestions.Count > 0)
+        {
+            message += " Geçmiş gün görevleri yalnızca açık haftanın ileri günlerine önerilebilir.";
+        }
         return new ReplanPreviewModel(suggestions, message, suggestions.Count > 0);
     }
 
@@ -319,7 +337,7 @@ public sealed class PlannerService
     /// yakınlığa göre dener. Okul/uygunluk blokları, günlük hedef ve önceden
     /// yerleştirilmiş öneriler tüm günlerde aynı kurallarla uygulanır.
     /// </summary>
-    private static (DateOnly Date, TimeSpan Start)? FindPlacement(
+    private (DateOnly Date, TimeSpan Start)? FindPlacement(
         WeekTaskRow task,
         IReadOnlyList<DateOnly> weekDates,
         IReadOnlyList<SchoolSlot> school,
@@ -329,8 +347,9 @@ public sealed class PlannerService
         int dailyTarget)
     {
         if (task.PlannedMinutes <= 0) return null;
-        var today = DateOnly.FromDateTime(DateTime.Now);
-        var now = DateTime.Now.TimeOfDay;
+        var localNow = _timeProvider.GetLocalNow().DateTime;
+        var today = DateOnly.FromDateTime(localNow);
+        var now = localNow.TimeOfDay;
         var earliestToday = TimeSpan.FromTicks(
             ((now.Ticks + SlotStep.Ticks - 1) / SlotStep.Ticks) * SlotStep.Ticks);
 

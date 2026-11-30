@@ -90,8 +90,9 @@ public class DashboardTests
 
         Assert.True(dashboard.HasActiveSession);
         Assert.Equal("Oturumu bitir", dashboard.SessionActionLabel);
+        Assert.False(dashboard.HasRecoveredSession);
         Assert.Contains("0 dk tamamlandı", dashboard.RhythmLabel, StringComparison.Ordinal);
-        Assert.Contains("1 oturum sürüyor", dashboard.RhythmDetail, StringComparison.Ordinal);
+        Assert.Contains("Aktif oturum:", dashboard.RhythmDetail, StringComparison.Ordinal);
         Assert.Single(await entities.QueryAsync(
             "SELECT id FROM study_sessions WHERE ended_at IS NULL;"));
         Assert.Null(dashboard.ErrorMessage);

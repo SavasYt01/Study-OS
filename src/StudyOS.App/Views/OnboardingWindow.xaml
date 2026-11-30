@@ -221,15 +221,19 @@
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
                            FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" />
                 <Button Content="Daha sonra" Style="{StaticResource SecondaryActionButtonStyle}"
-                        HorizontalAlignment="Left" Command="{Binding DeferCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}" />
+                        HorizontalAlignment="Left" Command="{Binding DeferCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
+                        AutomationProperties.AutomationId="SetupDefer" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="Geri" Style="{StaticResource SecondaryActionButtonStyle}"
-                        Command="{Binding BackCommand}" Margin="0,0,8,0" />
+                        Command="{Binding BackCommand}" Margin="0,0,8,0"
+                        AutomationProperties.AutomationId="SetupBack" />
                 <Button Content="İleri" Style="{StaticResource PrimaryActionButtonStyle}"
-                        Command="{Binding NextCommand}" Visibility="{Binding IsStep6Visible, Converter={StaticResource InverseBoolToVisibilityConverter}}" />
+                        Command="{Binding NextCommand}" Visibility="{Binding IsStep6Visible, Converter={StaticResource InverseBoolToVisibilityConverter}}"
+                        AutomationProperties.AutomationId="SetupNext" />
                 <Button Content="Kaydet ve başlat" Style="{StaticResource PrimaryActionButtonStyle}"
-                        Command="{Binding SaveCommand}" Visibility="{Binding IsStep6Visible, Converter={StaticResource BoolToVisibility}}" />
+                        Command="{Binding SaveCommand}" Visibility="{Binding IsStep6Visible, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.AutomationId="SetupSave" />
             </StackPanel>
         </Grid>
     </Grid>

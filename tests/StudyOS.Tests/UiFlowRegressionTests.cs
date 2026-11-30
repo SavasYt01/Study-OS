@@ -14,8 +14,7 @@ namespace StudyOS.Tests;
 /// sabit seçenek indeksi ve hata sonrası checkbox sapması regresyonları.</summary>
 public class UiFlowRegressionTests
 {
-    private static string RepoRoot =>
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+    private static string RepoRoot => TestPaths.RepositoryRoot;
 
     private static async Task<MainViewModel> CreateMainViewModelAsync(TempDatabase temp, bool withProfile)
     {

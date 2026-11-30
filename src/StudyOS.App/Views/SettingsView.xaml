@@ -14,6 +14,7 @@
                     <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap" LineHeight="22" />
                     <Button Content="Profili düzenle" Style="{StaticResource SecondaryActionButtonStyle}"
+                            AutomationProperties.AutomationId="ProfileEdit"
                             Command="{Binding EditProfileCommand}" HorizontalAlignment="Left" Margin="0,14,0,0" />
                 </StackPanel>
             </Border>
@@ -35,8 +36,10 @@
                                FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                         <Button Content="Yedek oluştur" Style="{StaticResource PrimaryActionButtonStyle}"
+                                AutomationProperties.AutomationId="CreateBackup"
                                 Command="{Binding BackupCommand}" />
                         <Button Content="Yedekten geri yükle" Style="{StaticResource SecondaryActionButtonStyle}"
+                                AutomationProperties.AutomationId="RestoreBackup"
                                 Command="{Binding RestoreCommand}" Margin="8,0,0,0" />
                     </StackPanel>
                     <TextBlock Text="Geri yükleme seçilen dosyayı doğrular, mevcut veritabanını yedekler ve onay sonrası uygular."

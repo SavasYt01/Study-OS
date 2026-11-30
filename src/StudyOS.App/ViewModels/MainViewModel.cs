@@ -54,6 +54,16 @@ public partial class MainViewModel : ObservableObject
     public string AppVersion => AppVersionInfo.Current;
     [ObservableProperty] private bool needsSetup;
     [ObservableProperty] private string currentPageKey = "dashboard";
+
+    /// <summary>
+    /// Kurulum uyarısı profil oluşturulana kadar yalnızca Genel Bakış'ta görünür.
+    /// "Daha sonra" sonrası da aynı uyarı korunur; Ayarlar'dan profil düzenleme
+    /// her zaman erişilebilir olduğu için diğer ekranlarda tekrar edilmez.
+    /// </summary>
+    public bool ShowSetupBanner => NeedsSetup && CurrentPageKey == "dashboard";
+
+    partial void OnNeedsSetupChanged(bool value) => OnPropertyChanged(nameof(ShowSetupBanner));
+    partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(ShowSetupBanner));
     [ObservableProperty] private bool isSidebarCollapsed;
     [ObservableProperty] private bool showAllModules = true;
     [ObservableProperty] private bool hasRecommended;

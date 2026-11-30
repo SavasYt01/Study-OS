@@ -2,7 +2,7 @@
 
 Bu dosya, Aşama 1'den Aşama 9'a kadar yapılan işleri, verilen kararları ve **gerçek doğrulama sonuçlarını** tek yerde toplar. Üretim veritabanına ait son durum en alttadır.
 
-> **Güncel durum (2026-11-25):** aşağıdaki test kayıtları kendi tarihlerine aittir. Uygulama `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5**; bu düzeltme turunda üretim DB kullanılmadı. v9 planlama `e314064` ile `origin/main`'e push edilmişti; bu turdaki değişiklikler yerel ve commit/push yapılmadı. Son Release build 0 uyarı/0 hata verdi; testler ve gerçek WPF incelemesi bu düzeltmelerden sonra yapılmadı.
+> **Arşiv notu (2026-11-25 turu):** aşağıdaki test kayıtları kendi tarihlerine aittir. Uygulama `0.7.0`, kod şeması **v9**, üretim DB hâlâ **v5**; bu düzeltme turunda üretim DB kullanılmadı. v9 planlama `e314064` ile `origin/main`'e push edilmişti. **Güncel durum ve test sayısı tek kaynak olarak [`README.md`](README.md) üzerinden okunmalı**; 2026-11-30 P0/P1/P2 denetimi [`SINGLE_USER_AUDIT_PLAN.md`](SINGLE_USER_AUDIT_PLAN.md) içinde. Değişiklikler commit/push edilmedi.
 
 ## Son kod turu: v9 haftalık planlama (2026-11-25, `e314064` ile push edildi)
 

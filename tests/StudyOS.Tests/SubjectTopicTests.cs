@@ -62,7 +62,7 @@ public class SubjectTopicTests
         var subjectId = await InsertSubjectAsync(repository, "Matematik", "school");
         var topicId = await repository.InsertAsync("topics", new Dictionary<string, object?>
         {
-            ["subject_id"] = subjectId, ["name"] = "Üslü ifadeler", ["status"] = "studying"
+            ["subject_id"] = subjectId, ["name"] = "Üslü ifadeler", ["status"] = "in_progress"
         });
         await using (var connection = await temp.Context.CreateConnectionAsync())
         await using (var command = connection.CreateCommand())
@@ -81,7 +81,7 @@ public class SubjectTopicTests
 
         Assert.False(string.IsNullOrEmpty(viewModel.ErrorMessage));
         var rows = await repository.QueryAsync("SELECT status FROM topics WHERE id = $id", ("$id", topicId));
-        Assert.Equal("studying", rows[0].Text("status"));
+        Assert.Equal("in_progress", rows[0].Text("status"));
         Assert.Empty(await repository.QueryAsync(
             "SELECT topic_id FROM topic_archive_states WHERE topic_id = $id", ("$id", topicId)));
     }
@@ -252,7 +252,7 @@ public class SubjectTopicTests
         var subjectId = await InsertSubjectAsync(repository, "Matematik", "tyt");
         var topicId = await repository.InsertAsync("topics", new Dictionary<string, object?>
         {
-            ["subject_id"] = subjectId, ["name"] = "Parabol", ["status"] = "studying"
+            ["subject_id"] = subjectId, ["name"] = "Parabol", ["status"] = "in_progress"
         });
 
         var viewModel = new ModuleViewModel(
@@ -264,7 +264,7 @@ public class SubjectTopicTests
 
         var state = Assert.Single(await repository.QueryAsync(
             "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id", ("$id", topicId)));
-        Assert.Equal("studying", state.Text("previous_status"));
+        Assert.Equal("in_progress", state.Text("previous_status"));
 
         viewModel.ShowArchived = true;
         await viewModel.LoadAsync();
@@ -274,7 +274,7 @@ public class SubjectTopicTests
 
         var restored = Assert.Single(await repository.QueryAsync(
             "SELECT status FROM topics WHERE id = $id", ("$id", topicId)));
-        Assert.Equal("studying", restored.Text("status"));
+        Assert.Equal("in_progress", restored.Text("status"));
     }
 
     [Fact]
@@ -357,7 +357,7 @@ public class SubjectTopicTests
         };
 
         Set(viewModel, "subject_id", subjectId.ToString());
-        Set(viewModel, "status", "studying");
+        Set(viewModel, "status", "in_progress");
         await viewModel.WaitForLookupRefreshAsync();
 
         Assert.Equal(subjectId.ToString(), subjectField.Value);

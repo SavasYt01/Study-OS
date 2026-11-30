@@ -25,10 +25,13 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="◀ Önceki" Command="{Binding PreviousWeekCommand}"
+                                    AutomationProperties.AutomationId="PreviousWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
                             <Button Content="Bu hafta" Command="{Binding ThisWeekCommand}"
+                                    AutomationProperties.AutomationId="ThisWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
                             <Button Content="Sonraki ▶" Command="{Binding NextWeekCommand}"
+                                    AutomationProperties.AutomationId="NextWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
                         </StackPanel>
                     </Grid>
@@ -116,10 +119,13 @@
                             <TextBlock Text="Önce önizle, sonra seçtiklerini onayla" FontSize="16" FontWeight="SemiBold" Margin="0,5,0,0" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="Öneri hazırla" Command="{Binding PreviewReplanCommand}"
-                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" />
+                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6"
+                                AutomationProperties.AutomationId="PreviewReplan" />
                     </Grid>
                     <TextBlock Text="{Binding ReplanMessage}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,9,0,0" />
+                               TextWrapping="Wrap" Margin="0,9,0,0"
+                               AutomationProperties.AutomationId="ReplanMessage"
+                               AutomationProperties.LiveSetting="Polite" />
                     <StackPanel Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl ItemsSource="{Binding Suggestions}" Margin="0,9,0,0">
                             <ItemsControl.ItemTemplate>
@@ -127,7 +133,8 @@
                                     <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,0" Padding="0,7">
                                         <StackPanel>
                                             <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}"
-                                                      Content="{Binding Title}" AutomationProperties.Name="{Binding Title}" />
+                                                      Content="{Binding Title}" AutomationProperties.Name="{Binding Title}"
+                                                      AutomationProperties.AutomationId="ReplanSuggestion" />
                                             <TextBlock Text="{Binding Reason}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="22,3,0,0" />
                                             <TextBlock Text="{Binding OldLabel, StringFormat=eski: {0}}" FontSize="10"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
@@ -140,9 +147,11 @@
                         </ItemsControl>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <Button Content="Seçilenleri onayla" Command="{Binding ApplyReplanCommand}"
-                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="0,0,8,0" />
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="0,0,8,0"
+                                    AutomationProperties.AutomationId="ApplyReplan" />
                             <Button Content="Reddet" Command="{Binding RejectReplanCommand}"
-                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" />
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                    AutomationProperties.AutomationId="RejectReplan" />
                         </StackPanel>
                     </StackPanel>
                 </StackPanel>

@@ -18,7 +18,7 @@
 
 > **Geliştirme durumu:** Study OS aktif geliştirme aşamasındadır. Bu README, uygulanmış özellikleri ve planlanan özellikleri ayrı ayrı gösterir; henüz uygulanmamış modüller tamamlanmış gibi sunulmaz.
 
-> **Güncel durum (2026-11-25):** uygulama sürümü `0.7.0`, kod şeması **v9**. `origin/main` `e314064` noktasında; yerel değişiklikler commit/push edilmedi. Bu düzeltme turunda Release build **0 uyarı / 0 hata** verdi; testler bu son değişikliklerden sonra çalıştırılmadı. Üretim DB kullanılmadı. Gerçek WPF penceresini görüntüleme aracı bağlanamadığı için güncel görsel smoke tamamlanmadı; aşağıdaki ekran görüntüleri tarihsel sürümlere aittir.
+> **Güncel durum (2026-11-30):** uygulama sürümü `0.7.0`, kod şeması **v9**. `HEAD` ve `origin/main` `0aaeaa5` noktasında; tek kullanıcı denetiminin **P0 + P1 + P2 düzeltmelerinin tamamı** çalışma ağacında ve **commit/push edilmedi**. Release build **0 uyarı / 0 hata**, testler **206/206** geçti. İzole DB ile 16 ekranlık gerçek WPF smoke tamamlandı (`stdout`/`stderr` 0 bayt). Üretim DB açılmadı, yazılmadı. Aşağıdaki ekran görüntüleri tarihsel sürümlere aittir. Denetim ayrıntıları: [`SINGLE_USER_AUDIT_PLAN.md`](SINGLE_USER_AUDIT_PLAN.md).
 
 ## İçindekiler
 
@@ -340,33 +340,33 @@ Tablo adları ve sürüm betikleri kaynak koddadır (`src/StudyOS.App/Data/Datab
 
 ## Test sonuçları ve CI
 
-Son gerçek yerel doğrulama (2026-11-25; yeniden denetim düzeltmeleri sonrası komutlar sırayla çalıştırıldı):
+Son gerçek yerel doğrulama (2026-11-30; P0 + P1 + P2 düzeltmeleri sonrası komutlar sırayla çalıştırıldı):
 
 ```text
-dotnet clean StudyOS.sln -c Release
-→ Temizleme tamamlandı.
-
-dotnet build --no-restore -c Release
+dotnet clean StudyOS.sln --configuration Release
 → Oluşturma başarılı oldu. 0 Uyarı, 0 Hata.
 
-dotnet test --no-restore -c Release
-→ Başarılı!  - Başarısız: 0, Başarılı: 176, Atlanan: 0, Toplam: 176 - StudyOS.Tests.dll (net10.0)
-→ Güncel tur, plan önizlemesinin haftalık görev anlık görüntüsüyle geçerliliğini ve modül formunun değişiklik kaybı onayını da kapsıyor.
+dotnet build --no-restore --configuration Release
+→ Oluşturma başarılı oldu. 0 Uyarı, 0 Hata.
+
+dotnet test --no-restore --configuration Release
+→ Başarılı!  - Başarısız: 0, Başarılı: 206, Atlanan: 0, Toplam: 206 - StudyOS.Tests.dll (net10.0)
+→ Test projesinin TFM'si net10.0-windows; runner çıktısı net10.0 gösterir.
+→ Planner testleri sabit TimeProvider ile saat bağımlılığından kurtarıldı; P1/P2 regresyonları soru silme koruması, kurulum banner'ı, replan onayı, sayısal analiz, converter'lar, XAML kaynak doğrulaması ve kritik AutomationId'leri kapsar.
+→ Test izolasyonu: v3/v4/v5 DB yardımcılarında bağlantı havuzu kapatıldı. `InPlaceMigration_RollsBackWhenAStepFails` artık tek başına filtrelendiğinde de 4/4 geçiyor; tam suite'teki diğer testlerin `ClearAllPools()` çağrısına bağımlı değil.
 
 Üretim veritabanı
-→ Bu turda erişilmedi; hash kontrolü yapılmadı.
+→ Bu turda açılmadı ve yazılmadı.
 
-Önceki v9 WPF smoke (tarihsel; STUDYOS_DATABASE_PATH=...\Temp\opencode\studyos_smoke_v9\studyos.db):
-→ Planner ekranı ve ana menü önceki doğrulama turunda görsel olarak kontrol edildi.
-
-Bu yeniden denetim turunun izole açılışı (STUDYOS_DATABASE_PATH=%TEMP%\StudyOS_review_smoke_20261125\studyos.db):
-→ Uygulama süreci açıldı; izole DB: schema_version=9, integrity_check=ok, foreign_key_check=[], app_errors=0.
-→ Bilgisayar otomasyon yardımcısı masaüstüne bağlanamadığı için pencere içi görsel kontrol tamamlanamadı. Üretim DB kullanılmadı.
+İzole WPF smoke (STUDYOS_DATABASE_PATH=%TEMP%\opencode\studyos_ui_audit_p1p2\studyos.db):
+→ 16 menü açıldı; `stdout` 0 bayt, `stderr` 0 bayt; `ERROR` / `CLICK FAIL` yok.
+→ “Daha sonra” sonrası kurulum banner’ı yalnızca Genel Bakış’ta göründü, diğer 15 ekranda görünmedi (Settings’ta profil düzenleme erişimi korundu).
+→ Kanıt: %TEMP%\opencode\studyos_ui_audit_p1p2\ui-audit.txt ve screen_01.png … screen_16.png.
 ```
 
 Tarihsel UI doğrulaması (v6, 2026-11-24): 14 menüye navigasyon, içerik merkezi ve kaynak kataloğu ekranları, ListBox satırı görünürlüğü ve seçimi, TextBox'a Türkçe karakter yazma, standart Windows küçültme/büyütme/kapatma stilleri, `WS_THICKFRAME`, sistem menüsü, 1366×768 ve 1920×1080 pencere boyutları; `stderr` boş. İzole DB ile gerçek WPF tıklamalarında yanlış cevap → hata nedeni → tekrar listesi → doğru yeniden çözüm akışı tamamlandı. v6 doğrulamasında onaylı ders arşivleme, arşivli dersin bağımlı lookup'da korunması, konu arşiv/geri alma ve gerçek seçenekli tekrar listesi de tıklandı; izole DB `schema_version=6`, 38 tablo, `integrity_check=ok`, `foreign_key_check=[]`, `app_errors=0`, `stderr`/`stdout` boş. Ekran görüntüleri: `docs/images/10-icerik-merkezi.png`, `docs/images/11-kaynak-katalogu.png`, `docs/images/12-icerik-merkezi-v5.png`, `docs/images/13-tekrar-listesi-v5.png`, `docs/images/14-tekrar-cozuldu-v5.png`, `docs/images/16-ders-yonetimi.png`, `docs/images/17-konu-secimi.png`, `docs/images/18-v6-baslangic.png`, `docs/images/19-v6-derslerim.png`, `docs/images/20-v6-konu-secimi.png` ve `docs/images/21-v6-tekrar-secenekleri.png`.
 
-CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. **Tarihsel** başarılı çalışmalar: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758). `global.json` SDK `10.0.404` / `latestPatch` istediği için workflow `dotnet-version` değeri de `10.0.404` olarak sabitlendi ve `dotnet --info` adımı eklendi; **bu değişiklikten sonra kimlikli canlı workflow çalışması doğrulanmadı**, bu yüzden güncel CI sonucu “başarılı” sayılmaz.
+CI: `.github/workflows/dotnet-windows.yml` Windows runner üzerinde restore/build/test çalıştırır. **Tarihsel** başarılı çalışmalar: [#45150829123](https://github.com/SavasYt01/Study-OS/actions/runs/45150829123) ve [#45151259758](https://github.com/SavasYt01/Study-OS/actions/runs/45151259758). `global.json` SDK `10.0.404` / `latestPatch` istediği için workflow `dotnet-version` değeri de `10.0.404` olarak sabitlendi ve `dotnet --info` adımı eklendi; **bu değişiklikten sonra kimlikli canlı workflow çalışması doğrulanmadı**, bu yüzden güncel CI sonucu “başarılı” sayılmaz. CI durumuyla ilgili tek kaynak bu paragraftır; yol haritasındaki “✅” işaretleri yalnızca ilgili kodun tamamlandığını gösterir.
 
 ## Geliştirme yol haritası
 
@@ -382,13 +382,13 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 172 test; manuel yedek ve doğrulanmış geri yükleme var; installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 206 test; manuel yedek ve doğrulanmış geri yükleme var; installer sonraya. |
 | 10. Derinleştirme | 🟡 Kısmen | Takvim/öncelik/onaylı planlama tamam; süreli test, grafikler, uzak AI ve paketleme açık. |
-| 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri, responsive düzen, CI. |
+| 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri ve responsive düzen. CI workflow kaynakta var; SDK pin sonrası canlı çalışma doğrulanmadı. |
 | 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
 | 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık. |
 | 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; Aşama 1 anında 55 test. |
-| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 172 test. |
+| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 206 test. |
 
 ## Sürüm geçmişi
 

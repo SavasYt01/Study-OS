@@ -529,7 +529,7 @@ public class EducationContentTests
 
     private static void CreateVersionThreeDatabase(string path)
     {
-        using var connection = new SqliteConnection($"Data Source={path}");
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
         connection.Open();
         Execute(connection, DatabaseSchema.Version1Script);
         Execute(connection, DatabaseSchema.SchemaVersionTableScript);
@@ -544,7 +544,7 @@ public class EducationContentTests
 
     private static void CreateVersionFourDatabase(string path)
     {
-        using var connection = new SqliteConnection($"Data Source={path}");
+        using var connection = new SqliteConnection($"Data Source={path};Pooling=false");
         connection.Open();
         Execute(connection, DatabaseSchema.Version1Script);
         Execute(connection, DatabaseSchema.SchemaVersionTableScript);
