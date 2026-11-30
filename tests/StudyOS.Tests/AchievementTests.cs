@@ -133,6 +133,83 @@ public class AchievementTests
     }
 
     [Fact]
+    public async Task Snapshot_CountsSubMinuteSession_ForStreakAndFirstStep()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var start = Today.ToDateTime(new TimeOnly(9, 0));
+        await new FocusSessionService(repository).RecordAsync(start, start.AddSeconds(45));
+
+        var snapshot = await new AchievementService(repository).GetSnapshotAsync(Today);
+
+        Assert.Equal(0, snapshot.TotalMinutes);
+        Assert.Equal(1, snapshot.CurrentStreak);
+        Assert.True(snapshot.Badges.Single(b => b.Key == "first-step").IsEarned);
+    }
+
+    [Fact]
+    public async Task Snapshot_AccumulatesPartialMinutesAcrossDays()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var focus = new FocusSessionService(repository);
+        var yesterday = Today.AddDays(-1).ToDateTime(new TimeOnly(10, 0));
+        await focus.RecordAsync(yesterday, yesterday.AddSeconds(25 * 60 + 45));
+        var today = Today.ToDateTime(new TimeOnly(10, 0));
+        await focus.RecordAsync(today, today.AddSeconds(25 * 60 + 45));
+
+        var snapshot = await new AchievementService(repository).GetSnapshotAsync(Today);
+
+        // 2 × 25:45 = 51:30 → tam dakikaya bir kez yuvarlanınca 51.
+        Assert.Equal(51, snapshot.TotalMinutes);
+    }
+
+    [Fact]
+    public async Task Focus_AfterPause_KeepsOriginalStartAndFullActiveDuration()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var focus = new FocusViewModel(repository);
+
+        var startedBefore = DateTime.Now.AddSeconds(-2);
+        focus.StartPauseCommand.Execute(null);
+        await focus.TickAsync(DateTime.Now.AddMinutes(10));
+        focus.StartPauseCommand.Execute(null); // duraklat
+        Assert.False(focus.IsRunning);
+        focus.StartPauseCommand.Execute(null); // devam et
+        await focus.TickAsync(DateTime.Now.AddMinutes(30));
+
+        var row = Assert.Single(await repository.QueryAsync(
+            "SELECT started_at AS st, duration_seconds AS s FROM study_sessions WHERE notes = $n",
+            ("$n", FocusSessionService.SessionNote)));
+        Assert.Equal(FocusViewModel.WorkMinutes * 60, (int)row.Number("s"));
+        var recordedStart = DateTime.ParseExact(row.Text("st")!, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        Assert.True(recordedStart >= startedBefore,
+            $"Kaydedilen başlangıç ({recordedStart:O}) gerçek başlangıçtan önce olmamalı.");
+    }
+
+    [Fact]
+    public async Task CountToday_IncludesPomodoroFinishedAfterMidnight()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var focus = new FocusSessionService(repository);
+        var today = DateTime.Today;
+
+        // Dün 23:50'de başlayıp bugün 00:15'te biten dilim bugüne sayılmalı.
+        await focus.RecordAsync(
+            today.AddDays(-1).AddHours(23).AddMinutes(50),
+            today.AddMinutes(15),
+            FocusViewModel.WorkMinutes * 60);
+
+        Assert.Equal(1, await focus.CountTodayAsync());
+    }
+
+    [Fact]
     public void Navigation_ExposesAchievementsAndFocus()
     {
         var main = File.ReadAllText(TestPaths.AppFile("ViewModels", "MainViewModel.cs"));

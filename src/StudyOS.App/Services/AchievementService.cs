@@ -63,6 +63,8 @@ public sealed class AchievementService(EntityRepository repository)
         var day = today ?? DateOnly.FromDateTime(DateTime.Now);
 
         var minutesByDay = new Dictionary<DateOnly, int>();
+        var totalSeconds = 0d;
+        var hasSession = false;
         foreach (var row in await repository.QueryAsync("""
             SELECT date(started_at) AS d, SUM(duration_seconds) AS s
             FROM study_sessions
@@ -72,20 +74,27 @@ public sealed class AchievementService(EntityRepository repository)
         {
             if (TryParseDate(row.Text("d"), out var date))
             {
-                minutesByDay[date] = (int)(row.Number("s") / 60d);
+                var seconds = row.Number("s");
+                // Isı haritası tam dakikayı gösterir; toplam süre ise kesirli
+                // saniyeleri kaybetmemek için ham saniyelerden hesaplanır.
+                minutesByDay[date] = (int)(seconds / 60d);
+                totalSeconds += seconds;
+                hasSession = true;
             }
         }
 
-        var activeDays = new HashSet<DateOnly>(minutesByDay.Where(pair => pair.Value > 0).Select(pair => pair.Key));
+        // 1–59 saniyelik oturumlar da aktif gün ve "İlk adım" rozeti sayılır;
+        // bu yüzden gün kümesi tam dakikadan değil pozitif süreli satırlardan gelir.
+        var activeDays = new HashSet<DateOnly>(minutesByDay.Keys);
         foreach (var row in await repository.QueryAsync("""
-            SELECT DISTINCT date(completed_at) AS d FROM study_tasks
+            SELECT DISTINCT date(completed_at, 'localtime') AS d FROM study_tasks
             WHERE status = 'done' AND completed_at IS NOT NULL;
             """))
         {
             if (TryParseDate(row.Text("d"), out var date)) activeDays.Add(date);
         }
 
-        var totalMinutes = minutesByDay.Values.Sum();
+        var totalMinutes = (int)(totalSeconds / 60d);
         var completedTasks = await CountAsync("SELECT COUNT(*) AS n FROM study_tasks WHERE status = 'done'");
         var learnedTopics = await CountAsync("""
             SELECT COUNT(*) AS n FROM topic_progress p
@@ -103,7 +112,7 @@ public sealed class AchievementService(EntityRepository repository)
         return new AchievementSnapshot(
             current, longest, totalMinutes, completedTasks, learnedTopics, correctAnswers, focusSessions,
             xp, ComputeLevel(xp), BuildWeeks(minutesByDay, day),
-            BuildBadges(longest, totalMinutes, completedTasks, learnedTopics, correctAnswers, focusSessions));
+            BuildBadges(longest, totalMinutes, completedTasks, learnedTopics, correctAnswers, focusSessions, hasSession));
     }
 
     public static int ComputeXp(int minutes, int completedTasks, int learnedTopics, int correctAnswers) =>
@@ -177,9 +186,10 @@ public sealed class AchievementService(EntityRepository repository)
     }
 
     public static IReadOnlyList<Badge> BuildBadges(
-        int longestStreak, int totalMinutes, int completedTasks, int learnedTopics, int correctAnswers, int focusSessions) =>
+        int longestStreak, int totalMinutes, int completedTasks, int learnedTopics, int correctAnswers, int focusSessions,
+        bool hasSession) =>
     [
-        new("first-step", "İlk adım", "İlk çalışma oturumunu tamamla.", "\uE768", Math.Min(totalMinutes, 1), 1),
+        new("first-step", "İlk adım", "İlk çalışma oturumunu tamamla.", "\uE768", hasSession ? 1 : 0, 1),
         new("streak-3", "Isınma turu", "3 gün üst üste çalış.", "\uE945", longestStreak, 3),
         new("streak-7", "Haftalık seri", "7 gün üst üste çalış.", "\uE945", longestStreak, 7),
         new("streak-30", "Demir irade", "30 gün üst üste çalış.", "\uE945", longestStreak, 30),

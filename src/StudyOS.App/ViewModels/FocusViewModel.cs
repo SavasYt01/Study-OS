@@ -29,6 +29,10 @@ public sealed partial class FocusViewModel : ObservableObject
     private readonly DispatcherTimer _timer;
     private DateTime? _endsAt;
 
+    // Duraklat/devam et _endsAt'i yeniden kurduğu için çalışma diliminin gerçek
+    // başlangıcı ayrıca tutulur. Kayıt süresi ise molaları saymadan tam dilimdir.
+    private DateTime? _workStartedAt;
+
     public FocusViewModel(EntityRepository repository, FocusSessionService? sessions = null)
     {
         _repository = repository;
@@ -106,13 +110,20 @@ public sealed partial class FocusViewModel : ObservableObject
     {
         if (IsRunning)
         {
+            // Duraklatma: gerçek başlangıç damgası korunur.
             _timer.Stop();
             _endsAt = null;
             IsRunning = false;
             return;
         }
 
-        _endsAt = DateTime.Now.AddSeconds(RemainingSeconds);
+        var now = DateTime.Now;
+        if (Phase == FocusPhase.Work && _workStartedAt is null)
+        {
+            _workStartedAt = now;
+        }
+
+        _endsAt = now.AddSeconds(RemainingSeconds);
         IsRunning = true;
         _timer.Start();
     }
@@ -152,13 +163,16 @@ public sealed partial class FocusViewModel : ObservableObject
         }
 
         var finishedPhase = Phase;
+        var startedAt = _workStartedAt;
         Stop();
         RemainingSeconds = 0;
         if (finishedPhase == FocusPhase.Work)
         {
             try
             {
-                await _sessions.RecordAsync(endsAt.AddSeconds(-PhaseSeconds(FocusPhase.Work)), endsAt);
+                // Başlangıç gerçek başlangıçtır; süre tam çalışma dilimidir (molalar hariç).
+                var started = startedAt ?? endsAt.AddSeconds(-PhaseSeconds(FocusPhase.Work));
+                await _sessions.RecordAsync(started, endsAt, PhaseSeconds(FocusPhase.Work));
                 CompletedToday++;
             }
             catch (Exception exception)
@@ -177,6 +191,7 @@ public sealed partial class FocusViewModel : ObservableObject
         _timer.Stop();
         _endsAt = null;
         IsRunning = false;
+        _workStartedAt = null;
     }
 
     private void MoveToNextPhase(bool countWork)
