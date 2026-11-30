@@ -28,10 +28,12 @@ public sealed class WpfViewLoadTests
                     new AnalyticsView(),
                     new AiTutorView(),
                     new ResourceCatalogView(),
+                    new AchievementsView(),
+                    new FocusView(),
                     new OnboardingWindow()
                 ];
 
-                Assert.Equal(8, views.Length);
+                Assert.Equal(10, views.Length);
             }
             catch (Exception exception)
             {

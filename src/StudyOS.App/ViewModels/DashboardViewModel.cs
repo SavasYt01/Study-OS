@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
+using StudyOS.App.Services;
 
 namespace StudyOS.App.ViewModels;
 
@@ -91,6 +92,15 @@ public partial class DashboardViewModel : ObservableObject
     }
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
+
+    [ObservableProperty] private int streakDays;
+    [ObservableProperty] private int level = 1;
+
+    public string StreakPillLabel => StreakDays == 0 ? "Seri başlat" : $"{StreakDays} günlük seri";
+    public string LevelPillLabel => $"Seviye {Level}";
+
+    partial void OnStreakDaysChanged(int value) => OnPropertyChanged(nameof(StreakPillLabel));
+    partial void OnLevelChanged(int value) => OnPropertyChanged(nameof(LevelPillLabel));
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -198,6 +208,10 @@ public partial class DashboardViewModel : ObservableObject
             OnPropertyChanged(nameof(TotalTaskCount));
             OnPropertyChanged(nameof(RemainingTaskCount));
             OnPropertyChanged(nameof(CompletionPercent));
+
+            var achievements = await new AchievementService(_entities).GetSnapshotAsync();
+            StreakDays = achievements.CurrentStreak;
+            Level = achievements.Level.Level;
         }
         catch (Exception exception)
         {
