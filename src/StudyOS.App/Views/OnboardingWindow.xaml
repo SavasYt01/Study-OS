@@ -22,8 +22,8 @@
 
         <StackPanel Grid.Row="0" Margin="0,0,0,22">
             <StackPanel Orientation="Horizontal">
-                <Border Width="34" Height="34" CornerRadius="10" Background="#E2E5E9" Margin="0,0,11,0">
-                    <TextBlock Text="S" Foreground="#12161B" FontSize="19" FontWeight="Bold"
+                <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource AccentGradientBrush}" Margin="0,0,13,0">
+                    <TextBlock Text="S" Foreground="#FFFFFF" FontSize="21" FontWeight="Bold"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
@@ -33,6 +33,7 @@
             </StackPanel>
             <TextBlock Text="Uygulamayı senin seviyene göre hazırlıyoruz. Zorunlu olmayan alanları boş bırakabilirsin."
                        FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,14,0,0" />
+            <ProgressBar Value="{Binding StepIndex, Mode=OneWay}" Minimum="0" Maximum="6" Height="6" Margin="0,16,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
