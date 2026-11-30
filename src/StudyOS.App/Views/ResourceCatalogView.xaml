@@ -8,9 +8,22 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+        <Border Grid.Row="0" Style="{StaticResource PageIntroCardStyle}" Margin="0,0,0,12">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Kaynak kataloğu" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
+                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{StaticResource OnHeroTextBrush}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="KÜTÜPHANE" Style="{StaticResource OverlineTextStyle}" />
+                        <TextBlock Text="Kaynak kataloğu" Style="{StaticResource SectionTitleStyle}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Grid>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                     <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -128,9 +141,9 @@
                                 </TextBlock>
                                 <TextBlock Text="{Binding VerificationStatus}" FontSize="10.5"
                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                <TextBlock Text="{Binding Notes}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"
+                                <TextBlock Text="{Binding Notes}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,4,0,0" />
-                                <TextBlock FontSize="10" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0">
+                                <TextBlock FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0">
                                     <Run Text="Lisans: " /><Run Text="{Binding LicenseType}" />
                                     <Run Text=" • Doğrulama: " /><Run Text="{Binding LastVerifiedAt}" />
                                     <Run Text=" • Açılma: " /><Run Text="{Binding OpenCount}" />

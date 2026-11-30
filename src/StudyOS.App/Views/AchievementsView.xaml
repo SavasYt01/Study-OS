@@ -13,22 +13,22 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <Grid Width="92" Height="92" VerticalAlignment="Center">
-                        <controls:ProgressRing Value="{Binding LevelPercent}" StrokeWidth="8" RingBrush="#FFFFFF" TrackBrush="#33FFFFFF" />
+                        <controls:ProgressRing Value="{Binding LevelPercent}" StrokeWidth="8" RingBrush="{StaticResource OnHeroTextBrush}" TrackBrush="{StaticResource OnHeroTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="SEVİYE" FontSize="9" FontWeight="SemiBold" Foreground="#CCFFFFFF" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding Level}" FontSize="28" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+                            <TextBlock Text="SEVİYE" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding Level}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="20,0,16,0" VerticalAlignment="Center">
-                        <TextBlock Text="BAŞARILAR" FontSize="11" FontWeight="SemiBold" Foreground="#CCFFFFFF" />
-                        <TextBlock Text="{Binding LevelLabel}" FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,4,0,0" />
-                        <TextBlock Foreground="#D9FFFFFF" FontSize="12" Margin="0,4,0,10" TextWrapping="Wrap">
+                        <TextBlock Text="BAŞARILAR" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" />
+                        <TextBlock Text="{Binding LevelLabel}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" Margin="0,4,0,0" />
+                        <TextBlock Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="12" Margin="0,4,0,10" TextWrapping="Wrap">
                             <Run Text="{Binding XpProgressLabel, Mode=OneWay}" /><Run Text=" • toplam " /><Run Text="{Binding Xp, Mode=OneWay}" /><Run Text=" XP" />
                         </TextBlock>
                         <ProgressBar Value="{Binding LevelPercent, Mode=OneWay}" Maximum="100" Height="8" MaxWidth="420" HorizontalAlignment="Stretch"
-                                     Background="#33FFFFFF" Foreground="#FFFFFF" />
-                        <TextBlock Text="XP; çalışma dakikası, tamamlanan görev, öğrenilen konu ve doğru cevaplardan hesaplanır."
-                                   Foreground="#B3FFFFFF" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                     Background="{StaticResource OnHeroTrackBrush}" Foreground="{StaticResource OnHeroTextBrush}" />
+                        <TextBlock Text="XP, çalışma dakikası, tamamlanan görev, öğrenilen konu ve doğru cevaplardan hesaplanır."
+                                   Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Button Grid.Column="2" Content="Yenile" Style="{StaticResource OnHeroButtonStyle}" VerticalAlignment="Top"
                             Command="{Binding LoadCommand}" AutomationProperties.AutomationId="RefreshAchievements" />
@@ -89,10 +89,10 @@
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="Az" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource SurfaceRaisedBrush}" Margin="0,0,3,0" />
-                            <Border Width="12" Height="12" CornerRadius="3" Background="#3A2F7A" Margin="0,0,3,0" />
-                            <Border Width="12" Height="12" CornerRadius="3" Background="#5A47C2" Margin="0,0,3,0" />
-                            <Border Width="12" Height="12" CornerRadius="3" Background="#7C5CFF" Margin="0,0,3,0" />
-                            <Border Width="12" Height="12" CornerRadius="3" Background="#22D3EE" Margin="0,0,6,0" />
+                            <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel1Brush}" Margin="0,0,3,0" />
+                            <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel2Brush}" Margin="0,0,3,0" />
+                            <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel3Brush}" Margin="0,0,3,0" />
+                            <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel4Brush}" Margin="0,0,6,0" />
                             <TextBlock Text="Çok" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
@@ -117,16 +117,16 @@
                                                     BorderBrush="{StaticResource AccentBrush}" BorderThickness="0" />
                                             <DataTemplate.Triggers>
                                                 <DataTrigger Binding="{Binding Level}" Value="1">
-                                                    <Setter TargetName="Cell" Property="Background" Value="#3A2F7A" />
+                                                    <Setter TargetName="Cell" Property="Background" Value="{StaticResource HeatmapLevel1Brush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Level}" Value="2">
-                                                    <Setter TargetName="Cell" Property="Background" Value="#5A47C2" />
+                                                    <Setter TargetName="Cell" Property="Background" Value="{StaticResource HeatmapLevel2Brush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Level}" Value="3">
-                                                    <Setter TargetName="Cell" Property="Background" Value="#7C5CFF" />
+                                                    <Setter TargetName="Cell" Property="Background" Value="{StaticResource HeatmapLevel3Brush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Level}" Value="4">
-                                                    <Setter TargetName="Cell" Property="Background" Value="#22D3EE" />
+                                                    <Setter TargetName="Cell" Property="Background" Value="{StaticResource HeatmapLevel4Brush}" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsToday}" Value="True">
                                                     <Setter TargetName="Cell" Property="BorderThickness" Value="1.5" />
@@ -184,7 +184,7 @@
                             <DataTrigger Binding="{Binding IsEarned}" Value="True">
                                 <Setter TargetName="BadgeCard" Property="Opacity" Value="1" />
                                 <Setter TargetName="BadgeIcon" Property="Background" Value="{StaticResource AccentGradientBrush}" />
-                                <Setter TargetName="BadgeGlyph" Property="Foreground" Value="#FFFFFF" />
+                                <Setter TargetName="BadgeGlyph" Property="Foreground" Value="{StaticResource OnHeroTextBrush}" />
                                 <Setter TargetName="BadgeProgress" Property="Foreground" Value="{StaticResource SuccessBrush}" />
                             </DataTrigger>
                         </DataTemplate.Triggers>

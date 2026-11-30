@@ -40,7 +40,7 @@
                                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
                                         <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding LearnedCount, StringFormat='Öğrenilen: {0}'}" FontSize="10"
+                                        <TextBlock Text="{Binding LearnedCount, StringFormat='Öğrenilen: {0}'}" FontSize="10.5"
                                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
                                     </StackPanel>
                                 </Grid>
@@ -64,10 +64,10 @@
                                         <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <TextBlock Text="{Binding StatusLabel}" FontSize="10"
+                                            <TextBlock Text="{Binding StatusLabel}" FontSize="10.5"
                                                        Foreground="{StaticResource AccentBrush}" />
-                                            <TextBlock Text=" • " FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                                            <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="10"
+                                            <TextBlock Text=" • " FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="10.5"
                                                        Foreground="{StaticResource TextMutedBrush}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -81,7 +81,7 @@
                     <Button Content="{Binding ReviewButtonLabel}"
                             Style="{StaticResource SecondaryActionButtonStyle}"
                             Padding="10,8" Command="{Binding ShowReviewCommand}" />
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="10" Foreground="{StaticResource TextMutedBrush}"
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
                                TextWrapping="Wrap" Margin="0,9,0,0" />
                 </StackPanel>
             </Grid>
@@ -104,7 +104,7 @@
                             </StackPanel>
                             <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="14" Background="{StaticResource AccentGradientBrush}"
                                     VerticalAlignment="Top" Margin="0,0,16,0">
-                                <TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="#FFFFFF"
+                                <TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource OnHeroTextBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel>
@@ -274,7 +274,7 @@
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding AccessLabel}" FontSize="10"
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding AccessLabel}" FontSize="10.5"
                                                            Foreground="{StaticResource AccentBrush}" Margin="8,0,0,0" />
                                                 <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
                                                            Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
@@ -282,7 +282,7 @@
                                             <TextBlock Text="{Binding Description}" FontSize="11.5"
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,6,0,0" />
-                                            <TextBlock Text="{Binding VerificationStatus}" FontSize="10"
+                                            <TextBlock Text="{Binding VerificationStatus}" FontSize="10.5"
                                                        Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
                                                        Margin="0,6,0,0" />
                                             <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
@@ -332,7 +332,7 @@
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Item.ErrorReason}" FontSize="10"
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Item.ErrorReason}" FontSize="10.5"
                                                            Foreground="{StaticResource WarningBrush}" Margin="8,0,0,0" />
                                                 <TextBlock Text="{Binding Item.TopicTitle}" FontSize="12" FontWeight="SemiBold"
                                                            Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -351,7 +351,7 @@
                                             <TextBlock Text="{Binding Item.Remediation}" FontSize="11"
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,5,0,0" />
-                                            <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10"
+                                            <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10.5"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
                                             <!-- Eski Choices[0].Text / Choices[1].Text / Choices[2].Text / Choices[3].Text sabit
                                                  indeksleri yerine Choices ItemsSource kullanılır; eksik seçenek varsa boş buton çıkmaz. -->
@@ -421,7 +421,7 @@
                                                        Foreground="{StaticResource TextPrimaryBrush}" />
                                             <TextBlock Text="{Binding Action}" FontSize="10.5"
                                                        Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding CreatedAt}" FontSize="10"
+                                            <TextBlock Text="{Binding CreatedAt}" FontSize="10.5"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </Border>

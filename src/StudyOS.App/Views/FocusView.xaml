@@ -21,13 +21,13 @@
                                 Command="{Binding SelectPhaseCommand}" CommandParameter="LongBreak" AutomationProperties.AutomationId="FocusPhaseLong" />
                     </StackPanel>
                     <Grid Width="260" Height="260" HorizontalAlignment="Center">
-                        <controls:ProgressRing Value="{Binding ProgressPercent}" StrokeWidth="14" RingBrush="#FFFFFF" TrackBrush="#26FFFFFF" />
+                        <controls:ProgressRing Value="{Binding ProgressPercent}" StrokeWidth="14" RingBrush="{StaticResource OnHeroTextBrush}" TrackBrush="{StaticResource OnHeroTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PhaseLabel}" FontSize="13" FontWeight="SemiBold" Foreground="#CCFFFFFF"
+                            <TextBlock Text="{Binding PhaseLabel}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}"
                                        HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding TimeLabel}" FontSize="58" FontWeight="Bold" Foreground="#FFFFFF"
+                            <TextBlock Text="{Binding TimeLabel}" FontSize="58" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}"
                                        HorizontalAlignment="Center" AutomationProperties.AutomationId="FocusTime" />
-                            <TextBlock Text="{Binding CycleLabel}" FontSize="12" Foreground="#B3FFFFFF" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding CycleLabel}" FontSize="12" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,26,0,0">
@@ -44,7 +44,7 @@
                         <Button Content="Atla" Style="{StaticResource OnHeroButtonStyle}"
                                 Command="{Binding SkipCommand}" AutomationProperties.AutomationId="FocusSkip" />
                     </StackPanel>
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#FFFECACA" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource OnHeroErrorTextBrush}" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
                                HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>

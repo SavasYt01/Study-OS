@@ -66,8 +66,19 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public bool ShowSetupBanner => NeedsSetup && CurrentPageKey == "dashboard";
 
+    /// <summary>
+    /// Odak sayfasındayken alt köşedeki tanıtım kısayolu gizlenir; aynı sayfa
+    /// için iki ayrı giriş noktası görünmez. Menü daraltıldığında da gizlenir.
+    /// </summary>
+    public bool ShowFocusShortcut =>
+        !string.Equals(CurrentPageKey, "focus", StringComparison.OrdinalIgnoreCase) && !IsSidebarCollapsed;
+
     partial void OnNeedsSetupChanged(bool value) => OnPropertyChanged(nameof(ShowSetupBanner));
-    partial void OnCurrentPageKeyChanged(string value) => OnPropertyChanged(nameof(ShowSetupBanner));
+    partial void OnCurrentPageKeyChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowSetupBanner));
+        OnPropertyChanged(nameof(ShowFocusShortcut));
+    }
     [ObservableProperty] private bool isSidebarCollapsed;
     [ObservableProperty] private bool showAllModules = true;
     [ObservableProperty] private bool hasRecommended;
@@ -98,6 +109,7 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SidebarToggleLabel));
         OnPropertyChanged(nameof(SidebarToggleGlyph));
         OnPropertyChanged(nameof(SidebarToggleTooltip));
+        OnPropertyChanged(nameof(ShowFocusShortcut));
     }
 
     public event Action? RequestSetup;

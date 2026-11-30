@@ -11,7 +11,7 @@
     <Color x:Key="BorderSoftColor">#1F2640</Color>
     <Color x:Key="TextPrimaryColor">#EEF0FA</Color>
     <Color x:Key="TextSecondaryColor">#A3A9C7</Color>
-    <Color x:Key="TextMutedColor">#6E7596</Color>
+    <Color x:Key="TextMutedColor">#8A90B2</Color>
     <Color x:Key="AccentColor">#8B7CFF</Color>
     <Color x:Key="AccentStrongColor">#7C5CFF</Color>
     <Color x:Key="AccentSecondaryColor">#22D3EE</Color>
@@ -40,9 +40,31 @@
     <SolidColorBrush x:Key="AccentSoftBrush" Color="#228B7CFF" />
     <SolidColorBrush x:Key="SuccessSoftBrush" Color="#2234D399" />
     <SolidColorBrush x:Key="WarningSoftBrush" Color="#22FBBF24" />
+    <SolidColorBrush x:Key="WarningBorderBrush" Color="#5C4A1E" />
     <SolidColorBrush x:Key="DangerSoftBrush" Color="#22F87171" />
     <SolidColorBrush x:Key="CyanSoftBrush" Color="#2222D3EE" />
     <SolidColorBrush x:Key="RingTrackBrush" Color="#232A44" />
+
+    <!-- Hero (gradyan kart) üzeri metin ve yüzeyler.
+         Gradyanın her noktasında beyaz metin AA (>= 4.5:1) kalacak şekilde seçildi. -->
+    <SolidColorBrush x:Key="OnHeroTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="OnHeroTextSecondaryBrush" Color="#F5F3FF" />
+    <SolidColorBrush x:Key="OnHeroSurfaceBrush" Color="#2EFFFFFF" />
+    <SolidColorBrush x:Key="OnHeroTrackBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="OnHeroBorderBrush" Color="#40FFFFFF" />
+    <SolidColorBrush x:Key="OnHeroWarningIconBrush" Color="#FEF08A" />
+    <SolidColorBrush x:Key="OnHeroErrorTextBrush" Color="#FFF3F3" />
+
+    <!-- Yüzey varyantları -->
+    <SolidColorBrush x:Key="SurfaceTintBrush" Color="#171C31" />
+    <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#11152A" />
+    <SolidColorBrush x:Key="BorderAccentBrush" Color="#3A3278" />
+
+    <!-- Isı haritası -->
+    <SolidColorBrush x:Key="HeatmapLevel1Brush" Color="#3A2F7A" />
+    <SolidColorBrush x:Key="HeatmapLevel2Brush" Color="#5A47C2" />
+    <SolidColorBrush x:Key="HeatmapLevel3Brush" Color="#7C5CFF" />
+    <SolidColorBrush x:Key="HeatmapLevel4Brush" Color="#22D3EE" />
 
     <!-- Ders renkleri -->
     <SolidColorBrush x:Key="SubjectBlueBrush" Color="#5B8CFF" />
@@ -54,18 +76,20 @@
     <SolidColorBrush x:Key="SubjectVioletBrush" Color="#A78BFA" />
 
     <!-- Gradyanlar -->
+    <!-- Beyaz metin/ikon taşıyan vurgu gradyanı: tüm duraklarda AA. -->
     <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#7C5CFF" Offset="0" />
-        <GradientStop Color="#5B8CFF" Offset="1" />
+        <GradientStop Color="#6D4CFF" Offset="0" />
+        <GradientStop Color="#2F5BD0" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="AccentGradientHoverBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#8E72FF" Offset="0" />
-        <GradientStop Color="#6E9BFF" Offset="1" />
+        <GradientStop Color="#7355F0" Offset="0" />
+        <GradientStop Color="#2F63D6" Offset="1" />
     </LinearGradientBrush>
+    <!-- Hero: lacivert-mor -> derin mavi. Beyaz metin en açık noktada 5.09:1. -->
     <LinearGradientBrush x:Key="HeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#6D4CFF" Offset="0" />
-        <GradientStop Color="#7C5CFF" Offset="0.45" />
-        <GradientStop Color="#3BA7F0" Offset="1" />
+        <GradientStop Color="#5B3FE8" Offset="0" />
+        <GradientStop Color="#6D4CFF" Offset="0.45" />
+        <GradientStop Color="#2F5BD0" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="RingGradientBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#A78BFA" Offset="0" />
@@ -79,19 +103,24 @@
         <GradientStop Color="#171C2E" Offset="0" />
         <GradientStop Color="#131828" Offset="1" />
     </LinearGradientBrush>
+    <!-- Yardımcı ekranların üst giriş bandı: hero kadar baskın olmayan ince vurgu. -->
+    <LinearGradientBrush x:Key="PageIntroGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1E2540" Offset="0" />
+        <GradientStop Color="#151B2E" Offset="1" />
+    </LinearGradientBrush>
 
     <!-- Ikonlar: Windows 11 Segoe Fluent Icons, Windows 10'da Segoe MDL2 Assets -->
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Text -->
     <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="10.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
         <Setter Property="Margin" Value="0,0,0,7" />
     </Style>
     <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontSize" Value="20" />
         <Setter Property="FontWeight" Value="Bold" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
@@ -101,7 +130,7 @@
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
     </Style>
     <Style x:Key="OverlineTextStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="10.5" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
     </Style>
@@ -125,6 +154,14 @@
         <Setter Property="Background" Value="{StaticResource HeroGradientBrush}" />
         <Setter Property="CornerRadius" Value="20" />
         <Setter Property="Padding" Value="28,24" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+    <Style x:Key="PageIntroCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource PageIntroGradientBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource BorderAccentBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="22,18" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
     </Style>
     <Style x:Key="IconTileStyle" TargetType="Border">
@@ -229,11 +266,11 @@
         </Setter>
     </Style>
 
-    <!-- Gradyan kart üzerinde yarı saydam beyaz buton -->
+    <!-- Gradyan kart üzerinde koyu cam buton: beyaz metin her gradyan noktasında okunur. -->
     <Style x:Key="OnHeroButtonStyle" TargetType="Button">
-        <Setter Property="Foreground" Value="#FFFFFF" />
-        <Setter Property="Background" Value="#26FFFFFF" />
-        <Setter Property="BorderBrush" Value="#40FFFFFF" />
+        <Setter Property="Foreground" Value="{StaticResource OnHeroTextBrush}" />
+        <Setter Property="Background" Value="#33000000" />
+        <Setter Property="BorderBrush" Value="{StaticResource OnHeroBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="16,10" />
         <Setter Property="FontSize" Value="12" />
@@ -248,10 +285,48 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#38FFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="#40000000" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1AFFFFFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="#1A000000" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource OnHeroTextBrush}" />
+                            <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Gradyan kart üzerinde beyaz birincil buton: koyu metin + kendi hover durumu. -->
+    <Style x:Key="OnHeroPrimaryButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="#2A1D7A" />
+        <Setter Property="Background" Value="#FFFFFF" />
+        <Setter Property="BorderBrush" Value="#FFFFFF" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#EDEBFF" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#EDEBFF" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#DAD5FF" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFFFF" />
@@ -264,11 +339,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-    <Style x:Key="OnHeroPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource OnHeroButtonStyle}">
-        <Setter Property="Foreground" Value="#3B2A9E" />
-        <Setter Property="Background" Value="#FFFFFF" />
-        <Setter Property="BorderBrush" Value="#FFFFFF" />
     </Style>
 
     <Style x:Key="NavButtonStyle" TargetType="Button">

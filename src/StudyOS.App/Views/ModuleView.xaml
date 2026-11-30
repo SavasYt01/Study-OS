@@ -90,7 +90,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                            <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="#FFFFFF"
+                            <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{StaticResource OnHeroTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
