@@ -1,6 +1,6 @@
 # Değişiklik günlüğü
 
-> **Güncel durum tek kaynağı:** [`README.md`](README.md) → “Test sonuçları ve CI”. Aşağıdaki kayıtlar kendi tarihlerine aittir; tüm değişiklikler çalışma ağacında, commit/push edilmedi.
+> **Güncel durum tek kaynağı:** [`README.md`](README.md) → “Test sonuçları ve CI”. Aşağıdaki kayıtlar kendi tarihlerine aittir; 2026-11-30 turundaki tüm değişiklikler `0dea43c` olarak commit/push edildi.
 
 ## Tek kullanıcı denetimi P1 + P2 düzeltmeleri (2026-11-30, yerel çalışma ağacı)
 
@@ -10,7 +10,7 @@
 - **P1-4:** `PlannerViewModel`, Analytics haftalık sayısal metrikler, Settings/ResourceCatalog/ExerciseViewModel ve açılış kararı test edildi; yanlış adlandırılmış onboarding testleri düzeltildi.
 - **P2:** XAML kaynak regresyon testleri, XML ayrıştırma, converter `Convert`/`ConvertBack` tabloları, `Version9Tables` doğrulaması, içerik anlatım alanı kontrolleri, `CopyCode` hata mesajı, görev işareti kaldırmada önceki durumun korunması, kritik `AutomationId`’ler ve MSBuild tabanlı repo kökü eklendi. Analytics’te bağlantısız oturum süresi artık yalnızca açık haftayı kapsıyor.
 - **Test izolasyonu düzeltmesi:** `MigrationTests.CreateVersionFiveDatabase` ve `EducationContentTests` v3/v4 yardımcıları havuzlu bağlantı açıyordu; fiziksel bağlantı dosyada kilit bıraktığı için rollback sırasında `File.Replace` “dosya kullanılıyor” hatası veriyordu. Tam suite'te diğer testlerin `ClearAllPools()` çağrısı bunu tesadüfen maskeliyordu. `Pooling=false` ile giderildi; ilgili testler tek başına filtrelendiğinde de geçiyor.
-- Doğrulama: `dotnet clean` → 0 uyarı / 0 hata; `dotnet build --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test --no-restore --configuration Release` → **Başarısız: 0, Başarılı: 206, Atlanan: 0, Toplam: 206**. İzole WPF smoke: 16 ekran açıldı, `stdout`/`stderr` 0 bayt, kurulum banner’ı yalnızca Genel Bakış’ta göründü. Üretim DB açılmadı/yazılmadı. Commit/push yapılmadı; canlı CI sonucu doğrulanmadı.
+- Doğrulama: `dotnet clean` → 0 uyarı / 0 hata; `dotnet build --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test --no-restore --configuration Release` → **Başarısız: 0, Başarılı: 206, Atlanan: 0, Toplam: 206**. İzole WPF smoke: 16 ekran açıldı, `stdout`/`stderr` 0 bayt, kurulum banner’ı yalnızca Genel Bakış’ta göründü. Üretim DB açılmadı/yazılmadı. `0dea43c` commit/push edildi; canlı CI [#46382720060](https://github.com/SavasYt01/Study-OS/actions/runs/46382720060) başarılı (206/206).
 
 ## Tek kullanıcı denetimi P0 düzeltmeleri (2026-11-30, yerel çalışma ağacı)
 

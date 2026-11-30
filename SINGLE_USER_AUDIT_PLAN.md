@@ -1,10 +1,10 @@
 # Tek Kullanıcı Denetimi ve Aksiyon Planı
 
 **Tarih:** 2026-11-30 (P0 + P1 + P2 sonrası son doğrulama)  
-**Kapsam:** WPF Study OS, HEAD `0aaeaa5 fix: address personal app audit findings`, `origin/main` aynı noktada. Bu rapor dosyası untracked; **P0/P1/P2 düzeltmelerinin tamamı çalışma ağacında ve commit/push edilmedi**.  
+**Kapsam:** WPF Study OS. **P0/P1/P2 düzeltmelerinin tamamı `0dea43c` commit'iyle `origin/main`'e push edildi**; bu rapor dosyası da aynı commit'te izlendi.<br>
 **Yöntem:** 16 ekranın taze Release binary ile UI Automation dökümü + ekran görüntüsü, izole `STUDYOS_DATABASE_PATH`, gerçek `dotnet clean` / `dotnet build` / `dotnet test`, kaynak ve test okuması. Üretim veritabanına **dokunulmadı**.
 
-> **Önemli not:** Denetim başladığında HEAD `e314064` idi. Çalışma sırasında depoya `0aaeaa5` commit'i gelip push edildi (43 dosya). Bu rapor **mevcut `0aaeaa5` durumuna** aittir; gelen değişiklikler geri alınmadı, üzerine yazılmadı.
+> **Önemli not:** Denetim başladığında HEAD `e314064` idi. Çalışma sırasında depoya `0aaeaa5` commit'i gelip push edildi (43 dosya); gelen değişiklikler geri alınmadı, üzerine yazılmadı. Düzeltmeler `0aaeaa5` üzerine `0dea43c` olarak push edildi.
 
 ---
 
@@ -19,7 +19,7 @@
 | 16 ekranlık taze WPF turu | Tümü açıldı; `stdout` 0 bayt, `stderr` 0 bayt (P1/P2 sonrası: `studyos_ui_audit_p1p2`); banner yalnızca ekran 1’de |
 | İzole DB | `schema_version=9`; uygulama açılışında hata yok |
 | Üretim DB | Açılmadı, yazılmadı |
-| CI | Canlı workflow sonucu doğrulanmadı; commit/push yapılmadığı için **değişiklik sonrası CI başarısı iddia edilmez** |
+| CI | Push sonrası canlı workflow [#46382720060](https://github.com/SavasYt01/Study-OS/actions/runs/46382720060) başarılı: Restore/Build/Test yeşil, `Failed: 0, Passed: 206, Total: 206` (commit `0dea43c`) |
 
 Kanıt dosyaları: `C:\Users\Baris\AppData\Local\Temp\opencode\studyos_ui_audit2\ui-audit.txt` (ilk denetim), `studyos_ui_audit_p0\` (P0 sonrası) ve `studyos_ui_audit_p1p2\` (P1/P2 sonrası: `ui-audit.txt`, `screen_01.png` … `screen_16.png`, `stdout.txt`, `stderr.txt`).
 
@@ -62,7 +62,7 @@ README.md:353 hâlâ `Başarılı: 176, Toplam: 176` diyor.
 
 ### P0-2. (Düzeltildi) Commit/push durumu dokümanda hâlâ yanlış
 
-> **Son durum:** README artık `HEAD`/`origin/main` = `0aaeaa5` ve P0 düzeltmelerinin çalışma ağacında commit/push beklediğini açıkça yazıyor.
+> **Son durum:** Kullanıcı onayıyla P0/P1/P2 düzeltmeleri `0dea43c` olarak commit/push edildi; README artık `HEAD` = `origin/main` = `0dea43c` ve canlı CI sonucunu doğru gösteriyor. Aşağıdaki kanıt düzeltme öncesi ana aittir.
 
 **Kanıt (düzeltmeden önce):** README.md:21 → “yerel değişiklikler commit/push edilmedi”; oysa `git rev-parse HEAD` = `git ls-remote origin refs/heads/main` = `0aaeaa5…`.
 

@@ -1,6 +1,6 @@
 # Study OS — proje denetimi (Aşama 0)
 
-> **Arşiv notu:** Aşağıdaki rapor 2026-11-23/24 tarihli denetim bulgularını içerir; `v6`, eski test sayıları, “dashboard demo” ve “geri yükleme yok” ifadeleri tarihsel kayıttır. **Güncel durumun tek kaynağı [`README.md`](README.md) “Güncel durum” / “Test sonuçları ve CI” bölümleridir**; tek kullanıcı denetiminin ayrıntıları [`SINGLE_USER_AUDIT_PLAN.md`](SINGLE_USER_AUDIT_PLAN.md) dosyasındadır. Bu turda P0/P1/P2 düzeltmeleri çalışma ağacında ve commit/push edilmedi.
+> **Arşiv notu:** Aşağıdaki rapor 2026-11-23/24 tarihli denetim bulgularını içerir; `v6`, eski test sayıları, “dashboard demo” ve “geri yükleme yok” ifadeleri tarihsel kayıttır. **Güncel durumun tek kaynağı [`README.md`](README.md) “Güncel durum” / “Test sonuçları ve CI” bölümleridir**; tek kullanıcı denetiminin ayrıntıları [`SINGLE_USER_AUDIT_PLAN.md`](SINGLE_USER_AUDIT_PLAN.md) dosyasındadır. 2026-11-30 turundaki P0/P1/P2 düzeltmeleri `0dea43c` olarak push edildi ve canlı CI başarılı.
 
 Tarih: **2026-11-23**. Kapsam: yerel klasör `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, statik kaynak incelemesi + üretim SQLite veritabanına salt-okunur erişim. Denetim sırasında dosya değiştirilmedi, build/test çalıştırılmadı, commit/push yapılmadı. Denetim öncesinde gerçekleştirilen build/test/smoke sonuçları ayrıca aşağıda belirtilmiştir.
 
