@@ -206,23 +206,23 @@ public partial class MainViewModel : ObservableObject
 
     private static NavigationItem CreateNavItem(string key) => key switch
     {
-        "dashboard" => new(key, "Genel Bakış", "⌂"),
-        "ai" => new(key, "AI Öğretmen", "✳"),
-        "library" => new(key, "Kütüphanem", "▤"),
-        "settings" => new(key, "Ayarlar", "⚙"),
-        "planner" => new(key, "Çalışma Planım", "▦"),
-        "subjects" => new(key, "Derslerim", "◈"),
-        "learning" => new(key, "Dersler ve Konular", "▤"),
-        "topic-map" => new(key, "Konu Eşleştirme", "⇄"),
-        "questions" => new(key, "Soru Merkezi", "▧"),
-        "wrongbook" => new(key, "Yanlış Defterim", "⌑"),
-        "exams" => new(key, "Denemeler", "▣"),
-        "english" => new(key, "İngilizce", "文"),
-        "coding" => new(key, "Yazılım Öğrenimi", "</>"),
-        "learning-hub" => new(key, "İçerik Merkezi", "◫"),
-        "resource-catalog" => new(key, "Kaynak Kataloğu", "◇"),
-        "analytics" => new(key, "Gelişim Analizi", "⌁"),
-        _ => new(key, ModuleCatalog.All.TryGetValue(key, out var module) ? module.Title : key, "▦")
+        "dashboard" => new(key, "Genel Bakış", "\uE80F"),
+        "ai" => new(key, "AI Öğretmen", "\uE99A"),
+        "library" => new(key, "Kütüphanem", "\uE8F1"),
+        "settings" => new(key, "Ayarlar", "\uE713"),
+        "planner" => new(key, "Çalışma Planım", "\uE787"),
+        "subjects" => new(key, "Derslerim", "\uE7BE"),
+        "learning" => new(key, "Dersler ve Konular", "\uE82D"),
+        "topic-map" => new(key, "Konu Eşleştirme", "\uE8AB"),
+        "questions" => new(key, "Soru Merkezi", "\uE897"),
+        "wrongbook" => new(key, "Yanlış Defterim", "\uE7BA"),
+        "exams" => new(key, "Denemeler", "\uE9D5"),
+        "english" => new(key, "İngilizce", "\uE774"),
+        "coding" => new(key, "Yazılım Öğrenimi", "\uE943"),
+        "learning-hub" => new(key, "İçerik Merkezi", "\uE8B7"),
+        "resource-catalog" => new(key, "Kaynak Kataloğu", "\uE8FD"),
+        "analytics" => new(key, "Gelişim Analizi", "\uE9D2"),
+        _ => new(key, ModuleCatalog.All.TryGetValue(key, out var module) ? module.Title : key, "\uE71D")
     };
 
     [RelayCommand]
