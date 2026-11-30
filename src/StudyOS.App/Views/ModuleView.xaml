@@ -8,7 +8,7 @@
             <ColumnDefinition Width="*" MinWidth="360" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0" Padding="16">
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0" Padding="16,18">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -16,18 +16,24 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Grid Margin="0,0,0,10">
+                <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Text="KAYITLAR" Style="{StaticResource FieldLabelStyle}" Margin="0" />
-                    <CheckBox Grid.Column="1" Content="Arşivli" FontSize="11" Margin="0,0,10,0"
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="Kayıtlar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" Content="Arşivli" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
                               Foreground="{StaticResource TextSecondaryBrush}"
                               IsChecked="{Binding ShowArchived, Mode=TwoWay}"
                               Visibility="{Binding HasArchive, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Items.Count}" Foreground="{StaticResource TextMutedBrush}" FontSize="11" />
+                    <Border Grid.Column="2" Style="{StaticResource PillStyle}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Items.Count}" />
+                    </Border>
                 </Grid>
 
                 <Grid Grid.Row="1">
@@ -35,7 +41,7 @@
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="Transparent" Padding="10,9" MinHeight="52">
+                                <Border Background="Transparent" Padding="12,10" MinHeight="54">
                                     <StackPanel>
                                         <TextBlock Text="{Binding DisplayText}" FontSize="13" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -46,10 +52,16 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock Text="Henüz kayıt yok. Sağdaki formdan ilk kaydını ekle."
-                               Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
-                               Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
+                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
+                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="22"
+                                       Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Henüz kayıt yok. Sağdaki formdan ilk kaydını ekle."
+                                   Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,12,0,0" />
+                    </StackPanel>
                 </Grid>
 
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,10,0,0">
@@ -70,11 +82,24 @@
         </Border>
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Border Style="{StaticResource CardStyle}">
+            <Border Style="{StaticResource CardStyle}" Padding="24,22">
                 <StackPanel>
-                    <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" FontSize="18" />
-                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
-                               TextWrapping="Wrap" Margin="0,7,0,18" />
+                    <Grid Margin="0,0,0,20">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
+                            <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="#FFFFFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" FontSize="19" />
+                            <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
+                                       TextWrapping="Wrap" Margin="0,5,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{StaticResource BorderBrushSoft}" Margin="0,0,0,18" />
 
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>

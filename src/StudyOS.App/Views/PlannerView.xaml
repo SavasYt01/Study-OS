@@ -17,20 +17,26 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="HAFTALIK GÖRÜNÜM" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
-                            <TextBlock Text="{Binding WeekLabel}" FontSize="20" FontWeight="SemiBold" Margin="0,5,0,0" />
+                        <StackPanel Orientation="Horizontal">
+                            <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
+                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="#FFFFFF"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        <StackPanel Margin="16,0,0,0">
+                            <TextBlock Text="HAFTALIK GÖRÜNÜM" Style="{StaticResource OverlineTextStyle}" />
+                            <TextBlock Text="{Binding WeekLabel}" FontSize="22" FontWeight="Bold" Margin="0,4,0,0" />
                             <TextBlock Text="Görev günü ve isteğe bağlı saat ayrı tutulur. Saat belirtilmemişse boş bırakılır."
                                        FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
+                        </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="◀ Önceki" Command="{Binding PreviousWeekCommand}"
+                            <Button Content="‹  Önceki" Command="{Binding PreviousWeekCommand}"
                                     AutomationProperties.AutomationId="PreviousWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
                             <Button Content="Bu hafta" Command="{Binding ThisWeekCommand}"
                                     AutomationProperties.AutomationId="ThisWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
-                            <Button Content="Sonraki ▶" Command="{Binding NextWeekCommand}"
+                            <Button Content="Sonraki  ›" Command="{Binding NextWeekCommand}"
                                     AutomationProperties.AutomationId="NextWeek"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
                         </StackPanel>
@@ -57,10 +63,12 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource CardStyle}" Margin="0,0,5,14" MinHeight="170">
+                        <Border Style="{StaticResource CardStyle}" Padding="14,16" Margin="0,0,8,14" MinHeight="190">
                             <StackPanel>
-                                <TextBlock Text="{Binding Header}" FontSize="10" FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                                <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="9" Padding="8,6">
+                                    <TextBlock Text="{Binding Header}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                                </Border>
                                 <ItemsControl ItemsSource="{Binding Tasks}" Margin="0,9,0,0">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -69,10 +77,11 @@
                                                     Command="{Binding DataContext.SelectForEditCommand, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}}"
                                                     CommandParameter="{Binding}"
                                                     AutomationProperties.Name="{Binding DetailLabel}">
-                                                <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1" Padding="2,6">
+                                                <Border Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="3,0,0,0"
+                                                        CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Title}" FontSize="11" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{Binding DetailLabel}" FontSize="9"
+                                                        <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding DetailLabel}" FontSize="10" Margin="0,3,0,0"
                                                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
@@ -93,7 +102,7 @@
 
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="PLANLANAN / GERÇEKLEŞEN" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="PLANLANAN / GERÇEKLEŞEN" Style="{StaticResource OverlineTextStyle}" />
                     <TextBlock Text="{Binding DurationMessage}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
                                 Visibility="{Binding DurationComparison, Converter={StaticResource BoolToVisibility}}">
@@ -115,7 +124,7 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="YENİDEN PLANLAMA ÖNERİSİ" FontSize="10" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="YENİDEN PLANLAMA ÖNERİSİ" Style="{StaticResource OverlineTextStyle}" />
                             <TextBlock Text="Önce önizle, sonra seçtiklerini onayla" FontSize="16" FontWeight="SemiBold" Margin="0,5,0,0" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="Öneri hazırla" Command="{Binding PreviewReplanCommand}"
