@@ -10,7 +10,7 @@
 
         <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="KAYNAK KATALOĞU" Style="{StaticResource FieldLabelStyle}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Kaynak kataloğu" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                     <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
@@ -99,12 +99,20 @@
                             <StackPanel>
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                                        <TextBlock Text="{Binding AccessLabel}" FontSize="10" Foreground="{StaticResource AccentBrush}"
-                                                   Margin="0,0,10,0" />
-                                        <TextBlock Text="Resmî" FontSize="10" Foreground="{StaticResource SuccessBrush}"
-                                                   Visibility="{Binding IsOfficial, Converter={StaticResource BoolToVisibility}}" />
+                                        <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding AccessLabel}" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}" Background="{StaticResource SuccessSoftBrush}"
+                                                TextElement.Foreground="{StaticResource SuccessBrush}"
+                                                Visibility="{Binding IsOfficial, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock Text="Resmî" />
+                                        </Border>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                                    <Border DockPanel.Dock="Left" Style="{StaticResource IconTileStyle}" VerticalAlignment="Top" Margin="0,0,12,0">
+                                        <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"
                                                Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                 </DockPanel>
                                 <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
