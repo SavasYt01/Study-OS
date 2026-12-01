@@ -1,6 +1,7 @@
 <UserControl x:Class="StudyOS.App.Views.AnalyticsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
              Background="Transparent">
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,4,24">
@@ -47,7 +48,7 @@
             <ItemsControl ItemsSource="{Binding Metrics}" AlternationCount="4">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <UniformGrid Columns="2" />
+                        <UniformGrid Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='2,2,1'}" />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

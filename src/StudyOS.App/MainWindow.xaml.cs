@@ -8,9 +8,14 @@ public partial class MainWindow : Window
     public MainWindow(WindowPreferences? preferences = null)
     {
         InitializeComponent();
-        if (preferences is null) return;
-        Width = preferences.Width;
-        Height = preferences.Height;
-        WindowState = preferences.Maximized ? WindowState.Maximized : WindowState.Normal;
+        if (preferences is not null)
+        {
+            Width = preferences.Width;
+            Height = preferences.Height;
+            WindowState = preferences.Maximized ? WindowState.Maximized : WindowState.Normal;
+        }
+
+        Loaded += (_, _) => LayoutState.Current.Update(ActualWidth);
+        SizeChanged += (_, e) => LayoutState.Current.Update(e.NewSize.Width);
     }
 }

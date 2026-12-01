@@ -51,6 +51,7 @@ public partial class MainViewModel : ObservableObject
 
         currentPage = _dashboard;
         RebuildMenuSections();
+        LayoutState.Current.PropertyChanged += OnLayoutStateChanged;
     }
 
     [ObservableProperty] private object currentPage;
@@ -71,7 +72,13 @@ public partial class MainViewModel : ObservableObject
     /// için iki ayrı giriş noktası görünmez. Menü daraltıldığında da gizlenir.
     /// </summary>
     public bool ShowFocusShortcut =>
-        !string.Equals(CurrentPageKey, "focus", StringComparison.OrdinalIgnoreCase) && !IsSidebarCollapsed;
+        !string.Equals(CurrentPageKey, "focus", StringComparison.OrdinalIgnoreCase) && !EffectiveSidebarCollapsed;
+
+    /// <summary>Pencere dar kırılımda mı? Menü zorunlu olarak ikon moduna geçer.</summary>
+    public bool IsCompactLayout => LayoutState.Current.IsCompact;
+
+    /// <summary>Kullanıcı tercihi veya dar pencere nedeniyle menü daraltılmış mı?</summary>
+    public bool EffectiveSidebarCollapsed => IsSidebarCollapsed || IsCompactLayout;
 
     partial void OnNeedsSetupChanged(bool value) => OnPropertyChanged(nameof(ShowSetupBanner));
     partial void OnCurrentPageKeyChanged(string value)
@@ -109,6 +116,15 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SidebarToggleLabel));
         OnPropertyChanged(nameof(SidebarToggleGlyph));
         OnPropertyChanged(nameof(SidebarToggleTooltip));
+        OnPropertyChanged(nameof(ShowFocusShortcut));
+        OnPropertyChanged(nameof(EffectiveSidebarCollapsed));
+    }
+
+    private void OnLayoutStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not nameof(LayoutState.IsCompact)) return;
+        OnPropertyChanged(nameof(IsCompactLayout));
+        OnPropertyChanged(nameof(EffectiveSidebarCollapsed));
         OnPropertyChanged(nameof(ShowFocusShortcut));
     }
 

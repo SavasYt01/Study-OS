@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
-             xmlns:controls="clr-namespace:StudyOS.App.Controls">
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:services="clr-namespace:StudyOS.App.Services">
     <UserControl.Resources>
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
@@ -30,6 +31,10 @@
             <!-- Hero -->
             <Border Style="{StaticResource HeroCardStyle}" Margin="0,0,0,18">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
@@ -82,7 +87,21 @@
                         <TextBlock Text="{Binding RhythmDetail}" FontSize="11.5" Foreground="{StaticResource OnHeroTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1" Margin="28,0,8,0" VerticalAlignment="Center">
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Grid.Column" Value="1" />
+                                <Setter Property="Margin" Value="28,0,8,0" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                        <Setter Property="Grid.Column" Value="0" />
+                                        <Setter Property="Grid.Row" Value="1" />
+                                        <Setter Property="Margin" Value="0,18,0,0" />
+                                        <Setter Property="HorizontalAlignment" Value="Center" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <Grid Width="148" Height="148">
                             <controls:ProgressRing Value="{Binding CompletionPercent, Mode=OneWay}" StrokeWidth="12"
                                                    RingBrush="{StaticResource OnHeroTextBrush}" TrackBrush="{StaticResource OnHeroTrackBrush}" />
@@ -100,14 +119,9 @@
             </Border>
 
             <!-- KPI kartları -->
-            <Grid Margin="0,0,0,18">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,9,0">
+            <UniformGrid Margin="-6,0,-6,6"
+                         Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='4,4,2'}">
+                <Border Style="{StaticResource CardStyle}" Margin="6">
                     <StackPanel>
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource SuccessSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE73E;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource SuccessBrush}" />
@@ -122,7 +136,7 @@
                                      Foreground="{StaticResource SuccessBrush}" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="4.5,0">
+                <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="6">
                     <StackPanel>
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource WarningSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE823;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource WarningBrush}" />
@@ -131,7 +145,7 @@
                         <TextBlock Text="kalan görev · bugün için planlandı" Style="{StaticResource KpiCaptionStyle}" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="4.5,0">
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="6">
                     <StackPanel>
                         <Border Style="{StaticResource IconTileStyle}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE916;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource AccentBrush}" />
@@ -141,7 +155,7 @@
                         <TextBlock Text="çalışma ritmi" Style="{StaticResource KpiCaptionStyle}" />
                     </StackPanel>
                 </Border>
-                <Border Grid.Column="3" Style="{StaticResource CardStyle}" Margin="9,0,0,0">
+                <Border Grid.Column="3" Style="{StaticResource CardStyle}" Margin="6">
                     <StackPanel>
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource CyanSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE7BE;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource AccentSecondaryBrush}" />
@@ -150,16 +164,31 @@
                         <TextBlock Text="takip edilen öğrenme alanı" Style="{StaticResource KpiCaptionStyle}" />
                     </StackPanel>
                 </Border>
-            </Grid>
+            </UniformGrid>
 
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.4*" />
                     <ColumnDefinition Width="1*" />
                 </Grid.ColumnDefinitions>
 
                 <!-- Bugünün akışı -->
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,9,0" VerticalAlignment="Top">
+                <Border VerticalAlignment="Top">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                            <Setter Property="Margin" Value="0,0,9,0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                                    <Setter Property="Margin" Value="0,0,0,14" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
                     <StackPanel>
                         <Grid Margin="0,0,0,16">
                             <StackPanel>
@@ -256,7 +285,21 @@
                 </Border>
 
                 <!-- Öğrenme alanları -->
-                <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                <StackPanel>
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Setter Property="Grid.Column" Value="1" />
+                            <Setter Property="Margin" Value="9,0,0,0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                    <Setter Property="Grid.Column" Value="0" />
+                                    <Setter Property="Grid.Row" Value="1" />
+                                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                                    <Setter Property="Margin" Value="0,14,0,0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
                     <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="ÖĞRENME ALANLARIM" Style="{StaticResource OverlineTextStyle}" />

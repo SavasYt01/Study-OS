@@ -1,5 +1,27 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="clr-namespace:StudyOS.App.Converters"
+                    xmlns:services="clr-namespace:StudyOS.App.Services">
+
+    <!-- Duyarlı yerleşim: pencere genişliği LayoutState'ten yayınlanır, görünümler
+         kod-behind yazmadan aynı kırılımı paylaşır. -->
+    <converters:BreakpointColumnsConverter x:Key="BreakpointColumns" />
+
+    <Style x:Key="CompactHiddenTextStyle" TargetType="TextBlock">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CompactHiddenBorderStyle" TargetType="Border">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
     <!-- Premium dark palette: derin lacivert zemin, mor ana vurgu, camgöbeği ikincil vurgu -->
     <Color x:Key="AppBackgroundColor">#0B0D17</Color>
