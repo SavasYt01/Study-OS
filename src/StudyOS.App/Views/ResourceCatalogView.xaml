@@ -8,15 +8,15 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Style="{StaticResource PageIntroCardStyle}" Margin="0,0,0,12">
+        <Border Grid.Row="0" Style="{StaticResource PageIntroCardStyle}" Margin="{StaticResource SpacingBottom12}">
             <StackPanel>
-                <Grid Margin="0,0,0,12">
+                <Grid Margin="{StaticResource SpacingBottom12}">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{StaticResource OnHeroTextBrush}"
+                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}" Foreground="{StaticResource OnHeroTextBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
@@ -24,14 +24,14 @@
                         <TextBlock Text="Kaynak kataloğu" Style="{StaticResource SectionTitleStyle}" Margin="0,3,0,0" />
                     </StackPanel>
                 </Grid>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
+                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Kaynaklar güncelleniyor…" FontSize="11"
+                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                    <TextBlock Text="Kaynaklar güncelleniyor…" FontSize="{StaticResource FontSizeMeta}"
                                Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Text="Bağlantılar Study OS dışında açılır. Erişim durumu ve lisans bilgisi her kaynakta görünür; doğrulanmamış kaynaklar ücretsiz olarak gösterilmez."
-                           FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
+                           FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14" />
 
                 <Grid IsEnabled="{Binding CanInteract}">
                     <Grid.ColumnDefinitions>
@@ -87,7 +87,7 @@
                         <CheckBox Content="Yalnızca favoriler" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Center"
                                   Margin="0,0,14,0" AutomationProperties.AutomationId="FavoritesOnly" />
                         <Button Content="Filtrele" Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
-                                Command="{Binding ApplyFiltersCommand}" Margin="0,0,8,0"
+                                Command="{Binding ApplyFiltersCommand}" Margin="{StaticResource SpacingRight8}"
                                 AutomationProperties.AutomationId="ApplyResourceFilters" />
                         <Button Content="Temizle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
                                 Command="{Binding ClearFiltersCommand}"
@@ -95,9 +95,9 @@
                     </StackPanel>
                     <StackPanel Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="2" HorizontalAlignment="Right"
                                 Margin="10,0,0,0">
-                        <TextBlock Text="{Binding StatusMessage}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
                                    TextWrapping="Wrap" TextAlignment="Right" />
-                        <TextBlock Text="{Binding ErrorMessage}" FontSize="10.5" Foreground="{StaticResource DangerBrush}"
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource DangerBrush}"
                                    TextWrapping="Wrap" TextAlignment="Right" />
                     </StackPanel>
                 </Grid>
@@ -122,15 +122,15 @@
                                         </Border>
                                     </StackPanel>
                                     <Border DockPanel.Dock="Left" Style="{StaticResource IconTileStyle}" VerticalAlignment="Top" Margin="0,0,12,0">
-                                        <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                        <TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
-                                    <TextBlock Text="{Binding Title}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center"
-                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center"
+                                               TextWrapping="Wrap" />
                                 </DockPanel>
-                                <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
-                                           TextWrapping="Wrap" Margin="0,8,0,0" />
-                                <TextBlock FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0">
+                                <TextBlock Text="{Binding Description}" FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}" />
+                                <TextBlock FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}">
                                     <Run Text="{Binding Provider}" />
                                     <Run Text=" • " />
                                     <Run Text="{Binding Subject}" />
@@ -139,18 +139,18 @@
                                     <Run Text=" • " />
                                     <Run Text="{Binding ResourceType}" />
                                 </TextBlock>
-                                <TextBlock Text="{Binding VerificationStatus}" FontSize="10.5"
+                                <TextBlock Text="{Binding VerificationStatus}" FontSize="{StaticResource FontSizeCaption}"
                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                                <TextBlock Text="{Binding Notes}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
+                                <TextBlock Text="{Binding Notes}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,4,0,0" />
-                                <TextBlock FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0">
+                                <TextBlock FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0">
                                     <Run Text="Lisans: " /><Run Text="{Binding LicenseType}" />
                                     <Run Text=" • Doğrulama: " /><Run Text="{Binding LastVerifiedAt}" />
                                     <Run Text=" • Açılma: " /><Run Text="{Binding OpenCount}" />
                                 </TextBlock>
                                 <StackPanel Orientation="Horizontal" Margin="0,11,0,0">
                                     <Button Content="Tarayıcıda aç" Style="{StaticResource SecondaryActionButtonStyle}"
-                                            Padding="11,7" Margin="0,0,8,0" CommandParameter="{Binding}"
+                                            Padding="11,7" Margin="{StaticResource SpacingRight8}" CommandParameter="{Binding}"
                                             Command="{Binding DataContext.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             AutomationProperties.AutomationId="OpenResource" />
                                     <Button Content="{Binding FavoriteButtonLabel}" Style="{StaticResource SecondaryActionButtonStyle}"

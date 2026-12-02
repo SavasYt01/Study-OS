@@ -10,22 +10,22 @@
 
         <ScrollViewer Grid.Column="0" Margin="0,0,18,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,4,24">
-                <Border Style="{StaticResource HeroCardStyle}" Margin="0,0,0,16">
+                <Border Style="{StaticResource HeroCardStyle}" Margin="{StaticResource SpacingBottom16}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Width="52" Height="52" CornerRadius="14" Background="{StaticResource OnHeroSurfaceBrush}" VerticalAlignment="Center">
-                            <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{StaticResource OnHeroTextBrush}"
+                            <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeMetric}" Foreground="{StaticResource OnHeroTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="AI ÖĞRETMEN · ÇEVRİMDIŞI" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" />
-                            <TextBlock Text="Sorunu yaz, verilerine göre yol göstersin" FontSize="22" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" Margin="0,4,0,0"
+                            <TextBlock Text="AI ÖĞRETMEN · ÇEVRİMDIŞI" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" />
+                            <TextBlock Text="Sorunu yaz, verilerine göre yol göstersin" Style="{StaticResource TextH1Style}" Foreground="{StaticResource OnHeroTextBrush}" Margin="0,4,0,0"
                                        TextWrapping="Wrap" />
                             <TextBlock Text="Kural tabanlı yerel yardımcı; ağ isteği yapmaz, API anahtarı kullanmaz. Verilerini okuyarak kısa öneri üretir."
-                                       Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                       Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -37,7 +37,7 @@
                                  Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="84" TextWrapping="Wrap"
                                  VerticalContentAlignment="Top" IsEnabled="{Binding CanEditPrompt}"
                                  AutomationProperties.Name="AI Öğretmen sorusu" />
-                        <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12" Margin="0,8,0,0"
+                        <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="{StaticResource FontSizeLabel}" Margin="{StaticResource SpacingTop8}"
                                    TextWrapping="Wrap" />
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
@@ -47,15 +47,15 @@
                             <Button Command="{Binding AskCommand}" Style="{StaticResource PrimaryActionButtonStyle}"
                                     AutomationProperties.Name="Sor">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE724;" FontFamily="{StaticResource IconFont}" FontSize="13"
-                                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBlock Text="&#xE724;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeBody}"
+                                               VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                                     <TextBlock Text="Sor" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                                <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                <TextBlock Text="Yerel kayıtlar kontrol ediliyor…" FontSize="11"
+                                <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                                <TextBlock Text="Yerel kayıtlar kontrol ediliyor…" FontSize="{StaticResource FontSizeMeta}"
                                            Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Grid>
@@ -69,12 +69,12 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top">
-                            <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                            <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="14,0,0,0">
                             <TextBlock Text="YANIT" Style="{StaticResource FieldLabelStyle}" />
-                            <TextBlock Text="{Binding Response}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"
+                            <TextBlock Text="{Binding Response}" FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextPrimaryBrush}"
                                        TextWrapping="Wrap" LineHeight="22" />
                         </StackPanel>
                     </Grid>
@@ -88,9 +88,9 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom12}">
+                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                     <TextBlock Text="Geçmiş" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -98,7 +98,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Style="{StaticResource SlotBorderStyle}">
-                                    <TextBlock Text="{Binding}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
                                                TextWrapping="Wrap" LineHeight="18" />
                                 </Border>
                             </DataTemplate>

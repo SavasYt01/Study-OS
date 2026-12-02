@@ -12,13 +12,13 @@
             <Border Style="{StaticResource PageIntroCardStyle}" Margin="0,0,0,18">
                 <StackPanel Orientation="Horizontal">
                     <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="19"
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}"
                                    Foreground="{StaticResource OnHeroTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ÇALIŞMA ORTAMI" Style="{StaticResource OverlineTextStyle}" />
                         <TextBlock Text="Profil, görünüm, yerel veri ve yedekleme." Foreground="{StaticResource TextSecondaryBrush}"
-                                   FontSize="14" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                   FontSize="{StaticResource FontSizeIcon}" TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -30,12 +30,12 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Border Width="56" Height="56" CornerRadius="28" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="{StaticResource OnHeroTextBrush}"
+                        <TextBlock Text="&#xE77B;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeMetric}" Foreground="{StaticResource OnHeroTextBrush}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="18,0,0,0">
                         <TextBlock Text="Öğrenci profili" Style="{StaticResource CardTitleStyle}" />
-                        <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource TextBodyStyle}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="22" Margin="0,6,0,0" />
                         <Button Content="Profili düzenle" Style="{StaticResource SecondaryActionButtonStyle}"
                                 AutomationProperties.AutomationId="ProfileEdit"
@@ -52,15 +52,15 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource CyanSoftBrush}"
                             TextElement.Foreground="{StaticResource AccentSecondaryBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                        <TextBlock Text="&#xE7F4;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0">
                         <TextBlock Text="Görünüm ve pencere" Style="{StaticResource CardTitleStyle}" />
                         <TextBlock Text="Standart Windows başlık çubuğu, küçültme/büyütme/kapatma ve kenar sürükleme ile yeniden boyutlandırma etkindir. Son pencere boyutu ve büyütülmüş durum otomatik saklanır."
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,6,0,0" />
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,6,0,0" />
                         <TextBlock Text="Sol menüyü daraltmak için menü altındaki daralt düğmesini kullanabilirsin. Arayüz ölçeği Windows DPI ayarlarından otomatik uygulanır."
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,8,0,0" />
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="{StaticResource SpacingTop8}" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -73,13 +73,13 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource SuccessSoftBrush}"
                             TextElement.Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE753;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                        <TextBlock Text="&#xE753;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0">
                         <TextBlock Text="Yedekleme" Style="{StaticResource CardTitleStyle}" />
                         <TextBlock Text="Yerel veritabanının anlık kopyası %LOCALAPPDATA%\StudyOS\backups klasörüne yazılır."
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                             <Button Content="Yedek oluştur" Style="{StaticResource PrimaryActionButtonStyle}"
                                     AutomationProperties.AutomationId="CreateBackup"
@@ -89,11 +89,11 @@
                                     Command="{Binding RestoreCommand}" Margin="8,0,0,0" />
                         </StackPanel>
                         <TextBlock Text="Geri yükleme seçilen dosyayı doğrular, mevcut veritabanını yedekler ve onay sonrası uygular."
-                                   FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                                   FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
                                    TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <TextBlock Text="{Binding LastBackupPath}" FontSize="11" Foreground="{StaticResource SuccessBrush}"
+                        <TextBlock Text="{Binding LastBackupPath}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource SuccessBrush}"
                                    TextWrapping="Wrap" Margin="0,10,0,0" />
-                        <TextBlock Text="{Binding ErrorMessage}" FontSize="11" Foreground="{StaticResource DangerBrush}"
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource DangerBrush}"
                                    TextWrapping="Wrap" Margin="0,6,0,0" />
                     </StackPanel>
                 </Grid>
@@ -107,20 +107,20 @@
                     </Grid.ColumnDefinitions>
                     <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource WarningSoftBrush}"
                             TextElement.Foreground="{StaticResource WarningBrush}" VerticalAlignment="Top">
-                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="16"
+                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" Margin="16,0,0,0">
                         <TextBlock Text="Veritabanı, gizlilik ve sürüm" Style="{StaticResource CardTitleStyle}" />
                         <Border Style="{StaticResource SlotBorderStyle}" Margin="0,10,0,0">
-                            <TextBlock Text="{Binding DatabasePath}" FontSize="11" FontFamily="Cascadia Mono, Consolas"
+                            <TextBlock Text="{Binding DatabasePath}" FontSize="{StaticResource FontSizeMeta}" FontFamily="Cascadia Mono, Consolas"
                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         </Border>
                         <Border Style="{StaticResource PillStyle}" Margin="0,6,0,0">
                             <TextBlock Text="{Binding AppVersion, StringFormat=Study OS sürümü: {0}}" />
                         </Border>
                         <TextBlock Text="Kişisel veriler bu cihazda saklanır. Uygulama içi öneriler çevrimdışı üretilir; dış kaynak bağlantıları yalnızca tarayıcıda açılır."
-                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                   FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     </StackPanel>
                 </Grid>
             </Border>

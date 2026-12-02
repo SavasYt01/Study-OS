@@ -24,14 +24,14 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{StaticResource OnHeroTextBrush}"
+                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}" Foreground="{StaticResource OnHeroTextBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,0,0">
                             <TextBlock Text="HAFTALIK GÖRÜNÜM" Style="{StaticResource OverlineTextStyle}" />
-                            <TextBlock Text="{Binding WeekLabel}" FontSize="22" FontWeight="Bold" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding WeekLabel}" Style="{StaticResource TextH1Style}" Margin="0,4,0,0" />
                             <TextBlock Text="Görev günü ve isteğe bağlı saat ayrı tutulur. Saat belirtilmemişse boş bırakılır."
-                                       FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
                         </StackPanel>
                         </Grid>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -46,15 +46,15 @@
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Plan yükleniyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                        <TextBlock Text="Plan yükleniyor…" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                     <TextBlock Text="{Binding WeekMessage}" Foreground="{StaticResource TextSecondaryBrush}"
-                               FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0" />
+                               FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap" Margin="0,10,0,0" />
                     <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
-                               FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"
+                               FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap" Margin="0,6,0,0"
                                Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Border>
@@ -71,7 +71,7 @@
                         <Border Style="{StaticResource CardStyle}" Padding="14,16" Margin="0,0,8,14" MinHeight="190">
                             <StackPanel>
                                 <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="9" Padding="8,6">
-                                    <TextBlock Text="{Binding Header}" FontSize="11" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding Header}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold"
                                                Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
                                 </Border>
                                 <ItemsControl ItemsSource="{Binding Tasks}" Margin="0,9,0,0">
@@ -83,10 +83,10 @@
                                                     CommandParameter="{Binding}"
                                                     AutomationProperties.Name="{Binding DetailLabel}">
                                                 <Border Background="{StaticResource SurfaceRaisedBrush}" BorderBrush="{StaticResource AccentBrush}" BorderThickness="3,0,0,0"
-                                                        CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
+                                                        CornerRadius="{StaticResource RadiusSmall}" Padding="9,7" Margin="0,0,0,6">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Title}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                        <TextBlock Text="{Binding DetailLabel}" FontSize="10.5" Margin="0,3,0,0"
+                                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeSmall}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding DetailLabel}" FontSize="{StaticResource FontSizeCaption}" Margin="0,3,0,0"
                                                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
@@ -94,7 +94,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="{Binding EmptyMessage}" FontSize="10.5"
+                                <TextBlock Text="{Binding EmptyMessage}" FontSize="{StaticResource FontSizeCaption}"
                                            Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
                                            Margin="0,10,0,0"
                                            Visibility="{Binding HasTasks, Converter={StaticResource InverseBoolToVisibility}}" />
@@ -108,15 +108,15 @@
             <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
                 <StackPanel>
                     <TextBlock Text="PLANLANAN / GERÇEKLEŞEN" Style="{StaticResource OverlineTextStyle}" />
-                    <TextBlock Text="{Binding DurationMessage}" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                    <TextBlock Text="{Binding DurationMessage}" FontSize="{StaticResource FontSizeLabel}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
                                 Visibility="{Binding DurationComparison, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Plan: " FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.PlannedMinutes}" FontSize="11" FontWeight="SemiBold" />
-                        <TextBlock Text=" dk · Gerçek: " FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.ActualLabel}" FontSize="11" FontWeight="SemiBold" />
-                        <TextBlock Text=" · " FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.DifferenceLabel}" FontSize="11" />
+                        <TextBlock Text="Plan: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding DurationComparison.PlannedMinutes}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
+                        <TextBlock Text=" dk · Gerçek: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding DurationComparison.ActualLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
+                        <TextBlock Text=" · " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding DurationComparison.DifferenceLabel}" FontSize="{StaticResource FontSizeMeta}" />
                     </StackPanel>
                 </StackPanel>
             </Border>
@@ -130,13 +130,13 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Text="YENİDEN PLANLAMA ÖNERİSİ" Style="{StaticResource OverlineTextStyle}" />
-                            <TextBlock Text="Önce önizle, sonra seçtiklerini onayla" FontSize="16" FontWeight="SemiBold" Margin="0,5,0,0" />
+                            <TextBlock Text="Önce önizle, sonra seçtiklerini onayla" Style="{StaticResource TextH2Style}" Margin="0,5,0,0" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="Öneri hazırla" Command="{Binding PreviewReplanCommand}"
                                 Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6"
                                 AutomationProperties.AutomationId="PreviewReplan" />
                     </Grid>
-                    <TextBlock Text="{Binding ReplanMessage}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                    <TextBlock Text="{Binding ReplanMessage}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap" Margin="0,9,0,0"
                                AutomationProperties.AutomationId="ReplanMessage"
                                AutomationProperties.LiveSetting="Polite" />
@@ -149,10 +149,10 @@
                                             <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}"
                                                       Content="{Binding Title}" AutomationProperties.Name="{Binding Title}"
                                                       AutomationProperties.AutomationId="ReplanSuggestion" />
-                                            <TextBlock Text="{Binding Reason}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="22,3,0,0" />
-                                            <TextBlock Text="{Binding OldLabel, StringFormat=eski: {0}}" FontSize="10.5"
+                                            <TextBlock Text="{Binding Reason}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}" Margin="22,3,0,0" />
+                                            <TextBlock Text="{Binding OldLabel, StringFormat=eski: {0}}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
-                                            <TextBlock Text="{Binding NewLabel, StringFormat=öneri: {0}}" FontSize="10.5"
+                                            <TextBlock Text="{Binding NewLabel, StringFormat=öneri: {0}}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
                                         </StackPanel>
                                     </Border>
@@ -161,7 +161,7 @@
                         </ItemsControl>
                         <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                             <Button Content="Seçilenleri onayla" Command="{Binding ApplyReplanCommand}"
-                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="0,0,8,0"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="{StaticResource SpacingRight8}"
                                     AutomationProperties.AutomationId="ApplyReplan" />
                             <Button Content="Reddet" Command="{Binding RejectReplanCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"

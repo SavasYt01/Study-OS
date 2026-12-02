@@ -23,11 +23,11 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="14"
-                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                         <TextBlock Text="Kayıtlar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <CheckBox Grid.Column="1" Content="Arşivli" FontSize="11" Margin="0,0,10,0" VerticalAlignment="Center"
+                    <CheckBox Grid.Column="1" Content="Arşivli" FontSize="{StaticResource FontSizeMeta}" Margin="0,0,10,0" VerticalAlignment="Center"
                               Foreground="{StaticResource TextSecondaryBrush}"
                               IsChecked="{Binding ShowArchived, Mode=TwoWay}"
                               Visibility="{Binding HasArchive, Converter={StaticResource BoolToVisibility}}" />
@@ -43,9 +43,9 @@
                             <DataTemplate>
                                 <Border Background="Transparent" Padding="12,10" MinHeight="54">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding DisplayText}" FontSize="13" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding DisplayText}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding DetailText}" FontSize="11" Margin="0,4,0,0"
+                                        <TextBlock Text="{Binding DetailText}" FontSize="{StaticResource FontSizeMeta}" Margin="0,4,0,0"
                                                    Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </Border>
@@ -54,12 +54,12 @@
                     </ListBox>
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20"
                                 Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}">
-                        <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
-                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="22"
+                        <Border Width="56" Height="56" CornerRadius="{StaticResource RadiusLarge}" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center">
+                            <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeH1}"
                                        Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="Henüz kayıt yok. Sağdaki formdan ilk kaydını ekle."
-                                   Foreground="{StaticResource TextMutedBrush}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextMutedBrush}" FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap"
                                    TextAlignment="Center" Margin="0,12,0,0" />
                     </StackPanel>
                 </Grid>
@@ -90,12 +90,12 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                            <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="19" Foreground="{StaticResource OnHeroTextBrush}"
+                            <TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}" Foreground="{StaticResource OnHeroTextBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" FontSize="19" />
-                            <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"
+                            <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="{Binding Description}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeLabel}"
                                        TextWrapping="Wrap" Margin="0,5,0,0" />
                         </StackPanel>
                     </Grid>
@@ -127,19 +127,19 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12"
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="{StaticResource FontSizeLabel}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}" FontSize="12"
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}" FontSize="{StaticResource FontSizeLabel}"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
                     <TextBlock Text="Kaydedilmemiş değişiklikler" Foreground="{StaticResource WarningBrush}"
-                               FontSize="11" Margin="0,4,0,0"
+                               FontSize="{StaticResource FontSizeMeta}" Margin="0,4,0,0"
                                Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Text="{Binding FormActionLabel}" Foreground="{StaticResource WarningBrush}"
-                               FontSize="11" Margin="0,4,0,0"
+                               FontSize="{StaticResource FontSizeMeta}" Margin="0,4,0,0"
                                Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" />
                     <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                         <Button Content="Kaynağı aç" Style="{StaticResource SecondaryActionButtonStyle}"
-                                Command="{Binding OpenLibraryItemCommand}" IsEnabled="{Binding CanOpenLibraryItem}" Margin="0,0,8,0"
+                                Command="{Binding OpenLibraryItemCommand}" IsEnabled="{Binding CanOpenLibraryItem}" Margin="{StaticResource SpacingRight8}"
                                 Visibility="{Binding IsLibrary, Converter={StaticResource BoolToVisibility}}"
                                 AutomationProperties.AutomationId="OpenLibraryItem" />
                         <Button Content="{Binding FormActionLabel}" Style="{StaticResource PrimaryActionButtonStyle}"

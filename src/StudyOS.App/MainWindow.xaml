@@ -32,7 +32,7 @@
                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                     CommandParameter="{Binding Key}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="{Binding Icon}" Width="28" FontSize="15" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Icon}" Width="28" FontSize="{StaticResource FontSizeSubtitle}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
                                Visibility="{Binding DataContext.EffectiveSidebarCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource InverseBoolToVisibility}}" />
                 </StackPanel>
@@ -61,28 +61,28 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="38" Height="38" CornerRadius="12" Background="{StaticResource AccentGradientBrush}" Margin="0,0,10,0">
-                        <TextBlock Text="S" Foreground="{StaticResource OnHeroTextBrush}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Border Width="38" Height="38" CornerRadius="{StaticResource RadiusMedium}" Background="{StaticResource AccentGradientBrush}" Margin="0,0,10,0">
+                        <TextBlock Text="S" Foreground="{StaticResource OnHeroTextBrush}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center"
                                 Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}">
-                        <TextBlock Text="Study OS" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                        <TextBlock Text="Kişisel öğrenme platformu" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" />
+                        <TextBlock Text="Study OS" FontSize="{StaticResource FontSizeIconLarge}" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Kişisel öğrenme platformu" Style="{StaticResource TextCaptionStyle}" Foreground="{StaticResource TextMutedBrush}" Margin="0,1,0,0" />
                     </StackPanel>
                 </Grid>
 
                 <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <StackPanel Visibility="{Binding HasRecommended, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Text="SANA ÖZEL" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="12,0,0,6" />
-                            <TextBlock Text="{Binding ScopeLabel}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
+                            <TextBlock Text="SANA ÖZEL" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="12,0,0,6" />
+                            <TextBlock Text="{Binding ScopeLabel}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="10,0,0,8"
                                        Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                             <ItemsControl ItemsSource="{Binding PrimaryNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
                             <Button Style="{StaticResource NavButtonStyleLocal}" Margin="0,6,0,12"
                                     Command="{Binding ToggleAllModulesCommand}" ToolTip="Tüm modülleri göster/gizle">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE712;" Width="28" FontSize="15" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE712;" Width="28" FontSize="{StaticResource FontSizeSubtitle}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" />
                                     <TextBlock Text="{Binding AllModulesToggleLabel}" VerticalAlignment="Center"
                                                Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                                 </StackPanel>
@@ -90,19 +90,19 @@
                         </StackPanel>
 
                         <StackPanel Visibility="{Binding ShowAllModules, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="ÇALIŞMA ALANI" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,0,0,7"
+                        <TextBlock Text="ÇALIŞMA ALANI" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,0,0,7"
                                    Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding WorkspaceNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
-                        <TextBlock Text="İÇERİK" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
+                        <TextBlock Text="İÇERİK" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
                                    Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding ContentNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
-                        <TextBlock Text="GELİŞİM" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
+                        <TextBlock Text="GELİŞİM" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
                                    Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding GrowthNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
 
-                        <TextBlock Text="DİĞER ÖĞRENME" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
+                        <TextBlock Text="DİĞER ÖĞRENME" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="12,18,0,7"
                                    Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         <ItemsControl ItemsSource="{Binding OtherNavItems}" ItemTemplate="{StaticResource NavItemTemplate}" />
                         </StackPanel>
@@ -122,23 +122,23 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Style="{StaticResource IconTileStyle}" Width="34" Height="34" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                                <TextBlock Text="&#xE916;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource OnHeroTextBrush}" FontSize="15" />
+                                <TextBlock Text="&#xE916;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource OnHeroTextBrush}" FontSize="{StaticResource FontSizeSubtitle}" />
                             </Border>
                             <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                <TextBlock Text="Odak Modu" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                                <TextBlock Text="Az ama düzenli. Her gün biraz daha ileri." TextWrapping="Wrap" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
+                                <TextBlock Text="Odak Modu" FontSize="{StaticResource FontSizeBodyCompact}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="Az ama düzenli. Her gün biraz daha ileri." TextWrapping="Wrap" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" />
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="Ayarlar"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Width="28" FontSize="15" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/><TextBlock Text="Ayarlar" VerticalAlignment="Center" Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}"/></StackPanel></Button>
+                    <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding NavigateCommand}" CommandParameter="settings" ToolTip="Ayarlar"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Width="28" FontSize="{StaticResource FontSizeSubtitle}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"/><TextBlock Text="Ayarlar" VerticalAlignment="Center" Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}"/></StackPanel></Button>
                     <Button Style="{StaticResource NavButtonStyleLocal}" Command="{Binding ToggleSidebarCommand}" Margin="0,6,0,0" ToolTip="{Binding SidebarToggleTooltip}"
                             Visibility="{Binding IsCompactLayout, Converter={StaticResource InverseBoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding SidebarToggleGlyph}" Width="28" FontSize="14" />
+                            <TextBlock Text="{Binding SidebarToggleGlyph}" Width="28" FontSize="{StaticResource FontSizeIcon}" />
                             <TextBlock Text="{Binding SidebarToggleLabel}" VerticalAlignment="Center" Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                         </StackPanel>
                     </Button>
-                    <TextBlock Text="{Binding AppVersion, StringFormat='Study OS • v{0}'}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
+                    <TextBlock Text="{Binding AppVersion, StringFormat='Study OS • v{0}'}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" Margin="10,10,0,0"
                                Visibility="{Binding EffectiveSidebarCollapsed, Converter={StaticResource InverseBoolToVisibility}}" />
                 </StackPanel>
             </Grid>
@@ -148,10 +148,10 @@
         <Grid Grid.Column="1">
             <Grid.Style>
                 <Style TargetType="Grid">
-                    <Setter Property="Margin" Value="32,22,32,22" />
+                    <Setter Property="Margin" Value="{StaticResource SpacingPage}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
-                            <Setter Property="Margin" Value="18,16,18,16" />
+                            <Setter Property="Margin" Value="{StaticResource SpacingPageCompact}" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -168,21 +168,21 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="KİŞİSEL EĞİTİM MERKEZİ" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                    <TextBlock Text="KİŞİSEL EĞİTİM MERKEZİ" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
                                Style="{StaticResource CompactHiddenTextStyle}" />
-                    <TextBlock Text="{Binding CurrentPageTitle}" FontSize="26" FontWeight="Bold" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource TextDisplayStyle}" Margin="0,4,0,0" />
                     <StackPanel Orientation="Horizontal" Margin="0,6,0,0"
                                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                        <TextBlock Text="Uygulama hazırlanıyor…" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                        <TextBlock Text="Uygulama hazırlanıyor…" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
-                <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="999" Padding="14,8" VerticalAlignment="Center"
+                <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}" Padding="14,8" VerticalAlignment="Center"
                         Style="{StaticResource CompactHiddenBorderStyle}"
                         ToolTip="İnternet bağlantısı gerekmez; veriler bu cihazda kalır.">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource AccentSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBlock Text="Çevrimdışı öncelikli" FontSize="11" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource AccentSecondaryBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                        <TextBlock Text="Çevrimdışı öncelikli" FontSize="{StaticResource FontSizeMeta}" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
                 </Border>
             </Grid>
@@ -197,9 +197,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="KURULUM TAMAMLANMADI" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" />
+                        <TextBlock Text="KURULUM TAMAMLANMADI" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}" />
                         <TextBlock Text="Profilini oluştur; plan ve öneriler sana göre şekillensin."
-                                   FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" />
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,5,0,0" />
                     </StackPanel>
                     <Button Grid.Column="1" Content="Kurulumu tamamla" VerticalAlignment="Center"
                             AutomationProperties.AutomationId="SetupComplete"

@@ -16,27 +16,27 @@
                     <Grid Width="92" Height="92" VerticalAlignment="Center">
                         <controls:ProgressRing Value="{Binding LevelPercent}" StrokeWidth="8" RingBrush="{StaticResource OnHeroTextBrush}" TrackBrush="{StaticResource OnHeroTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="SEVİYE" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding Level}" FontSize="28" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="SEVİYE" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding Level}" FontSize="{StaticResource FontSizeMetricXLarge}" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Column="1" Margin="20,0,16,0" VerticalAlignment="Center">
-                        <TextBlock Text="BAŞARILAR" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" />
-                        <TextBlock Text="{Binding LevelLabel}" FontSize="24" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}" Margin="0,4,0,0" />
-                        <TextBlock Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="12" Margin="0,4,0,10" TextWrapping="Wrap">
+                        <TextBlock Text="BAŞARILAR" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}" />
+                        <TextBlock Text="{Binding LevelLabel}" Style="{StaticResource TextH1Style}" Foreground="{StaticResource OnHeroTextBrush}" Margin="0,4,0,0" />
+                        <TextBlock Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="{StaticResource FontSizeLabel}" Margin="0,4,0,10" TextWrapping="Wrap">
                             <Run Text="{Binding XpProgressLabel, Mode=OneWay}" /><Run Text=" • toplam " /><Run Text="{Binding Xp, Mode=OneWay}" /><Run Text=" XP" />
                         </TextBlock>
                         <ProgressBar Value="{Binding LevelPercent, Mode=OneWay}" Maximum="100" Height="8" MaxWidth="420" HorizontalAlignment="Stretch"
                                      Background="{StaticResource OnHeroTrackBrush}" Foreground="{StaticResource OnHeroTextBrush}" />
                         <TextBlock Text="XP, çalışma dakikası, tamamlanan görev, öğrenilen konu ve doğru cevaplardan hesaplanır."
-                                   Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="11" Margin="0,10,0,0" TextWrapping="Wrap" />
+                                   Foreground="{StaticResource OnHeroTextSecondaryBrush}" FontSize="{StaticResource FontSizeMeta}" Margin="0,10,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <Button Grid.Column="2" Content="Yenile" Style="{StaticResource OnHeroButtonStyle}" VerticalAlignment="Top"
                             Command="{Binding LoadCommand}" AutomationProperties.AutomationId="RefreshAchievements" />
                 </Grid>
             </Border>
 
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="12" Margin="0,0,0,8" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" FontSize="{StaticResource FontSizeLabel}" Margin="{StaticResource SpacingBottom8}" TextWrapping="Wrap" />
 
             <UniformGrid Margin="0,0,0,6"
                          Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='4,2,2'}">
@@ -45,10 +45,10 @@
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource WarningSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE945;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource WarningBrush}" />
                         </Border>
-                        <TextBlock Text="{Binding CurrentStreak, StringFormat='{}{0} gün'}" FontSize="24" FontWeight="Bold"
+                        <TextBlock Text="{Binding CurrentStreak, StringFormat='{}{0} gün'}" FontSize="{StaticResource FontSizeMetric}" FontWeight="Bold"
                                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,12,0,0" />
-                        <TextBlock Text="{Binding StreakLabel}" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                        <TextBlock Text="{Binding LongestStreak, StringFormat='En uzun seri: {0} gün'}" FontSize="11"
+                        <TextBlock Text="{Binding StreakLabel}" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding LongestStreak, StringFormat='En uzun seri: {0} gün'}" FontSize="{StaticResource FontSizeMeta}"
                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
@@ -57,9 +57,9 @@
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource CyanSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE823;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource AccentSecondaryBrush}" />
                         </Border>
-                        <TextBlock Text="{Binding TotalHoursLabel}" FontSize="24" FontWeight="Bold"
+                        <TextBlock Text="{Binding TotalHoursLabel}" FontSize="{StaticResource FontSizeMetric}" FontWeight="Bold"
                                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,12,0,0" />
-                        <TextBlock Text="Toplam çalışma süresi" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="Toplam çalışma süresi" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
@@ -67,9 +67,9 @@
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource SuccessSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE73E;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource SuccessBrush}" />
                         </Border>
-                        <TextBlock Text="{Binding CompletedTasks}" FontSize="24" FontWeight="Bold"
+                        <TextBlock Text="{Binding CompletedTasks}" FontSize="{StaticResource FontSizeMetric}" FontWeight="Bold"
                                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,12,0,0" />
-                        <TextBlock Text="Tamamlanan görev" FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="Tamamlanan görev" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12">
@@ -77,9 +77,9 @@
                         <Border Style="{StaticResource IconTileStyle}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE82D;" Style="{StaticResource IconTextStyle}" />
                         </Border>
-                        <TextBlock Text="{Binding LearnedTopics}" FontSize="24" FontWeight="Bold"
+                        <TextBlock Text="{Binding LearnedTopics}" FontSize="{StaticResource FontSizeMetric}" FontWeight="Bold"
                                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,12,0,0" />
-                        <TextBlock Text="{Binding CorrectAnswers, StringFormat='Öğrenilen konu • {0} doğru cevap'}" FontSize="11.5"
+                        <TextBlock Text="{Binding CorrectAnswers, StringFormat='Öğrenilen konu • {0} doğru cevap'}" FontSize="{StaticResource FontSizeSmall}"
                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
@@ -89,17 +89,17 @@
                 <StackPanel>
                     <DockPanel Margin="0,0,0,14">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Az" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                            <TextBlock Text="Az" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,6,0" VerticalAlignment="Center" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource SurfaceRaisedBrush}" Margin="0,0,3,0" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel1Brush}" Margin="0,0,3,0" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel2Brush}" Margin="0,0,3,0" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel3Brush}" Margin="0,0,3,0" />
                             <Border Width="12" Height="12" CornerRadius="3" Background="{StaticResource HeatmapLevel4Brush}" Margin="0,0,6,0" />
-                            <TextBlock Text="Çok" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="Çok" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}"
-                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}"
+                                       VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                             <TextBlock Text="Son 12 haftalık çalışma" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
                         </StackPanel>
                     </DockPanel>
@@ -148,8 +148,8 @@
                     <TextBlock Text="{Binding BadgeSummary}" />
                 </Border>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="15" Foreground="{StaticResource WarningBrush}"
-                               VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock Text="&#xE734;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{StaticResource WarningBrush}"
+                               VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                     <TextBlock Text="Rozetler" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
                 </StackPanel>
             </DockPanel>
@@ -169,15 +169,15 @@
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="BadgeIcon" Width="46" Height="46" CornerRadius="23" Background="{StaticResource SurfaceRaisedBrush}"
                                         VerticalAlignment="Top">
-                                    <TextBlock x:Name="BadgeGlyph" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="19"
+                                    <TextBlock x:Name="BadgeGlyph" Text="{Binding Icon}" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}"
                                                Foreground="{StaticResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleStyle}" />
-                                    <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                                    <TextBlock Text="{Binding Description}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
                                                TextWrapping="Wrap" Margin="0,3,0,8" />
                                     <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="5" />
-                                    <TextBlock x:Name="BadgeProgress" Text="{Binding ProgressLabel}" FontSize="10.5"
+                                    <TextBlock x:Name="BadgeProgress" Text="{Binding ProgressLabel}" FontSize="{StaticResource FontSizeCaption}"
                                                Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
                                 </StackPanel>
                             </Grid>

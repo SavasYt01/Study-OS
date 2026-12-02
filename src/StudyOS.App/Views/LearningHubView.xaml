@@ -32,7 +32,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8AB;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Öğrenme yolları" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8AB;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Öğrenme yolları" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                 <ItemsControl Grid.Row="1" ItemsSource="{Binding Tracks}" Margin="0,0,0,14">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -45,13 +45,13 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Border Width="30" Height="30" CornerRadius="9" Background="{StaticResource AccentSoftBrush}" VerticalAlignment="Center">
-                                        <TextBlock Text="&#xE7BE;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                        <TextBlock Text="&#xE7BE;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeBody}"
                                                    Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Text="{Binding LearnedCount, StringFormat='Öğrenilen: {0}'}" FontSize="10.5"
+                                        <TextBlock Text="{Binding LearnedCount, StringFormat='Öğrenilen: {0}'}" FontSize="{StaticResource FontSizeCaption}"
                                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
                                     </StackPanel>
                                 </Grid>
@@ -65,20 +65,20 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Konular" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Konular" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                     <ListBox Grid.Row="1" ItemsSource="{Binding Topics}" SelectedItem="{Binding SelectedTopic}"
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Border Padding="9,8">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                            <TextBlock Text="{Binding StatusLabel}" FontSize="10.5"
+                                            <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource AccentBrush}" />
-                                            <TextBlock Text=" • " FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
-                                            <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="10.5"
+                                            <TextBlock Text=" • " FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -92,7 +92,7 @@
                     <Button Content="{Binding ReviewButtonLabel}"
                             Style="{StaticResource SecondaryActionButtonStyle}"
                             Padding="10,8" Command="{Binding ShowReviewCommand}" />
-                    <TextBlock Text="{Binding StatusMessage}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}"
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
                                TextWrapping="Wrap" Margin="0,9,0,0" />
                 </StackPanel>
             </Grid>
@@ -102,11 +102,11 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                    <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="İçerik yükleniyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}"
+                    <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                    <TextBlock Text="İçerik yükleniyor…" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
                                VerticalAlignment="Center" />
                 </StackPanel>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
@@ -115,19 +115,19 @@
                             </StackPanel>
                             <Border DockPanel.Dock="Left" Width="52" Height="52" CornerRadius="14" Background="{StaticResource AccentGradientBrush}"
                                     VerticalAlignment="Top" Margin="0,0,16,0">
-                                <TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="22" Foreground="{StaticResource OnHeroTextBrush}"
+                                <TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeH1}" Foreground="{StaticResource OnHeroTextBrush}"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel>
-                                <TextBlock Text="{Binding Detail.Title}" Style="{StaticResource SectionTitleStyle}" FontSize="22" />
-                                <TextBlock Text="{Binding Detail.Summary}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
-                                           TextWrapping="Wrap" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding Detail.Title}" Style="{StaticResource SectionTitleStyle}" />
+                                <TextBlock Text="{Binding Detail.Summary}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}" />
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <TextBlock Text="{Binding Detail.Progress.StatusLabel}" FontSize="11" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding Detail.Progress.StatusLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold"
                                                Foreground="{StaticResource AccentBrush}" />
-                                    <TextBlock Text="{Binding Detail.EstimatedMinutes, StringFormat=' • {0} dakika'}" FontSize="11"
+                                    <TextBlock Text="{Binding Detail.EstimatedMinutes, StringFormat=' • {0} dakika'}" FontSize="{StaticResource FontSizeMeta}"
                                                Foreground="{StaticResource TextMutedBrush}" />
-                                    <TextBlock Text=" • İçerik hazır" FontSize="11" Foreground="{StaticResource SuccessBrush}"
+                                    <TextBlock Text=" • İçerik hazır" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource SuccessBrush}"
                                                Visibility="{Binding Detail.IsReady, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                             </StackPanel>
@@ -145,45 +145,45 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE7C1;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Öğrenme hedefleri" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Objectives}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE7C1;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Öğrenme hedefleri" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Objectives}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap" LineHeight="21" />
-                        <StackPanel Orientation="Horizontal" Margin="0,16,0,10"><TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Ön koşullar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Prerequisites}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,10"><TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Ön koşullar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Prerequisites}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Anlatım" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Explanation}" FontSize="13" Foreground="{StaticResource TextPrimaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE82D;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Anlatım" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Explanation}" Style="{StaticResource TextBodyStyle}" Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap" LineHeight="22" />
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Örnekler" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Examples}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Örnekler" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Examples}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="21" FontFamily="Consolas" />
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE8B8;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Kurallar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Rules}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE8B8;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Kurallar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Rules}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap" LineHeight="21" />
-                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Yaygın hatalar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.CommonMistakes}" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}"
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,10"><TextBlock Text="&#xE7BA;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Yaygın hatalar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.CommonMistakes}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="21" />
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Alıştırmalar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="{Binding Detail.Exercise}" FontSize="12.5" Foreground="{StaticResource TextPrimaryBrush}"
-                                   TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Alıştırmalar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <TextBlock Text="{Binding Detail.Exercise}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextPrimaryBrush}"
+                                   TextWrapping="Wrap" Margin="{StaticResource SpacingBottom12}" />
                         <ItemsControl ItemsSource="{Binding Exercises}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Exercise.Prompt}" FontSize="12.5"
+                                            <TextBlock Text="{Binding Exercise.Prompt}" FontSize="{StaticResource FontSizeBodyCompact}"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                                 <CheckBox Content="Çözüldü" IsChecked="{Binding IsSolved, Mode=OneWay}"
@@ -203,12 +203,12 @@
                                                        AutomationProperties.LiveSetting="Polite" />
                                             <StackPanel Margin="0,10,0,0"
                                                         Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Text="{Binding Exercise.Hint}" FontSize="11"
+                                                <TextBlock Text="{Binding Exercise.Hint}" FontSize="{StaticResource FontSizeMeta}"
                                                            Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Exercise.Answer}" FontSize="12"
+                                                <TextBlock Text="{Binding Exercise.Answer}" FontSize="{StaticResource FontSizeLabel}"
                                                            Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap"
                                                            FontFamily="Consolas" Margin="0,6,0,0" />
-                                                <TextBlock Text="{Binding Exercise.Solution}" FontSize="11.5"
+                                                <TextBlock Text="{Binding Exercise.Solution}" FontSize="{StaticResource FontSizeSmall}"
                                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                            FontFamily="Consolas" Margin="0,4,0,0" />
                                             </StackPanel>
@@ -220,15 +220,15 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE9D5;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Mini değerlendirme" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE9D5;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Mini değerlendirme" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <ItemsControl ItemsSource="{Binding QuizQuestions}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Question.Prompt}" FontSize="12.5" FontWeight="SemiBold"
+                                            <TextBlock Text="{Binding Question.Prompt}" FontSize="{StaticResource FontSizeBodyCompact}" FontWeight="SemiBold"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                             <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}"
                                                      Background="Transparent" BorderThickness="0" MaxHeight="160" Margin="0,8,0,6"
@@ -237,9 +237,9 @@
                                                 <ListBox.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Orientation="Horizontal">
-                                                            <TextBlock Text="{Binding Letter}" Width="20" FontSize="12"
+                                                            <TextBlock Text="{Binding Letter}" Width="20" FontSize="{StaticResource FontSizeLabel}"
                                                                        FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
-                                                            <TextBlock Text="{Binding Text}" FontSize="12"
+                                                            <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeLabel}"
                                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                                         </StackPanel>
                                                     </DataTemplate>
@@ -264,7 +264,7 @@
                                                         Padding="10,6" HorizontalAlignment="Left"
                                                         Command="{Binding SaveReasonCommand}"
                                                         AutomationProperties.AutomationId="SaveErrorReason" />
-                                                <TextBlock Text="{Binding ReasonFeedback}" FontSize="11"
+                                                <TextBlock Text="{Binding ReasonFeedback}" FontSize="{StaticResource FontSizeMeta}"
                                                            Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
                                                            Margin="0,6,0,0" />
                                             </StackPanel>
@@ -276,24 +276,24 @@
                     </StackPanel>
                 </Border>
 
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="İlgili kaynaklar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8F1;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="İlgili kaynaklar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <ItemsControl ItemsSource="{Binding Detail.Resources}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding AccessLabel}" FontSize="10.5"
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding AccessLabel}" FontSize="{StaticResource FontSizeCaption}"
                                                            Foreground="{StaticResource AccentBrush}" Margin="8,0,0,0" />
-                                                <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeBodyCompact}" FontWeight="SemiBold"
                                                            Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
                                             </DockPanel>
-                                            <TextBlock Text="{Binding Description}" FontSize="11.5"
+                                            <TextBlock Text="{Binding Description}" FontSize="{StaticResource FontSizeSmall}"
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,6,0,0" />
-                                            <TextBlock Text="{Binding VerificationStatus}" FontSize="10.5"
+                                            <TextBlock Text="{Binding VerificationStatus}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
                                                        Margin="0,6,0,0" />
                                             <StackPanel Orientation="Horizontal" Margin="0,9,0,0">
@@ -319,7 +319,7 @@
 
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE70B;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Kişisel notun" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE70B;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Kişisel notun" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                  Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" TextWrapping="Wrap"
                                  MinHeight="90" VerticalContentAlignment="Top"
@@ -333,9 +333,9 @@
                 <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0"
                         Visibility="{Binding ShowReviewPanel, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Tekrar listesi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE895;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Tekrar listesi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <TextBlock Text="Yanlış çözülen sorular burada bekler. Doğru yeniden çözülene kadar konu 'Öğrenildi' işaretlenemez."
-                                   FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="0,6,0,12" />
                         <ItemsControl ItemsSource="{Binding DueReviews}">
                             <ItemsControl.ItemTemplate>
@@ -343,26 +343,26 @@
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
                                             <DockPanel>
-                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Item.ErrorReason}" FontSize="10.5"
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Item.ErrorReason}" FontSize="{StaticResource FontSizeCaption}"
                                                            Foreground="{StaticResource WarningBrush}" Margin="8,0,0,0" />
-                                                <TextBlock Text="{Binding Item.TopicTitle}" FontSize="12" FontWeight="SemiBold"
+                                                <TextBlock Text="{Binding Item.TopicTitle}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
                                                            Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                             </DockPanel>
-                                            <TextBlock Text="{Binding Item.Prompt}" FontSize="12.5"
+                                            <TextBlock Text="{Binding Item.Prompt}" FontSize="{StaticResource FontSizeBodyCompact}"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,7,0,0" />
                                             <Button Content="Cevabı göster" Style="{StaticResource SecondaryActionButtonStyle}"
-                                                    Padding="10,6" Margin="0,8,0,0"
+                                                    Padding="10,6" Margin="{StaticResource SpacingTop8}"
                                                     Command="{Binding RevealAnswerCommand}"
                                                     Visibility="{Binding CanRevealAnswer, Converter={StaticResource BoolToVisibility}}" />
-                                            <TextBlock Text="{Binding Item.Answer}" FontSize="12"
+                                            <TextBlock Text="{Binding Item.Answer}" FontSize="{StaticResource FontSizeLabel}"
                                                        Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap"
                                                        Margin="0,6,0,0"
                                                        Visibility="{Binding IsAnswerRevealed, Converter={StaticResource BoolToVisibility}}" />
-                                            <TextBlock Text="{Binding Item.Remediation}" FontSize="11"
+                                            <TextBlock Text="{Binding Item.Remediation}" FontSize="{StaticResource FontSizeMeta}"
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                                        Margin="0,5,0,0" />
-                                            <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="10.5"
+                                            <TextBlock Text="{Binding Item.DueLabel, StringFormat='Son tarih: {0}'}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,5,0,0" />
                                             <!-- Eski Choices[0].Text / Choices[1].Text / Choices[2].Text / Choices[3].Text sabit
                                                  indeksleri yerine Choices ItemsSource kullanılır; eksik seçenek varsa boş buton çıkmaz. -->
@@ -383,7 +383,7 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <TextBlock Text="{Binding ChoiceLoadMessage}" FontSize="11" TextWrapping="Wrap"
+                                            <TextBlock Text="{Binding ChoiceLoadMessage}" FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap"
                                                        Foreground="{StaticResource WarningBrush}" Margin="0,10,0,0"
                                                        Visibility="{Binding HasChoiceLoadError, Converter={StaticResource BoolToVisibility}}" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
@@ -407,7 +407,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock Text="Tekrar bekleyen kayıt yok. Yanlış çözülen mini test soruları burada görünür."
-                                   FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="0,12,0,0">
                             <TextBlock.Visibility>
                                 <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
@@ -422,17 +422,17 @@
                 <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0"
                         Visibility="{Binding ShowReviewPanel, Converter={StaticResource BoolToVisibility}}">
                     <StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,8,0" /><TextBlock Text="Tekrar geçmişi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Tekrar geçmişi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <ItemsControl ItemsSource="{Binding ReviewHistory}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}">
                                         <StackPanel>
-                                            <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold"
+                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
                                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                                            <TextBlock Text="{Binding Action}" FontSize="10.5"
+                                            <TextBlock Text="{Binding Action}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0" />
-                                            <TextBlock Text="{Binding CreatedAt}" FontSize="10.5"
+                                            <TextBlock Text="{Binding CreatedAt}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
                                         </StackPanel>
                                     </Border>
@@ -440,7 +440,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock Text="Henüz kayıtlı tekrar geçmişi yok. Mini testi çözdüğünde veya bir tekrarı değerlendirdiğinde burada görünür."
-                                   FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="0,12,0,0">
                             <TextBlock.Visibility>
                                 <MultiBinding Converter="{StaticResource EmptyStateVisibility}">

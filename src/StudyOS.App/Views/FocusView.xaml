@@ -29,9 +29,9 @@
                 </Border.Style>
                 <StackPanel HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,24">
-                        <Button Content="Odaklanma" Style="{StaticResource OnHeroButtonStyle}" Margin="0,0,8,0"
+                        <Button Content="Odaklanma" Style="{StaticResource OnHeroButtonStyle}" Margin="{StaticResource SpacingRight8}"
                                 Command="{Binding SelectPhaseCommand}" CommandParameter="Work" AutomationProperties.AutomationId="FocusPhaseWork" />
-                        <Button Content="Kısa mola" Style="{StaticResource OnHeroButtonStyle}" Margin="0,0,8,0"
+                        <Button Content="Kısa mola" Style="{StaticResource OnHeroButtonStyle}" Margin="{StaticResource SpacingRight8}"
                                 Command="{Binding SelectPhaseCommand}" CommandParameter="ShortBreak" AutomationProperties.AutomationId="FocusPhaseShort" />
                         <Button Content="Uzun mola" Style="{StaticResource OnHeroButtonStyle}"
                                 Command="{Binding SelectPhaseCommand}" CommandParameter="LongBreak" AutomationProperties.AutomationId="FocusPhaseLong" />
@@ -39,11 +39,11 @@
                     <Grid Width="260" Height="260" HorizontalAlignment="Center">
                         <controls:ProgressRing Value="{Binding ProgressPercent}" StrokeWidth="14" RingBrush="{StaticResource OnHeroTextBrush}" TrackBrush="{StaticResource OnHeroTrackBrush}" />
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding PhaseLabel}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}"
+                            <TextBlock Text="{Binding PhaseLabel}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" Foreground="{StaticResource OnHeroTextSecondaryBrush}"
                                        HorizontalAlignment="Center" />
                             <TextBlock Text="{Binding TimeLabel}" FontSize="58" FontWeight="Bold" Foreground="{StaticResource OnHeroTextBrush}"
                                        HorizontalAlignment="Center" AutomationProperties.AutomationId="FocusTime" />
-                            <TextBlock Text="{Binding CycleLabel}" FontSize="12" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
+                            <TextBlock Text="{Binding CycleLabel}" FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource OnHeroTextSecondaryBrush}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,26,0,0">
@@ -51,7 +51,7 @@
                                 Command="{Binding StartPauseCommand}" AutomationProperties.AutomationId="FocusStartPause"
                                 AutomationProperties.Name="{Binding StartPauseLabel}">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding StartPauseGlyph}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{Binding StartPauseGlyph}" FontFamily="{StaticResource IconFont}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                                 <TextBlock Text="{Binding StartPauseLabel}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
@@ -60,7 +60,7 @@
                         <Button Content="Atla" Style="{StaticResource OnHeroButtonStyle}"
                                 Command="{Binding SkipCommand}" AutomationProperties.AutomationId="FocusSkip" />
                     </StackPanel>
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource OnHeroErrorTextBrush}" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap"
+                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource OnHeroErrorTextBrush}" FontSize="{StaticResource FontSizeLabel}" Margin="0,12,0,0" TextWrapping="Wrap"
                                HorizontalAlignment="Center" />
                 </StackPanel>
             </Border>
@@ -78,24 +78,24 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>
                         <Border Style="{StaticResource IconTileStyle}" Background="{StaticResource SuccessSoftBrush}" HorizontalAlignment="Left">
                             <TextBlock Text="&#xE916;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource SuccessBrush}" />
                         </Border>
-                        <TextBlock Text="{Binding CompletedToday}" FontSize="30" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"
+                        <TextBlock Text="{Binding CompletedToday}" FontSize="{StaticResource FontSizeMetricLarge}" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"
                                    Margin="0,12,0,0" />
-                        <TextBlock Text="Bugün tamamlanan Pomodoro" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="Bugün tamamlanan Pomodoro" FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" />
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource AccentBrush}"
-                                       VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}"
+                                       VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                             <TextBlock Text="Nasıl çalışır?" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
                         </StackPanel>
-                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" LineHeight="19">
+                        <TextBlock TextWrapping="Wrap" FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" LineHeight="19">
                             25 dakika odaklan, 5 dakika dinlen. Her 4 Pomodoro'dan sonra 15 dakikalık uzun mola gelir.
                             <LineBreak /><LineBreak />
                             Tamamlanan her odak dilimi çalışma oturumu olarak kaydedilir; serine, XP'ne ve Genel Bakış'taki çalışma ritmine eklenir.

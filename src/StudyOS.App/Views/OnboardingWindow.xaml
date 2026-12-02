@@ -22,17 +22,17 @@
 
         <StackPanel Grid.Row="0" Margin="0,0,0,22">
             <StackPanel Orientation="Horizontal">
-                <Border Width="42" Height="42" CornerRadius="12" Background="{StaticResource AccentGradientBrush}" Margin="0,0,13,0">
-                    <TextBlock Text="S" Foreground="{StaticResource OnHeroTextBrush}" FontSize="21" FontWeight="Bold"
+                <Border Width="42" Height="42" CornerRadius="{StaticResource RadiusMedium}" Background="{StaticResource AccentGradientBrush}" Margin="0,0,13,0">
+                    <TextBlock Text="S" Foreground="{StaticResource OnHeroTextBrush}" FontSize="{StaticResource FontSizeTitle}" FontWeight="Bold"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="STUDY OS · İLK KURULUM" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
-                    <TextBlock Text="{Binding StepLabel}" FontSize="22" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <TextBlock Text="STUDY OS · İLK KURULUM" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding StepLabel}" Style="{StaticResource TextH1Style}" Margin="0,4,0,0" />
                 </StackPanel>
             </StackPanel>
             <TextBlock Text="Uygulamayı senin seviyene göre hazırlıyoruz. Zorunlu olmayan alanları boş bırakabilirsin."
-                       FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,14,0,0" />
+                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,14,0,0" />
             <ProgressBar Value="{Binding StepIndex, Mode=OneWay}" Minimum="0" Maximum="6" Height="6" Margin="0,16,0,0" />
         </StackPanel>
 
@@ -56,7 +56,7 @@
                             <TextBox Text="{Binding Profile.TargetProgram, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource FieldTextBoxStyle}" />
                             <TextBlock Text="Örn. Tıp, yazılım mühendisliği, okul derslerini toparlamak."
-                                       FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0" />
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" Margin="{StaticResource SpacingTop8}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -65,7 +65,7 @@
                 <StackPanel Visibility="{Binding IsStep2Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Hangi alanları çalışacaksın?" Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock Text="Beşi birden seçebilirsin. Her alan kendi ilerleme sistemine sahip olacak."
-                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
+                               FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
                     <Border Style="{StaticResource CardStyle}">
                         <StackPanel>
                             <CheckBox Content="Okul dersleri ve yazılı hazırlığı" IsChecked="{Binding Profile.ScopeSchool}" Margin="0,5,0,5" />
@@ -97,7 +97,7 @@
                                       SelectedValue="{Binding Profile.CodingGoal, Mode=TwoWay}"
                                       Style="{StaticResource FieldComboBoxStyle}" />
                             <TextBlock Text="İçerik Merkezi'ndeki hazır rotalar şu an İngilizce A1 ve C# başlangıç düzeyindedir. Bu iki hedef tercihi profile kaydedilir; henüz içerik filtrelemez veya yeni rota oluşturmaz."
-                                       FontSize="11" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,0" />
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -106,7 +106,7 @@
                 <StackPanel Visibility="{Binding IsStep4Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Haftalık okul programın" Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock Text="İsteğe bağlı plan tercihi. Bilmiyorsan boş bırakabilirsin. Daha sonra Ayarlar > Profili düzenle bölümünden değiştirebilirsin. Ders adı da isteğe bağlıdır."
-                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
+                               FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
                     <ItemsControl ItemsSource="{Binding SchoolSlots}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -152,7 +152,7 @@
                 <StackPanel Visibility="{Binding IsStep5Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Uygun çalışma blokların" Style="{StaticResource SectionTitleStyle}" />
                     <TextBlock Text="İsteğe bağlıdır. Boş bırakırsan otomatik öneri uygun saat bulamaz. Çalışma bloklarını daha sonra Ayarlar > Profili düzenle bölümünden değiştirebilirsin."
-                               FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
+                               FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
                     <ItemsControl ItemsSource="{Binding AvailabilitySlots}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -198,11 +198,11 @@
                 <StackPanel Visibility="{Binding IsStep6Visible, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock Text="Kurulum özeti" Style="{StaticResource SectionTitleStyle}" />
                     <Border Style="{StaticResource CardStyle}" Margin="0,16,0,0">
-                        <TextBlock Text="{Binding SummaryText}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
+                        <TextBlock Text="{Binding SummaryText}" FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="24" />
                     </Border>
                     <TextBlock Text="Kaydettiğinde profilin yerel veritabanına yazılır ve dersler seçimlerine göre hazırlanır."
-                               FontSize="12" Foreground="{StaticResource TextMutedBrush}" Margin="0,14,0,0" />
+                               FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextMutedBrush}" Margin="0,14,0,0" />
                 </StackPanel>
 
             </StackPanel>
@@ -214,20 +214,20 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
+                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}"
                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Profil kaydediliyor…" FontSize="11" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                    <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
+                    <TextBlock Text="Profil kaydediliyor…" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
-                           FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" />
+                           FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,0,12,0" />
                 <Button Content="Daha sonra" Style="{StaticResource SecondaryActionButtonStyle}"
                         HorizontalAlignment="Left" Command="{Binding DeferCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
                         AutomationProperties.AutomationId="SetupDefer" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
                 <Button Content="Geri" Style="{StaticResource SecondaryActionButtonStyle}"
-                        Command="{Binding BackCommand}" Margin="0,0,8,0"
+                        Command="{Binding BackCommand}" Margin="{StaticResource SpacingRight8}"
                         AutomationProperties.AutomationId="SetupBack" />
                 <Button Content="İleri" Style="{StaticResource PrimaryActionButtonStyle}"
                         Command="{Binding NextCommand}" Visibility="{Binding IsStep6Visible, Converter={StaticResource InverseBoolToVisibilityConverter}}"
