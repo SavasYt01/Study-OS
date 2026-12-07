@@ -90,13 +90,10 @@ public sealed class DesignTokenTests
         {
             ["MainWindow.xaml"] = "TextDisplayStyle",
             ["Views/DashboardView.xaml"] = "TextDisplayStyle",
-            ["Views/PlannerView.xaml"] = "TextH1Style",
-            ["Views/AnalyticsView.xaml"] = "TextH1Style",
             ["Views/AiTutorView.xaml"] = "TextH1Style",
             ["Views/OnboardingWindow.xaml"] = "TextH1Style",
             ["Views/LearningHubView.xaml"] = "SectionTitleStyle",
             ["Views/ModuleView.xaml"] = "SectionTitleStyle",
-            ["Views/ResourceCatalogView.xaml"] = "SectionTitleStyle",
             ["Views/AchievementsView.xaml"] = "SectionTitleStyle"
         };
 
@@ -105,6 +102,23 @@ public sealed class DesignTokenTests
             var xaml = File.ReadAllText(TestPaths.AppFile(file.Split('/')));
             Assert.Contains($"Style=\"{{StaticResource {style}}}\"", xaml, StringComparison.Ordinal);
         }
+
+        // Sayfa başlığı bileşeni SectionTitleStyle kullanır; bu stil TextH1Style
+        // üzerine kurulduğu için tüm ortak başlıklar aynı hiyerarşiyi paylaşır.
+        var pageHeader = File.ReadAllText(TestPaths.AppFile("Controls", "PageHeader.xaml"));
+        Assert.Contains("Style=\"{StaticResource SectionTitleStyle}\"", pageHeader, StringComparison.Ordinal);
+
+        foreach (var sharedHeaderView in new[]
+                 {
+                     "Views/PlannerView.xaml",
+                     "Views/AnalyticsView.xaml",
+                     "Views/SettingsView.xaml",
+                     "Views/ResourceCatalogView.xaml"
+                 })
+        {
+            var xaml = File.ReadAllText(TestPaths.AppFile(sharedHeaderView.Split('/')));
+            Assert.Contains("<controls:PageHeader", xaml, StringComparison.Ordinal);
+        }
     }
 
     [Fact]
@@ -112,6 +126,7 @@ public sealed class DesignTokenTests
     {
         var appRoot = Path.GetFullPath(Path.Combine(TestPaths.RepositoryRoot, "src", "StudyOS.App"));
         var files = Directory.GetFiles(Path.Combine(appRoot, "Views"), "*.xaml")
+            .Concat(Directory.GetFiles(Path.Combine(appRoot, "Controls"), "*.xaml"))
             .Append(Path.Combine(appRoot, "MainWindow.xaml"))
             .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -149,7 +164,9 @@ public sealed class DesignTokenTests
             _output.WriteLine(literal);
         }
 
-        Assert.True(tokenReferences >= 220,
+        // Ortak kontrol kütüphanesi tipografi referanslarını görünümlerden
+        // Controls klasörüne taşıdı; eşik bu paylaşılan yüzeyi birlikte sayar.
+        Assert.True(tokenReferences >= 200,
             $"Tipografi token'ları yeterince kullanılmıyor: {tokenReferences}.");
         Assert.True(literalFontSizes.Count <= 3,
             "Token dışı FontSize sayısı beklenen tek seferlik sınırı aştı:" +
@@ -162,6 +179,12 @@ public sealed class DesignTokenTests
             if (value.StartsWith("{StaticResource FontSize", StringComparison.Ordinal))
             {
                 tokenReferences++;
+                return;
+            }
+
+            // Bağlama veya dinamik kaynak üzerinden gelen boyutlar literal değildir.
+            if (value.StartsWith('{'))
+            {
                 return;
             }
 

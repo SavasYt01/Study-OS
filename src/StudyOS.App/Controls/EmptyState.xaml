@@ -1,0 +1,26 @@
+<UserControl x:Class="StudyOS.App.Controls.EmptyState"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}">
+    <Border Background="{StaticResource SurfaceSunkenBrush}"
+            BorderBrush="{StaticResource BorderBrushSoft}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource RadiusMedium}"
+            Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       FontFamily="{StaticResource IconFont}"
+                       FontSize="{StaticResource FontSizeH2}"
+                       Foreground="{StaticResource AccentBrush}"
+                       VerticalAlignment="Center" Margin="0,0,12,0"
+                       Visibility="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}" />
+            <TextBlock Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       FontSize="{StaticResource FontSizeSmall}"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</UserControl>

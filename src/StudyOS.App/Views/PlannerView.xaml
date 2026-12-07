@@ -1,6 +1,7 @@
 <UserControl x:Class="StudyOS.App.Views.PlannerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
              xmlns:views="clr-namespace:StudyOS.App.Views"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
              xmlns:services="clr-namespace:StudyOS.App.Services"
@@ -11,53 +12,36 @@
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="0,0,4,24">
-            <Border Style="{StaticResource PageIntroCardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Border Width="46" Height="46" CornerRadius="13" Background="{StaticResource AccentGradientBrush}" VerticalAlignment="Top">
-                                <TextBlock Text="&#xE787;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconHero}" Foreground="{StaticResource OnHeroTextBrush}"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            </Border>
-                        <StackPanel Grid.Column="1" Margin="16,0,0,0">
-                            <TextBlock Text="HAFTALIK GÖRÜNÜM" Style="{StaticResource OverlineTextStyle}" />
-                            <TextBlock Text="{Binding WeekLabel}" Style="{StaticResource TextH1Style}" Margin="0,4,0,0" />
-                            <TextBlock Text="Görev günü ve isteğe bağlı saat ayrı tutulur. Saat belirtilmemişse boş bırakılır."
-                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        </StackPanel>
-                        </Grid>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="‹  Önceki" Command="{Binding PreviousWeekCommand}"
-                                    AutomationProperties.AutomationId="PreviousWeek"
-                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
-                            <Button Content="Bu hafta" Command="{Binding ThisWeekCommand}"
-                                    AutomationProperties.AutomationId="ThisWeek"
-                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
-                            <Button Content="Sonraki  ›" Command="{Binding NextWeekCommand}"
-                                    AutomationProperties.AutomationId="NextWeek"
-                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
-                        </StackPanel>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
-                                Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
-                        <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
-                        <TextBlock Text="Plan yükleniyor…" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                    </StackPanel>
-                    <TextBlock Text="{Binding WeekMessage}" Foreground="{StaticResource TextSecondaryBrush}"
-                               FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap" Margin="0,10,0,0" />
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}"
-                               FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap" Margin="0,6,0,0"
-                               Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
-                </StackPanel>
-            </Border>
+            <controls:PageHeader Overline="HAFTALIK GÖRÜNÜM"
+                                 Title="{Binding WeekLabel}"
+                                 Subtitle="Görev günü ve isteğe bağlı saat ayrı tutulur. Saat belirtilmemişse boş bırakılır."
+                                 Glyph="&#xE787;"
+                                 Margin="0,0,0,14">
+                <controls:PageHeader.Actions>
+                    <controls:Toolbar Label="Hafta gezinme">
+                        <controls:Toolbar.InnerContent>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="‹  Önceki" Command="{Binding PreviousWeekCommand}"
+                                        AutomationProperties.AutomationId="PreviousWeek"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
+                                <Button Content="Bu hafta" Command="{Binding ThisWeekCommand}"
+                                        AutomationProperties.AutomationId="ThisWeek"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,5,0" />
+                                <Button Content="Sonraki  ›" Command="{Binding NextWeekCommand}"
+                                        AutomationProperties.AutomationId="NextWeek"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
+                            </StackPanel>
+                        </controls:Toolbar.InnerContent>
+                    </controls:Toolbar>
+                </controls:PageHeader.Actions>
+            </controls:PageHeader>
+
+            <controls:Skeleton Label="Plan yükleniyor…"
+                               Margin="0,0,0,12"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding WeekMessage}" Foreground="{StaticResource TextSecondaryBrush}"
+                       FontSize="{StaticResource FontSizeMeta}" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,0,0,10" />
 
             <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
             <ItemsControl ItemsSource="{Binding Days}">
@@ -94,10 +78,8 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Text="{Binding EmptyMessage}" FontSize="{StaticResource FontSizeCaption}"
-                                           Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
-                                           Margin="0,10,0,0"
-                                           Visibility="{Binding HasTasks, Converter={StaticResource InverseBoolToVisibility}}" />
+                                <controls:EmptyState Text="{Binding EmptyMessage}" Glyph="&#xE787;" Margin="0,10,0,0"
+                                                     Visibility="{Binding HasTasks, Converter={StaticResource InverseBoolToVisibility}}" />
                             </StackPanel>
                         </Border>
                     </DataTemplate>
@@ -105,71 +87,67 @@
             </ItemsControl>
             </ScrollViewer>
 
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <TextBlock Text="PLANLANAN / GERÇEKLEŞEN" Style="{StaticResource OverlineTextStyle}" />
-                    <TextBlock Text="{Binding DurationMessage}" FontSize="{StaticResource FontSizeLabel}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
-                                Visibility="{Binding DurationComparison, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Plan: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.PlannedMinutes}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
-                        <TextBlock Text=" dk · Gerçek: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.ActualLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
-                        <TextBlock Text=" · " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Text="{Binding DurationComparison.DifferenceLabel}" FontSize="{StaticResource FontSizeMeta}" />
+            <controls:SectionCard Overline="PLANLANAN / GERÇEKLEŞEN" Header="Süre dengesi" Glyph="&#xE823;" Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="{Binding DurationMessage}" FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
+                                    Visibility="{Binding DurationComparison, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Plan: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding DurationComparison.PlannedMinutes}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
+                            <TextBlock Text=" dk · Gerçek: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock Text="{Binding DurationComparison.ActualLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
+                            <TextBlock Text=" · " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{Binding DurationComparison.DifferenceLabel}" FontSize="{StaticResource FontSizeMeta}" />
+                        </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
 
-            <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
-                <StackPanel>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock Text="YENİDEN PLANLAMA ÖNERİSİ" Style="{StaticResource OverlineTextStyle}" />
-                            <TextBlock Text="Önce önizle, sonra seçtiklerini onayla" Style="{StaticResource TextH2Style}" Margin="0,5,0,0" />
-                        </StackPanel>
-                        <Button Grid.Column="1" Content="Öneri hazırla" Command="{Binding PreviewReplanCommand}"
-                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6"
-                                AutomationProperties.AutomationId="PreviewReplan" />
-                    </Grid>
-                    <TextBlock Text="{Binding ReplanMessage}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
-                               TextWrapping="Wrap" Margin="0,9,0,0"
-                               AutomationProperties.AutomationId="ReplanMessage"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <StackPanel Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}">
-                        <ItemsControl ItemsSource="{Binding Suggestions}" Margin="0,9,0,0">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,0" Padding="0,7">
-                                        <StackPanel>
-                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}"
-                                                      Content="{Binding Title}" AutomationProperties.Name="{Binding Title}"
-                                                      AutomationProperties.AutomationId="ReplanSuggestion" />
-                                            <TextBlock Text="{Binding Reason}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}" Margin="22,3,0,0" />
-                                            <TextBlock Text="{Binding OldLabel, StringFormat=eski: {0}}" FontSize="{StaticResource FontSizeCaption}"
-                                                       Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
-                                            <TextBlock Text="{Binding NewLabel, StringFormat=öneri: {0}}" FontSize="{StaticResource FontSizeCaption}"
-                                                       Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                            <Button Content="Seçilenleri onayla" Command="{Binding ApplyReplanCommand}"
-                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="{StaticResource SpacingRight8}"
-                                    AutomationProperties.AutomationId="ApplyReplan" />
-                            <Button Content="Reddet" Command="{Binding RejectReplanCommand}"
-                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
-                                    AutomationProperties.AutomationId="RejectReplan" />
+            <controls:SectionCard Overline="YENİDEN PLANLAMA ÖNERİSİ" Header="Önce önizle, sonra seçtiklerini onayla"
+                                  Glyph="&#xE8EF;" Margin="0,0,0,14">
+                <controls:SectionCard.HeaderActions>
+                    <Button Content="Öneri hazırla" Command="{Binding PreviewReplanCommand}"
+                            Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6"
+                            AutomationProperties.AutomationId="PreviewReplan" />
+                </controls:SectionCard.HeaderActions>
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="{Binding ReplanMessage}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.AutomationId="ReplanMessage"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <StackPanel Visibility="{Binding ShowPreview, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl ItemsSource="{Binding Suggestions}" Margin="0,9,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,0" Padding="0,7">
+                                            <StackPanel>
+                                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" IsEnabled="{Binding CanApply}"
+                                                          Content="{Binding Title}" AutomationProperties.Name="{Binding Title}"
+                                                          AutomationProperties.AutomationId="ReplanSuggestion" />
+                                                <TextBlock Text="{Binding Reason}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}" Margin="22,3,0,0" />
+                                                <TextBlock Text="{Binding OldLabel, StringFormat=eski: {0}}" FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
+                                                <TextBlock Text="{Binding NewLabel, StringFormat=öneri: {0}}" FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource TextMutedBrush}" Margin="22,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Seçilenleri onayla" Command="{Binding ApplyReplanCommand}"
+                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="ApplyReplan" />
+                                <Button Content="Reddet" Command="{Binding RejectReplanCommand}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                        AutomationProperties.AutomationId="RejectReplan" />
+                            </StackPanel>
                         </StackPanel>
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
 
             <views:ModuleView DataContext="{Binding Module}" />
         </StackPanel>

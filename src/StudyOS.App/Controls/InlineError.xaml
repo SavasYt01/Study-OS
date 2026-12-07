@@ -1,0 +1,28 @@
+<UserControl x:Class="StudyOS.App.Controls.InlineError"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}"
+             AutomationProperties.LiveSetting="Polite"
+             Visibility="{Binding Text, RelativeSource={RelativeSource Self}, Converter={StaticResource StringToVisibility}}">
+    <Border Background="{Binding PanelBackground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerSoftBrush}}"
+            BorderBrush="{Binding PanelBorderBrush, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerBrush}}"
+            BorderThickness="1"
+            CornerRadius="{StaticResource RadiusMedium}"
+            Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue=&#xE783;}"
+                       FontFamily="{StaticResource IconFont}"
+                       FontSize="{StaticResource FontSizeIcon}"
+                       Foreground="{Binding PanelForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerBrush}}"
+                       VerticalAlignment="Center" Margin="0,0,10,0"
+                       Visibility="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}" />
+            <TextBlock Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                       Foreground="{Binding PanelForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerBrush}}"
+                       FontSize="{StaticResource FontSizeLabel}"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</UserControl>

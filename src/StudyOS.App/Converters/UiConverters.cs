@@ -25,6 +25,16 @@ public sealed class BoolToStringConverter : IValueConverter
         Binding.DoNothing;
 }
 
+/// <summary>Boş metin taşıyan bileşen parçalarını (alt başlık, hata vb.) gizler.</summary>
+public sealed class StringToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.IsNullOrWhiteSpace(value as string) ? Visibility.Collapsed : Visibility.Visible;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
 public sealed class ActiveNavConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)

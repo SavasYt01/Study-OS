@@ -1,4 +1,4 @@
-using System.Windows;
+using StudyOS.App.Controls;
 
 namespace StudyOS.App.Services;
 
@@ -8,9 +8,9 @@ public interface IDeleteConfirmation
     bool Confirm(string title, string message);
 }
 
-/// <summary>Gerçek WPF onay penceresi.</summary>
+/// <summary>Gerçek WPF onay penceresi; uygulama temasındaki ortak bileşeni kullanır.</summary>
 public sealed class WpfDeleteConfirmation : IDeleteConfirmation
 {
     public bool Confirm(string title, string message) =>
-        MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        ConfirmDialog.Show(title, message, "Sil", "Vazgeç");
 }

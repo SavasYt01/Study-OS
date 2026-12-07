@@ -1,0 +1,12 @@
+<UserControl x:Class="StudyOS.App.Controls.Toolbar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             KeyboardNavigation.TabNavigation="Local"
+             AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource Self}}">
+    <WrapPanel Orientation="Horizontal"
+               Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <ContentPresenter Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+    </WrapPanel>
+</UserControl>

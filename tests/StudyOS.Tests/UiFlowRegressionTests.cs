@@ -248,7 +248,7 @@ public class UiFlowRegressionTests
         Assert.Contains("OtherNavItems", main);
 
         Assert.Contains("Genel bakış yükleniyor…", dashboard);
-        Assert.Contains("IsIndeterminate=\"True\"", dashboard);
+        Assert.Contains("controls:Skeleton", dashboard);
         Assert.Contains("CanToggleTask", dashboard);
         Assert.Contains("HasTodayTasks", dashboard);
         Assert.Contains("HasProgress", dashboard);

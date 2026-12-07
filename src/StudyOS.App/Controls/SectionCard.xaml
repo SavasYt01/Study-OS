@@ -1,0 +1,46 @@
+<UserControl x:Class="StudyOS.App.Controls.SectionCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Name="Root"
+             Focusable="False"
+             KeyboardNavigation.TabNavigation="Local"
+             AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}">
+    <Border Style="{StaticResource CardStyle}"
+            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}"
+            Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}">
+        <StackPanel>
+            <Grid Margin="0,0,0,12"
+                  Visibility="{Binding Header, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top" Margin="0,0,12,0"
+                        Background="{Binding IconBackground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource AccentSoftBrush}}"
+                        TextElement.Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource AccentBrush}}"
+                        Visibility="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}">
+                    <TextBlock Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               FontFamily="{StaticResource IconFont}"
+                               FontSize="{StaticResource FontSizeIconLarge}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Overline, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               Style="{StaticResource OverlineTextStyle}"
+                               Visibility="{Binding Overline, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}" />
+                    <TextBlock Text="{Binding Header, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                               Style="{StaticResource CardTitleStyle}"
+                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <ContentPresenter Grid.Column="2" Content="{Binding HeaderActions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                  VerticalAlignment="Center" Margin="12,0,0,0" />
+            </Grid>
+
+            <ContentPresenter Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

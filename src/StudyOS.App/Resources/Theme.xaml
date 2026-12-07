@@ -7,6 +7,8 @@
     <!-- Duyarlı yerleşim: pencere genişliği LayoutState'ten yayınlanır, görünümler
          kod-behind yazmadan aynı kırılımı paylaşır. -->
     <converters:BreakpointColumnsConverter x:Key="BreakpointColumns" />
+    <converters:StringToVisibilityConverter x:Key="StringToVisibility" />
+    <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
 
     <Style x:Key="CompactHiddenTextStyle" TargetType="TextBlock">
         <Style.Triggers>
