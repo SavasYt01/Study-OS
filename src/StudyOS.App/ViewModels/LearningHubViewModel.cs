@@ -6,21 +6,42 @@ using StudyOS.App.Services;
 
 namespace StudyOS.App.ViewModels;
 
-public sealed partial class QuizQuestionViewModel(EducationContentService service, Func<Task> onAnswered) : ObservableObject
+/// <summary>Mini test seçeneği; yanıt sonrası seçenek düzeyinde geri bildirim taşır.</summary>
+public sealed partial class QuizChoiceViewModel(string letter, string text) : ObservableObject
+{
+    public string Letter { get; } = letter;
+    public string Text { get; } = text;
+
+    [ObservableProperty] private bool isCorrect;
+    [ObservableProperty] private bool isSelected;
+    [ObservableProperty] private bool isWrongSelection;
+    [ObservableProperty] private string stateLabel = "";
+    [ObservableProperty] private string feedback = "";
+
+    public bool HasFeedback => !string.IsNullOrWhiteSpace(Feedback);
+
+    partial void OnFeedbackChanged(string value) => OnPropertyChanged(nameof(HasFeedback));
+}
+
+public sealed partial class QuizQuestionViewModel(
+    EducationContentService service, Func<Task> onAnswered, string levelLabel = "Orta") : ObservableObject
 {
     private readonly EducationContentService _service = service;
     private readonly Func<Task> _onAnswered = onAnswered;
 
     public QuizQuestionItem Question { get; } = null!;
 
-    public IReadOnlyList<OptionChoice> Choices { get; } = [];
+    public IReadOnlyList<QuizChoiceViewModel> Choices { get; } = [];
+
+    public string LevelLabel { get; } = levelLabel;
 
     public IReadOnlyList<string> ErrorReasons => ReviewSchedulingService.ErrorReasons;
 
-    [ObservableProperty] private OptionChoice? selectedChoice;
+    [ObservableProperty] private QuizChoiceViewModel? selectedChoice;
     [ObservableProperty] private string feedback = "";
     [ObservableProperty] private bool feedbackIsError;
     [ObservableProperty] private bool isAnswered;
+    [ObservableProperty] private bool isCorrect;
     [ObservableProperty] private bool showReasonPicker;
     [ObservableProperty] private string selectedErrorReason = "Bilinmiyor";
     [ObservableProperty] private string reasonFeedback = "";
@@ -29,7 +50,7 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
     public bool CanCheckQuiz => !IsBusy && SelectedChoice is not null && !IsAnswered;
     public bool CanSaveReason => !IsBusy && ShowReasonPicker;
 
-    partial void OnSelectedChoiceChanged(OptionChoice? value) => CheckQuizCommand.NotifyCanExecuteChanged();
+    partial void OnSelectedChoiceChanged(QuizChoiceViewModel? value) => CheckQuizCommand.NotifyCanExecuteChanged();
     partial void OnIsAnsweredChanged(bool value) => CheckQuizCommand.NotifyCanExecuteChanged();
     partial void OnShowReasonPickerChanged(bool value) => SaveReasonCommand.NotifyCanExecuteChanged();
     partial void OnIsBusyChanged(bool value)
@@ -39,7 +60,13 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
     }
 
     public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered)
-        : this(service, onAnswered)
+        : this(question, service, onAnswered, "Orta")
+    {
+    }
+
+    public QuizQuestionViewModel(
+        QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered, string levelLabel)
+        : this(service, onAnswered, levelLabel)
     {
         Question = question;
         Choices =
@@ -67,11 +94,13 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
         {
             var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
             IsAnswered = true;
+            IsCorrect = result.IsCorrect;
             ShowReasonPicker = result.RequiresReason;
             FeedbackIsError = !result.IsCorrect;
             Feedback = result.IsCorrect
                 ? $"Doğru. {result.Explanation}"
                 : $"Yanlış. Doğru seçenek {result.CorrectOption}. {result.Explanation} Hata nedenini seçerek kaydı tamamla.";
+            ApplyChoiceFeedback(result);
             await _onAnswered();
         }
         catch (Exception ex)
@@ -83,6 +112,35 @@ public sealed partial class QuizQuestionViewModel(EducationContentService servic
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private void ApplyChoiceFeedback(QuizResult result)
+    {
+        var chosen = SelectedChoice?.Letter ?? "";
+        foreach (var choice in Choices)
+        {
+            choice.IsCorrect = string.Equals(choice.Letter, result.CorrectOption, StringComparison.OrdinalIgnoreCase);
+            choice.IsSelected = string.Equals(choice.Letter, chosen, StringComparison.OrdinalIgnoreCase);
+            choice.IsWrongSelection = choice.IsSelected && !result.IsCorrect;
+
+            if (choice.IsCorrect)
+            {
+                choice.StateLabel = choice.IsSelected ? "✓ Doğru • senin seçimin" : "✓ Doğru cevap";
+                choice.Feedback = string.IsNullOrWhiteSpace(result.Explanation)
+                    ? "Doğru cevap."
+                    : result.Explanation;
+            }
+            else if (choice.IsWrongSelection)
+            {
+                choice.StateLabel = "✗ Senin seçimin";
+                choice.Feedback = $"Bu seçenek doğru değil. Doğru cevap {result.CorrectOption}.";
+            }
+            else
+            {
+                choice.StateLabel = "";
+                choice.Feedback = "";
+            }
         }
     }
 
@@ -333,7 +391,14 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
 
 public sealed partial class LearningHubViewModel : ObservableObject
 {
+    private static readonly string[] StepKeys =
+    [
+        "intro", "concept", "explanation", "example", "mistakes",
+        "practice", "quiz", "result", "status", "review"
+    ];
+
     private readonly EducationContentService _service;
+    private readonly HashSet<string> _visitedSteps = new(StringComparer.Ordinal);
     private long _generation;
 
     public LearningHubViewModel(EducationContentService service)
@@ -350,6 +415,15 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private IReadOnlyList<ExerciseViewModel> exercises = [];
     [ObservableProperty] private IReadOnlyList<ReviewHistoryItem> reviewHistory = [];
     [ObservableProperty] private IReadOnlyList<DueReviewViewModel> dueReviews = [];
+    [ObservableProperty] private IReadOnlyList<LinkedPersonalTopic> linkedPersonalTopics = [];
+    [ObservableProperty] private IReadOnlyList<LearningSessionStep> sessionSteps = [];
+    [ObservableProperty] private string currentStepKey = "intro";
+    [ObservableProperty] private string stepProgressLabel = "Adım 1/10";
+    [ObservableProperty] private string learningStateLabel = "Başlanmadı";
+    [ObservableProperty] private string learningStateDescription = LearningProgressPolicy.Description(LearningStage.NotStarted);
+    [ObservableProperty] private string practiceSummary = "Alıştırma: 0/0 çözüldü";
+    [ObservableProperty] private string quizSummary = "Mini test: 0/0 yanıtlandı • 0 doğru";
+    [ObservableProperty] private string sessionNextAction = LearningProgressPolicy.NextAction(LearningStage.NotStarted);
     [ObservableProperty] private int dueCount;
     [ObservableProperty] private string reviewButtonLabel = "Tekrar listesi (0)";
     [ObservableProperty] private string note = "";
@@ -358,6 +432,43 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
 
     public bool CanInteract => !IsBusy;
+
+    public LearningSessionStep? CurrentStep =>
+        SessionSteps.FirstOrDefault(step => step.IsCurrent);
+
+    public bool CanGoNext
+    {
+        get
+        {
+            var index = IndexOfCurrentStep();
+            return index >= 0 && index < SessionSteps.Count - 1;
+        }
+    }
+
+    public bool CanGoPrevious => IndexOfCurrentStep() > 0;
+
+    public bool HasLinkedPersonalTopics => LinkedPersonalTopics.Count > 0;
+
+    public int QuizAnsweredCount => QuizQuestions.Count(question => question.IsAnswered);
+
+    public int QuizCorrectCount => QuizQuestions.Count(question => question.IsAnswered && question.IsCorrect);
+
+    partial void OnSelectedTopicChanged(TopicListItem? value)
+    {
+        // ListBox seçimi doğrudan SelectedTopic'i günceller; aynı konu için
+        // zaten yüklü detay varsa veya komut çalışıyorsa tekrar yükleme yapılmaz.
+        if (!IsBusy && value is not null && Detail?.Key != value.Key)
+        {
+            SelectTopicCommand.Execute(value);
+        }
+    }
+
+    partial void OnCurrentStepKeyChanged(string value)
+    {
+        OnPropertyChanged(nameof(CurrentStep));
+        OnPropertyChanged(nameof(CanGoNext));
+        OnPropertyChanged(nameof(CanGoPrevious));
+    }
 
     partial void OnIsBusyChanged(bool value)
     {
@@ -372,6 +483,9 @@ public sealed partial class LearningHubViewModel : ObservableObject
         MarkVideoWatchedCommand.NotifyCanExecuteChanged();
         RefreshCommand.NotifyCanExecuteChanged();
         ShowReviewCommand.NotifyCanExecuteChanged();
+        SelectStepCommand.NotifyCanExecuteChanged();
+        NextStepCommand.NotifyCanExecuteChanged();
+        PreviousStepCommand.NotifyCanExecuteChanged();
     }
 
     private bool IsCurrent(long generation) => generation == _generation;
@@ -399,6 +513,168 @@ public sealed partial class LearningHubViewModel : ObservableObject
             }
         }
     }
+
+    private int IndexOfCurrentStep()
+    {
+        for (var index = 0; index < SessionSteps.Count; index++)
+        {
+            if (SessionSteps[index].IsCurrent)
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private void SelectStep(LearningSessionStep step)
+    {
+        if (!StepKeys.Contains(step.Key, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        _visitedSteps.Add(step.Key);
+        CurrentStepKey = step.Key;
+        RebuildSessionSteps();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private void NextStep()
+    {
+        var index = IndexOfCurrentStep();
+        if (index < 0 || index >= SessionSteps.Count - 1)
+        {
+            return;
+        }
+
+        _visitedSteps.Add(CurrentStepKey);
+        CurrentStepKey = SessionSteps[index + 1].Key;
+        RebuildSessionSteps();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private void PreviousStep()
+    {
+        var index = IndexOfCurrentStep();
+        if (index <= 0)
+        {
+            return;
+        }
+
+        CurrentStepKey = SessionSteps[index - 1].Key;
+        RebuildSessionSteps();
+    }
+
+    private void StartSession()
+    {
+        _visitedSteps.Clear();
+        _visitedSteps.Add("intro");
+        CurrentStepKey = "intro";
+        RebuildSessionSteps();
+    }
+
+    private void RebuildSessionSteps()
+    {
+        if (Detail is null)
+        {
+            SessionSteps = [];
+            StepProgressLabel = "Adım 0/10";
+            return;
+        }
+
+        if (!StepKeys.Contains(CurrentStepKey, StringComparer.Ordinal))
+        {
+            CurrentStepKey = StepKeys[0];
+        }
+
+        SessionSteps = StepKeys
+            .Select((key, index) => new LearningSessionStep(
+                key,
+                index + 1,
+                StepTitle(key),
+                StepDescription(key),
+                IsStepComplete(key),
+                key == CurrentStepKey))
+            .ToList();
+        StepProgressLabel = $"Adım {Array.IndexOf(StepKeys, CurrentStepKey) + 1}/{StepKeys.Length}";
+        OnPropertyChanged(nameof(CurrentStep));
+        OnPropertyChanged(nameof(CanGoNext));
+        OnPropertyChanged(nameof(CanGoPrevious));
+        RefreshSessionSummary();
+    }
+
+    private bool IsStepComplete(string key)
+    {
+        if (Detail is null)
+        {
+            return false;
+        }
+
+        var progress = Detail.Progress;
+        var evidence = key switch
+        {
+            "intro" => progress.LearningStage != LearningStage.NotStarted,
+            "practice" => Exercises.Count > 0 && Exercises.All(exercise => exercise.IsSolved),
+            "quiz" => progress.QuizSolved ||
+                      (QuizQuestions.Count > 0 && QuizQuestions.All(question => question.IsAnswered)),
+            "status" => !string.IsNullOrEmpty(progress.Status) && progress.Status != "not_started",
+            "review" => progress.LearningStage == LearningStage.WellLearned,
+            _ => false
+        };
+
+        // Bir adım, ziyaret edilip geçildiğinde tamamlanır; geçerli adım her zaman açıktır.
+        return evidence ||
+               (_visitedSteps.Contains(key) &&
+                !string.Equals(key, CurrentStepKey, StringComparison.Ordinal));
+    }
+
+    private void RefreshSessionSummary()
+    {
+        var progress = Detail?.Progress;
+        var stage = progress?.LearningStage ?? LearningStage.NotStarted;
+        LearningStateLabel = progress?.StatusLabel ?? LearningProgressPolicy.Label(stage);
+        LearningStateDescription = progress?.StageDescription ?? LearningProgressPolicy.Description(stage);
+        SessionNextAction = progress?.NextAction ?? LearningProgressPolicy.NextAction(stage);
+        PracticeSummary = Exercises.Count == 0
+            ? "Alıştırma yok; doğrudan mini teste geçebilirsin."
+            : $"Alıştırma: {Exercises.Count(exercise => exercise.IsSolved)}/{Exercises.Count} çözüldü";
+        QuizSummary = QuizQuestions.Count == 0
+            ? "Mini test sorusu yok."
+            : $"Mini test: {QuizAnsweredCount}/{QuizQuestions.Count} yanıtlandı • {QuizCorrectCount} doğru";
+        OnPropertyChanged(nameof(QuizAnsweredCount));
+        OnPropertyChanged(nameof(QuizCorrectCount));
+        OnPropertyChanged(nameof(HasLinkedPersonalTopics));
+    }
+
+    private static string StepTitle(string key) => key switch
+    {
+        "concept" => "Kavram",
+        "explanation" => "Anlatım",
+        "example" => "Örnek",
+        "mistakes" => "Sık hatalar",
+        "practice" => "Uygulama",
+        "quiz" => "Mini test",
+        "result" => "Sonuç",
+        "status" => "Durum güncelleme",
+        "review" => "Sonraki tekrar",
+        _ => "Giriş"
+    };
+
+    private static string StepDescription(string key) => key switch
+    {
+        "concept" => "Konunun temel kural ve kavramlarını incele.",
+        "explanation" => "Konunun ayrıntılı anlatımını oku.",
+        "example" => "Örnekleri inceleyerek kuralın nasıl uygulandığını gör.",
+        "mistakes" => "Sık yapılan hataları öğren ve kendini kontrol et.",
+        "practice" => "Alıştırmaları çöz, kaynakları incele ve notunu kaydet.",
+        "quiz" => "Kolay, orta ve zor sorularla anladığını test et.",
+        "result" => "Oturum sonucunu ve öğrenme durumunu değerlendir.",
+        "status" => "Konu durumunu güncelle ve kişisel notunu kaydet.",
+        "review" => "Tekrar listesini ve sonraki tekrar tarihini takip et.",
+        _ => "Konunun hedeflerini, ön koşullarını ve bağlantılarını gör."
+    };
 
     public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "İçerik yüklenemedi");
 
@@ -471,12 +747,20 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
         StatusMessage = status switch
         {
-            "learned" => "Konu 'Öğrenildi' olarak işaretlendi.",
+            "learned" => "Konu 'İyi öğrenildi' olarak işaretlendi. Sonraki tekrar adımına geçebilirsin.",
             "needs_review" => "Konu tekrar listesine eklendi.",
-            "in_progress" => "Konu 'Çalışılıyor' olarak işaretlendi.",
+            "in_progress" => "Konu 'Öğreniliyor' olarak işaretlendi.",
             _ => "İlerleme sıfırlandı."
         };
-        await LoadCoreAsync(generation);
+        await RefreshProgressAsync(generation);
+        if (!IsCurrent(generation)) return;
+
+        if (status == "learned")
+        {
+            _visitedSteps.Add("status");
+            CurrentStepKey = "review";
+        }
+        RebuildSessionSteps();
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
@@ -499,11 +783,13 @@ public sealed partial class LearningHubViewModel : ObservableObject
         if (SelectedTopic is null || string.IsNullOrEmpty(exercise.Exercise.ExerciseKey)) return;
         var solved = !exercise.IsSolved;
         await _service.SetExerciseSolvedAsync(exercise.Exercise.ExerciseKey, solved);
+        exercise.IsSolved = solved;
         StatusMessage = solved
             ? "Alıştırma çözüldü olarak kaydedildi. Diğer alıştırmaların durumu değişmedi."
             : "Alıştırma çözülmedi olarak işaretlendi.";
-        await LoadDetailAsync(SelectedTopic.Key, generation);
         await RefreshProgressAsync(generation);
+        if (!IsCurrent(generation)) return;
+        RebuildSessionSteps();
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
@@ -516,7 +802,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
         StatusMessage = resource.IsFavorite
             ? $"'{resource.Title}' favorilerden çıkarıldı."
             : $"'{resource.Title}' favorilere eklendi.";
-        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation);
+        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation, resetSession: false);
         await LoadReviewAsync(generation);
     }
 
@@ -534,7 +820,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
         await _service.MarkResourceOpenedAsync(resource.Id, SelectedTopic?.Key);
         StatusMessage = $"'{resource.Title}' tarayıcıda açıldı. İzlediyseniz ayrıca işaretleyin.";
-        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation);
+        await LoadDetailAsync(SelectedTopic?.Key ?? "", generation, resetSession: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
@@ -554,7 +840,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
         StatusMessage = watched
             ? $"'{resource.Title}' izlendi olarak kaydedildi."
             : $"'{resource.Title}' için izleme işareti kaldırıldı.";
-        await LoadDetailAsync(SelectedTopic.Key, generation);
+        await LoadDetailAsync(SelectedTopic.Key, generation, resetSession: false);
     }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
@@ -582,23 +868,50 @@ public sealed partial class LearningHubViewModel : ObservableObject
         }
     }
 
-    private async Task LoadDetailAsync(string topicKey, long generation)
+    private async Task LoadDetailAsync(string topicKey, long generation, bool resetSession = true)
     {
         if (string.IsNullOrEmpty(topicKey))
         {
-            if (IsCurrent(generation)) Detail = null;
+            if (IsCurrent(generation))
+            {
+                Detail = null;
+                SessionSteps = [];
+                LinkedPersonalTopics = [];
+            }
             return;
         }
 
         var detail = await _service.GetTopicAsync(topicKey);
         if (!IsCurrent(generation) || SelectedTopic?.Key != topicKey) return;
         Detail = detail;
-        if (detail is null) return;
+        if (detail is null)
+        {
+            SessionSteps = [];
+            LinkedPersonalTopics = [];
+            return;
+        }
 
         Note = detail.Note;
+        var questionCount = detail.Questions.Count;
         QuizQuestions = detail.Questions
-            .Select(q => new QuizQuestionViewModel(q, _service, RefreshAfterQuizAsync)).ToList();
-        Exercises = detail.Exercises.Select(e => new ExerciseViewModel(e)).ToList();
+            .Select((question, index) => new QuizQuestionViewModel(
+                question,
+                _service,
+                RefreshAfterQuizAsync,
+                QuizLevelPolicy.For(index, questionCount)))
+            .ToList();
+        Exercises = detail.Exercises.Select(exercise => new ExerciseViewModel(exercise)).ToList();
+        LinkedPersonalTopics = await _service.GetLinkedPersonalTopicsAsync(topicKey);
+        if (!IsCurrent(generation)) return;
+
+        if (resetSession)
+        {
+            StartSession();
+        }
+        else
+        {
+            RebuildSessionSteps();
+        }
     }
 
     private async Task RefreshAfterQuizAsync()
@@ -607,6 +920,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
         try
         {
             await RefreshProgressAsync(generation);
+            if (!IsCurrent(generation)) return;
+            RebuildSessionSteps();
             StatusMessage = "Mini test yanıtı kaydedildi.";
         }
         catch (Exception ex)
@@ -618,11 +933,20 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
     private async Task RefreshProgressAsync(long generation)
     {
-        await LoadTopicsAsync(generation);
         var key = SelectedTopic?.Key;
+        await LoadTopicsAsync(generation);
         if (!IsCurrent(generation)) return;
+
         if (!string.IsNullOrEmpty(key))
         {
+            // Liste yenilendiğinde seçili kaydın yeni örneğini bağla; aksi halde
+            // ListBox seçimi kaybolabilir ve ayrıntı eski ilerlemeyi gösterir.
+            var updated = Topics.FirstOrDefault(topic => topic.Key == key);
+            if (updated is not null)
+            {
+                SelectedTopic = updated;
+            }
+
             var fresh = await _service.GetTopicAsync(key);
             if (IsCurrent(generation) && fresh is not null && Detail is not null)
             {

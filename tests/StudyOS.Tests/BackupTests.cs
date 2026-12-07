@@ -182,6 +182,47 @@ public class BackupTests
         Assert.Empty(Directory.GetFiles(temp.DirectoryPath, "studyos_failed_restore_*.db"));
     }
 
+    [Fact]
+    public async Task FullBackupZip_IncludesAttachmentsAndManifest_AndReportsMissingAttachments()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var attachmentsDir = Path.Combine(temp.DirectoryPath, "attachments");
+        var sourceDir = Path.Combine(temp.DirectoryPath, "src");
+        Directory.CreateDirectory(sourceDir);
+
+        var entities = new EntityRepository(temp.Context);
+        var storage = new AttachmentStorageService(attachmentsDir);
+        var wrongService = new WrongQuestionService(entities, storage);
+        var img = AttachmentStorageTests.WriteSamplePng(Path.Combine(sourceDir, "q.png"));
+        var id = await wrongService.CreateAsync(new WrongQuestionDraft(
+            "Yedeklenecek soru", null, null, "Dikkat hatası", "Not",
+            WrongQuestionMetadata.Normal, null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), 1, false),
+            img);
+
+        var backupService = new BackupService(temp.Context);
+        var zipPath = await backupService.CreateFullBackupAsync(temp.BackupDirectory, storage);
+        Assert.EndsWith(".zip", zipPath, StringComparison.OrdinalIgnoreCase);
+        Assert.True(File.Exists(zipPath));
+
+        // Soruyu ve ek dosyasını sil, sonra ZIP'ten geri yükle.
+        await wrongService.DeleteAsync(id);
+        Assert.Empty(storage.ListRelativeFiles());
+
+        var report = await backupService.RestoreWithReportAsync(zipPath, storage);
+        Assert.Equal(1, report.RestoredAttachments);
+        Assert.Empty(report.MissingAttachments);
+        var restoredItem = await wrongService.GetAsync(id);
+        Assert.NotNull(restoredItem);
+        Assert.True(restoredItem.HasQuestionImage);
+
+        // Görsel silinmişken DB-only geri yükleme yapıldığında eksik ek raporlanır.
+        var dbBackup = await backupService.CreateBackupAsync();
+        storage.DeleteErrorFolder(id);
+        var dbOnlyReport = await backupService.RestoreWithReportAsync(dbBackup, storage);
+        Assert.Single(dbOnlyReport.MissingAttachments);
+    }
+
     private sealed class AcceptingConfirmation : IDeleteConfirmation
     {
         public bool WasCalled { get; private set; }

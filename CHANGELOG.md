@@ -2,6 +2,57 @@
 
 > **Güncel durum tek kaynağı:** [`README.md`](README.md) → “Test sonuçları ve CI”. Aşağıdaki kayıtlar kendi tarihlerine aittir; 2026-11-30 turundaki tüm değişiklikler `0dea43c` olarak commit/push edildi.
 
+## Faz 5 — PDF çalışma alanı (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **Teknik spike tamamlandı:** `StudyOS.App.csproj` TFM `net10.0-windows10.0.19041.0`'a çıkarıldı; ek NuGet paketi olmadan **Windows.Data.Pdf** ile yerleşik PDF render doğrulandı. WebView2 kullanılmadı.
+- **v13 eklemeli şema:** `pdf_reading_state` (son sayfa + zoom), `pdf_bookmarks`, `pdf_annotations` yan tabloları; `library_items` kayıtları ve mevcut tablolar korunur. Migration öncesi yedek, transaction ve bütünlük kontrolleri mevcut akıştan geçer.
+- **PDF görüntüleme:** `PdfDocumentService` sayfaları arka planda PNG'ye render eder, 8 girişli LRU önbelleği tutar; PDF dosyası belleğe/DB'ye gömülmez, yalnızca yol + metadata saklanır. Sayfa ileri/geri, sayfa numarası ile atlama, zoom 0,5×–2,5×, son kalınan sayfa ve zoom `pdf_reading_state`'te kalıcıdır.
+- **İşaretleme araçları:** kalem (ink polyline), fosforlu kalem (highlight dikdörtgeni), metin notu, silgi ve geri al/yeniden yap; annotation geometrileri normalize (0–1) koordinatlarda JSON olarak saklanır, farklı pencere boyutlarında ölçeklenir.
+- **Yer imi ve favori sayfa:** sayfa başına toggle yer imi, etiketli kayıt, yer imi listesinden sayfaya atlama.
+- **Yanlış defterine aktarma:** açık sayfanın tamamı veya seçilen alanı `CropPngRegion` ile kırparak hata nedeni, ders/konu seçimi ve kaynak bilgisiyle yanlı defterine soru olarak kaydedilir.
+- **Dosya dayanıklılığı:** taşınmış/silinmiş PDF için anlaşılır hata; bozuk/parola korumalı dosyada çökme yerine logged `InvalidOperationException`; `.pdf` uzantısı zorunlu.
+- **Testler:** `PdfWorkspaceTests` (9 test: kayıt idempotensi, eksik dosya bayrağı, okuma durumu clamp, yer imi toggle, annotation undo/redo/belge geçişi, yanlış defterine aktarım, geçersiz yol reddi, **gerçek minimal PDF render'ı**, kırparak görsel doğrulama), `MigrationTests.VersionTwelveDatabase_UpgradesToThirteen_CreatingPdfTables` ve `WpfViewLoadTests`'e `PdfWorkspaceView` eklendi (14 görünüm).
+- **Doğrulama:** `dotnet build StudyOS.sln -c Release` → **0 uyarı / 0 hata**; `dotnet test -c Release` → **Başarısız: 0, Başarılı: 308, Atlanan: 0, Toplam: 308**. Üretim DB açılmadı, yazılmadı. Commit/push yapılmadı.
+
+## Faz 4 — Etkileşimli yazılım laboratuvarı (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **v12 eklemeli şema:** `lab_progress` ve `lab_attempts` yan tabloları; mevcut yazılım öğrenme akışı korunur.
+- **Algoritma kataloğu:** 7 veri yapısı (Array, List, Linked List, Stack, Queue, Hash Table, BST) ve 7 algoritma (Linear/Binary Search, Bubble/Selection/Insertion/Merge/Quick Sort) için Türkçe anlatım, gerçek hayat benzetmesi, C# kod örneği ve adım üreteci (`AlgorithmLabCatalog`, `AlgorithmStepGenerator`).
+- **Adım adım görsel ilerleme:** ileri/geri/duraklat/yeniden başlat; her adımda işlem açıklaması ve dizi/düğüm görselleştirmesi; ilerleme `lab_progress`'ta, denemeler `lab_attempts`'ta saklanır.
+- **Ekran:** yeni `SoftwareLearningView` mevcut yazılım modülüyle aynı yerde; konu iki farklı yerde takip ettirilmez.
+- **Test hata düzeltmesi:** `QuizFeedback` sıfırlanma hatası giderildi (`OnSelectedModuleChanged` aynı modül yenilendiğinde de tetikleniyordu).
+- **Testler:** `AlgorithmLabTests` (5) dahil toplam **298/298**. Release build 0 uyarı / 0 hata. Üretim DB açılmadı. Commit/push yapılmadı.
+
+## Faz 3 — İngilizce öğrenme (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **v11 eklemeli şema:** `flashcard_details` (tür, IPA, telaffuz, örnek cümle), `irregular_verbs` (V1/V2/V3), `reading_texts`, `reading_questions`; mevcut `flashcards` satırları korunur.
+- **İçerik seed'i:** 60 kelime + 32 düzensiz fiil + 4 seviyelendirilmiş özgün okuma metni; idempotent seed, tekrar çalıştırmada çoğaltma yapmaz (`EnglishSeedService`).
+- **8 çalışma modu:** flashcards, çoktan seçmeli, İngilizce→Türkçe, Türkçe→İngilizce, boşluk doldurma, yazılı cevap, karışık tekrar, düzensiz fiil testi; SRS mevcut `ReviewSchedulingService` kuralıyla çalışır.
+- **Okuma alanı:** metin içinde kelimeye dokununca anlam, örnek cümle görüntülenir ve kelime tekrar listesine eklenebilir.
+- **Ekran:** yeni `EnglishHubView`; `InverseBoolToVisibility` converter eksik kaynak hatası ve pratik bitiş özeti görünürlüğü düzeltildi.
+- **Testler:** `EnglishTests` (3) dahil; Faz 4 başında toplam **298/298**. Üretim DB açılmadı. Commit/push yapılmadı.
+
+## Faz 2 — Yanlış soru sistemi ve dosya altyapısı (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **v10 eklemeli şema:** `question_error_details` (görsel yolları, zorluk, kaynak, çözüm notu) ve `question_error_reviews` (tekrar geçmişi); mevcut `question_errors` verisi korunur.
+- **Dosya ekleri:** `AttachmentStorageService` PNG/JPEG magic byte doğrulaması, güvenli ad üretimi, `%LOCALAPPDATA%` altında öğe kimliğine göre klasörleme; sahte uzantı, geçersiz tür ve aşırı büyük dosya reddedilir. Eksik dosya okumayı çökertmez.
+- **Yanlış defteri ekranı:** `WrongBookView` ile soru listesi, ders/konu/hata nedeni/zorluk filtreleri, arama; soru + çözüm görseli ekleme; `WrongQuestionService` CRUD, silme onayı ve koruma.
+- **Tekrar sonuçları:** Başarılı / Kısmen başarılı / Başarısız sonuçları kaliteye çevrilir ve sonraki tekrar zamanını belirler; tekrar geçmişi `question_error_reviews`'te.
+- **Soru kitapçığı:** `WrongBookletDocumentBuilder` seçili sorulardan yazdırılabilir kitapçık üretir (FlowDocument; PDF kütüphanesi kullanılmadı).
+- **Yedekleme:** `BackupService` tam yedek artık tek `.zip` içinde veritabanı + attachment dosyaları + SHA-256 `manifest.json` taşır; geri yükleme manifesti doğrular.
+- **Bulunan hata düzeltmeleri:** `SaveCoreAsync` erken dönüş hata kaydından sonra satır kaydedemiyordu; `topics.sort_order` sorgu hatası düzeltildi.
+- **Testler:** `WrongQuestionTests` (4) + `AttachmentStorageTests` (4) + yedekleme testleri; Faz 3 öncesi toplam **298/298**. Üretim DB açılmadı. Commit/push yapılmadı.
+
+## Faz 1 — Temel öğrenme deneyimi (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **Adım adım öğrenme oturumu:** İçerik Merkezi'nde konu; `Giriş → Kavram → Anlatım → Örnek → Sık hatalar → Uygulama → Mini test → Sonuç → Durum güncelleme → Sonraki tekrar` sırasıyla 10 adımlı oturuma dönüştürüldü. Adım durumu yalnızca oturum içinde tutulur; şema değişmedi, yeni navigasyon eklenmedi.
+- **Türetilmiş beş öğrenme durumu:** Yeni `LearningProgressPolicy` saf fonksiyonu `Başlanmadı / Öğreniliyor / Tekrar gerekli / Gelişiyor / İyi öğrenildi` etiketlerini mevcut `topic_progress.status`, doğru/yanlış deneme sayıları, alıştırma ve video kanıtlarından türetiyor. Açık yanlış varken “İyi öğrenildi” engeli aynen korunuyor; DB'ye yeni durum yazılmıyor.
+- **Seviyeli mini test ve seçenek geri bildirimi:** `QuizLevelPolicy` soru sırasına göre Kolay/Orta/Zor etiketi veriyor (şema değişikliği yok). `QuizChoiceViewModel` ile doğru cevap, kullanıcının seçimi ve yanlış seçim seçenek düzeyinde işaretlenip açıklama gösteriliyor; hata nedeni kaydı korunuyor.
+- **Kişisel konu bağlantısı:** `topic_content_links` üzerinden bağlı kişisel konular Giriş adımında ad, durum ve ustalık yüzdesiyle salt okunur gösteriliyor. İsim benzerliğine göre otomatik eşleştirme yapılmıyor.
+- **Akademik koç veri temeli:** Yeni `AcademicCoachDataService` çalışma günü/süresi, görev, açık tekrar, soru denemesi, deneme neti ve zayıf konuları salt okunur topluyor; yetersiz veri mesajı üretiyor. Faz 7 UI'si bu fazda eklenmedi.
+- **Testler:** `LearningSessionTests` ile durum türetme tablosu, 10 adım sırası/gezinme, seviye etiketleri, seçenek geri bildirimi, kişisel konu bağlantısı ve koç anlık görüntüsü kapsandı; mevcut quiz VM testi yeni seçenek modeline uyarlandı. Toplam **265/265** test geçti.
+- **Doğrulama:** `dotnet build StudyOS.sln --no-restore --configuration Release` → 0 uyarı / 0 hata; `dotnet test StudyOS.sln --no-build --no-restore --configuration Release` → **Başarısız: 0, Başarılı: 265, Atlanan: 0, Toplam: 265**. İzole DB ile gerçek WPF kontrolü: İçerik Merkezi 1000 DIP (1250 px), 1366×768 ve 1920×1080 boyutlarında açıldı; oturum başlığı, adım etiketleri, konu listesi, Kolay/Orta/Zor etiketleri ve yanlış seçim geri bildirimi görünür. Kanıt: `%TEMP%\opencode\studyos_ui_faz1\*.png` ve `ui_check_summary.txt` (repo dışı). Üretim DB açılmadı/yazılmadı. Faz 1 değişiklikleri commit/push edilmedi.
+
 ## Tek kullanıcı denetimi P1 + P2 düzeltmeleri (2026-11-30, yerel çalışma ağacı)
 
 - **P1-1:** `questions` modülüne silme koruması eklendi; `lesson_quiz_map` veya `question_attempts` olan sorular silinmez ve neden gösterilir. Katalog soruları listede “Yerleşik”, kullanıcı soruları “Kendi sorun” olarak etiketlenir. Şema sürümü değişmedi.

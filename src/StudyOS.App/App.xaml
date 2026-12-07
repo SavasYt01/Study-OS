@@ -20,6 +20,18 @@
             <DataTemplate DataType="{x:Type vm:ResourceCatalogViewModel}">
                 <views:ResourceCatalogView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:WrongBookViewModel}">
+                <views:WrongBookView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:EnglishHubViewModel}">
+                <views:EnglishHubView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SoftwareLabViewModel}">
+                <views:SoftwareLearningView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:PdfWorkspaceViewModel}">
+                <views:PdfWorkspaceView />
+            </DataTemplate>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

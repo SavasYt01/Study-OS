@@ -30,10 +30,14 @@ public sealed class WpfViewLoadTests
                     new ResourceCatalogView(),
                     new AchievementsView(),
                     new FocusView(),
+                    new WrongBookView(),
+                    new EnglishHubView(),
+                    new SoftwareLearningView(),
+                    new PdfWorkspaceView(),
                     new OnboardingWindow()
                 ];
 
-                Assert.Equal(10, views.Length);
+                Assert.Equal(14, views.Length);
             }
             catch (Exception exception)
             {

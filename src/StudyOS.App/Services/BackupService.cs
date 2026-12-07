@@ -1,17 +1,43 @@
 using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
 
 namespace StudyOS.App.Services;
+
+public sealed record BackupAttachmentEntry(
+    string RelativePath,
+    long SizeBytes,
+    string Sha256);
+
+public sealed record BackupManifest(
+    int FormatVersion,
+    string CreatedAt,
+    int DatabaseSchemaVersion,
+    string DatabaseEntry,
+    IReadOnlyList<BackupAttachmentEntry> Attachments);
+
+public sealed record BackupRestoreReport(
+    string BackupPath,
+    int RestoredAttachments,
+    IReadOnlyList<string> MissingAttachments,
+    IReadOnlyList<string> UnreferencedAttachments);
 
 /// <summary>
 /// Kullanıcı tarafından tetiklenen yerel yedekleme ve güvenli geri yükleme.
 /// Yedekler VACUUM INTO ile oluşturulur, salt-okunur doğrulanır; geri yükleme
 /// mevcut DB'yi doğrulanmış bir koruyucu yedeğe yedekler, File.Replace ile atomik
 /// olarak değiştirir ve sonraki bir hata olursa otomatik olarak geri alır.
+/// Tam yedek paketi (.zip) veritabanıyla birlikte ek görselleri ve manifesti taşır.
 /// </summary>
 public sealed class BackupService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true
+    };
     private readonly DatabaseContext _context;
     private readonly Func<string, CancellationToken, Task> _migrateAfterRestore;
     private readonly Action<string, string, string?> _replaceFile;
@@ -39,6 +65,262 @@ public sealed class BackupService
         string? directory = null, CancellationToken cancellationToken = default) =>
         CreateBackupAsync(directory, DatabaseSchema.CurrentVersion, cancellationToken);
 
+    /// <summary>
+    /// Veritabanını, attachment dosyalarını ve SHA-256 manifestini tek bir .zip
+    /// arşivinde paketler. Mevcut DB-only yedek formatıyla uyumlu kalır.
+    /// </summary>
+    public async Task<string> CreateFullBackupAsync(
+        string? directory = null,
+        AttachmentStorageService? attachments = null,
+        CancellationToken cancellationToken = default)
+    {
+        var targetDirectory = directory ?? Path.Combine(
+            Path.GetDirectoryName(_context.DatabasePath)!, "backups");
+        Directory.CreateDirectory(targetDirectory);
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var zipPath = Path.Combine(targetDirectory, $"studyos_full_{stamp}.zip");
+        if (File.Exists(zipPath))
+        {
+            zipPath = Path.Combine(targetDirectory, $"studyos_full_{stamp}_{Guid.NewGuid():N}.zip");
+        }
+
+        var storage = attachments ?? new AttachmentStorageService();
+        var tempDbPath = Path.Combine(targetDirectory, $"studyos_stage_{Guid.NewGuid():N}.db");
+        var tempZipPath = zipPath + ".tmp";
+        try
+        {
+            await using (var connection = await _context.CreateConnectionAsync(cancellationToken))
+            await using (var command = connection.CreateCommand())
+            {
+                var escaped = tempDbPath.Replace("'", "''", StringComparison.Ordinal);
+                command.CommandText = $"VACUUM INTO '{escaped}';";
+                await command.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            var schemaVersion = await DatabaseMigrationService.ReadVersionAsync(_context, cancellationToken);
+            await DatabaseMigrationService.VerifyBackupAsync(tempDbPath, schemaVersion, cancellationToken);
+
+            var entries = new List<BackupAttachmentEntry>();
+            await using (var stream = new FileStream(tempZipPath, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                archive.CreateEntryFromFile(tempDbPath, "database.db", CompressionLevel.Optimal);
+
+                foreach (var relative in storage.ListRelativeFiles())
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var sourceFile = storage.TryResolveExisting(relative);
+                    if (sourceFile is null) continue;
+
+                    var info = new FileInfo(sourceFile);
+                    var sha256 = await ComputeSha256Async(sourceFile, cancellationToken);
+                    entries.Add(new BackupAttachmentEntry(relative, info.Length, sha256));
+                    archive.CreateEntryFromFile(
+                        sourceFile, $"attachments/{relative}", CompressionLevel.Optimal);
+                }
+
+                var manifest = new BackupManifest(
+                    FormatVersion: 1,
+                    CreatedAt: DateTime.Now.ToString("O"),
+                    DatabaseSchemaVersion: schemaVersion,
+                    DatabaseEntry: "database.db",
+                    Attachments: entries);
+                var manifestEntry = archive.CreateEntry("manifest.json", CompressionLevel.Optimal);
+                await using var writer = manifestEntry.Open();
+                await JsonSerializer.SerializeAsync(writer, manifest, JsonOptions, cancellationToken);
+            }
+
+            File.Move(tempZipPath, zipPath, overwrite: false);
+            return zipPath;
+        }
+        catch
+        {
+            DeleteIfExists(tempZipPath);
+            throw;
+        }
+        finally
+        {
+            DeleteIfExists(tempDbPath);
+        }
+    }
+
+    public Task RestoreAsync(string backupPath, CancellationToken cancellationToken = default) =>
+        RestoreWithReportAsync(backupPath, attachments: null, cancellationToken);
+
+    /// <summary>
+    /// Doğrulanmış bir .db veya .zip yedeğini geri yükler ve ek dosyaların durumunu
+    /// raporlar. Eksik veya manifestte bozulmuş ekler varsa listelenir; DB geri yükleme
+    /// işlemi yine atomik olarak tamamlanır.
+    /// </summary>
+    public async Task<BackupRestoreReport> RestoreWithReportAsync(
+        string backupPath,
+        AttachmentStorageService? attachments = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
+        {
+            throw new InvalidOperationException("Geri yüklenecek yedek dosyası bulunamadı.");
+        }
+
+        var storage = attachments ?? new AttachmentStorageService();
+        if (string.Equals(Path.GetExtension(backupPath), ".zip", StringComparison.OrdinalIgnoreCase))
+        {
+            return await RestoreZipPackageAsync(backupPath, storage, cancellationToken);
+        }
+
+        await RestoreDatabaseFileAsync(backupPath, cancellationToken);
+        var missing = await FindMissingDatabaseAttachmentsAsync(storage, cancellationToken);
+        return new BackupRestoreReport(backupPath, 0, missing, []);
+    }
+
+    private async Task<BackupRestoreReport> RestoreZipPackageAsync(
+        string zipPath, AttachmentStorageService storage, CancellationToken cancellationToken)
+    {
+        var extractRoot = Path.Combine(
+            Path.GetTempPath(), "studyos_restore_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(extractRoot);
+        try
+        {
+            var fullExtractRoot = Path.GetFullPath(extractRoot) + Path.DirectorySeparatorChar;
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                foreach (var entry in archive.Entries)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (string.IsNullOrEmpty(entry.Name)) continue;
+                    var normalized = entry.FullName.Replace('/', Path.DirectorySeparatorChar);
+                    var destination = Path.GetFullPath(Path.Combine(extractRoot, normalized));
+                    if (!destination.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase))
+                    {
+                        throw new InvalidOperationException("Yedek arşivinde geçersiz dosya yolu bulundu.");
+                    }
+                    Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+                    entry.ExtractToFile(destination, overwrite: true);
+                }
+            }
+
+            BackupManifest? manifest = null;
+            var manifestPath = Path.Combine(extractRoot, "manifest.json");
+            if (File.Exists(manifestPath))
+            {
+                await using var manifestStream = File.OpenRead(manifestPath);
+                manifest = await JsonSerializer.DeserializeAsync<BackupManifest>(
+                    manifestStream, JsonOptions, cancellationToken);
+            }
+
+            var dbEntry = manifest?.DatabaseEntry;
+            var dbCandidate = !string.IsNullOrWhiteSpace(dbEntry)
+                ? Path.GetFullPath(Path.Combine(extractRoot, dbEntry.Replace('/', Path.DirectorySeparatorChar)))
+                : Path.Combine(extractRoot, "database.db");
+            if (!dbCandidate.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(dbCandidate))
+            {
+                dbCandidate = Directory.GetFiles(extractRoot, "*.db", SearchOption.TopDirectoryOnly)
+                    .FirstOrDefault() ?? throw new InvalidOperationException("Yedek paketinde veritabanı dosyası bulunamadı.");
+            }
+
+            await RestoreDatabaseFileAsync(dbCandidate, cancellationToken);
+
+            var restoredCount = 0;
+            var missing = new List<string>();
+            var attachmentsExtractDir = Path.Combine(extractRoot, "attachments");
+            if (manifest is not null)
+            {
+                foreach (var entry in manifest.Attachments)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var source = Path.GetFullPath(Path.Combine(
+                        attachmentsExtractDir, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!source.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(source))
+                    {
+                        missing.Add(entry.RelativePath);
+                        continue;
+                    }
+
+                    var actualHash = await ComputeSha256Async(source, cancellationToken);
+                    if (!string.IsNullOrWhiteSpace(entry.Sha256) &&
+                        !string.Equals(actualHash, entry.Sha256, StringComparison.OrdinalIgnoreCase))
+                    {
+                        missing.Add($"{entry.RelativePath} (bozuk sağlama)");
+                        continue;
+                    }
+
+                    CopyAttachmentSafe(storage, entry.RelativePath, source);
+                    restoredCount++;
+                }
+            }
+            else if (Directory.Exists(attachmentsExtractDir))
+            {
+                foreach (var file in Directory.EnumerateFiles(attachmentsExtractDir, "*", SearchOption.AllDirectories))
+                {
+                    var relative = Path.GetRelativePath(attachmentsExtractDir, file).Replace('\\', '/');
+                    CopyAttachmentSafe(storage, relative, file);
+                    restoredCount++;
+                }
+            }
+
+            var missingInDb = await FindMissingDatabaseAttachmentsAsync(storage, cancellationToken);
+            foreach (var item in missingInDb)
+            {
+                if (!missing.Contains(item, StringComparer.OrdinalIgnoreCase))
+                {
+                    missing.Add(item);
+                }
+            }
+
+            return new BackupRestoreReport(zipPath, restoredCount, missing, []);
+        }
+        finally
+        {
+            if (Directory.Exists(extractRoot))
+            {
+                try { Directory.Delete(extractRoot, recursive: true); }
+                catch (IOException) { }
+            }
+        }
+    }
+
+    private static void CopyAttachmentSafe(AttachmentStorageService storage, string relativePath, string sourceFile)
+    {
+        var root = Path.GetFullPath(storage.RootDirectory);
+        var destination = Path.GetFullPath(Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+        if (!destination.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Ek dosya yolu kök dizinin dışına çıkamaz.");
+        }
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        File.Copy(sourceFile, destination, overwrite: true);
+    }
+
+    private async Task<IReadOnlyList<string>> FindMissingDatabaseAttachmentsAsync(
+        AttachmentStorageService storage, CancellationToken cancellationToken)
+    {
+        var missing = new List<string>();
+        await using var connection = await _context.CreateConnectionAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT image_path AS p FROM question_errors WHERE image_path IS NOT NULL AND trim(image_path) <> ''
+            UNION
+            SELECT solution_image_path AS p FROM question_error_details WHERE solution_image_path IS NOT NULL AND trim(solution_image_path) <> '';
+            """;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var path = reader.GetString(0);
+            if (!storage.Exists(path))
+            {
+                missing.Add(path);
+            }
+        }
+        return missing;
+    }
+
+    private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)
+    {
+        await using var stream = File.OpenRead(path);
+        var hash = await SHA256.HashDataAsync(stream, cancellationToken);
+        return Convert.ToHexString(hash);
+    }
+
     /// <summary>Koruyucu yedek, mevcut dosyanın kendi sürümüyle doğrulanır.</summary>
     private async Task<string> CreateBackupAsync(
         string? directory, int expectedVersion, CancellationToken cancellationToken)
@@ -65,12 +347,7 @@ public sealed class BackupService
         return path;
     }
 
-    /// <summary>
-    /// Doğrulanmış bir yedeği geri yükler. Daha yeni veya bozuk yedek reddedilir;
-    /// mevcut veritabanı doğrulanmış bir yedeğe alınır ve değiştirme sonrası
-    /// herhangi bir hata olursa otomatik olarak geri konur.
-    /// </summary>
-    public async Task RestoreAsync(string backupPath, CancellationToken cancellationToken = default)
+    private async Task RestoreDatabaseFileAsync(string backupPath, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(backupPath) || !File.Exists(backupPath))
         {

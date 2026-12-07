@@ -14,17 +14,17 @@
 | Kontrol | Sonuç |
 |---|---|
 | Depo / branch | `C:\Users\Baris\Videos\StudyOS_Starter\StudyOS_Starter`, `main` |
-| Son commit | `9524ab6` — *Add shared UI component library for core views* |
+| Son commit | `d33717a` — *Add product gap analysis and implementation roadmap* (Faz 1 değişiklikleri yerel, commit edilmedi) |
 | Uygulama sürümü | `0.7.0` (`src/StudyOS.App/StudyOS.App.csproj`) |
 | Hedef framework | `net10.0-windows` (WPF, `UseWPF=true`) |
 | SDK | `10.0.404`, `rollForward: latestPatch` (`global.json`) |
 | SQLite şema sürümü | **v9** (`DatabaseSchema.CurrentVersion = Version9`) |
 | Migration yaklaşımı | Eklemeli `CREATE TABLE/INDEX IF NOT EXISTS`; mevcut tablolarda `DROP/ALTER` yok |
 | Test projesi | `tests/StudyOS.Tests`, xUnit, izole geçici SQLite |
-| Son yerel doğrulama | Release build 0 uyarı / 0 hata; **249/249 test geçti** |
-| README’deki test sayısı | 206 (dokümantasyon drift'i; güncel değil) |
+| Son yerel doğrulama | Release build 0 uyarı / 0 hata; **265/265 test geçti** (Faz 1 sonrası) |
+| README’deki test sayısı | 265 (Faz 1 sonrası güncellendi; eski 206 yalnızca tarihsel kayıtlarda) |
 | CI | `.github/workflows/dotnet-windows.yml` — restore, Release build, Release test |
-| Navigasyon | Kodda **18** anahtar var; README “14 bölüm” diyor (dokümantasyon drift'i) |
+| Navigasyon | Kodda **18** anahtar var; README “18 bölüm” olarak güncellendi |
 
 ### 1.1. Navigasyonun gerçek durumu
 
@@ -35,7 +35,7 @@
 - **Gelişim:** `analytics`, `achievements`, `focus`, `ai`
 - **Diğer:** `english`, `coding`, `library`, `settings`
 
-Yani “14 alan” ifadesi güncel kodla uyuşmuyor. Yeni özellikler eklenirken **yeni navigasyon alanı açmak yerine mevcut ekranların içine sekme/bölüm olarak yerleştirmek** temel kural olmalı. Aksi hâlde menü daha da kalabalıklaşır.
+Yani “14 alan” ifadesi güncel kodla uyuşmuyordu; README artık 18 bölüm olarak güncellendi. Yeni özellikler eklenirken **yeni navigasyon alanı açmak yerine mevcut ekranların içine sekme/bölüm olarak yerleştirmek** temel kural olmalı. Aksi hâlde menü daha da kalabalıklaşır.
 
 ### 1.2. Mevcut ortak UI altyapısı
 
@@ -52,9 +52,9 @@ Yani “14 alan” ifadesi güncel kodla uyuşmuyor. Yeni özellikler eklenirken
 | Alan | Mevcut durum | Eksik olan ürün deneyimi | Öncelik | Faz |
 |---|---|---|---|---|
 | A. Yanlış soru sistemi | **Kısmi** — `question_errors` tablosu, SRS, genel CRUD var; `image_path` sütunu var ama kullanılmıyor | Görsel ekleme, çözüm görseli, tekrar geçmişi, zorluk, filtre/arama, kişisel banka, PDF kitapçık | Çok yüksek | Faz 2 |
-| B. Akıllı konu öğretimi | **Kısmi** — içerik alanları, mini test, alıştırma, `topic_progress` var | Adım adım öğrenme oturumu, seviyeli test, seçenek bazlı geri bildirim, 5 durumlu tutarlı ustalık | Çok yüksek | Faz 1 |
+| B. Akıllı konu öğretimi | **Faz 1'de uygulandı** — 10 adımlı oturum, seviyeli test, seçenek bazlı geri bildirim ve 5 durumlu türetilmiş ustalık | Oturum kalıcılığı ve içerik yazımının daha da zenginleştirilmesi | Çok yüksek | Faz 1 |
 | C. Etkileşimli yazılım laboratuvarı | **Eksik** — yalnızca `learning_steps` listesi var | Veri yapıları/algoritmalar, animasyon, adım kontrolü, C# örnekleri, lab testleri | Yüksek | Faz 4 |
-| D. PDF çalışma alanı | **Kısmi** — `library_items` metadata + dosyayı varsayılan uygulamada açma var | Gömülü görüntüleme, not/highlight/ink, yer imi, son sayfa, soru defterine aktarma | Yüksek | Faz 5 |
+| D. PDF çalışma alanı | **Faz 5 ile uygulandı** — v13 şema, Windows.Data.Pdf render, işaretleme/yer imi, yanlış defterine aktarım | Seçili alanı dışa kaydetme, notlardan materyal üretimi (Faz 7) | Tamamlandı | Faz 5 ✅ |
 | E. İngilizce öğrenme | **Kısmi** — `flashcards` + SRS var | Kelime detayları, IPA/telaffuz, düzensiz fiiller, çalışma modları, okuma metinleri | Yüksek | Faz 3 |
 | F. Odak odası | **Kısmi** — Pomodoro sayacı ve `study_sessions` kaydı var | Ders ilişkisi, görsel oda/seviye/dekor, gerçek çalışma verisine dayalı ilerleme | Orta | Faz 6 |
 | G. Alışkanlık/rutin | **Eksik** | Günlük/haftalık rutinler, esnek seri, planner ile çift kayıt önleme | Orta | Faz 6 |
@@ -123,6 +123,17 @@ Risk: **Yüksek** — dosya yönetimi ve yedek tutarlılığı; veri kaybı risk
 ### B. Akıllı konu öğretim sistemi (Stuvori referansı)
 
 **Mevcut durum: Kısmi**
+
+**Faz 1 uygulama durumu (2026-12-07): Uygulandı.** Bu bölümdeki “adım adım oturum”, “seviyeli test”, “seçenek bazlı geri bildirim” ve “beş durumlu ustalık” eksikleri kapatıldı:
+
+- `Services/LearningProgressPolicy.cs`: `Başlanmadı / Öğreniliyor / Tekrar gerekli / Gelişiyor / İyi öğrenildi` durumlarını mevcut `topic_progress.status`, deneme sayıları, alıştırma ve video kanıtlarından türeten saf fonksiyon. DB'ye yeni durum yazılmıyor.
+- `LearningHubViewModel` + `LearningHubView.xaml`: `Giriş → Kavram → Anlatım → Örnek → Sık hatalar → Uygulama → Mini test → Sonuç → Durum güncelleme → Sonraki tekrar` adımları, adım rayı ve ileri/geri gezinme. Oturum durumu yalnızca bellekte.
+- `QuizLevelPolicy` ve `QuizChoiceViewModel`: soru sırasına göre Kolay/Orta/Zor etiketi; doğru cevap, kullanıcı seçimi ve yanlış seçim için seçenek düzeyinde açıklama. Hata nedeni kaydı ve açık yanlış kuralı korunuyor.
+- `topic_content_links` üzerinden bağlı kişisel konular Giriş adımında salt okunur gösteriliyor; otomatik eşleştirme yok.
+- `LearningSessionTests`: durum türetme, adım sırası/gezinme, seviye etiketleri, seçenek geri bildirimi, kişisel konu linki ve koç verisi. Toplam test 249 → 265; Release build 0 uyarı / 0 hata.
+- İzole DB ile İçerik Merkezi 1000 DIP, 1366×768 ve 1920×1080 boyutlarında gerçek WPF kontrolünden geçti; üretim DB kullanılmadı.
+
+Kalan iş (Faz 1 dışı): oturum adımlarının kalıcı ilerlemesi (yan tablo), içerik yazımının daha zengin kartlara ayrılması ve seçenek bazlı geri bildirimin içerik kataloğunda yazılması.
 
 Kanıtlar:
 
@@ -215,42 +226,32 @@ Risk: **Orta** — animasyon ve UI karmaşıklığı; algoritma doğruluğu test
 
 ### D. PDF çalışma alanı (Dersuno referansı)
 
-**Mevcut durum: Kısmi (yalnızca metadata ve dış açma)**
+**Mevcut durum: ✅ Faz 5 ile uygulandı (yerel çalışma ağacı, commit/push yok)**
 
-Kanıtlar:
+Uygulananlar:
 
-- `library_items`: `title`, `kind`, `path_or_url`, `subject_category`.
-- `LibraryResourceOpener` yalnızca izin verilen uzantıları varsayılan uygulamada açıyor; PDF'i uygulama içinde göstermiyor.
-- PDF son sayfa, not, highlight, ink, yer imi, sayfa favorisi için tablo/akış yok.
+- `library_items`: `title`, `kind`, `path_or_url`, `subject_category` korunur; PDF için v13 yan tabloları: `pdf_reading_state` (son sayfa + zoom), `pdf_bookmarks`, `pdf_annotations`.
+- Uygulama içi gömülü görüntüleme **Windows.Data.Pdf** ile (spike sonucu; TFM `net10.0-windows10.0.19041.0`, ek paket yok, WebView2 reddedildi). Sayfa gezinme, sayfa numarası ile atlama, zoom 0,5×–2,5×, son kalınan sayfa kalıcı.
+- Kalem/fosforlu kalem/silgi/metin notu, geri al/yeniden yap; annotation koordinatları normalize (0–1) saklanır, zoom'dan bağımsız.
+- Sayfa yer imi (etiketli, toggle) ve yer imi listesinden atlama.
+- Sayfanın tamamı veya seçilen alanı kırparak yanlış defterine soru olarak gönderme.
+- Dosya taşınmış/silinmişse anlaşılır hata; bozuk/parola korumalı PDF'te çökme yerine logged hata.
+- Testler: `PdfWorkspaceTests` (9 test, gerçek minimal PDF render'ı dahil), v13 migration testi, 14 görünümlük WPF yükleme testi; toplam **308/308** yeşil.
 
-İstenen ile fark:
+Kalan boşluk (ileri aşama):
 
-- Gömülü PDF görüntüleme, sayfa gezinme, zoom, son sayfa.
-- Kalem/fosforlu/silgi/geri al/yeniden yap, metin notu.
-- Sayfa favorisi/yer imi, sayfayı soru defterine gönderme.
-- Dosya taşınmış/silinmişse anlaşılır hata.
+- PDF içinden seçili alanı ayrı görsel dosyası olarak dışa kaydetme (şu an yalnızca yanlış defterine aktarım var).
+- Kullanıcı notlarından çalışma materyali üretimi (Faz 7 kapsamında).
 
-Entegrasyon yaklaşımı:
+Entegrasyon yaklaşımı (uygulanış hâli):
 
-- `library_items` kaydını koru; PDF için `pdf_reading_state`, `pdf_annotations`, `pdf_bookmarks` yan tabloları ekle.
-- PDF render için iki aday: **Windows.Data.Pdf** (ek paket yok, annotation overlay'e uygun) veya **WebView2** (paket + runtime, overlay zor). Faz 5 başında kısa bir teknik spike yapılmalı; varsayılan öneri Windows.Data.Pdf ve TFM'in `net10.0-windows10.0.22621.0` seviyesine çıkarılması.
-- Annotation koordinatlarını sayfa boyutuna göre normalize et; zoom'dan bağımsız sakla.
-- PDF dosyasını DB'ye gömme; yalnızca yol/metadata tut.
+- `library_items` kaydı korundu; PDF yan tabloları eklemeli v13 migration'la geldi.
+- PDF dosyası DB'ye gömülmedi; yalnızca yol/metadata tutuluyor.
 - “Soru defterine gönder” akışı, render edilen sayfa/alan görselini `attachments` altına PNG olarak kaydedip `question_errors` kaydı oluşturur.
 
-Etkilenecek dosyalar:
+Veritabanı değişikliği: **Yapıldı (v13)**.
 
-- Yeni `Services/PdfDocumentService.cs`, `Services/PdfAnnotationService.cs`
-- Yeni `ViewModels/PdfWorkspaceViewModel.cs`, `Views/PdfWorkspaceView.xaml`
-- `Views/ModuleView.xaml`/library modülü
-- `Data/DatabaseSchema.cs` (v13)
-- `StudyOS.App.csproj` (yalnızca gerekliyse TFM)
-
-Veritabanı değişikliği: **Gerekli (v13)**.
-
-Test gereksinimleri: Metadata, eksik dosya, son sayfa, annotation CRUD, geri al/yeniden yap, sayfa → soru defteri, migration veri koruma.
-
-Risk: **Yüksek** — PDF render/TFM değişikliği ve annotation koordinatları.
+Risk: **Çözüldü** — TFM değişikliği CI/test yolunda sorunsuz derlendi; render gerçek PDF ile test edildi.
 
 Öncelik: **Yüksek** (Faz 5).
 
@@ -424,7 +425,7 @@ Kanıtlar:
 - `AnalyticsViewModel` haftalık gerçek metrikleri, bağlantılı/bağlantısız oturum ayrımını ve az veri uyarısını gösteriyor.
 - `AiTutorViewModel` çevrimdışı, kural tabanlı yerel yanıt üretiyor; API anahtarı yok.
 - `exam_results`, `question_errors`, `learning_review_items`, `topic_progress`, `study_tasks`, `study_sessions`, `flashcards` verileri mevcut.
-- Bu verileri tek bir koç ekranında birleştiren, “sonraki adım” öneren deterministik servis yok.
+- Bu verileri tek bir koç ekranında birleştiren, “sonraki adım” öneren deterministik servis yok. **Faz 1 notu:** salt okunur `AcademicCoachDataService` ve yetersiz veri mesajı eklendi; UI bağlantısı Faz 7'de yapılacak.
 - PDF/TXT/görselden materyal üretme akışı yok; AI tarafından üretilen içerik ile kaynak içerik ayrımı yok.
 
 İstenen ile fark:

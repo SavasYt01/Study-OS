@@ -97,19 +97,20 @@ public class UiInfrastructureTests
             "SELECT correct_option FROM questions WHERE id = $id", ("$id", question.Id)))[0].Text("correct_option")!;
         var wrong = correct == "A" ? "B" : "A";
 
-        var rightQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask)
-        {
-            SelectedChoice = new StudyOS.App.Models.OptionChoice(correct, "doğru")
-        };
+        var rightQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask);
+        rightQuiz.SelectedChoice = rightQuiz.Choices.Single(choice => choice.Letter == correct);
         await rightQuiz.CheckQuizCommand.ExecuteAsync(null);
         Assert.False(rightQuiz.FeedbackIsError);
+        Assert.True(rightQuiz.Choices.Single(choice => choice.Letter == correct).IsCorrect);
 
-        var wrongQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask)
-        {
-            SelectedChoice = new StudyOS.App.Models.OptionChoice(wrong, "yanlış")
-        };
+        var wrongQuiz = new QuizQuestionViewModel(question, service, () => Task.CompletedTask);
+        var wrongChoice = wrongQuiz.Choices.Single(choice => choice.Letter == wrong);
+        wrongQuiz.SelectedChoice = wrongChoice;
         await wrongQuiz.CheckQuizCommand.ExecuteAsync(null);
         Assert.True(wrongQuiz.FeedbackIsError);
+        Assert.True(wrongChoice.IsWrongSelection);
+        Assert.True(wrongQuiz.Choices.Single(choice => choice.Letter == correct).IsCorrect);
+        Assert.False(string.IsNullOrWhiteSpace(wrongChoice.Feedback));
 
         var review = Assert.Single(await service.GetDueReviewsAsync());
         var due = new DueReviewViewModel(review, service, () => Task.CompletedTask);

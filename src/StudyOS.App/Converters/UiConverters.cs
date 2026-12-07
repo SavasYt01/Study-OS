@@ -35,6 +35,18 @@ public sealed class StringToVisibilityConverter : IValueConverter
         Binding.DoNothing;
 }
 
+/// <summary>Geçerli adım anahtarını ConverterParameter ile karşılaştırır.</summary>
+public sealed class StringEqualsToVisibilityConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        string.Equals(value as string, parameter as string, StringComparison.Ordinal)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
 public sealed class ActiveNavConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)

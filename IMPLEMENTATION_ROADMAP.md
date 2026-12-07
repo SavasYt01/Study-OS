@@ -43,6 +43,8 @@
 
 ## 3. Faz 1 — Temel öğrenme deneyimi
 
+**Durum:** ✅ Uygulandı (yerel çalışma ağacı; 10 adımlı oturum, beş durumlu ustalık, koç veri katmanı; commit/push yok).
+
 **Hedef:** Konuyu “tamamlandı” işaretlemekten çıkarıp gerçekten öğreten, ölçen ve tekrar öneren yapılandırılmış öğrenme oturumu.
 
 ### Kapsam
@@ -96,11 +98,24 @@
 - Release build 0 uyarı/0 hata; tüm testler geçiyor.
 - 1366×768 ve 1920×1080'de taşma yok; klavye ile ilerlenebiliyor.
 
+### Uygulama durumu (2026-12-07)
+
+✅ **Tamamlandı (yerel çalışma ağacı, commit/push yok).**
+
+- `LearningProgressPolicy` + `QuizLevelPolicy` eklendi; beş durum mevcut veriden türetiliyor, DB'ye yeni durum yazılmıyor.
+- `LearningHubViewModel`/`LearningHubView.xaml` 10 adımlı oturuma dönüştürüldü; adım durumu bellekte, mevcut `AutomationId`/metin regresyonları korundu.
+- `QuizChoiceViewModel` ile seçenek düzeyinde geri bildirim; `topic_content_links` kişisel konu bağlantısı Giriş adımında gösteriliyor.
+- `AcademicCoachDataService` salt okunur veri toplama ve yetersiz veri mesajı eklendi (UI yok).
+- `LearningSessionTests` dahil **265/265** test; Release build 0 uyarı / 0 hata.
+- İzole DB ile İçerik Merkezi 1000 DIP, 1366×768 ve 1920×1080'de açıldı; oturum başlığı, adımlar, konu listesi, seviye etiketleri ve yanlış seçim geri bildirimi görünür. Kanıt repo dışı: `%TEMP%\opencode\studyos_ui_faz1`.
+
 **Risk:** Orta. **Boyut:** M. **Şema:** Yok.
 
 ---
 
 ## 4. Faz 2 — Yanlış soru sistemi ve dosya altyapısı
+
+**Durum:** ✅ Uygulandı (v10 şema, `WrongBookView`, `AttachmentStorageService`, tekrar sonuçları, kitapçık üretici, ZIP+manifest yedekleme; commit/push yok).
 
 **Hedef:** Karga benzeri, görselli, tekrar geçmişi olan ve filtrelenebilir kişisel yanlış soru bankası.
 
@@ -201,6 +216,8 @@ Mevcut `question_errors.image_path` soru görseli için kullanılır; şema değ
 
 ## 5. Faz 3 — İngilizce öğrenme
 
+**Durum:** ✅ Uygulandı (v11 şema, 8 çalışma modu, düzensiz fiiller, okuma alanı, `EnglishHubView`; commit/push yok).
+
 **Hedef:** Kelime kartından ibaret olmayan, A1'den başlayan çok modlu İngilizce öğrenme alanı.
 
 ### Kapsam
@@ -298,6 +315,8 @@ Okuma kelimesi → flashcard ekleme akışı mevcut `flashcards` tablosuna yazar
 
 ## 6. Faz 4 — Etkileşimli yazılım laboratuvarı
 
+**Durum:** ✅ Uygulandı (v12 şema, 7 veri yapısı + 7 algoritma, adım adım görsel ilerleme, `SoftwareLearningView`; commit/push yok).
+
 **Hedef:** C# öğrenimini düz adım listesinden çıkarıp adım adım görselleştirilen algoritma/veri yapısı laboratuvarına dönüştürmek.
 
 ### Kapsam
@@ -365,6 +384,8 @@ lab_attempts (
 ---
 
 ## 7. Faz 5 — PDF çalışma alanı
+
+**Durum:** ✅ Uygulandı. Spike sonucu: TFM `net10.0-windows10.0.19041.0` ile **Windows.Data.Pdf** seçildi (WebView2 reddedildi, ek paket yok). v13 şema (`pdf_reading_state`, `pdf_bookmarks`, `pdf_annotations`), render + LRU önbellek, işaretleme araçları, yer imi, yanlış defterine aktarım ve 10 yeni test; **308/308** test yeşil, Release build 0 uyarı/0 hata. Commit/push yok.
 
 **Hedef:** Kütüphanedeki PDF'i uygulama içinde açıp not alınabilen, yer imi eklenebilen ve yanlış defterine soru aktarılabilen çalışma yüzeyi.
 

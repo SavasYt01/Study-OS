@@ -23,6 +23,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private string summary = "Profil yükleniyor…";
     [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private string? statusMessage;
     [ObservableProperty] private string? lastBackupPath;
     [ObservableProperty] private bool isBusy;
 
@@ -33,6 +34,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(CanInteract));
         LoadCommand.NotifyCanExecuteChanged();
         BackupCommand.NotifyCanExecuteChanged();
+        FullBackupCommand.NotifyCanExecuteChanged();
         RestoreCommand.NotifyCanExecuteChanged();
     }
 
@@ -82,8 +84,20 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task BackupAsync() => RunGuardedAsync(BackupCoreAsync, "Yedek oluşturulamadı");
 
-    private async Task BackupCoreAsync() =>
+    private async Task BackupCoreAsync()
+    {
         LastBackupPath = await _backupService.CreateBackupAsync();
+        StatusMessage = "Veritabanı yedeği oluşturuldu.";
+    }
+
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task FullBackupAsync() => RunGuardedAsync(FullBackupCoreAsync, "Tam yedek oluşturulamadı");
+
+    private async Task FullBackupCoreAsync()
+    {
+        LastBackupPath = await _backupService.CreateFullBackupAsync();
+        StatusMessage = "Veritabanı ve görsel ekleri ZIP paketine yedeklendi.";
+    }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task RestoreAsync() => RunGuardedAsync(RestoreCoreAsync, "Yedek geri yüklenemedi");
@@ -99,8 +113,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
-        await _backupService.RestoreAsync(path);
+        var report = await _backupService.RestoreWithReportAsync(path);
         LastBackupPath = path;
+        StatusMessage = report.MissingAttachments.Count > 0
+            ? $"Yedek geri yüklendi ({report.RestoredAttachments} ek dosya). Eksik ekler: {string.Join(", ", report.MissingAttachments)}"
+            : report.RestoredAttachments > 0
+                ? $"Yedek ve {report.RestoredAttachments} ek dosya geri yüklendi."
+                : "Veritabanı yedeği geri yüklendi.";
         await LoadCoreAsync();
     }
 

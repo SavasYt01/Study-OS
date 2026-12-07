@@ -16,7 +16,8 @@ public static class ReviewSchedulingService
         "Dikkat hatası",
         "Soruyu yanlış anlama",
         "Zaman yönetimi",
-        "Formül unutma"
+        "Formül unutma",
+        "Çözüm yöntemini bulamadım"
     ];
 
     public static readonly (int Quality, string Label)[] Ratings =
@@ -71,6 +72,7 @@ public static class ReviewSchedulingService
         "Soruyu yanlış anlama" => "Soru kökündeki anahtar kelimeleri işaretle, sonra çözümü yeniden kur.",
         "Zaman yönetimi" => "Bu soru için ayrı bir süre belirle ve aynı soruyu tekrar çöz.",
         "Formül unutma" => "KURALLAR bölümündeki formülü yeniden yaz ve yerine koyarak çöz.",
+        "Çözüm yöntemini bulamadım" => "Benzer çözümlü örneği inceleyip hangi adımın başlangıç noktası olduğunu işaretle.",
         _ => "Konu anlatımını ve çözümlü örneği tekrar inceleyip soruyu yeniden çöz."
     };
 }

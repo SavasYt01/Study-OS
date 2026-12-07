@@ -1,3 +1,5 @@
+using StudyOS.App.Services;
+
 namespace StudyOS.App.Models;
 
 /// <summary>Aşama 11 içerik sisteminin okuma modelleri. Tüm metinler kullanıcıya Türkçe gösterilir.</summary>
@@ -18,15 +20,29 @@ public sealed record TopicListItem(
     string Summary,
     string Status,
     string ContentStatus,
-    int EstimatedMinutes)
+    int EstimatedMinutes,
+    int CorrectQuizAttempts = 0,
+    int TotalQuizAttempts = 0,
+    int TotalQuestionCount = 0,
+    int SolvedExerciseCount = 0,
+    int TotalExerciseCount = 0,
+    bool ResourceOpened = false,
+    bool VideoWatched = false,
+    bool QuizSolved = false)
 {
-    public string StatusLabel => Status switch
-    {
-        "in_progress" => "Çalışılıyor",
-        "needs_review" => "Tekrar gerekiyor",
-        "learned" => "Öğrenildi",
-        _ => "Başlanmadı"
-    };
+    public LearningStage LearningStage => LearningProgressPolicy.Derive(
+        Status,
+        ResourceOpened || VideoWatched || QuizSolved || SolvedExerciseCount > 0,
+        QuizSolved,
+        CorrectQuizAttempts,
+        TotalQuizAttempts,
+        SolvedExerciseCount,
+        TotalExerciseCount,
+        VideoWatched);
+
+    public string StatusLabel => LearningProgressPolicy.Label(LearningStage);
+    public string StageKey => LearningProgressPolicy.Key(LearningStage);
+    public string StageDescription => LearningProgressPolicy.Description(LearningStage);
 }
 
 public sealed record TopicProgressInfo(
@@ -39,7 +55,51 @@ public sealed record TopicProgressInfo(
     int SolvedExerciseCount = 0,
     int TotalExerciseCount = 0,
     int WatchedVideoCount = 0,
-    int TotalVideoCount = 0)
+    int TotalVideoCount = 0,
+    int CorrectQuizAttempts = 0,
+    int TotalQuizAttempts = 0,
+    int TotalQuestionCount = 0,
+    string? NextReviewAt = null)
+{
+    public LearningStage LearningStage => LearningProgressPolicy.Derive(
+        Status,
+        ResourceOpened || VideoWatched || QuizSolved || ExerciseSolved || SolvedExerciseCount > 0,
+        QuizSolved,
+        CorrectQuizAttempts,
+        TotalQuizAttempts,
+        SolvedExerciseCount,
+        TotalExerciseCount,
+        VideoWatched);
+
+    public string StatusLabel => LearningProgressPolicy.Label(LearningStage);
+    public string StageKey => LearningProgressPolicy.Key(LearningStage);
+    public string StageDescription => LearningProgressPolicy.Description(LearningStage);
+    public string NextAction => LearningProgressPolicy.NextAction(LearningStage);
+
+    public double QuizAccuracy => TotalQuizAttempts == 0
+        ? 0
+        : (double)CorrectQuizAttempts / TotalQuizAttempts;
+
+    public string NextReviewLabel => DateTime.TryParse(NextReviewAt, out var date)
+        ? $"Sonraki tekrar: {date:dd.MM.yyyy HH:mm}"
+        : "Planlanmış tekrar yok";
+}
+
+/// <summary>Oturum içi adım; veritabanına yazılmaz, ilerleme mevcut kayıtlardan türetilir.</summary>
+public sealed record LearningSessionStep(
+    string Key,
+    int Number,
+    string Title,
+    string Description,
+    bool IsComplete,
+    bool IsCurrent);
+
+/// <summary>topic_content_links üzerinden bağlanmış kişisel konu; otomatik eşleşme yapılmaz.</summary>
+public sealed record LinkedPersonalTopic(
+    long Id,
+    string Name,
+    string Status,
+    double MasteryPercent)
 {
     public string StatusLabel => Status switch
     {
@@ -48,6 +108,8 @@ public sealed record TopicProgressInfo(
         "learned" => "Öğrenildi",
         _ => "Başlanmadı"
     };
+
+    public string MasteryLabel => $"%{MasteryPercent:0}";
 }
 
 public sealed record QuizQuestionItem(

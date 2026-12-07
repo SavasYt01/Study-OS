@@ -19,6 +19,10 @@ public partial class MainViewModel : ObservableObject
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
     private readonly ResourceCatalogViewModel _resourceCatalog;
+    private readonly WrongBookViewModel _wrongBook;
+    private readonly EnglishHubViewModel _englishHub;
+    private readonly SoftwareLabViewModel _softwareLab;
+    private readonly PdfWorkspaceViewModel _pdfWorkspace;
     private readonly AchievementsViewModel _achievements;
     private readonly FocusViewModel _focus;
 
@@ -46,6 +50,15 @@ public partial class MainViewModel : ObservableObject
         var educationContent = new EducationContentService(entities);
         _learning = new LearningHubViewModel(educationContent);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
+        var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
+        _wrongBook = new WrongBookViewModel(wrongService);
+        _englishHub = new EnglishHubViewModel(new VocabularyService(entities));
+        _softwareLab = new SoftwareLabViewModel(new SoftwareLabService(entities), _modules["coding"]);
+        _pdfWorkspace = new PdfWorkspaceViewModel(
+            new PdfDocumentService(),
+            new PdfAnnotationService(entities, wrongService),
+            wrongService,
+            _modules["library"]);
         _settings = new SettingsViewModel(repository, backupService);
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
 
@@ -289,6 +302,42 @@ public partial class MainViewModel : ObservableObject
             CurrentPageKey = key;
             CurrentPage = new PlannerView { DataContext = _planner };
             await _planner.LoadAsync();
+            return;
+        }
+
+        if (key == "wrongbook")
+        {
+            CurrentPageTitle = ModuleCatalog.All["wrongbook"].Title;
+            CurrentPageKey = key;
+            CurrentPage = _wrongBook;
+            await _wrongBook.LoadAsync();
+            return;
+        }
+
+        if (key == "english")
+        {
+            CurrentPageTitle = ModuleCatalog.All["english"].Title;
+            CurrentPageKey = key;
+            CurrentPage = _englishHub;
+            await _englishHub.LoadAsync();
+            return;
+        }
+
+        if (key == "coding")
+        {
+            CurrentPageTitle = ModuleCatalog.All["coding"].Title;
+            CurrentPageKey = key;
+            CurrentPage = _softwareLab;
+            await _softwareLab.LoadAsync();
+            return;
+        }
+
+        if (key == "library")
+        {
+            CurrentPageTitle = ModuleCatalog.All["library"].Title;
+            CurrentPageKey = key;
+            CurrentPage = _pdfWorkspace;
+            await _pdfWorkspace.LoadAsync();
             return;
         }
 

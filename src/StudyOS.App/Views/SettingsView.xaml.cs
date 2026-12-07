@@ -29,7 +29,7 @@ public partial class SettingsView : UserControl
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Geri yüklenecek yedeği seç",
-            Filter = "Study OS yedek dosyası (*.db)|*.db",
+            Filter = "Study OS yedek dosyası (*.zip;*.db)|*.zip;*.db|Tam yedek (*.zip)|*.zip|Veritabanı yedeği (*.db)|*.db",
             CheckFileExists = true
         };
         return dialog.ShowDialog() == true ? dialog.FileName : null;

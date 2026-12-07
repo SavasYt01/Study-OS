@@ -108,7 +108,23 @@ public sealed class EducationContentService(EntityRepository repository)
         var rows = await repository.QueryAsync(
             """
             SELECT c.stable_key, c.track_key, c.title, c.summary, c.content_status,
-                   c.estimated_minutes, COALESCE(p.status, 'not_started') AS progress_status
+                   c.estimated_minutes, COALESCE(p.status, 'not_started') AS progress_status,
+                   COALESCE(p.resource_opened, 0) AS resource_opened,
+                   COALESCE(p.video_watched, 0) AS video_watched,
+                   COALESCE(p.quiz_solved, 0) AS quiz_solved,
+                   (SELECT COUNT(*) FROM lesson_quiz_map m
+                     WHERE m.topic_key = c.stable_key) AS question_total,
+                   (SELECT COUNT(*) FROM question_attempts a
+                      JOIN lesson_quiz_map m ON m.question_id = a.question_id
+                     WHERE m.topic_key = c.stable_key) AS attempt_total,
+                   (SELECT COUNT(*) FROM question_attempts a
+                      JOIN lesson_quiz_map m ON m.question_id = a.question_id
+                     WHERE m.topic_key = c.stable_key AND a.is_correct = 1) AS attempt_correct,
+                   (SELECT COUNT(*) FROM lesson_exercises e
+                     WHERE e.topic_key = c.stable_key) AS exercise_total,
+                   (SELECT COUNT(*) FROM lesson_exercise_progress ep
+                      JOIN lesson_exercise_keys k ON k.exercise_key = ep.exercise_key
+                     WHERE k.topic_key = c.stable_key AND ep.is_solved = 1) AS exercise_solved
             FROM content_topics c
             LEFT JOIN topic_progress p ON p.topic_key = c.stable_key
             WHERE c.track_key = $track
@@ -122,7 +138,37 @@ public sealed class EducationContentService(EntityRepository repository)
             r.Text("summary") ?? "",
             r.Text("progress_status") ?? "not_started",
             r.Text("content_status") ?? "ready",
-            Convert.ToInt32(r.Number("estimated_minutes")))).ToList();
+            Convert.ToInt32(r.Number("estimated_minutes")),
+            Convert.ToInt32(r.Number("attempt_correct")),
+            Convert.ToInt32(r.Number("attempt_total")),
+            Convert.ToInt32(r.Number("question_total")),
+            Convert.ToInt32(r.Number("exercise_solved")),
+            Convert.ToInt32(r.Number("exercise_total")),
+            r.Number("resource_opened") != 0,
+            r.Number("video_watched") != 0,
+            r.Number("quiz_solved") != 0)).ToList();
+    }
+
+    /// <summary>
+    /// Kullanıcının topic_content_links üzerinden kurduğu kişisel konu bağlantılarını
+    /// salt okunur getirir. İsim benzerliğine göre otomatik eşleştirme yapılmaz.
+    /// </summary>
+    public async Task<IReadOnlyList<LinkedPersonalTopic>> GetLinkedPersonalTopicsAsync(string contentTopicKey)
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT t.id, t.name, t.status, t.mastery_percent
+            FROM topic_content_links l
+            JOIN topics t ON t.id = l.topic_id
+            WHERE l.content_topic_key = $key
+            ORDER BY l.sort_order, t.name;
+            """,
+            ("$key", contentTopicKey));
+        return rows.Select(r => new LinkedPersonalTopic(
+            Convert.ToInt64(r.Number("id")),
+            r.Text("name") ?? "",
+            r.Text("status") ?? "not_started",
+            (double)r.Number("mastery_percent"))).ToList();
     }
 
     public async Task<TopicDetail?> GetTopicAsync(string topicKey)
@@ -186,7 +232,17 @@ public sealed class EducationContentService(EntityRepository repository)
                 (SELECT COUNT(*) FROM resource_topic_links l
                    JOIN resource_catalog r ON r.id = l.resource_id
                    JOIN resource_watch_progress w ON w.resource_id = r.id
-                  WHERE l.topic_key = $key AND r.resource_type = 'Video' AND w.is_watched = 1) AS video_watched;
+                  WHERE l.topic_key = $key AND r.resource_type = 'Video' AND w.is_watched = 1) AS video_watched,
+                (SELECT COUNT(*) FROM lesson_quiz_map m
+                  WHERE m.topic_key = $key) AS question_total,
+                (SELECT COUNT(*) FROM question_attempts a
+                   JOIN lesson_quiz_map m ON m.question_id = a.question_id
+                  WHERE m.topic_key = $key) AS attempt_total,
+                (SELECT COUNT(*) FROM question_attempts a
+                   JOIN lesson_quiz_map m ON m.question_id = a.question_id
+                  WHERE m.topic_key = $key AND a.is_correct = 1) AS attempt_correct,
+                (SELECT MIN(i.due_at) FROM learning_review_items i
+                  WHERE i.topic_key = $key) AS next_review_at;
             """,
             ("$key", topicKey));
         var countRow = counts[0];
@@ -218,7 +274,11 @@ public sealed class EducationContentService(EntityRepository repository)
                 Convert.ToInt32(countRow.Number("exercise_solved")),
                 Convert.ToInt32(countRow.Number("exercise_total")),
                 Convert.ToInt32(countRow.Number("video_watched")),
-                Convert.ToInt32(countRow.Number("video_total"))),
+                Convert.ToInt32(countRow.Number("video_total")),
+                Convert.ToInt32(countRow.Number("attempt_correct")),
+                Convert.ToInt32(countRow.Number("attempt_total")),
+                Convert.ToInt32(countRow.Number("question_total")),
+                countRow.Text("next_review_at")),
             row.Text("note_content") ?? "");
     }
 

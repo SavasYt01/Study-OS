@@ -15,7 +15,11 @@ public static class DatabaseSchema
     public const int Version7 = 7;
     public const int Version8 = 8;
     public const int Version9 = 9;
-    public const int CurrentVersion = Version9;
+    public const int Version10 = 10;
+    public const int Version11 = 11;
+    public const int Version12 = 12;
+    public const int Version13 = 13;
+    public const int CurrentVersion = Version13;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -619,6 +623,168 @@ public static class DatabaseSchema
     public static readonly string[] Version9Tables =
         ["study_task_plan_details", "study_session_task_links"];
 
+    /// <summary>
+    /// Yanlış soru genişletmesi: zorluk, kaynak ve çözüm görseli yan tabloda;
+    /// her tekrar denemesi ayrı geçmiş satırında tutulur. Mevcut
+    /// question_errors satırları değiştirilmez; görsel için mevcut image_path
+    /// sütunu kullanılmaya devam eder.
+    /// </summary>
+    public const string Version10Script = """
+        CREATE TABLE IF NOT EXISTS question_error_details (
+            error_id INTEGER PRIMARY KEY REFERENCES question_errors(id) ON DELETE CASCADE,
+            difficulty TEXT NOT NULL DEFAULT 'normal' CHECK (difficulty IN ('easy', 'normal', 'hard')),
+            solution_image_path TEXT NULL,
+            source TEXT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS question_error_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            error_id INTEGER NOT NULL REFERENCES question_errors(id) ON DELETE CASCADE,
+            reviewed_at TEXT NOT NULL,
+            result TEXT NOT NULL CHECK (result IN ('success', 'partial', 'fail')),
+            quality INTEGER NOT NULL,
+            interval_days INTEGER NOT NULL,
+            next_review_at TEXT NOT NULL,
+            notes TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_error_reviews_error_date
+            ON question_error_reviews(error_id, reviewed_at);
+        CREATE INDEX IF NOT EXISTS ix_error_reviews_next_date
+            ON question_error_reviews(next_review_at);
+        CREATE INDEX IF NOT EXISTS ix_error_details_difficulty
+            ON question_error_details(difficulty);
+        """;
+
+    public static readonly string[] Version10Tables =
+        ["question_error_details", "question_error_reviews"];
+
+    /// <summary>
+    /// İngilizce öğrenme genişletmesi: mevcut flashcards satırları korunur;
+    /// kelime detayı (tür, IPA, telaffuz, örnek cümle) yan tabloda, düzensiz
+    /// fiiller ve seviyelendirilmiş okuma metinleri/soruları kendi tablolarında tutulur.
+    /// </summary>
+    public const string Version11Script = """
+        CREATE TABLE IF NOT EXISTS flashcard_details (
+            flashcard_id INTEGER PRIMARY KEY REFERENCES flashcards(id) ON DELETE CASCADE,
+            word_type TEXT NULL,
+            ipa TEXT NULL,
+            pronunciation TEXT NULL,
+            example_en TEXT NULL,
+            example_tr TEXT NULL,
+            notes TEXT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS irregular_verbs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            base TEXT NOT NULL UNIQUE,
+            past TEXT NOT NULL,
+            participle TEXT NOT NULL,
+            meaning_tr TEXT NOT NULL,
+            example_en TEXT NULL,
+            example_tr TEXT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS reading_texts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            stable_key TEXT NOT NULL UNIQUE,
+            level TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+
+        CREATE TABLE IF NOT EXISTS reading_questions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            text_id INTEGER NOT NULL REFERENCES reading_texts(id) ON DELETE CASCADE,
+            prompt TEXT NOT NULL,
+            option_a TEXT NOT NULL,
+            option_b TEXT NOT NULL,
+            option_c TEXT NOT NULL,
+            option_d TEXT NOT NULL,
+            correct_option TEXT NOT NULL,
+            explanation TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_irregular_verbs_base
+            ON irregular_verbs(base);
+        CREATE INDEX IF NOT EXISTS ix_reading_texts_level
+            ON reading_texts(level, sort_order);
+        CREATE INDEX IF NOT EXISTS ix_reading_questions_text
+            ON reading_questions(text_id, id);
+        """;
+
+    public static readonly string[] Version11Tables =
+        ["flashcard_details", "irregular_verbs", "reading_texts", "reading_questions"];
+
+    /// <summary>
+    /// Etkileşimli yazılım laboratuvarı: modül adım ilerlemesi ve quiz
+    /// denemeleri ayrı tutulur; mevcut learning_steps ile çift sayım yapılmaz.
+    /// </summary>
+    public const string Version12Script = """
+        CREATE TABLE IF NOT EXISTS lab_progress (
+            module_key TEXT PRIMARY KEY,
+            current_step INTEGER NOT NULL DEFAULT 0,
+            completed INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS lab_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            module_key TEXT NOT NULL,
+            is_correct INTEGER NOT NULL,
+            attempted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_lab_attempts_module
+            ON lab_attempts(module_key, attempted_at);
+        """;
+
+    public static readonly string[] Version12Tables =
+        ["lab_progress", "lab_attempts"];
+
+    /// <summary>
+    /// PDF çalışma alanı: son kalınan sayfa/yakınlaştırma, sayfa yer imleri ve
+    /// normalize koordinatlı kalem/fosforlu/metin notları. PDF dosyası DB'ye gömülmez.
+    /// </summary>
+    public const string Version13Script = """
+        CREATE TABLE IF NOT EXISTS pdf_reading_state (
+            library_item_id INTEGER PRIMARY KEY REFERENCES library_items(id) ON DELETE CASCADE,
+            last_page INTEGER NOT NULL DEFAULT 1,
+            zoom REAL NOT NULL DEFAULT 1.0,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS pdf_bookmarks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            library_item_id INTEGER NOT NULL REFERENCES library_items(id) ON DELETE CASCADE,
+            page INTEGER NOT NULL,
+            label TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS pdf_annotations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            library_item_id INTEGER NOT NULL REFERENCES library_items(id) ON DELETE CASCADE,
+            page INTEGER NOT NULL,
+            kind TEXT NOT NULL CHECK (kind IN ('ink', 'highlight', 'text')),
+            color TEXT NULL,
+            geometry TEXT NOT NULL,
+            text TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_pdf_bookmarks_item
+            ON pdf_bookmarks(library_item_id, page);
+        CREATE INDEX IF NOT EXISTS ix_pdf_annotations_item_page
+            ON pdf_annotations(library_item_id, page);
+        """;
+
+    public static readonly string[] Version13Tables =
+        ["pdf_reading_state", "pdf_bookmarks", "pdf_annotations"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -653,7 +819,7 @@ public static class DatabaseSchema
     [
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
-        .. Version9Tables
+        .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -666,6 +832,9 @@ public static class DatabaseSchema
         "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item",
         "ix_exercise_keys_topic", "ix_exercise_progress_solved", "ix_resource_watch_watched",
         "ux_topic_content_links_pair", "ix_topic_content_links_content",
-        "ix_session_task_links_task", "ix_task_plan_details_priority"
+        "ix_session_task_links_task", "ix_task_plan_details_priority",
+        "ix_error_reviews_error_date", "ix_error_reviews_next_date", "ix_error_details_difficulty",
+        "ix_irregular_verbs_base", "ix_reading_texts_level", "ix_reading_questions_text",
+        "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page"
     ];
 }
