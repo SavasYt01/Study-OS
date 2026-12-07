@@ -492,7 +492,7 @@
                 <controls:SectionCard Overline="AKTİF KART"
                                       Header="{Binding CurrentCard.Mode, FallbackValue='Çalışmaya hazır'}"
                                       Glyph="&#xE82D;"
-                                      Visibility="{Binding CurrentCard, Converter={StaticResource BoolToVisibility}}">
+                                      Visibility="{Binding HasCurrentCard, Converter={StaticResource BoolToVisibility}}">
                     <controls:SectionCard.HeaderActions>
                         <controls:Pill Text="{Binding CurrentCard.Level}"
                                        Background="{StaticResource AccentSoftBrush}"

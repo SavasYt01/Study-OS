@@ -672,6 +672,110 @@ public class MigrationTests
         }
     }
 
+    [Fact]
+    public async Task VersionThirteenDatabase_UpgradesToFourteen_CreatingHabitAndReminderTables()
+    {
+        using var temp = new TempDatabase();
+        using (var connection = new SqliteConnection($"Data Source={temp.DatabasePath};Pooling=false"))
+        {
+            connection.Open();
+            void Exec(string sql)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            Exec(DatabaseSchema.Version1Script);
+            Exec(DatabaseSchema.SchemaVersionTableScript);
+            Exec($"INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version1});");
+            Exec(DatabaseSchema.Version2Script);
+            Exec(DatabaseSchema.Version3Script);
+            Exec(DatabaseSchema.Version4Script);
+            Exec(DatabaseSchema.Version5Script);
+            Exec(DatabaseSchema.Version6Script);
+            Exec(DatabaseSchema.Version7Script);
+            Exec(DatabaseSchema.Version8Script);
+            Exec(DatabaseSchema.Version9Script);
+            Exec(DatabaseSchema.Version10Script);
+            Exec(DatabaseSchema.Version11Script);
+            Exec(DatabaseSchema.Version12Script);
+            Exec(DatabaseSchema.Version13Script);
+            Exec("""
+                INSERT INTO library_items (title, kind, path_or_url)
+                VALUES ('PDF', 'pdf', 'C:\\k\\a.pdf');
+                INSERT INTO pdf_reading_state (library_item_id, last_page, zoom)
+                VALUES (1, 4, 1.5);
+                UPDATE schema_version SET version = 13;
+                """);
+        }
+
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        await using var check = await temp.Context.CreateConnectionAsync();
+        Assert.Equal("4", (await ScalarAsync(check, "SELECT last_page FROM pdf_reading_state;"))?.ToString());
+        foreach (var table in DatabaseSchema.Version14Tables)
+        {
+            Assert.Equal(1, Convert.ToInt32(await ScalarAsync(check,
+                $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
+        }
+        foreach (var index in new[] { "ix_habit_completions_habit", "ix_reminders_active" })
+        {
+            Assert.Equal(1, Convert.ToInt32(await ScalarAsync(check,
+                $"SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='{index}';")));
+        }
+    }
+
+    [Fact]
+    public async Task VersionFourteenDatabase_UpgradesToFifteen_CreatingTargetAndGoalTables()
+    {
+        using var temp = new TempDatabase();
+        using (var connection = new SqliteConnection($"Data Source={temp.DatabasePath};Pooling=false"))
+        {
+            connection.Open();
+            void Exec(string sql)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            foreach (var script in new[]
+            {
+                DatabaseSchema.Version1Script, DatabaseSchema.SchemaVersionTableScript,
+                DatabaseSchema.Version2Script,
+                DatabaseSchema.Version3Script, DatabaseSchema.Version4Script,
+                DatabaseSchema.Version5Script, DatabaseSchema.Version6Script,
+                DatabaseSchema.Version7Script, DatabaseSchema.Version8Script,
+                DatabaseSchema.Version9Script, DatabaseSchema.Version10Script,
+                DatabaseSchema.Version11Script, DatabaseSchema.Version12Script,
+                DatabaseSchema.Version13Script, DatabaseSchema.Version14Script,
+            })
+            {
+                Exec(script);
+            }
+            Exec($"""
+                INSERT INTO schema_version (version) VALUES ({DatabaseSchema.Version14});
+                INSERT INTO subjects (name, category, sort_order, is_active) VALUES ('Matematik', 'sayısal', 1, 1);
+                INSERT INTO exam_results (exam_name, exam_type, exam_date, correct_count, wrong_count, blank_count, net_score)
+                VALUES ('Eski Deneme', 'tyt', '2025-05-01', 30, 5, 5, 28.75);
+                """);
+        }
+
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        await using var check = await temp.Context.CreateConnectionAsync();
+        // Eski veri korunur.
+        Assert.Equal("Eski Deneme", (await ScalarAsync(check, "SELECT exam_name FROM exam_results;"))?.ToString());
+        foreach (var table in DatabaseSchema.Version15Tables)
+        {
+            Assert.Equal(1, Convert.ToInt32(await ScalarAsync(check,
+                $"SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='{table}';")));
+        }
+        Assert.Equal(1, Convert.ToInt32(await ScalarAsync(check,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name='ix_weekly_goals_week';")));
+    }
+
     private static async Task<object?> ScalarAsync(SqliteConnection connection, string sql)
     {
         await using var command = connection.CreateCommand();

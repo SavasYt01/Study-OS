@@ -1,0 +1,145 @@
+<UserControl x:Class="StudyOS.App.Views.HabitsPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,4,24">
+
+            <controls:InlineError Text="{Binding ErrorMessage}" Margin="{StaticResource SpacingBottom8}" />
+
+            <!-- Yeni alışkanlık formu -->
+            <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                <StackPanel>
+                    <TextBlock Text="Yeni alışkanlık" Style="{StaticResource CardTitleStyle}" Margin="{StaticResource SpacingBottom8}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding NewTitle, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource FieldTextBoxStyle}"
+                                 Margin="{StaticResource SpacingRight8}"
+                                 AutomationProperties.AutomationId="HabitNewTitle" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding NewScheduleKinds}"
+                                  SelectedItem="{Binding NewScheduleKind}"
+                                  Style="{StaticResource FieldComboBoxStyle}"
+                                  Margin="{StaticResource SpacingRight8}"
+                                  AutomationProperties.AutomationId="HabitNewScheduleKind" />
+                        <Button Grid.Column="2" Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
+                                Command="{Binding AddAsyncCommand}" AutomationProperties.AutomationId="HabitAdd" />
+                    </Grid>
+                    <TextBox Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource FieldTextBoxStyle}" Margin="{StaticResource SpacingTop8}"
+                             AutomationProperties.AutomationId="HabitNewDescription" />
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
+                                Visibility="{Binding IsSpecificDays, Converter={StaticResource BoolToVisibility}}">
+                        <CheckBox Content="Pzt" IsChecked="{Binding IsMonday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Sal" IsChecked="{Binding IsTuesday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Çar" IsChecked="{Binding IsWednesday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Per" IsChecked="{Binding IsThursday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Cum" IsChecked="{Binding IsFriday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Cmt" IsChecked="{Binding IsSaturday}" Margin="{StaticResource SpacingRight8}" />
+                        <CheckBox Content="Paz" IsChecked="{Binding IsSunday}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <controls:Toolbar Label="Alışkanlık görünümleri" Margin="{StaticResource SpacingBottom8}">
+                <controls:Toolbar.InnerContent>
+                    <StackPanel Orientation="Horizontal">
+                        <CheckBox Content="Arşivlenenleri göster" IsChecked="{Binding ShowArchived}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </controls:Toolbar.InnerContent>
+            </controls:Toolbar>
+
+            <controls:EmptyState Text="Henüz alışkanlık yok. Yukarıdaki formdan ilk rutinini ekle."
+                                 Glyph="&#xE76E;"
+                                 Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}"
+                                 Margin="{StaticResource SpacingBottom12}" />
+
+            <ItemsControl ItemsSource="{Binding Habits}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Habit.Title}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                        <controls:Pill Text="{Binding Habit.ScheduleLabel}" Margin="8,0,0,0" />
+                                        <controls:Pill Text="{Binding Habit.DaysLabel}" Margin="8,0,0,0" />
+                                        <controls:Pill Text="{Binding Habit.ReminderTime}" Margin="8,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Habit.Description}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                               Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding Stats.Summary}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" Margin="{StaticResource SpacingTop8}" />
+
+                                    <!-- Haftalık ızgara -->
+                                    <ItemsControl ItemsSource="{Binding Week}" Margin="{StaticResource SpacingTop8}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="52" CornerRadius="6" Padding="4,6" Margin="0,0,6,0"
+                                                        Background="{StaticResource SurfaceRaisedBrush}">
+                                                    <StackPanel HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding DayLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Center" />
+                                                        <TextBlock Text="{Binding StateLabel}" FontSize="10" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                            <Setter Property="Text" Value="✓" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Top" Margin="12,0,0,0">
+                                    <TextBlock Text="{Binding TodayStateLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right"
+                                               Margin="{StaticResource SpacingBottom8}" TextWrapping="Wrap" MaxWidth="140" TextAlignment="Right" />
+                                    <Button Content="Bugün tamamlandı" Style="{StaticResource PrimaryActionButtonStyle}"
+                                            Command="{Binding DataContext.ToggleTodayCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" Margin="{StaticResource SpacingBottom8}"
+                                            IsEnabled="{Binding CanCompleteToday}"
+                                            AutomationProperties.AutomationId="HabitToggleToday" />
+                                    <Button Content="Arşivle" Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding DataContext.ArchiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" Margin="{StaticResource SpacingBottom8}" />
+                                    <Button Content="Geri al" Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Command="{Binding DataContext.RestoreCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

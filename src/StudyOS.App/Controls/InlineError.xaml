@@ -17,8 +17,7 @@
                        FontFamily="{StaticResource IconFont}"
                        FontSize="{StaticResource FontSizeIcon}"
                        Foreground="{Binding PanelForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerBrush}}"
-                       VerticalAlignment="Center" Margin="0,0,10,0"
-                       Visibility="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}" />
+                       VerticalAlignment="Center" Margin="0,0,10,0" />
             <TextBlock Text="{Binding Text, RelativeSource={RelativeSource AncestorType=UserControl}}"
                        Foreground="{Binding PanelForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource DangerBrush}}"
                        FontSize="{StaticResource FontSizeLabel}"

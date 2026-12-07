@@ -460,6 +460,10 @@ public sealed class WrongQuestionService
             "WHERE question_error_id = $id AND review_item_key IS NOT NULL;", ("$id", id));
         if (links.Count > 0)
         {
+            // learning_review_items.due_at UTC standardıyla yazılır (GetDueReviewsAsync
+            // CURRENT_TIMESTAMP = UTC ile karşılaştırır); question_errors/flashcards'taki
+            // next_review_at yerel kuralıyla karıştırılmamalıdır.
+            var dueUtc = ToUtcText(dueText);
             foreach (var link in links)
             {
                 await db.ExecuteAsync(
@@ -467,7 +471,7 @@ public sealed class WrongQuestionService
                     "interval_days = $interval, updated_at = CURRENT_TIMESTAMP WHERE item_key = $key;",
                     ("$key", link.Text("review_item_key")),
                     ("$mastered", mastered ? 1 : 0),
-                    ("$due", dueText),
+                    ("$due", dueUtc),
                     ("$interval", Math.Clamp(interval, 1, 365)));
             }
             return;
@@ -536,6 +540,17 @@ public sealed class WrongQuestionService
             return date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         }
         return DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Yerel zaman metnini learning_review_items.due_at'ın UTC standardına çevirir.</summary>
+    private static string ToUtcText(string localDueText)
+    {
+        if (DateTime.TryParse(localDueText, out var local))
+        {
+            var utc = DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime();
+            return utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+        return localDueText;
     }
 
     private static object NullIfBlank(string? value) =>

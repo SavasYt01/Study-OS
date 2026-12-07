@@ -19,7 +19,9 @@ public static class DatabaseSchema
     public const int Version11 = 11;
     public const int Version12 = 12;
     public const int Version13 = 13;
-    public const int CurrentVersion = Version13;
+    public const int Version14 = 14;
+    public const int Version15 = 15;
+    public const int CurrentVersion = Version15;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -785,6 +787,95 @@ public static class DatabaseSchema
     public static readonly string[] Version13Tables =
         ["pdf_reading_state", "pdf_bookmarks", "pdf_annotations"];
 
+    /// <summary>
+    /// Faz 6: alışkanlıklar (günlük/haftalık/belirli günler), tamamlama kayıtları
+    /// ( UNIQUE(habit_id, completed_on) ile çift kayıt engeli) ve uygulama içi
+    /// hatırlatıcılar. Mevcut tablolara dokunulmaz.
+    /// </summary>
+    public const string Version14Script = """
+        CREATE TABLE IF NOT EXISTS habits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT NULL,
+            schedule_kind TEXT NOT NULL CHECK (schedule_kind IN ('daily', 'weekly', 'specific_days')),
+            days_of_week TEXT NULL,
+            start_date TEXT NULL,
+            end_date TEXT NULL,
+            reminder_time TEXT NULL,
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS habit_completions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+            completed_on TEXT NOT NULL,
+            study_task_id INTEGER NULL REFERENCES study_tasks(id) ON DELETE SET NULL,
+            note TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(habit_id, completed_on)
+        );
+
+        CREATE TABLE IF NOT EXISTS reminders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT NULL,
+            schedule_kind TEXT NOT NULL CHECK (schedule_kind IN ('once', 'daily', 'weekdays', 'weekly', 'specific_days')),
+            days_of_week TEXT NULL,
+            remind_at TEXT NOT NULL,
+            start_date TEXT NULL,
+            end_date TEXT NULL,
+            priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low', 'normal', 'high')),
+            is_active INTEGER NOT NULL DEFAULT 1,
+            last_triggered_at TEXT NULL,
+            snoozed_until TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_habit_completions_habit
+            ON habit_completions(habit_id, completed_on);
+        CREATE INDEX IF NOT EXISTS ix_reminders_active
+            ON reminders(is_active, remind_at);
+        """;
+
+    public static readonly string[] Version14Tables =
+        ["habits", "habit_completions", "reminders"];
+
+    /// <summary>
+    /// Faz 7: YKS hedefleri (TYT/AYT hedef net, hedef bölüm/üniversite, opsiyonel
+    /// hedef tarih — geri sayım için) ve haftalık hedefler. Mevcut exam_results /
+    /// exam_subject_results tablolarına dokunulmaz; Faz 7 bunları okumaya açar.
+    /// </summary>
+    public const string Version15Script = """
+        CREATE TABLE IF NOT EXISTS exam_targets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            exam_type TEXT NOT NULL CHECK (exam_type IN ('tyt', 'ayt')),
+            exam_year INTEGER NULL,
+            target_date TEXT NULL,
+            target_net REAL NULL,
+            target_department TEXT NULL,
+            target_university TEXT NULL,
+            notes TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS weekly_goals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            week_start TEXT NOT NULL,
+            title TEXT NOT NULL,
+            target_minutes INTEGER NULL,
+            target_count INTEGER NULL,
+            notes TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_weekly_goals_week
+            ON weekly_goals(week_start);
+        """;
+
+    public static readonly string[] Version15Tables =
+        ["exam_targets", "weekly_goals"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -819,7 +910,8 @@ public static class DatabaseSchema
     [
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
-        .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables
+        .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
+        .. Version14Tables, .. Version15Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -835,6 +927,8 @@ public static class DatabaseSchema
         "ix_session_task_links_task", "ix_task_plan_details_priority",
         "ix_error_reviews_error_date", "ix_error_reviews_next_date", "ix_error_details_difficulty",
         "ix_irregular_verbs_base", "ix_reading_texts_level", "ix_reading_questions_text",
-        "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page"
+        "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page",
+        "ix_habit_completions_habit", "ix_reminders_active",
+        "ix_weekly_goals_week"
     ];
 }

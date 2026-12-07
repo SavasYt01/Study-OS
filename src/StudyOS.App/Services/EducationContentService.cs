@@ -671,6 +671,9 @@ public sealed class EducationContentService(EntityRepository repository)
             FROM legacy_review_schedule s
             JOIN question_errors e ON e.id = s.source_id
             WHERE s.source_table = 'question_errors' AND s.due_at <= CURRENT_TIMESTAMP
+              AND NOT EXISTS (
+                  SELECT 1 FROM question_error_review_links l
+                  WHERE l.question_error_id = e.id AND l.review_item_key IS NOT NULL)
 
             UNION ALL
 

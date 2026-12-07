@@ -145,12 +145,6 @@ public sealed class AttachmentStorageService
             .ToList();
     }
 
-    public string AbsolutePath(string relativePath)
-    {
-        var normalized = relativePath.Replace('/', Path.DirectorySeparatorChar);
-        return Path.GetFullPath(Path.Combine(RootDirectory, normalized));
-    }
-
     private static string ValidateSource(string sourcePath)
     {
         if (string.IsNullOrWhiteSpace(sourcePath))

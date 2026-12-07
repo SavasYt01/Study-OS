@@ -33,7 +33,8 @@ public partial class MainViewModel : ObservableObject
     {
         _repository = repository;
         var entities = new EntityRepository(databaseContext);
-        _dashboard = new DashboardViewModel(entities);
+        var coachService = new AcademicCoachService(entities);
+        _dashboard = new DashboardViewModel(entities, coachService);
 
         foreach (var definition in ModuleCatalog.All.Values)
         {
@@ -46,7 +47,11 @@ public partial class MainViewModel : ObservableObject
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
         _achievements = new AchievementsViewModel(entities);
-        _focus = new FocusViewModel(entities);
+        _focus = new FocusViewModel(
+            entities,
+            habitService: new HabitService(entities),
+            reminderService: new ReminderService(entities),
+            roomService: new FocusRoomService(entities));
         var educationContent = new EducationContentService(entities);
         _learning = new LearningHubViewModel(educationContent);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
@@ -369,6 +374,7 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageKey = key;
                 CurrentPage = new FocusView { DataContext = _focus };
                 await _focus.LoadAsync();
+                await _focus.LoadRoomAsync();
                 break;
             case "ai":
                 CurrentPageTitle = "AI Öğretmen";

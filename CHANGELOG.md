@@ -2,6 +2,28 @@
 
 > **Güncel durum tek kaynağı:** [`README.md`](README.md) → “Test sonuçları ve CI”. Aşağıdaki kayıtlar kendi tarihlerine aittir; 2026-11-30 turundaki tüm değişiklikler `0dea43c` olarak commit/push edildi.
 
+## Faz 7 — Akademik koç, YKS ve materyal (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **v15 eklemeli şema:** `exam_targets` (TYT/AYT hedef net, yıl, opsiyonel hedef tarih + geri sayım, hedef bölüm/üniversite) ve `weekly_goals` (hafta başı, dakika/görev sayısı hedefi); `ix_weekly_goals_week` indeksi. Mevcut tablolar korunur; `exam_subject_results` (v3'ten beri boş duran tablo) kullanıma açıldı.
+- **Akademik koç:** `AcademicCoachService` — gerçek tablolardan (`study_sessions`, `study_tasks`, `learning_review_items`, `exam_results`, `exam_subject_results`, `question_attempts`) deterministik kurallarla 6 kart + "önerilen sonraki adım" üretir. Kural sırası: vadesi geçmiş tekrar → düşen net → eksik ders kırılımı → zayıf alan → tamamlanmamış haftalık plan. Yetersiz veri (≥3 çalışma günü / ≥1 deneme / ≥10 soru denemesi) açıkça bildirilir; o durumda öneri üretilmez. Puan/sıralama tahmini hiç üretilmez.
+- **YKS sekmesi:** `ExamAnalyticsService` + `ExamAnalyticsViewModel` — hedef CRUD (geri sayım yalnızca kullanıcı tarih girdiyse), deneme + ders kırılımı kaydı (kırılım varsa net kırılımdan hesaplanır), net trendi, ders bazında son iki deneme trendi ("düşüyor" etiketi), haftalık hedef CRUD ve gerçek oturum/görev verisinden haftalık ilerleme özeti.
+- **Materyalden çalışma:** `MaterialStudyService` — TXT/MD dosyası veya yapıştırılan metinden kural tabanlı özet, kavram listesi, bilgi kartı, boşluk doldurma mini test (4 şık, deterministik) ve tekrar soruları üretir. Tüm çıktı "AI önerisi (kural tabanlı üretim; doğrulanmış kaynak değildir)" etiketiyle ve kaynak metinden ayrı gösterilir. PDF metin çıkarma bu sürümde kapsam dışıdır.
+- **Navigasyon:** yeni ana menü öğesi yok. `AnalyticsView` dört sekmeye genişletildi (Analiz / Akademik Koç / YKS / Materyalden Çalış); `DashboardView`'a yalnızca yeterli veri varken görünen "Akademik Koç — önerilen sonraki adım" özet kartı eklendi.
+- **Testler:** `AcademicCoachTests` (5: boş DB yetersiz veri, tekrar önceliği, düşen net kuralı, zayıf alan tespiti, plansız hafta önerisi), `ExamAnalyticsTests` (6: kırılımdan net hesabı, trend/düşüş, hedef CRUD + geri sayım, haftalık hedef + gerçek ilerleme), `MaterialStudyTests` (6: kısa metin reddi, üretim, dosya, PDF reddi, eksik dosya, determinizm), v14→v15 migration testi. Toplam **360/360**.
+- **Doğrulama:** `dotnet clean` → `dotnet build -c Release` → **0 uyarı / 0 hata**; `dotnet test -c Release` → **360/360**. Üretim DB açılmadı, yazılmadı. Commit/push yapılmadı.
+
+## Faz 6 — Odak odası, alışkanlık ve hatırlatma (2026-12-07, yerel çalışma ağacı, commit/push yok)
+
+- **v14 eklemeli şema:** `habits` (günlük/haftalık/belirli günler, gün listesi, tarih aralığı, hatırlatma saati, arşiv), `habit_completions` (`UNIQUE(habit_id, completed_on)` çift kayıt engeli) ve `reminders` (5 tekrar türü, öncelik, erteleme); `ix_habit_completions_habit` ve `ix_reminders_active` indeksleri. Mevcut tablolar korunur.
+- **Alışkanlıklar:** `HabitService` + saf `HabitProgressPolicy`. Esnek seri: bugün tamamlanmamış olması seriyi bozmaz; kaçırılan geçmiş gün seriyi durdurur ama geçmişi asla sıfırlamaz; en uzun seri ve son 30 gün tamamlanma oranı; haftalık alışkanlıkta hafta bazlı seri. Haftalık ızgara (7 gün), bugün tamamlandı/geri al toggle'ı, arşiv/geri alma.
+- **Planner entegrasyonu:** `LinkTaskCompletionAsync` bağlı görev tamamlanmasını aynı kayıtla işaretler; `ON CONFLICT DO NOTHING` ile aynı iş için iki kayıt oluşmaz.
+- **Hatırlatıcılar:** `ReminderService` + saf `ReminderSchedulePolicy`. Tek seferlik/günlük/hafta içi/haftalık/belirli günler; 'once' tetiklenince pasifleşir, tekrarlılar gün içinde bir kez görünür; erteleme 1 dk–24 saat aralığına sıkıştırılır ve `snoozed_until`'de tutulur. Overlay yok, otomatik başlangıç yok, yeni toast paketi yok.
+- **Odak odası:** `FocusRoomService` toplam kayıtlı çalışma dakikasından (yalnızca gerçek `study_sessions`) 1–5 arası oda seviyesi türetir; 5 dekor seviyeyle açılır; uygulama açık kalmak ödül üretmez.
+- **Navigasyon:** yeni ana menü öğesi eklenmedi; Odak sayfası üç sekmeye genişletildi (Odaklanma / Alışkanlıklar / Hatırlatıcılar) — `HabitsPanelView` ve `RemindersPanelView`.
+- **Bulunan ve düzeltilen ürün hatası:** `ReminderService`/`HabitService` satır eşlemesi NULL metinleri boş string'e çeviriyordu; "bugün zaten tetiklendi" kontrolü bozuluyordu. Eşleme normalize edildi.
+- **Testler:** `HabitTests` (12: takvim kuralları, esnek seri, haftalık seri, 30 günlük oran, servis akışları), `ReminderTests` (7: zaman kuralları, erteleme, acknowledge, arşiv), `FocusRoomTests` (4: seviye eşikleri teorisi, gerçek veriden türetme), v14 migration testi; `WpfViewLoadTests` 16 görünüme çıktı. Toplam **342/342**.
+- **Doğrulama:** `dotnet clean` → `dotnet build -c Release` → **0 uyarı / 0 hata**; `dotnet test -c Release` → **342/342**. Üretim DB açılmadı, yazılmadı. Commit/push yapılmadı.
+
 ## Faz 5 — PDF çalışma alanı (2026-12-07, yerel çalışma ağacı, commit/push yok)
 
 - **Teknik spike tamamlandı:** `StudyOS.App.csproj` TFM `net10.0-windows10.0.19041.0`'a çıkarıldı; ek NuGet paketi olmadan **Windows.Data.Pdf** ile yerleşik PDF render doğrulandı. WebView2 kullanılmadı.

@@ -33,7 +33,7 @@
             </StackPanel>
             <TextBlock Text="Uygulamayı senin seviyene göre hazırlıyoruz. Zorunlu olmayan alanları boş bırakabilirsin."
                        FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,14,0,0" />
-            <ProgressBar Value="{Binding StepIndex, Mode=OneWay}" Minimum="0" Maximum="6" Height="6" Margin="0,16,0,0" />
+            <ProgressBar Value="{Binding StepIndex, Mode=OneWay}" Minimum="0" Maximum="5" Height="6" Margin="0,16,0,0" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"

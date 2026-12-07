@@ -144,7 +144,11 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(PracticeProgressLabel));
         OnPropertyChanged(nameof(HasPracticeCompletionSummary));
+        OnPropertyChanged(nameof(HasCurrentCard));
     }
+
+    /// <summary>Aktif kart panelinin görünürlüğü için bool sinyali; BooleanToVisibilityConverter nesne kabul etmez.</summary>
+    public bool HasCurrentCard => CurrentCard is not null;
     partial void OnPracticeFeedbackChanged(string? value) =>
         OnPropertyChanged(nameof(HasPracticeCompletionSummary));
     partial void OnCurrentCardIndexChanged(int value) => OnPropertyChanged(nameof(PracticeProgressLabel));

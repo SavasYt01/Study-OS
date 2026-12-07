@@ -20,6 +20,7 @@ public partial class DashboardViewModel : ObservableObject
     private const string StatusBeforeDoneKey = "task_status_before_done:";
 
     private readonly EntityRepository _entities;
+    private readonly AcademicCoachService? _coach;
     private readonly DispatcherTimer _sessionTimer;
 
     // study_sessions.started_at saniye hassasiyetinde yazılıyor. VM zamanını
@@ -49,6 +50,10 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private bool hasActiveSession;
     [ObservableProperty] private long activeSessionId;
     [ObservableProperty] private bool hasRecoveredSession;
+
+    // Faz 7: akademik koç özeti (gerçek veriden; yetersiz veride kart gizli).
+    [ObservableProperty] private string? coachNextStep;
+    [ObservableProperty] private bool hasCoachSummary;
 
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanToggleTask => !IsBusy;
@@ -84,9 +89,10 @@ public partial class DashboardViewModel : ObservableObject
     public int RemainingTaskCount => TotalTaskCount - CompletedTaskCount;
     public double CompletionPercent => TotalTaskCount == 0 ? 0 : CompletedTaskCount * 100d / TotalTaskCount;
 
-    public DashboardViewModel(EntityRepository entities)
+    public DashboardViewModel(EntityRepository entities, AcademicCoachService? coach = null)
     {
         _entities = entities;
+        _coach = coach;
         _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _sessionTimer.Tick += (_, _) => RefreshActiveSessionDetail();
     }
@@ -212,6 +218,15 @@ public partial class DashboardViewModel : ObservableObject
             var achievements = await new AchievementService(_entities).GetSnapshotAsync();
             StreakDays = achievements.CurrentStreak;
             Level = achievements.Level.Level;
+
+            // Faz 7: koç özeti. Veri yoksa kart gösterilmez; yetersiz veri mesajı
+            // koç sekmesinde ayrıntılıdır.
+            if (_coach is not null)
+            {
+                var report = await _coach.GetReportAsync();
+                CoachNextStep = report.HasEnoughData ? report.NextStepSummary : null;
+                HasCoachSummary = !string.IsNullOrWhiteSpace(CoachNextStep);
+            }
         }
         catch (Exception exception)
         {

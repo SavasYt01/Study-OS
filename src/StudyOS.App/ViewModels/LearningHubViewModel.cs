@@ -299,6 +299,7 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
             // yanıt düğmesi görünürdü.
             var loaded = await service.GetQuestionChoicesAsync(Item.QuestionId.Value);
             Choices = loaded.Where(choice => !string.IsNullOrWhiteSpace(choice.Text)).ToList();
+            OnPropertyChanged(nameof(Choices));
         }
         catch (Exception ex)
         {

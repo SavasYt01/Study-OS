@@ -1019,7 +1019,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         if (LegacySourceTable is null) return;
         if (!values.TryGetValue("next_review_at", out var raw) || string.IsNullOrWhiteSpace(raw?.ToString()))
         {
-            values["next_review_at"] = DateTime.UtcNow.AddDays(1)
+            values["next_review_at"] = DateTime.Now.AddDays(1)
                 .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         }
         values["review_interval_days"] = LegacyInterval(values);
@@ -1084,7 +1084,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         var due = values.TryGetValue("next_review_at", out var rawDue) ? rawDue?.ToString() : null;
         if (string.IsNullOrWhiteSpace(due))
         {
-            due = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            due = DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         }
 
         await repository.ExecuteAsync(

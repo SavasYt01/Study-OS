@@ -56,11 +56,11 @@ Yani “14 alan” ifadesi güncel kodla uyuşmuyordu; README artık 18 bölüm 
 | C. Etkileşimli yazılım laboratuvarı | **Eksik** — yalnızca `learning_steps` listesi var | Veri yapıları/algoritmalar, animasyon, adım kontrolü, C# örnekleri, lab testleri | Yüksek | Faz 4 |
 | D. PDF çalışma alanı | **Faz 5 ile uygulandı** — v13 şema, Windows.Data.Pdf render, işaretleme/yer imi, yanlış defterine aktarım | Seçili alanı dışa kaydetme, notlardan materyal üretimi (Faz 7) | Tamamlandı | Faz 5 ✅ |
 | E. İngilizce öğrenme | **Kısmi** — `flashcards` + SRS var | Kelime detayları, IPA/telaffuz, düzensiz fiiller, çalışma modları, okuma metinleri | Yüksek | Faz 3 |
-| F. Odak odası | **Kısmi** — Pomodoro sayacı ve `study_sessions` kaydı var | Ders ilişkisi, görsel oda/seviye/dekor, gerçek çalışma verisine dayalı ilerleme | Orta | Faz 6 |
-| G. Alışkanlık/rutin | **Eksik** | Günlük/haftalık rutinler, esnek seri, planner ile çift kayıt önleme | Orta | Faz 6 |
-| H. Akıllı hatırlatıcı | **Eksik** | Tek seferlik/tekrarlı hatırlatma, erteleme, uygulama içi/tray bildirimi | Orta | Faz 6 |
-| I. Akademik koç | **Kısmi** — Analytics, AI Teacher, denemeler, yanlışlar ayrı ayrı var | Verileri birleştiren deterministik koç, eksik konu tespiti, haftalık öneri, materyalden içerik | Çok yüksek | Faz 7 |
-| YKS yönetimi | **Kısmi** — `exam_results` ve kullanılmayan `exam_subject_results` var | Hedefler, geri sayım, ders kırılımı, net trendi, zayıf konular | Yüksek | Faz 7 |
+| F. Odak odası | **Faz 6 ile uygulandı** — Odak sekmesinde oda seviyesi/dekor gerçek `study_sessions`/`study_tasks`/`topics` verisinden türetiliyor | Ortam sesi (isteğe bağlı), karakter | Tamamlandı | Faz 6 ✅ |
+| G. Alışkanlık/rutin | **Faz 6 ile uygulandı** — v14 `habits`/`habit_completions`, esnek seri, haftalık ızgara, görev bağlantılı tamamlama | Takvim/aylık görünüm derinleştirmesi | Tamamlandı | Faz 6 ✅ |
+| H. Akıllı hatırlatıcı | **Faz 6 ile uygulandı (uygulama içi)** — v14 `reminders`, 5 tekrar türü, erteleme, öncelik | İsteğe bağlı tray balonu / Windows bildirimi | Tamamlandı | Faz 6 ✅ |
+| I. Akademik koç | **Faz 7 ile uygulandı** — deterministik koç, YKS hedefleri + kırılım + trend, materyalden çalışma seti (AI etiketli) | PDF metin çıkarma, daha zengin grafikler | Tamamlandı | Faz 7 ✅ |
+| YKS yönetimi | **Faz 7 ile uygulandı** — `exam_targets` (geri sayım dahil), `exam_subject_results` kullanımda, net trendi, ders bazında trend, haftalık hedefler | Sıralama/puan tahmini bilinçli olarak yok (ÖSYM verisi gerekir) | Tamamlandı | Faz 7 ✅ |
 | Tasarım sistemi | **İyi** — token + ortak kontrol kütüphanesi var | Yeni ekranlarda tutarlılık, grafik/lab/PDF yüzeyleri | Sürekli | Tüm fazlar |
 | Teknik/veri güvenliği | **İyi temel** — migration, WAL, FK, yedek/geri yükleme var | Dosya ekleri, ek yedek manifesti, bildirim altyapısı, PDF/görsel işleme | Yüksek | Faz 2+ |
 | Performans | **Orta** — async servisler var | Büyük listelerde sanallaştırma, görsel/PDF arka plan işleme, gereksiz yeniden yükleme | Orta | Her faz |
@@ -301,7 +301,14 @@ Risk: **Orta** — içerik hacmi ve telif; özgün içerik üretilmeli.
 
 ### F. Odak odası ve görsel ilerleme (Küçük Pomodorom)
 
-**Mevcut durum: Kısmi**
+**Mevcut durum: ✅ Faz 6 ile uygulandı (yerel çalışma ağacı, commit/push yok)**
+
+Uygulananlar:
+
+- Pomodoro akışı korundu (25/5/15, duraklat/devam/atla; yalnızca doğal biten dilimler kaydedilir).
+- Odak sayfası üç sekmeye genişletildi: Odaklanma / Alışkanlıklar / Hatırlatıcılar (yeni ana menü yok).
+- Odak odası: `FocusRoomService` toplam kayıtlı çalışma dakikasından (yalnızca gerçek `study_sessions`) seviye (1–5) türetir; dekorlar seviyeyle açılır; uygulama açık kalmak ödül üretmez. Sadece uygulama açıkken ödül yok ilkesi korundu.
+- Ortam sesi ve karakter bu fazda eklenmedi (isteğe bağlı, sonraki tur).
 
 Kanıtlar:
 
@@ -342,7 +349,14 @@ Risk: **Düşük–Orta** — mevcut çalışan sayaç akışını bozmamak.
 
 ### G. Alışkanlık ve rutin sistemi (Rise + Disciplined)
 
-**Mevcut durum: Eksik**
+**Mevcut durum: ✅ Faz 6 ile uygulandı (yerel çalışma ağacı, commit/push yok)**
+
+Uygulananlar:
+
+- v14 şema: `habits` (daily/weekly/specific_days, gün listesi, tarih aralığı, hatırlatma saati, arşiv) ve `habit_completions` (UNIQUE(habit_id, completed_on) ile çift kayıt engeli).
+- `HabitProgressPolicy`: esnek seri — bugün tamamlanmamış olması seriyi bozmaz; kaçırılan geçmiş gün seriyi durdurur ama geçmişi asla sıfırlamaz; en uzun seri korunur; son 30 gün tamamlanma oranı; haftalık alışkanlıkta hafta bazlı seri.
+- Haftalık ızgara (7 gün × durum), bugün tamamlandı/geri al toggle'ı, arşiv/geri alma.
+- Planner entegrasyonu: `LinkTaskCompletionAsync` bağlı görev tamamlanmasını aynı kayıtla işaretler, `ON CONFLICT DO NOTHING` ile çift kayıt engellenir.
 
 Kanıtlar:
 
@@ -380,25 +394,15 @@ Risk: **Orta** — planner ile veri tutarlılığı.
 
 ### H. Akıllı hatırlatıcı (Myscot)
 
-**Mevcut durum: Eksik**
+**Mevcut durum: ✅ Faz 6 ile uygulandı (uygulama içi; yerel çalışma ağacı, commit/push yok)**
 
-Kanıtlar:
+Uygulananlar:
 
-- Uygulamada hatırlatma tablosu, zamanlayıcı servisi veya bildirim akışı yok.
-- Mevcut `FocusViewModel` yalnızca kendi sayacı için `DispatcherTimer` kullanıyor.
+- v14 `reminders` tablosu + `ReminderService`: tek seferlik/günlük/hafta içi/haftalık/belirli günler; öncelik, açıklama, saat (HH:mm), tarih aralığı.
+- `ReminderSchedulePolicy`: saat dolunca görünür; 'once' tetiklenince pasifleşir, tekrarlılar gün içinde bir kez görünür; erteleme (1 dk–24 saat clamp) `snoozed_until` içinde tutulur, sessizce silinmez.
+- Hatırlatıcı sekmesi (Odak sayfası içinde): "Şimdi görüntüleniyor" bölümü + Tamamlandı / 10 dk ertele; diğer hatırlatmalar listesi + kapatma. Overlay yok; otomatik başlangıç yok; yeni toast paketi eklenmedi.
 
-İstenen ile fark:
-
-- Tek seferlik/günlük/hafta içi/belirli günler/haftalık tekrar.
-- Erteleme, tamamlandı, öncelik, açıklama.
-- Windows bildirim altyapısının gerçekten desteklediği özellikler; overlay yok, otomatik başlangıç yok.
-
-Entegrasyon yaklaşımı:
-
-- `reminders` tablosu ve `ReminderService` (uygulama içi zamanlayıcı).
-- İlk sürümde uygulama içi hatırlatma merkezi + isteğe bağlı tepsi balonu. Yeni paket gerektiren toast altyapısı ancak ayrı bir kararla eklenmeli.
-- Sistem başlangıcında otomatik çalışma varsayılan **kapalı**; kullanıcı açıkça seçmeli.
-- Erteleme kayıtları `reminders` içinde tutulmalı; sessizce silinmemeli.
+Kalan boşluk: isteğe bağlı tepsi balonu / Windows bildirimi ayrı karar bekliyor.
 
 Etkilenecek dosyalar:
 
@@ -418,9 +422,9 @@ Risk: **Orta** — arka plan zamanlayıcı ve bildirim davranışı.
 
 ### I. Akademik koç ve akıllı planlama (Sınavify + Knowunity + Stuvori)
 
-**Mevcut durum: Kısmi**
+**Mevcut durum: ✅ Faz 7 ile uygulandı (yerel çalışma ağacı, commit/push yok)** — `AcademicCoachService` deterministik kural sırasıyla 6 kart + sonraki adım öneriyor; yetersiz veri açıkça bildiriliyor ve o durumda öneri üretilmiyor. `AnalyticsView`'da Koç/YKS/Materyal sekmeleri + Dashboard koç özet kartı. `MaterialStudyService` TXT/MD/metinden özet/kart/mini test üretiyor; tüm çıktılar "AI önerisi" etiketli ve kaynaktan ayrı gösteriliyor. Kalan: PDF metin çıkarma (lisans kararı), görsel/gelişmiş materyal biçimleri.
 
-Kanıtlar:
+Tarihsel kanıtlar:
 
 - `AnalyticsViewModel` haftalık gerçek metrikleri, bağlantılı/bağlantısız oturum ayrımını ve az veri uyarısını gösteriyor.
 - `AiTutorViewModel` çevrimdışı, kural tabanlı yerel yanıt üretiyor; API anahtarı yok.

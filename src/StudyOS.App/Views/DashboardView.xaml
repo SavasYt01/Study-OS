@@ -244,6 +244,16 @@
                     Margin="6" />
             </UniformGrid>
 
+            <!-- Faz 7: koç özeti — yalnızca gerçek veriyle üretilen sonraki adım varken görünür -->
+            <controls:SectionCard Overline="AKADEMİK KOÇ" Header="Önerilen sonraki adım" Glyph="&#xE99A;"
+                                  Margin="0,0,0,14"
+                                  Visibility="{Binding HasCoachSummary, Converter={StaticResource BoolToVisibility}}">
+                <controls:SectionCard.InnerContent>
+                    <TextBlock Text="{Binding CoachNextStep}" FontSize="{StaticResource FontSizeBody}"
+                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="22" />
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

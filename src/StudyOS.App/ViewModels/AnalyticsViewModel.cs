@@ -15,10 +15,49 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     private readonly EntityRepository _repository;
     private readonly EducationContentService _content;
 
-    public AnalyticsViewModel(EntityRepository repository, EducationContentService? content = null)
+    public AcademicCoachViewModel Coach { get; }
+    public ExamAnalyticsViewModel Exams { get; }
+    public MaterialStudyViewModel Material { get; }
+
+    public AnalyticsViewModel(
+        EntityRepository repository,
+        EducationContentService? content = null,
+        AcademicCoachService? coach = null,
+        ExamAnalyticsService? examAnalytics = null,
+        MaterialStudyService? material = null)
     {
         _repository = repository;
         _content = content ?? new EducationContentService(repository);
+        Coach = new AcademicCoachViewModel(coach ?? new AcademicCoachService(repository));
+        Exams = new ExamAnalyticsViewModel(examAnalytics ?? new ExamAnalyticsService(repository));
+        Material = new MaterialStudyViewModel(material ?? new MaterialStudyService());
+    }
+
+    [ObservableProperty] private string activeTab = "analysis";
+
+    public bool IsAnalysisTab => ActiveTab == "analysis";
+    public bool IsCoachTab => ActiveTab == "coach";
+    public bool IsExamsTab => ActiveTab == "exams";
+    public bool IsMaterialTab => ActiveTab == "material";
+
+    [RelayCommand]
+    private void SwitchTab(string? tab)
+    {
+        if (string.IsNullOrWhiteSpace(tab)) return;
+        ActiveTab = tab;
+        OnPropertyChanged(nameof(IsAnalysisTab));
+        OnPropertyChanged(nameof(IsCoachTab));
+        OnPropertyChanged(nameof(IsExamsTab));
+        OnPropertyChanged(nameof(IsMaterialTab));
+        switch (tab)
+        {
+            case "coach":
+                Coach.LoadCommand.Execute(null);
+                break;
+            case "exams":
+                Exams.LoadCommand.Execute(null);
+                break;
+        }
     }
 
     public ObservableCollection<MetricRow> Metrics { get; } = [];

@@ -126,22 +126,22 @@
                                         <TextBlock Text="{Binding Description}" FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap" />
                                         <TextBlock FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}">
-                                            <Run Text="{Binding Provider}" />
+                                            <Run Text="{Binding Provider, Mode=OneWay}" />
                                             <Run Text=" • " />
-                                            <Run Text="{Binding Subject}" />
+                                            <Run Text="{Binding Subject, Mode=OneWay}" />
                                             <Run Text=" • " />
-                                            <Run Text="{Binding Language}" />
+                                            <Run Text="{Binding Language, Mode=OneWay}" />
                                             <Run Text=" • " />
-                                            <Run Text="{Binding ResourceType}" />
+                                            <Run Text="{Binding ResourceType, Mode=OneWay}" />
                                         </TextBlock>
                                         <TextBlock Text="{Binding VerificationStatus}" FontSize="{StaticResource FontSizeCaption}"
                                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" />
                                         <TextBlock Text="{Binding Notes}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
                                                    TextWrapping="Wrap" Margin="0,4,0,0" />
                                         <TextBlock FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0">
-                                            <Run Text="Lisans: " /><Run Text="{Binding LicenseType}" />
-                                            <Run Text=" • Doğrulama: " /><Run Text="{Binding LastVerifiedAt}" />
-                                            <Run Text=" • Açılma: " /><Run Text="{Binding OpenCount}" />
+                                            <Run Text="Lisans: " /><Run Text="{Binding LicenseType, Mode=OneWay}" />
+                                            <Run Text=" • Doğrulama: " /><Run Text="{Binding LastVerifiedAt, Mode=OneWay}" />
+                                            <Run Text=" • Açılma: " /><Run Text="{Binding OpenCount, Mode=OneWay}" />
                                         </TextBlock>
                                         <StackPanel Orientation="Horizontal" Margin="0,11,0,0">
                                             <Button Content="Tarayıcıda aç" Style="{StaticResource SecondaryActionButtonStyle}"

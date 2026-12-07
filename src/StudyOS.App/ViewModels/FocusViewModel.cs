@@ -15,7 +15,8 @@ public enum FocusPhase
 
 /// <summary>
 /// Pomodoro sayacı. Yalnızca doğal olarak biten çalışma dilimleri study_sessions'a
-/// yazılır; molalar ve yarıda bırakılan dilimler kaydedilmez.
+/// yazılır; molalar ve yarıda bırakılan dilimler kaydedilmez. Odak sayfası aynı
+/// zamanda odak odası, alışkanlıklar ve hatırlatıcı merkezinin sekmelerini barındırır.
 /// </summary>
 public sealed partial class FocusViewModel : ObservableObject
 {
@@ -33,14 +34,26 @@ public sealed partial class FocusViewModel : ObservableObject
     // başlangıcı ayrıca tutulur. Kayıt süresi ise molaları saymadan tam dilimdir.
     private DateTime? _workStartedAt;
 
-    public FocusViewModel(EntityRepository repository, FocusSessionService? sessions = null)
+    public FocusViewModel(
+        EntityRepository repository,
+        FocusSessionService? sessions = null,
+        HabitService? habitService = null,
+        ReminderService? reminderService = null,
+        FocusRoomService? roomService = null)
     {
         _repository = repository;
         _sessions = sessions ?? new FocusSessionService(repository);
+        Habits = new HabitsViewModel(habitService ?? new HabitService(repository));
+        Reminders = new RemindersViewModel(reminderService ?? new ReminderService(repository));
+        _roomService = roomService ?? new FocusRoomService(repository);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _timer.Tick += async (_, _) => await TickAsync(DateTime.Now);
         remainingSeconds = PhaseSeconds(FocusPhase.Work);
     }
+
+    public HabitsViewModel Habits { get; }
+    public RemindersViewModel Reminders { get; }
+    private readonly FocusRoomService _roomService;
 
     [ObservableProperty] private FocusPhase phase = FocusPhase.Work;
     [ObservableProperty] private int remainingSeconds;
@@ -48,6 +61,13 @@ public sealed partial class FocusViewModel : ObservableObject
     [ObservableProperty] private int completedInCycle;
     [ObservableProperty] private int completedToday;
     [ObservableProperty] private string? errorMessage;
+    [ObservableProperty] private string activeTab = "focus";
+    [ObservableProperty] private FocusRoomState? roomState;
+    [ObservableProperty] private string? roomMessage;
+
+    public bool IsFocusTab => ActiveTab == "focus";
+    public bool IsHabitsTab => ActiveTab == "habits";
+    public bool IsRemindersTab => ActiveTab == "reminders";
 
     public string TimeLabel => $"{RemainingSeconds / 60:00}:{RemainingSeconds % 60:00}";
     public double ProgressPercent => 100d * (PhaseSeconds(Phase) - RemainingSeconds) / PhaseSeconds(Phase);
@@ -104,6 +124,46 @@ public sealed partial class FocusViewModel : ObservableObject
             await _repository.LogErrorAsync(exception.ToString(), "FocusViewModel.LoadAsync");
         }
     }
+
+    public async Task LoadRoomAsync()
+    {
+        try
+        {
+            RoomState = await _roomService.LoadAsync();
+            RoomMessage = null;
+        }
+        catch (Exception exception)
+        {
+            RoomMessage = "Odak odası yüklenemedi: " + exception.Message;
+            await _repository.LogErrorAsync(exception.ToString(), "FocusViewModel.LoadRoomAsync");
+        }
+    }
+
+    [RelayCommand]
+    private void SwitchTab(string? tab)
+    {
+        if (string.IsNullOrWhiteSpace(tab)) return;
+        ActiveTab = tab;
+        OnPropertyChanged(nameof(IsFocusTab));
+        OnPropertyChanged(nameof(IsHabitsTab));
+        OnPropertyChanged(nameof(IsRemindersTab));
+        switch (tab)
+        {
+            case "habits":
+                _ = Habits.LoadAsync();
+                break;
+            case "reminders":
+                _ = Reminders.LoadAsync();
+                break;
+            default:
+                _ = LoadAsync();
+                _ = LoadRoomAsync();
+                break;
+        }
+    }
+
+    [RelayCommand]
+    private async Task RefreshRoomAsync() => await LoadRoomAsync();
 
     [RelayCommand]
     private void StartPause()

@@ -18,7 +18,7 @@
 
 > **Geliştirme durumu:** Study OS aktif geliştirme aşamasındadır. Bu README, uygulanmış özellikleri ve planlanan özellikleri ayrı ayrı gösterir; henüz uygulanmamış modüller tamamlanmış gibi sunulmaz.
 
-> **Güncel durum (2026-12-07):** uygulama sürümü `0.7.0`, kod şeması **v13**. **Faz 1–5** yerel çalışma ağacında uygulandı: temel öğrenme deneyimi (10 adımlı konu oturumu, seviyeli mini test, türetilmiş beş öğrenme durumu), yanlış soru sistemi (görsel ekler, tekrar sonuçları, ZIP+manifest yedekleme), İngilizce öğrenme (8 çalışma modu, düzensiz fiiller, okuma alanı), etkileşimli yazılım laboratuvarı ve PDF çalışma alanı (Windows.Data.Pdf render, işaretleme araçları, yer imleri, yanlış defterine aktarma). Release build **0 uyarı / 0 hata**, testler **308/308** geçti. Faz 1–5 değişiklikleri henüz commit/push edilmedi; CI bu yerel değişiklikler için çalıştırılmadı. Üretim DB açılmadı, yazılmadı. Aşağıdaki ekran görüntüleri tarihsel sürümlere aittir.
+> **Güncel durum (2026-12-07):** uygulama sürümü `0.7.0`, kod şeması **v15**. **Faz 1–6** uygulandı ve Faz 7 (akademik koç + YKS + materyal) yerel çalışma ağacında tamamlandı: temel öğrenme deneyimi, yanlış soru sistemi (görsel ekler, tekrar sonuçları, ZIP+manifest yedekleme), İngilizce öğrenme, etkileşimli yazılım laboratuvarı, PDF çalışma alanı, odak odası + alışkanlıklar + hatırlatıcılar, ve Faz 7 — Gelişim Analizi içinde Akademik Koç/YKS/Materyal sekmeleri (deterministik koç kuralları, `exam_targets`/`weekly_goals`, deneme ders kırılımı, TXT/MD materyalden çalışma seti). Release build **0 uyarı / 0 hata**, testler **360/360** geçti. Faz 1–5 `2dd50a9` ile commit edildi; Faz 6 ve Faz 7 değişiklikleri henüz commit edilmedi. Üretim DB açılmadı, yazılmadı.
 
 ## İçindekiler
 
@@ -311,6 +311,8 @@ dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
 | v11 | İngilizce: kelime detayları (tür/IPA/örnek cümle), düzensiz fiiller (V1/V2/V3), seviyeli okuma metinleri ve soruları. |
 | v12 | Yazılım laboratuvarı ilerlemesi ve denemeleri (`lab_progress`, `lab_attempts`). |
 | v13 | PDF çalışma alanı: okuma konumu (`pdf_reading_state`), yer imleri ve işaretlemeler (`pdf_annotations`). |
+| v14 | Odak ve rutin: alışkanlıklar (`habits`, `habit_completions`) ve uygulama içi hatırlatıcılar (`reminders`). |
+| v15 | Akademik koç ve YKS: hedefler (`exam_targets`) ve haftalık hedefler (`weekly_goals`); deneme ders kırılımı (`exam_subject_results`) kullanıma açıldı. |
 
 Tablo adları ve sürüm betikleri kaynak koddadır (`src/StudyOS.App/Data/DatabaseSchema.cs`). Üretim veritabanı bu turda da değişmedi; v10–v13 kodu izole DB'lerde doğrulandı.
 
@@ -344,28 +346,36 @@ Tablo adları ve sürüm betikleri kaynak koddadır (`src/StudyOS.App/Data/Datab
 
 ## Test sonuçları ve CI
 
-Son gerçek yerel doğrulama (2026-12-07; Faz 1–5):
+Son gerçek yerel doğrulama (2026-12-07; Faz 1–6):
 
 ```text
 dotnet build StudyOS.sln --no-restore --configuration Release
 → Oluşturma başarılı oldu. 0 Uyarı, 0 Hata.
 
 dotnet test StudyOS.sln --no-build --no-restore --configuration Release
-→ Başarılı!  - Başarısız: 0, Başarılı: 308, Atlanan: 0, Toplam: 308 - StudyOS.Tests.dll (net10.0-windows10.0.19041.0)
-→ Faz 1–5 kapsamı: 10 adımlı öğrenme oturumu, beş durumlu türetilmiş ustalık,
+→ Başarılı!  - Başarısız: 0, Başarılı: 360, Atlanan: 0, Toplam: 360 - StudyOS.Tests.dll (net10.0-windows10.0.19041.0)
+→ Faz 1–6 kapsamı: 10 adımlı öğrenme oturumu, beş durumlu türetilmiş ustalık,
    yanlış soru sistemi + görsel ekler + ZIP/manifest yedekleme,
    İngilizce 8 çalışma modu + düzensiz fiiller + okuma alanı,
    yazılım laboratuvarı (7 veri yapısı + 7 algoritma, adım adım animasyon),
    PDF çalışma alanı (Windows.Data.Pdf render, işaretleme, yer imi,
-   yanlış defterine sayfa/kırpılmış alan aktarımı).
-→ Faz 5: PdfWorkspaceTests 9 test (idempotent kayıt, eksik dosya bayrağı,
+   yanlış defterine sayfa/kırpılmış alan aktarımı),
+   Faz 6: alışkanlıklar (esnek seri, haftalık ızgara, görev bağlantılı
+   tamamlama), uygulama içi hatırlatıcılar (erteleme, öncelik, 5 tekrar
+   türü) ve gerçek çalışma verisinden türetilen odak odası (seviye 1–5),
+   Faz 7: Gelişim Analizi içinde Akademik Koç / YKS / Materyal sekmeleri
+   (deterministik koç önerileri, exam_targets hedefleri + geri sayım,
+   deneme ders kırılımı, net trendi, haftalık hedefler, TXT/MD materyalden
+   özet + kart + mini test üretimi — tüm AI çıktıları "AI önerisi" etiketli).
+→ Faz 5–7: PdfWorkspaceTests 9 test (idempotent kayıt, eksik dosya bayrağı,
    okuma durumu clamp, yer imi toggle, annotation undo/redo, yanlış defter
    aktarımı, geçersiz yol reddi, gerçek minimal PDF render'ı, kırpma),
-   v13 migration testi ve 14 görünümlük WPF XAML yükleme testi dahil.
+   v13/v15 migration testleri, koç kural + YKS analitik + materyal üretim
+   testleri ve WPF XAML yükleme testleri dahil.
 → Açık yanlış varken "Öğrenildi" engeli ve mevcut regresyon testlerinin tamamı korunuyor.
 
 Üretim veritabanı
-→ Bu turda açılmadı ve yazılmadı; şema v13 olarak değişmedi.
+→ Bu turda açılmadı ve yazılmadı; şema v14 olarak değişmedi.
 
 İzole WPF kontrolü (STUDYOS_DATABASE_PATH=%TEMP%\opencode\studyos_ui_faz1\ui.db):
 → Onboarding "Daha sonra" ile atlandı; İçerik Merkezi açıldı.
@@ -395,13 +405,13 @@ Detaylı yol haritası: [`ROADMAP.md`](ROADMAP.md)
 | 6. Denemeler ve analiz | ✅ Ana akış tamam | Net hesabı, metrikler; grafikler sonraya. |
 | 7. AI Öğretmen | ✅ Çevrimdışı tamam | Yerel kural tabanlı; uzak sağlayıcı sonraya. |
 | 8. İngilizce, yazılım, kütüphane | ✅ Ana akış tamam | Kartlar, rota, metadata kütüphanesi. |
-| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 308 test; ZIP+manifest tam yedek ve doğrulanmış geri yükleme var; installer sonraya. |
+| 9. Test, yedekleme, dağıtım | ✅ Test+yedekleme tamam | Güncel 342 test; ZIP+manifest tam yedek ve doğrulanmış geri yükleme var; installer sonraya. |
 | 10. Derinleştirme | 🟡 Kısmen | Takvim/öncelik/onaylı planlama tamam; süreli test, grafikler, uzak AI ve paketleme açık. |
 | 10.5 UI profesyonelleştirme | ✅ Tamamlandı | Merkezi tema, ListBox/TextBox görünürlüğü, pencere kontrolleri ve responsive düzen. Canlı CI durumu için [Test sonuçları ve CI](#test-sonuçları-ve-ci) bölümüne bakın. |
 | 11. Eğitim içerik sistemi | ✅ Tamamlandı | v4 şema, 15 özgün konu, kaynak kataloğu, filtreler, ilerleme/tekrar; o dönemde 41 test. |
 | 12. TYT Matematik öğrenme döngüsü | ✅ Tamamlandı (dikey dilim) | v5 SRS/hata nedeni şeması, yanlış kaydı ve doğru tekrarla ustalık. |
 | 13. Ders ve konu sistemi (Birleşik plan Aşama 1) | ✅ Tamamlandı | Bağımsız ders yönetimi, gerçek `subject_id` seçimi, yumuşak arşivleme, bağımlılık korumalı konu silme; Aşama 1 anında 55 test. |
-| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 308 test. |
+| 14. v6 veri doğruluğu (§6 A / P1-7) | ✅ Tamamlandı (tarihsel) | Gerçek tekrar seçenekleri, tek SRS kuyruğu, link tabanlı yanlış defteri, transaction'lı yazım, onaylı/arşivli CRUD; o dönemde 68 test, güncel 342 test. |
 
 ## Sürüm geçmişi
 

@@ -480,7 +480,9 @@ pdf_annotations (
 
 ## 8. Faz 6 — Odak, alışkanlık ve hatırlatma
 
-**Hedef:** Çalışma oturumunu keyifli ve sürdürülebilir hâle getirmek; gerçek veriye dayalı görsel ilerleme, esnek rutinler ve dikkat dağıtmayan hatırlatmalar.
+**Durum:** ✅ Uygulandı (yerel çalışma ağacı; commit/push yok). v14 şema (`habits`, `habit_completions`, `reminders`), `HabitService` + `HabitProgressPolicy` (esnek seri: bugün eksik seriyi bozmaz, kaçan geçmiş gün seriyi durdurur, geçmiş asla sıfırlanmaz), `ReminderService` + `ReminderSchedulePolicy` (5 tekrar türü, 1 dk–24 saat erteleme, 'once' tetiklenince pasif), `FocusRoomService` (seviye yalnızca gerçek `study_sessions` dakikasından; 1–5), Odak sayfası 3 sekme (yeni ana menü yok). Planner çift kayıt engeli `ON CONFLICT DO NOTHING` ile. Testler: `HabitTests` (12), `ReminderTests` (7), `FocusRoomTests` (4), v14 migration; **342/342** yeşil, Release build 0 uyarı/0 hata. Kalan boşluk: isteğe bağlı tray balonu/toast, aylık takvim görünümü, ortam sesi.
+
+**Hedef: Çalışma oturumunu keyifli ve sürdürülebilir hâle getirmek; gerçek veriye dayalı görsel ilerleme, esnek rutinler ve dikkat dağıtmayan hatırlatmalar.
 
 ### Kapsam
 
@@ -580,6 +582,8 @@ reminders (
 ---
 
 ## 9. Faz 7 — Akademik koç, YKS ve materyal
+
+**Durum:** ✅ Uygulandı (yerel çalışma ağacı; commit/push yok). v15 şema (`exam_targets`, `weekly_goals`), `AcademicCoachService` (deterministik kural sırası: vadesi geçmiş tekrar → düşen net → eksik kırılım → zayıf alan → plansız hafta; yetersiz veri açıkça, o durumda öneri yok), `ExamAnalyticsService` (hedef CRUD + geri sayım, deneme + ders kırılımı, net trendi, ders bazında trend, haftalık hedefler + gerçek ilerleme), `MaterialStudyService` (TXT/MD/metinden kural tabanlı özet/kart/mini test/tekrar sorusu; tüm çıktılar "AI önerisi" etiketli; PDF metin çıkarma kapsam dışı). Gelişim Analizi 4 sekme (yeni ana menü yok) + Dashboard koç özet kartı (yalnızca yeterli veride görünür). `exam_subject_results` kullanıma açıldı. Testler: `AcademicCoachTests` (5), `ExamAnalyticsTests` (6), `MaterialStudyTests` (6), v15 migration; **360/360** yeşil, Release build 0 uyarı/0 hata. Puan/sıralama tahmini üretilmez.
 
 **Hedef:** Tüm öğrenme verisini birleştirip “şimdi ne çalışmalıyım?” sorusuna gerçek veriyle cevap veren koç; YKS hedefleri ve materyalden çalışma içeriği.
 

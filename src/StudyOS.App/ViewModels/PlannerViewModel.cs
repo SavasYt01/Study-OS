@@ -37,6 +37,11 @@ public sealed partial class PlannerViewModel : ObservableObject
     [ObservableProperty] private bool hasSuggestions;
     [ObservableProperty] private WeekTaskRow? selectedWeekTask;
     [ObservableProperty] private DurationComparison? durationComparison;
+
+    partial void OnDurationComparisonChanged(DurationComparison? value) => OnPropertyChanged(nameof(HasDurationComparison));
+
+    /// <summary>Süre dengesi satırının görünürlüğü için bool sinyali; BooleanToVisibilityConverter nesne kabul etmez.</summary>
+    public bool HasDurationComparison => DurationComparison is not null;
     [ObservableProperty] private string durationMessage = "Bir görev seçtiğinde planlanan ve gerçekleşen süre burada görünür.";
 
     private long _durationLoadGeneration;

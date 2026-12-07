@@ -48,6 +48,26 @@ public sealed class EntityRepository
         }
     }
 
+    /// <summary>Transaction içinde işlem yapar ve sonucu döndürür; hata durumunda rollback atılır.</summary>
+    public async Task<T> ExecuteInTransactionAsync<T>(
+        Func<EntityRepository, Task<T>> action, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await _context.CreateConnectionAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        var scoped = new EntityRepository(_context, connection, transaction);
+        try
+        {
+            var result = await action(scoped);
+            await transaction.CommitAsync(cancellationToken);
+            return result;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
     /// <summary>Paylaşılan transaction bağlantısı varsa onu, yoksa yeni bir bağlantı açar.</summary>
     private async Task<(SqliteConnection Connection, bool OwnsConnection)> OpenConnectionAsync(
         CancellationToken cancellationToken = default)

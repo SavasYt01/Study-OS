@@ -92,7 +92,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding DurationMessage}" FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}"
-                                    Visibility="{Binding DurationComparison, Converter={StaticResource BoolToVisibility}}">
+                                    Visibility="{Binding HasDurationComparison, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Text="Plan: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
                             <TextBlock Text="{Binding DurationComparison.PlannedMinutes}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold" />
                             <TextBlock Text=" dk · Gerçek: " FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
