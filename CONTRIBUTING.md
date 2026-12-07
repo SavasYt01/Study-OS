@@ -1,49 +1,39 @@
-# Katkıda Bulunma
+# Study OS - Katkıda Bulunma
 
-Study OS, Windows odaklı kişisel bir eğitim uygulamasıdır. Katkılar küçük, doğrulanabilir ve mevcut mimariye uyumlu olmalıdır.
+## Hedef
 
-## Geliştirme ilkeleri
+Windows için kişisel eğitim platformu - TYT/AYT hazırlığı, ders yönetimi, soru çözümü ve öğrenme analizi.
 
-- **Gerçeği yansıt.** README, CHANGELOG ve ROADMAP'de tamamlanmayan özellikleri tamamlanmış gibi yazma.
-- **Kullanıcı verisini koru.** SQLite migration'ları eklemeli olmalı; mevcut veriyi silen/bozan DROP/DELETE/ALTER yazma.
-- **Üretim DB'sine dokunma.** Testler yalnızca geçici veritabanlarında çalışmalı.
-- **Güvenlik.** API anahtarları, token'lar, kişisel veritabanları, `secrets.json`, `.env` veya kullanıcı dosyalarını commitleme.
-- **MVVM sınırları.** XAML code-behind içine iş mantığı koyma; ViewModel doğrudan SQL çalıştırmasın.
-- **Paylaşılan kaynaklar.** UserControl'lerin ihtiyaç duyduğu StaticResource'ları `App.xaml` içinde tanımla.
+## Teknoloji Stack
 
-## Yerel kurulum
+- C# + WPF + .NET 10
+- SQLite yerel veritabanı
+- MVVM (CommunityToolkit.Mvvm)
+- xUnit testleri
+
+## Kurulum
 
 ```powershell
 git clone https://github.com/SavasYt01/Study-OS.git
 cd Study-OS
-dotnet restore .\StudyOS.sln
-dotnet build .\StudyOS.sln --no-restore
-dotnet test .\StudyOS.sln --no-restore
-dotnet run --project .\src\StudyOS.App\StudyOS.App.csproj --no-build
+
+dotnet restore
+dotnet build -c Release
+dotnet test -c Release
 ```
 
-> Depo özeldir; klonlamak için repo sahibinin yetkisi gerekir. WPF hedefi `net10.0-windows` olduğu için geliştirme ve CI Windows gerektirir. `.github/workflows/dotnet-windows.yml` aynı restore/build/test adımlarını `windows-latest` üzerinde tanımlar; SDK `10.0.404` pininden sonra kimlikli canlı çalışma doğrulanmadığı için güncel CI sonucu “başarılı” sayılmaz.
+## Çalışma Akışı
 
-## Değişiklik akışı
+1. İlgili roadmap bölümünü oku
+2. Kodu yaz: şema → migration → model → servis → ViewModel → View → test
+3. `dotnet build -c Release` — 0 hata/0 uyarı
+4. `dotnet test -c Release` — hepsi yeşil
+5. UI'ı 1366×768 boyutunda kontrol et
+6. Commit/push yalnızca açık istekle
 
-1. Küçük bir kapsam seç (tek modül / tek hata / tek doküman).
-2. Kod veya doküman değişikliğini yap.
-3. Gerçek komutlarla doğrula:
-   - `dotnet build .\StudyOS.sln --no-restore`
-   - `dotnet test .\StudyOS.sln --no-restore`
-4. UI değiştiyse ekran görüntüsünü `docs/images/` altına ekle ve README'de güncelle.
-5. Gerçek sonucu `CHANGELOG.md` veya ilgili dokümana yaz.
+## Kural
 
-## Commit mesajları
-
-Anlaşılır ve kısa mesajlar kullan:
-
-- `docs: add professional README and repo metadata`
-- `fix: prevent nullable numeric field FK errors`
-- `feat: add exam subject breakdown view`
-
-## Pull request / issue notları
-
-- Değişikliğin neyi çözdüğünü ve hangi komutlarla doğruladığını yaz.
-- Ekran görüntüsü gerekiyorsa ekle.
-- Kişisel veri, yerel DB yolu, token veya gizli bilgi içeren çıktı paylaşma.
+- Sadece açık talimatla commit/push
+- Production DB'ye dokunma
+- Migration geçmişini değiştirmeme
+- Yerel testler kullan (TempDatabase)
