@@ -34,12 +34,13 @@ public sealed class WpfViewLoadTests
                     new EnglishHubView(),
                     new SoftwareLearningView(),
                     new PdfWorkspaceView(),
+                    new CourseCenterView(),
                     new HabitsPanelView(),
                     new RemindersPanelView(),
                     new OnboardingWindow()
                 ];
 
-                Assert.Equal(16, views.Length);
+                Assert.Equal(17, views.Length);
             }
             catch (Exception exception)
             {

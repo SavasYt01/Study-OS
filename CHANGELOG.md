@@ -1,5 +1,38 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.8.0 - Ders Merkezi (Faz 1, Course Learning Center)
+
+### Yeni Özellikler
+- **Ders Merkezi** (`course-center` navigasyonu) - Ders kartları, ünite/konu ağacı,
+  konu durum yönetimi (başlanmadı/çalışılıyor/tekrar/öğrenildi), ilerleme yüzdesi,
+  bekleyen tekrar ve sıradaki görev özeti.
+- **YouTube video dersleri** - Video, oynatma listesi ve video+playlist bağlantı
+  tanıma (watch, youtu.be, shorts, embed, live, music); normalize edilmiş
+  bağlantı kaydı, tamamlandı işaretleme, tarayıcıda güvenli açma.
+- **Zaman damgalı video notları** - ss:dd:sn / dd:sn biçiminde not, videoya bağlı
+  saklama, kaynak silinince cascade.
+- **PDF bağlama (Faz 3)** - Kütüphanem'deki PDF'ler konuya bağlanır; dosya yolu
+  kopyalanmaz, açma Kütüphanem ekranından yapılır.
+- **Konu görevleri (Faz 4)** - Görevler mevcut `study_tasks` (Çalışma Planım)
+  tablosunu kullanır; ikinci bir görev sistemi yok, Planner ile tek kayıt.
+- **Konu testi durumu (Faz 5)** - Soru Merkezi'ndeki gerçek soru/deneme/açık
+  yanlış sayıları; tahmin veya sahte veri üretilmez.
+- **v16 şema** - `user_topic_resources` (konu ↔ video/playlist/PDF/kütüphane
+  öğesi/bağlantı), `topic_video_notes`. Ünite hiyerarşisi mevcut
+  `topics.parent_topic_id` üzerinden; yeni ders/konu tablosu eklenmedi.
+
+### Yeni Dosyalar
+- Services/YouTubeUrlParser.cs, Services/CourseCenterService.cs
+- Models/CourseCenterModels.cs, ViewModels/CourseCenterViewModel.cs
+- Views/CourseCenterView.xaml(.cs), Converters/CourseCenterConverters.cs
+- tests/StudyOS.Tests/CourseCenterTests.cs (26 test)
+
+### Notlar
+- PDF konu bağlama altyapısı hazır (`AttachLibraryPdfAsync`); dosya yolu
+  kopyalanmaz, açma Kütüphanem ekranından yapılır.
+- YouTube izinli açma mevcut EducationLinkOpener (yalnızca http/https) ile yapılır;
+  WebView2/API anahtarı gerektirmez, offline-first korunur.
+
 ## v0.7.0 (2026-12-08) - Faz 6+7 + Audit Düzeltmeleri
 
 ### Yeni Özellikler (Faz 7)

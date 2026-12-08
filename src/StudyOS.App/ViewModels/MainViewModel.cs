@@ -18,6 +18,7 @@ public partial class MainViewModel : ObservableObject
     private readonly PlannerViewModel _planner;
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
+    private readonly CourseCenterViewModel _courseCenter;
     private readonly ResourceCatalogViewModel _resourceCatalog;
     private readonly WrongBookViewModel _wrongBook;
     private readonly EnglishHubViewModel _englishHub;
@@ -55,6 +56,7 @@ public partial class MainViewModel : ObservableObject
         var educationContent = new EducationContentService(entities);
         _learning = new LearningHubViewModel(educationContent);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
+        _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities));
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
         _wrongBook = new WrongBookViewModel(wrongService);
         _englishHub = new EnglishHubViewModel(new VocabularyService(entities));
@@ -222,7 +224,7 @@ public partial class MainViewModel : ObservableObject
 
     private static readonly string[] WorkspaceKeys =
         ["dashboard", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
-    private static readonly string[] ContentKeys = ["learning-hub", "resource-catalog"];
+    private static readonly string[] ContentKeys = ["course-center", "learning-hub", "resource-catalog"];
     private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai"];
     private static readonly string[] OtherKeys = ["english", "coding", "library"];
 
@@ -270,6 +272,7 @@ public partial class MainViewModel : ObservableObject
         "english" => new(key, "İngilizce", "\uE774"),
         "coding" => new(key, "Yazılım Öğrenimi", "\uE943"),
         "learning-hub" => new(key, "İçerik Merkezi", "\uE8B7"),
+        "course-center" => new(key, "Ders Merkezi", "\uE7BE"),
         "resource-catalog" => new(key, "Kaynak Kataloğu", "\uE8FD"),
         "analytics" => new(key, "Gelişim Analizi", "\uE9D2"),
         "achievements" => new(key, "Başarılar", "\uE734"),
@@ -381,6 +384,12 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageKey = key;
                 CurrentPage = new AiTutorView { DataContext = _aiTutor };
                 await _aiTutor.LoadHistoryAsync();
+                break;
+            case "course-center":
+                CurrentPageTitle = "Ders Merkezi";
+                CurrentPageKey = key;
+                CurrentPage = new CourseCenterView { DataContext = _courseCenter };
+                await _courseCenter.LoadAsync();
                 break;
             case "learning-hub":
                 CurrentPageTitle = "İçerik Merkezi";

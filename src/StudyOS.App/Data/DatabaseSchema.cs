@@ -21,7 +21,8 @@ public static class DatabaseSchema
     public const int Version13 = 13;
     public const int Version14 = 14;
     public const int Version15 = 15;
-    public const int CurrentVersion = Version15;
+    public const int Version16 = 16;
+    public const int CurrentVersion = Version16;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -876,6 +877,47 @@ public static class DatabaseSchema
     public static readonly string[] Version15Tables =
         ["exam_targets", "weekly_goals"];
 
+    /// <summary>
+    /// Ders Merkezi (v16): kullanıcının kendi konularına video/playlist/PDF/bağlantı
+    /// ekleyebilmesi ve video notları. Ünite hiyerarşisi için yeni tablo yerine
+    /// mevcut topics.parent_topic_id kullanılır (ünite = alt konusu olan üst düzey
+    /// konu); böylece mevcut konu verisi ve migration geçmişi korunur.
+    /// user_topic_resources: ya bir kaynak kataloğu kaydına, ya bir kütüphane
+    /// (PDF) öğesine ya da doğrudan bir URL'ye (YouTube vb.) bağlanır.
+    /// </summary>
+    public const string Version16Script = """
+        CREATE TABLE IF NOT EXISTS user_topic_resources (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
+            resource_id INTEGER NULL REFERENCES resource_catalog(id) ON DELETE CASCADE,
+            library_item_id INTEGER NULL REFERENCES library_items(id) ON DELETE CASCADE,
+            kind TEXT NOT NULL DEFAULT 'video' CHECK (kind IN ('video','playlist','pdf','note','link')),
+            title TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_completed INTEGER NOT NULL DEFAULT 0,
+            completed_at TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            CHECK (resource_id IS NOT NULL OR library_item_id IS NOT NULL OR url <> '')
+        );
+
+        CREATE TABLE IF NOT EXISTS topic_video_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            resource_row_id INTEGER NOT NULL REFERENCES user_topic_resources(id) ON DELETE CASCADE,
+            timestamp_seconds INTEGER NULL,
+            note TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_user_topic_resources_topic
+            ON user_topic_resources(topic_id, sort_order);
+        CREATE INDEX IF NOT EXISTS ix_topic_video_notes_resource
+            ON topic_video_notes(resource_row_id);
+        """;
+
+    public static readonly string[] Version16Tables =
+        ["user_topic_resources", "topic_video_notes"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -911,7 +953,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -929,6 +971,7 @@ public static class DatabaseSchema
         "ix_irregular_verbs_base", "ix_reading_texts_level", "ix_reading_questions_text",
         "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page",
         "ix_habit_completions_habit", "ix_reminders_active",
-        "ix_weekly_goals_week"
+        "ix_weekly_goals_week",
+        "ix_user_topic_resources_topic", "ix_topic_video_notes_resource"
     ];
 }
