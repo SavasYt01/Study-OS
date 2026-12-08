@@ -177,14 +177,22 @@
                         <TextBlock Text="Uygulama hazırlanıyor…" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
                     </StackPanel>
                 </StackPanel>
-                <Border Grid.Column="1" Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}" Padding="14,8" VerticalAlignment="Center"
-                        Style="{StaticResource CompactHiddenBorderStyle}"
-                        ToolTip="İnternet bağlantısı gerekmez; veriler bu cihazda kalır.">
-                    <StackPanel Orientation="Horizontal">
-                        <Ellipse Width="8" Height="8" Fill="{StaticResource AccentSecondaryBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
-                        <TextBlock Text="Çevrimdışı öncelikli" FontSize="{StaticResource FontSizeMeta}" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" />
-                    </StackPanel>
-                </Border>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusPill}" Padding="14,8" Margin="0,0,8,0" VerticalAlignment="Center"
+                            Style="{StaticResource CompactHiddenBorderStyle}"
+                            ToolTip="Profil kapsamına göre önerilen modüller belirlenir.">
+                        <TextBlock Text="{Binding ScopeLabel}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+                    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1" CornerRadius="{StaticResource RadiusPill}" Padding="14,8" VerticalAlignment="Center"
+                            Style="{StaticResource CompactHiddenBorderStyle}"
+                            ToolTip="İnternet bağlantısı gerekmez; veriler bu cihazda kalır.">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="8" Height="8" Fill="{StaticResource AccentSecondaryBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                            <TextBlock Text="Çevrimdışı öncelikli" FontSize="{StaticResource FontSizeMeta}" FontWeight="Medium" Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
             </Grid>
 
             <Border Grid.Row="1" Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1"
@@ -208,7 +216,7 @@
                 </Grid>
             </Border>
 
-            <ContentControl Grid.Row="2" Content="{Binding CurrentPage}" />
+            <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" />
         </Grid>
     </Grid>
 </Window>

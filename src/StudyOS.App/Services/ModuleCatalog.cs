@@ -173,12 +173,16 @@ public static class ModuleCatalog
                 new ModuleField("is_active", "Durum", "Aktif / Pasif", "1", ActiveChoices)
             ],
             r => r.Text("name") ?? "(ders)",
-            r => $"{r.Text("category")} · sıra {r.Text("sort_order")}" +
+            r => $"{r.Text("category")} · {r.Number("topic_count"):0} konu · sıra {r.Text("sort_order")}" +
                  (r.Text("is_active") == "0" ? " · arşivli" : ""),
             ["sort_order", "is_active"], [], ["name", "category"],
             ArchiveColumn: "is_active", ArchiveArchivedValue: "0",
             ArchiveActiveFilter: "is_active = 1", ArchiveRestoreValue: "1",
-            DeleteLabel: "Arşivle", Ranges: SortOrderRange);
+            DeleteLabel: "Arşivle", Ranges: SortOrderRange,
+            ListSelectSql: """
+                SELECT s.*, (SELECT COUNT(*) FROM topics t WHERE t.subject_id = s.id) AS topic_count
+                FROM subjects s
+                """);
 
         yield return new ModuleDefinition(
             "learning", "Dersler ve Konular",

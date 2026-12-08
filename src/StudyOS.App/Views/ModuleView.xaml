@@ -41,7 +41,9 @@
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="Transparent" Padding="12,10" MinHeight="54">
+                                <Border Background="{StaticResource SurfaceBrush}"
+                                        CornerRadius="{StaticResource RadiusSmall}"
+                                        Padding="12,10" MinHeight="54" Margin="0,0,0,4">
                                     <StackPanel>
                                         <TextBlock Text="{Binding DisplayText}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
@@ -82,7 +84,7 @@
         </Border>
 
         <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Border Style="{StaticResource CardStyle}" Padding="24,22">
+            <Border Style="{StaticResource CardStyle}" Padding="24,22" MaxWidth="1040" HorizontalAlignment="Stretch">
                 <StackPanel>
                     <Grid Margin="0,0,0,20">
                         <Grid.ColumnDefinitions>
@@ -104,7 +106,7 @@
                     <ItemsControl ItemsSource="{Binding Fields}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <StackPanel Margin="0,0,0,10">
+                                <StackPanel Margin="0,0,0,12">
                                     <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabelStyle}" />
                                     <Grid>
                                         <TextBox AutomationProperties.AutomationId="{Binding Key}" AutomationProperties.Name="{Binding Label}"

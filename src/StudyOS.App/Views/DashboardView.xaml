@@ -134,7 +134,7 @@
         </DataTemplate>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="0,0,6,24">
+        <StackPanel Margin="0,0,6,24" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
             <controls:Skeleton Label="Genel bakış yükleniyor…"
                 Margin="{StaticResource SpacingBottom12}"
                 Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
@@ -244,6 +244,21 @@
                     Margin="6" />
             </UniformGrid>
 
+            <!-- Hızlı işlemler: sık kullanılan işlemlere tek tıkla erişim -->
+            <WrapPanel Margin="0,0,0,16">
+                <TextBlock Text="HIZLI İŞLEMLER" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"
+                           Style="{StaticResource CompactHiddenTextStyle}" Margin="0,0,14,6" />
+                <Button Content="Görev ekle" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="planner" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="0,0,8,6" />
+                <Button Content="Soru ekle" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="questions" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="0,0,8,6" />
+                <Button Content="Deneme ekle" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="exams" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="0,0,8,6" />
+                <Button Content="Odak oturumu" Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        CommandParameter="focus" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="0,0,0,6" />
+            </WrapPanel>
+
             <!-- Faz 7: koç özeti — yalnızca gerçek veriyle üretilen sonraki adım varken görünür -->
             <controls:SectionCard Overline="AKADEMİK KOÇ" Header="Önerilen sonraki adım" Glyph="&#xE99A;"
                                   Margin="0,0,0,14"
@@ -331,6 +346,62 @@
                             </StackPanel>
                         </controls:SectionCard.InnerContent>
                     </controls:SectionCard>
+
+                    <!-- Devam et: son çalışılan ders/konu (gerçek oturum kaydı) -->
+                    <Border Background="{StaticResource SurfaceTintBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusLarge}" Padding="18" Margin="0,0,0,14"
+                            Visibility="{Binding HasContinueLearning, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="KALDIĞIN YER" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="{Binding ContinueLearningLabel}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding ContinueLearningDetail}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Devam et" VerticalAlignment="Center" Margin="12,0,0,0"
+                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="course-center"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7" />
+                        </Grid>
+                    </Border>
+
+                    <controls:EmptyState Text="Henüz çalışma kaydı yok. Odak oturumu başlattığında veya Ders Merkezi'nde konu çalıştığında burada kaldığın yer görünür."
+                                         Glyph="&#xE823;" Margin="0,0,0,14">
+                        <controls:EmptyState.Visibility>
+                            <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                <Binding Path="HasContinueLearning" />
+                                <Binding Path="IsBusy" />
+                            </MultiBinding>
+                        </controls:EmptyState.Visibility>
+                    </controls:EmptyState>
+
+                    <!-- Tekrar ihtiyacı: açık yanlış + vadesi gelen SRS kayıtları -->
+                    <Border Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusLarge}" Padding="18"
+                            Visibility="{Binding HasReviewNeeded, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="TEKRAR GEREKLİ" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                           Foreground="{StaticResource WarningBrush}" />
+                                <TextBlock Text="{Binding ReviewNeededLabel}" FontSize="{StaticResource FontSizeBody}"
+                                           Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Content="Yanlış Defteri" VerticalAlignment="Center" Margin="12,0,0,0"
+                                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="wrongbook"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
+                        </Grid>
+                    </Border>
 
                     <Border Background="{StaticResource FocusCardBrush}" BorderBrush="{StaticResource BorderAccentBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusLarge}" Padding="18">
                         <Grid>

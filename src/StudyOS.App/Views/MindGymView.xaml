@@ -1,0 +1,272 @@
+<UserControl x:Class="StudyOS.App.Views.MindGymView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter xmlns:converters="clr-namespace:StudyOS.App.Converters"
+                                                     x:Key="InverseBoolToVisibility" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch" Margin="0,0,4,24">
+
+            <controls:PageHeader Overline="ZİHİN ANTRENMANI"
+                                 Title="Bilişsel Gelişim Yolları"
+                                 Subtitle="Araştırmaların desteklediği beş yol: düzenli, ölçülü ve çok yönlü pratik. Kazanımlar ilgili yeteneğe transfer olur; buradaki görevin düzeni korumak."
+                                 Glyph="&#xE945;" Margin="0,0,0,14">
+                <controls:PageHeader.Actions>
+                    <controls:Toolbar Label="Özet">
+                        <controls:Toolbar.InnerContent>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding TodayMinutes, StringFormat=bugün {0} dk}" />
+                                </Border>
+                                <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding WeekMinutes, StringFormat=7 gün {0} dk}" />
+                                </Border>
+                                <Border Style="{StaticResource PillStyle}">
+                                    <TextBlock Text="{Binding StreakDays, StringFormat={}{0} gün seri}" />
+                                </Border>
+                            </StackPanel>
+                        </controls:Toolbar.InnerContent>
+                    </controls:Toolbar>
+                </controls:PageHeader.Actions>
+            </controls:PageHeader>
+
+            <controls:Skeleton Label="Yollar yükleniyor…" Margin="0,0,0,12"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}"
+                       FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       AutomationProperties.LiveSetting="Polite" />
+
+            <!-- Günün önerisi -->
+            <Border Background="{StaticResource SurfaceTintBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                    CornerRadius="{StaticResource RadiusLarge}" Padding="18" Margin="0,0,0,14">
+                <StackPanel Orientation="Horizontal">
+                    <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top">
+                        <TextBlock Text="&#xE946;" Style="{StaticResource IconTextStyle}" Foreground="{StaticResource AccentBrush}" />
+                    </Border>
+                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="GÜNÜN ÖNERİSİ" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="{Binding DailySuggestion}" FontSize="{StaticResource FontSizeBody}"
+                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Yol kartları -->
+            <ItemsControl ItemsSource="{Binding PathStatuses}" Margin="0,0,0,14">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusMedium}" Padding="16" Width="300" Margin="0,0,12,12">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top">
+                                        <TextBlock Text="{Binding Path.Glyph}" FontFamily="{StaticResource IconFont}"
+                                                   FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <TextBlock Text="{Binding Path.Title}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding TodayLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding Path.Description}" FontSize="{StaticResource FontSizeLabel}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                                <Border Background="{StaticResource AccentSoftBrush}" CornerRadius="{StaticResource RadiusSmall}"
+                                        Padding="10,8" Margin="0,10,0,0">
+                                    <TextBlock Text="{Binding Path.Evidence}" FontSize="{StaticResource FontSizeCaption}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                </Border>
+                                <TextBlock Text="{Binding Path.HowTo}" FontSize="{StaticResource FontSizeCaption}"
+                                           Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- İnteraktif antrenman -->
+            <controls:SectionCard Overline="İNTERAKTİF ANTRENMAN" Header="Modül seç ve çalış" Glyph="&#xE95F;" Margin="0,0,0,14">
+                <controls:SectionCard.HeaderActions>
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Dual N-Back" Command="{Binding ToggleNBackCommand}" Padding="10,6" Margin="0,0,6,0"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                AutomationProperties.AutomationId="ToggleNBack" />
+                        <Button Content="Mental Aritmetik" Command="{Binding ToggleMathCommand}" Padding="10,6"
+                                Style="{StaticResource SecondaryActionButtonStyle}"
+                                AutomationProperties.AutomationId="ToggleMathDrill" />
+                    </StackPanel>
+                </controls:SectionCard.HeaderActions>
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <!-- Dual N-Back -->
+                        <StackPanel Visibility="{Binding ShowNBack, Converter={StaticResource BoolToVisibility}}"
+                                    DataContext="{Binding NBack}">
+                            <TextBlock Text="Uyaran her turda yenilenir: N adım öncekiyle aynı KONUM veya aynı HARF geldiğinde düğmeye bas. Cevapsız eşleşme kaçırma sayılır."
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="N:" FontSize="{StaticResource FontSizeMeta}" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding LevelOptions}" SelectedValue="{Binding Level}"
+                                          SelectedValuePath="." Width="70" VerticalAlignment="Center"
+                                          AutomationProperties.Name="N seviyesi" />
+                                <Button Content="Başlat" Command="{Binding StartCommand}" Padding="12,7" Margin="12,0,0,0"
+                                        Style="{StaticResource PrimaryActionButtonStyle}"
+                                        AutomationProperties.AutomationId="StartNBack" />
+                                <Button Content="Bitir" Command="{Binding StopCommand}" Padding="12,7" Margin="8,0,0,0"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" />
+                                <TextBlock Text="{Binding TrialProgressLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="14,0,0,0" />
+                            </StackPanel>
+
+                            <Grid Margin="0,14,0,0" HorizontalAlignment="Center"
+                                  Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" MaxWidth="240" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ItemsControl ItemsSource="{Binding Cells}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="3" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Width="76" Height="76" Margin="3" CornerRadius="{StaticResource RadiusSmall}">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding Letter}" FontSize="{StaticResource FontSizeH2}" FontWeight="Bold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0">
+                                    <TextBlock Text="Harf:" FontSize="{StaticResource FontSizeH2}" FontWeight="Bold"
+                                               Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                                    <Button Content="Konum eşleşti" Command="{Binding RespondPositionCommand}" Padding="12,8" Margin="0,10,0,0"
+                                            Style="{StaticResource PrimaryActionButtonStyle}"
+                                            AutomationProperties.AutomationId="NBackPositionMatch" />
+                                    <Button Content="Harf eşleşti" Command="{Binding RespondLetterCommand}" Padding="12,8" Margin="0,8,0,0"
+                                            Style="{StaticResource PrimaryActionButtonStyle}"
+                                            AutomationProperties.AutomationId="NBackLetterMatch" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding Feedback}" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+
+                        <!-- Mental Aritmetik -->
+                        <StackPanel Visibility="{Binding ShowMath, Converter={StaticResource BoolToVisibility}}"
+                                    DataContext="{Binding MathDrill}">
+                            <TextBlock Text="10 soru, kafadan işlem. Seviye 1: toplama/çıkarma · 2: çarpma + büyük toplama · 3: çarpma, çıkarma, yüzde."
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0"
+                                        Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}">
+                                <TextBlock Text="Seviye:" FontSize="{StaticResource FontSizeMeta}" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,6,0" />
+                                <ComboBox ItemsSource="{Binding LevelOptions}" SelectedValue="{Binding Level}"
+                                          SelectedValuePath="." Width="70" VerticalAlignment="Center"
+                                          AutomationProperties.Name="Seviye" />
+                                <Button Content="Başlat" Command="{Binding StartCommand}" Padding="12,7" Margin="12,0,0,0"
+                                        Style="{StaticResource PrimaryActionButtonStyle}"
+                                        AutomationProperties.AutomationId="StartMathDrill" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,12,0,0"
+                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding ProgressLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding CurrentQuestion.Prompt, FallbackValue=''}" FontSize="{StaticResource FontSizeH1}"
+                                           FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,8,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBox Width="160" Style="{StaticResource FieldTextBoxStyle}" Margin="0" VerticalAlignment="Center"
+                                             Text="{Binding AnswerInput, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="Cevap" />
+                                    <Button Content="Cevapla" Command="{Binding SubmitCommand}" Padding="12,7" Margin="10,0,0,0"
+                                            Style="{StaticResource PrimaryActionButtonStyle}"
+                                            AutomationProperties.AutomationId="SubmitMathAnswer" />
+                                    <Button Content="İptal" Command="{Binding CancelCommand}" Padding="12,7" Margin="8,0,0,0"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Feedback}" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <!-- Antrenman kaydı -->
+            <controls:SectionCard Overline="ANTRENMAN GÜNLÜĞÜ" Header="Bugünün çalışmasını kaydet" Glyph="&#xE9D2;" Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="160" MaxWidth="280" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="100" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedCategory}"
+                                      AutomationProperties.Name="Yol seç" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Dakika:" FontSize="{StaticResource FontSizeMeta}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="12,0,8,0" />
+                            <TextBox Grid.Column="2" Style="{StaticResource FieldTextBoxStyle}" Margin="0" VerticalAlignment="Center"
+                                     Text="{Binding MinutesInput, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Antrenman dakikası" />
+                        </Grid>
+                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Margin="0,10,0,0"
+                                 Text="{Binding NoteInput, UpdateSourceTrigger=PropertyChanged}"
+                                 AutomationProperties.Name="Not (isteğe bağlı)" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="Kaydet" Command="{Binding LogCommand}" Padding="12,7"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    AutomationProperties.AutomationId="LogBrainTraining" />
+                            <Button Content="Son kaydı sil" Command="{Binding DeleteLastCommand}" Padding="12,7" Margin="8,0,0,0"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    AutomationProperties.AutomationId="DeleteLastBrainTraining" />
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <!-- Bilimsel uyarı -->
+            <controls:SectionCard Overline="DÜRÜSTLÜK NOTU" Header="Beklentiler" Glyph="&#xE946;">
+                <controls:SectionCard.InnerContent>
+                    <TextBlock FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"
+                               Text="Hiçbir antrenman programının IQ puanını doğrudan yükselttiği kanıtlanmamıştır. Kanıtlar; çalışma belleği, dikkat ve ilgili becerilerde ölçülebilir kazanım, düzenli bilişsel etkinliğin ise bilişsel rezervi koruduğu yönündedir. Yaşam temelleri (egzersiz, uyku) kazanımları çoğaltır. Bu sayfanın amacı puan takıntısı değil, sürdürülebilir zihinsel düzendir." />
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

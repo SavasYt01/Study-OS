@@ -26,6 +26,12 @@ public partial class MainViewModel : ObservableObject
     private readonly PdfWorkspaceViewModel _pdfWorkspace;
     private readonly AchievementsViewModel _achievements;
     private readonly FocusViewModel _focus;
+    private readonly NotesViewModel _notes;
+    private readonly ReadingViewModel _reading;
+    private NotesView? _notesView;
+    private ReadingView? _readingView;
+    private readonly MindGymViewModel _mindGym;
+    private MindGymView? _mindView;
 
     public MainViewModel(
         IStudentProfileRepository repository,
@@ -68,6 +74,9 @@ public partial class MainViewModel : ObservableObject
             _modules["library"]);
         _settings = new SettingsViewModel(repository, backupService);
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
+        _notes = new NotesViewModel(entities);
+        _reading = new ReadingViewModel(entities);
+        _mindGym = new MindGymViewModel(entities);
 
         currentPage = _dashboard;
         RebuildMenuSections();
@@ -225,8 +234,8 @@ public partial class MainViewModel : ObservableObject
     private static readonly string[] WorkspaceKeys =
         ["dashboard", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
     private static readonly string[] ContentKeys = ["course-center", "learning-hub", "resource-catalog"];
-    private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai"];
-    private static readonly string[] OtherKeys = ["english", "coding", "library"];
+    private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai", "mind"];
+    private static readonly string[] OtherKeys = ["english", "coding", "library", "notes", "reading"];
 
     /// <summary>
     /// Tüm bölümler aynı anahtar listesinden üretilir; önerilen kısayolların
@@ -261,6 +270,9 @@ public partial class MainViewModel : ObservableObject
         "dashboard" => new(key, "Genel Bakış", "\uE80F"),
         "ai" => new(key, "AI Öğretmen", "\uE99A"),
         "library" => new(key, "Kütüphanem", "\uE8F1"),
+        "notes" => new(key, "Notlarım", "\uE70B"),
+        "reading" => new(key, "Okuma Takibi", "\uE736"),
+        "mind" => new(key, "Zihin Antrenmanı", "\uE945"),
         "settings" => new(key, "Ayarlar", "\uE713"),
         "planner" => new(key, "Çalışma Planım", "\uE787"),
         "subjects" => new(key, "Derslerim", "\uE7BE"),
@@ -358,6 +370,24 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        if (_notes is not null && key == "notes")
+        {
+            CurrentPageTitle = "Notlarım";
+            CurrentPageKey = key;
+            CurrentPage = _notesView ??= new NotesView { DataContext = _notes };
+            await _notes.LoadAsync();
+            return;
+        }
+
+        if (_reading is not null && key == "reading")
+        {
+            CurrentPageTitle = "Okuma Takibi";
+            CurrentPageKey = key;
+            CurrentPage = _readingView ??= new ReadingView { DataContext = _reading };
+            await _reading.LoadAsync();
+            return;
+        }
+
         switch (key)
         {
             case "analytics":
@@ -408,6 +438,12 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageKey = key;
                 CurrentPage = new SettingsView { DataContext = _settings };
                 await _settings.LoadAsync();
+                break;
+            case "mind":
+                CurrentPageTitle = "Zihin Antrenmanı";
+                CurrentPageKey = key;
+                CurrentPage = _mindView ??= new MindGymView { DataContext = _mindGym };
+                await _mindGym.LoadAsync();
                 break;
         }
     }

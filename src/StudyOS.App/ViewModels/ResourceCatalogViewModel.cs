@@ -23,6 +23,7 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
     [ObservableProperty] private string resourceType = "Tümü";
     [ObservableProperty] private string accessType = "Tümü";
     [ObservableProperty] private bool favoritesOnly;
+    [ObservableProperty] private bool showAdvancedFilters;
     [ObservableProperty] private IReadOnlyList<string> topics = ["Tümü"];
     [ObservableProperty] private IReadOnlyList<ResourceItem> resources = [];
     [ObservableProperty] private string statusMessage = "";
@@ -88,6 +89,13 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task ApplyFiltersAsync() => LoadAsync();
+
+    [RelayCommand]
+    private Task ToggleAdvancedFiltersAsync()
+    {
+        ShowAdvancedFilters = !ShowAdvancedFilters;
+        return Task.CompletedTask;
+    }
 
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task ClearFiltersAsync() => RunGuardedAsync(ClearFiltersCoreAsync, "Filtreler temizlenemedi");

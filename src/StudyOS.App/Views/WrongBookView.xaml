@@ -4,7 +4,7 @@
              xmlns:controls="clr-namespace:StudyOS.App.Controls"
              xmlns:services="clr-namespace:StudyOS.App.Services"
              Background="Transparent">
-    <Grid>
+    <Grid MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />

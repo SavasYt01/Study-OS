@@ -167,6 +167,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         await LoadWordsCoreAsync();
         await LoadVerbsCoreAsync();
         await LoadReadingsCoreAsync();
+        await LoadWordStatsCoreAsync();
         if (!_initialized)
         {
             _initialized = true;
@@ -175,6 +176,139 @@ public sealed partial class EnglishHubViewModel : ObservableObject
                 SelectedWord = Words[0];
             }
         }
+    }
+
+    // ---- Özet istatistikleri (gerçek veri; sahte değer yok) ----
+    [ObservableProperty] private int totalWordCount;
+    [ObservableProperty] private int dueTodayCount;
+    [ObservableProperty] private int masteredCount;
+    public string MasteryPercentLabel => TotalWordCount == 0
+        ? "—"
+        : $"{(int)Math.Round(MasteredCount * 100d / TotalWordCount)}%";
+    public string DueTodayLabel => DueTodayCount > 0
+        ? $"{DueTodayCount} kelime bugün tekrar bekliyor"
+        : "Bugün tekrar bekleyen kelime yok — harika!";
+
+    private async Task LoadWordStatsCoreAsync()
+    {
+        var all = await _service.ListVocabularyAsync("", "Tümü", "Tümü");
+        var due = await _service.ListVocabularyAsync("", "Tümü", "Bugün tekrar");
+        var mastered = await _service.ListVocabularyAsync("", "Tümü", "Ustalaşıldı");
+        TotalWordCount = all.Count;
+        DueTodayCount = due.Count;
+        MasteredCount = mastered.Count;
+        OnPropertyChanged(nameof(MasteryPercentLabel));
+        OnPropertyChanged(nameof(DueTodayLabel));
+    }
+
+    // ---- Hızlı quiz (TR → EN, gerçek kelimelerden) ----
+    public sealed record QuizQuestion(string Prompt, string Correct, IReadOnlyList<string> Options);
+
+    [ObservableProperty] private ObservableCollection<QuizQuestion> quizQuestions = [];
+    [ObservableProperty] private int quizIndex;
+    [ObservableProperty] private int quizScore;
+    [ObservableProperty] private string? selectedQuizOption;
+    [ObservableProperty] private string? quizFeedback;
+
+    public QuizQuestion? CurrentQuiz => QuizIndex >= 0 && QuizIndex < QuizQuestions.Count ? QuizQuestions[QuizIndex] : null;
+    public bool QuizActive => QuizQuestions.Count > 0 && QuizIndex < QuizQuestions.Count;
+    public bool QuizFinished => QuizQuestions.Count > 0 && QuizIndex >= QuizQuestions.Count;
+    public bool HasQuizContent => QuizQuestions.Count > 0;
+    public string QuizProgressLabel => $"Soru {Math.Min(QuizIndex + 1, QuizQuestions.Count)}/{QuizQuestions.Count}";
+
+    partial void OnQuizIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(CurrentQuiz));
+        OnPropertyChanged(nameof(QuizActive));
+        OnPropertyChanged(nameof(QuizFinished));
+        OnPropertyChanged(nameof(QuizProgressLabel));
+    }
+
+    partial void OnQuizQuestionsChanged(ObservableCollection<QuizQuestion> value)
+    {
+        OnPropertyChanged(nameof(CurrentQuiz));
+        OnPropertyChanged(nameof(QuizActive));
+        OnPropertyChanged(nameof(QuizFinished));
+        OnPropertyChanged(nameof(HasQuizContent));
+    }
+
+    [RelayCommand]
+    private void StartQuiz()
+    {
+        QuizFeedback = null;
+        SelectedQuizOption = null;
+        QuizScore = 0;
+        // Yalnızca anlamı ve karşılığı dolu gerçek kelimeler kullanılır.
+        var pool = Words
+            .Where(w => !string.IsNullOrWhiteSpace(w.Front) && !string.IsNullOrWhiteSpace(w.Back))
+            .DistinctBy(w => w.Front.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (pool.Count < 4)
+        {
+            QuizFeedback = "Quiz için en az 4 kelime gerekli. Önce Kelimeler sekmesinden kelime ekle.";
+            QuizQuestions.Clear();
+            return;
+        }
+
+        var picked = pool.OrderBy(_ => Random.Shared.Next()).Take(10).ToList();
+        var questions = new List<QuizQuestion>();
+        foreach (var word in picked)
+        {
+            var distractors = pool
+                .Where(w => !string.Equals(w.Front, word.Front, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(_ => Random.Shared.Next())
+                .Take(3)
+                .Select(w => w.Front);
+            var options = new List<string> { word.Front.Trim() };
+            options.AddRange(distractors);
+            // Seçenekleri karıştır, doğruyu işaretlemeden listeyi sun.
+            options = options.OrderBy(_ => Random.Shared.Next()).ToList();
+            questions.Add(new QuizQuestion(word.Back.Trim(), word.Front.Trim(), options));
+        }
+        QuizQuestions.Clear();
+        foreach (var q in questions) QuizQuestions.Add(q);
+        QuizIndex = 0;
+        OnPropertyChanged(nameof(CurrentQuiz));
+        OnPropertyChanged(nameof(QuizActive));
+        OnPropertyChanged(nameof(QuizFinished));
+        OnPropertyChanged(nameof(QuizProgressLabel));
+    }
+
+    [RelayCommand]
+    private void AnswerQuiz(string option)
+    {
+        if (CurrentQuiz is not { } question || SelectedQuizOption is not null) return;
+        SelectedQuizOption = option;
+        if (string.Equals(option, question.Correct, StringComparison.OrdinalIgnoreCase))
+        {
+            QuizScore++;
+            QuizFeedback = "Doğru! ✔";
+        }
+        else
+        {
+            QuizFeedback = $"Yanlış. Doğru cevap: {question.Correct}";
+        }
+    }
+
+    [RelayCommand]
+    private void NextQuiz()
+    {
+        if (!QuizActive) return;
+        SelectedQuizOption = null;
+        QuizFeedback = null;
+        QuizIndex++;
+        if (QuizFinished)
+            QuizFeedback = $"Quiz bitti: {QuizScore}/{QuizQuestions.Count} doğru.";
+    }
+
+    [RelayCommand]
+    private void EndQuiz()
+    {
+        QuizQuestions.Clear();
+        QuizIndex = 0;
+        QuizScore = 0;
+        QuizFeedback = null;
+        SelectedQuizOption = null;
     }
 
     private async Task LoadWordsCoreAsync()
@@ -325,6 +459,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         }
 
         await LoadWordsCoreAsync();
+        await LoadWordStatsCoreAsync();
         RefreshSelectedReading();
         SelectedWord = Words.FirstOrDefault(w => w.Id == targetId);
     }
@@ -344,6 +479,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         StatusMessage = "Kelime silindi.";
         NewWord();
         await LoadWordsCoreAsync();
+        await LoadWordStatsCoreAsync();
         RefreshSelectedReading();
     }
 

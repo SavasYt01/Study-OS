@@ -43,6 +43,11 @@ public partial class DashboardViewModel : ObservableObject
 
     [ObservableProperty] private bool hasTodayTasks;
     [ObservableProperty] private bool hasProgress;
+    [ObservableProperty] private bool hasContinueLearning;
+    [ObservableProperty] private string continueLearningLabel = "";
+    [ObservableProperty] private string continueLearningDetail = "";
+    [ObservableProperty] private bool hasReviewNeeded;
+    [ObservableProperty] private string reviewNeededLabel = "";
     [ObservableProperty] private string rhythmLabel = "Bugün oturum yok";
     [ObservableProperty] private string rhythmDetail = "Çalışma oturumu kaydedilmedi";
     [ObservableProperty] private string? errorMessage;
@@ -210,6 +215,50 @@ public partial class DashboardViewModel : ObservableObject
 
             HasTodayTasks = TodayTasks.Count > 0;
             HasProgress = SubjectProgresses.Count > 0;
+
+            // Son çalışılan ders/konu: kullanıcı kaldığı yerden devam edebilsin.
+            var lastStudy = await _entities.QueryAsync("""
+                SELECT ss.started_at,
+                       COALESCE(NULLIF(TRIM(s.name), ''), 'Genel') AS subject,
+                       COALESCE(NULLIF(TRIM(t.name), ''), '') AS topic
+                FROM study_sessions ss
+                LEFT JOIN subjects s ON s.id = ss.subject_id
+                LEFT JOIN topics t ON t.id = ss.topic_id
+                ORDER BY ss.id DESC LIMIT 1;
+                """);
+            var lastRow2 = lastStudy.FirstOrDefault();
+            HasContinueLearning = lastRow2 is not null;
+            if (lastRow2 is not null)
+            {
+                var subjectName = lastRow2.Text("subject") ?? "Genel";
+                var topicName = lastRow2.Text("topic") ?? "";
+                ContinueLearningLabel = string.IsNullOrEmpty(topicName)
+                    ? subjectName
+                    : $"{subjectName} · {topicName}";
+                ContinueLearningDetail = DateTime.TryParse(lastRow2.Text("started_at"), out var last)
+                    ? $"Son çalışma: {last:dd.MM.yyyy HH:mm}"
+                    : "Son çalışma zamanı bilinmiyor";
+            }
+            else
+            {
+                ContinueLearningLabel = "";
+                ContinueLearningDetail = "";
+            }
+
+            // Tekrar ihtiyacı: yalnızca gerçek açık kayıtlar (tahmin yok).
+            var reviewRows = await _entities.QueryAsync("""
+                SELECT (SELECT COUNT(*) FROM question_errors WHERE is_mastered = 0) AS open_errors,
+                       (SELECT COUNT(*) FROM learning_review_items
+                        WHERE is_mastered = 0 AND due_at <= datetime('now')) AS due_items;
+                """);
+            var reviewRow = reviewRows.FirstOrDefault();
+            var openErrors = reviewRow is null ? 0 : Convert.ToInt32(reviewRow.Number("open_errors"));
+            var dueItems = reviewRow is null ? 0 : Convert.ToInt32(reviewRow.Number("due_items"));
+            HasReviewNeeded = openErrors > 0 || dueItems > 0;
+            ReviewNeededLabel = HasReviewNeeded
+                ? $"{openErrors} açık yanlış · {dueItems} vadesi gelen tekrar"
+                : "";
+
             OnPropertyChanged(nameof(CompletedTaskCount));
             OnPropertyChanged(nameof(TotalTaskCount));
             OnPropertyChanged(nameof(RemainingTaskCount));

@@ -7,9 +7,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>StudyOS.App</RootNamespace>
     <AssemblyName>StudyOS</AssemblyName>
-    <Version>0.7.0</Version>
+    <Version>0.9.0</Version>
     <Authors>Study OS</Authors>
     <Description>Personal offline-first learning workspace.</Description>
+    <ApplicationIcon Condition="Exists('Assets\StudyOS.ico')">Assets\StudyOS.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

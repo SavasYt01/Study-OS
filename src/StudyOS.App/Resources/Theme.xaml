@@ -167,6 +167,9 @@
 
     <Thickness x:Key="SpacingPage">32,22,32,22</Thickness>
     <Thickness x:Key="SpacingPageCompact">18,16,18,16</Thickness>
+    <!-- İçerik kontrollerinin 1920+ genişlikte kontrolsüz yayılmasını önleyen
+         sayfa içi üst genişlik; metin ağırlıklı ekranlarda kullanılır. -->
+    <sys:Double x:Key="ContentMaxWidth">1080</sys:Double>
     <Thickness x:Key="SpacingBottom4">0,0,0,4</Thickness>
     <Thickness x:Key="SpacingBottom8">0,0,0,8</Thickness>
     <Thickness x:Key="SpacingBottom12">0,0,0,12</Thickness>

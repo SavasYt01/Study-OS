@@ -22,7 +22,9 @@ public static class DatabaseSchema
     public const int Version14 = 14;
     public const int Version15 = 15;
     public const int Version16 = 16;
-    public const int CurrentVersion = Version16;
+    public const int Version17 = 17;
+    public const int Version18 = 18;
+    public const int CurrentVersion = Version18;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -918,6 +920,69 @@ public static class DatabaseSchema
     public static readonly string[] Version16Tables =
         ["user_topic_resources", "topic_video_notes"];
 
+    /// <summary>v17: Kişisel notlar (Obsidian tarzı wiki-link metin içinde) ve kitap okuma takibi.</summary>
+    public const string Version17Script = """
+        CREATE TABLE IF NOT EXISTS notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL DEFAULT '',
+            tags TEXT NOT NULL DEFAULT '',
+            is_pinned INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_notes_updated ON notes(updated_at DESC);
+
+        CREATE TABLE IF NOT EXISTS reading_books (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL DEFAULT '',
+            total_pages INTEGER NOT NULL DEFAULT 0,
+            current_page INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'reading' CHECK (status IN ('reading','done','paused')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS reading_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            book_id INTEGER NOT NULL REFERENCES reading_books(id) ON DELETE CASCADE,
+            read_date TEXT NOT NULL,
+            from_page INTEGER NOT NULL,
+            to_page INTEGER NOT NULL,
+            pages_read INTEGER NOT NULL,
+            minutes INTEGER NULL,
+            note TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_reading_sessions_book_date
+            ON reading_sessions(book_id, read_date);
+        CREATE INDEX IF NOT EXISTS ix_reading_sessions_date ON reading_sessions(read_date);
+        """;
+
+    public static readonly string[] Version17Tables =
+        ["notes", "reading_books", "reading_sessions"];
+
+    /// <summary>v18: Kanıta dayalı zihin antrenmanı günlüğü (çalışma belleği, mantık, aritmetik, dil, yaşam temelleri).</summary>
+    public const string Version18Script = """
+        CREATE TABLE IF NOT EXISTS brain_training_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL CHECK (category IN
+                ('memory','logic','math','language','lifestyle')),
+            minutes INTEGER NOT NULL,
+            practiced_date TEXT NOT NULL,
+            note TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_brain_training_date
+            ON brain_training_logs(practiced_date, category);
+        """;
+
+    public static readonly string[] Version18Tables =
+        ["brain_training_logs"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -953,7 +1018,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -972,6 +1037,8 @@ public static class DatabaseSchema
         "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page",
         "ix_habit_completions_habit", "ix_reminders_active",
         "ix_weekly_goals_week",
-        "ix_user_topic_resources_topic", "ix_topic_video_notes_resource"
+        "ix_user_topic_resources_topic", "ix_topic_video_notes_resource",
+        "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
+        "ix_brain_training_date"
     ];
 }

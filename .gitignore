@@ -30,3 +30,5 @@ desktop.ini
 *.log
 tmp/
 temp/
+release/
+*_wpftmp.csproj

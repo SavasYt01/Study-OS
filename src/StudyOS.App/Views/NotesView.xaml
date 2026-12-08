@@ -1,0 +1,174 @@
+<UserControl x:Class="StudyOS.App.Views.NotesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:vm="clr-namespace:StudyOS.App.ViewModels"
+             Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="320" MinWidth="250" MaxWidth="420" />
+            <ColumnDefinition Width="*" MinWidth="380" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Not listesi -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,16,0" Padding="16,18">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="&#xE70B;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                        <TextBlock Text="Notlarım" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Style="{StaticResource PillStyle}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding NoteCount}" />
+                    </Border>
+                </Grid>
+
+                <TextBox Grid.Row="1" Style="{StaticResource FieldTextBoxStyle}" Margin="0,0,0,10"
+                         AutomationProperties.Name="Not ara"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+
+                <ListBox Grid.Row="2" ItemsSource="{Binding FilteredItems}" SelectedItem="{Binding SelectedItem}"
+                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                         VirtualizingPanel.IsVirtualizing="True" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource SurfaceBrush}"
+                                    CornerRadius="{StaticResource RadiusSmall}"
+                                    Padding="12,10" Margin="0,0,0,4">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="&#xE718;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource WarningBrush}" Visibility="{Binding IsPinned, Converter={StaticResource BoolToVisibility}}"
+                                                   ToolTip="Sabitlenmiş" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Summary}" FontSize="{StaticResource FontSizeMeta}" Margin="0,4,0,0"
+                                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding UpdatedAt}" FontSize="{StaticResource FontSizeCaption}" Margin="0,3,0,0"
+                                               Foreground="{StaticResource TextMutedBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="Yeni not" Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,8"
+                            Command="{Binding NewNoteCommand}" AutomationProperties.AutomationId="NewNote" />
+                    <Button Content="Sabitle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8" Margin="6,0,0,0"
+                            Command="{Binding TogglePinCommand}"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="Sil" Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,8" Margin="6,0,0,0"
+                            Foreground="{StaticResource DangerBrush}" Command="{Binding DeleteCommand}"
+                            Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
+                            AutomationProperties.AutomationId="DeleteNote" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Editör / önizleme -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Border Style="{StaticResource CardStyle}" Padding="24,22" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+                <StackPanel>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBox FontSize="{StaticResource FontSizeH2}" FontWeight="SemiBold" MaxLength="120"
+                                     Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}"
+                                     Text="{Binding SelectedItem.Title, UpdateSourceTrigger=PropertyChanged}"
+                                     Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}"
+                                     AutomationProperties.Name="Not başlığı" />
+                            <TextBlock Text="Soldan bir not seç veya yeni not oluştur."
+                                       Foreground="{StaticResource TextMutedBrush}" FontSize="{StaticResource FontSizeLabel}"
+                                       Visibility="{Binding HasSelection, Converter={StaticResource InverseBoolToVisibility}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,0,0,0"
+                                    Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                            <Button Command="{Binding TogglePreviewCommand}" Padding="10,6" Margin="0,0,6,0"
+                                    Style="{StaticResource SecondaryActionButtonStyle}"
+                                    AutomationProperties.AutomationId="TogglePreview">
+                                <Button.Content>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                <Setter Property="Text" Value="Önizle" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsPreview}" Value="True">
+                                                        <Setter Property="Text" Value="Düzenle" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Button.Content>
+                            </Button>
+                            <Button Content="Kaydet" Command="{Binding SaveCommand}" Padding="10,6"
+                                    Style="{StaticResource PrimaryActionButtonStyle}"
+                                    AutomationProperties.AutomationId="SaveNote" />
+                        </StackPanel>
+                    </Grid>
+
+                    <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,0,0,10" />
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}"
+                               FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
+                               AutomationProperties.LiveSetting="Polite" />
+
+                    <!-- Düzenleme -->
+                    <StackPanel Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"
+                                    Visibility="{Binding IsPreview, Converter={StaticResource InverseBoolToVisibility}}">
+                            <TextBlock Text="Etiketler (virgülle):" FontSize="{StaticResource FontSizeMeta}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox Width="280" Style="{StaticResource FieldTextBoxStyle}" Margin="0"
+                                     Text="{Binding SelectedItem.Tags, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Etiketler" />
+                        </StackPanel>
+                        <TextBox MinHeight="380" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Consolas" FontSize="{StaticResource FontSizeBody}"
+                                 Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                 Foreground="{StaticResource TextPrimaryBrush}" Padding="14"
+                                 Text="{Binding SelectedItem.Body, UpdateSourceTrigger=PropertyChanged}"
+                                 Visibility="{Binding IsPreview, Converter={StaticResource InverseBoolToVisibility}}"
+                                 AutomationProperties.Name="Not içeriği" />
+                        <!-- Wiki-link ipucu -->
+                        <TextBlock Text="İpucu: [[Başlık]] yazarak notlar arasında bağlantı kurabilirsin."
+                                   FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" Margin="0,6,0,0"
+                                   Visibility="{Binding IsPreview, Converter={StaticResource InverseBoolToVisibility}}" />
+
+                        <!-- Önizleme: wiki-linkler tıklanabilir (code-behind FlowDocument doldurur) -->
+                        <RichTextBox x:Name="PreviewBox" Visibility="{Binding IsPreview, Converter={StaticResource BoolToVisibility}}"
+                                     IsReadOnly="True" IsDocumentEnabled="True" Background="Transparent" BorderThickness="0"
+                                     FontFamily="Segoe UI" FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextPrimaryBrush}"
+                                     MinHeight="380" VerticalScrollBarVisibility="Auto"
+                                     AutomationProperties.Name="Not önizlemesi" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

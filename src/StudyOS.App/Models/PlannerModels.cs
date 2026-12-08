@@ -31,6 +31,10 @@ public sealed record WeekTaskRow(
         _ => "Planlandı"
     };
 
+    public bool IsDone => Status == "done";
+
+    public bool IsPostponed => Status == "postponed";
+
     public string DetailLabel => $"{TimeLabel} · {PlannedMinutes} dk · {PriorityLabel} öncelik · {StatusLabel}";
 }
 
