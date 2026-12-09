@@ -115,11 +115,18 @@ public partial class App : Application
 
         if (warnings.Count > 0)
         {
-            MessageBox.Show(
-                "Veritabanı hazır ancak bazı uyarılar var:\n\n" + string.Join("\n", warnings),
-                "Study OS – Veritabanı uyarısı",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            // Bu uyarılar (ör. katalog dışı kaynak bağlantıları) her açılışta yeniden
+            // üretilir; kullanıcı her seferinde popup görmesin diye kayıt defterine yazılır.
+            // Gerçek başlatma hataları FailStartupAsync'te hâlâ MessageBox ile gösterilir.
+            try
+            {
+                var entities = new EntityRepository(_databaseContext);
+                await entities.LogErrorAsync(string.Join("\n", warnings), "startup.warnings");
+            }
+            catch
+            {
+                // Uyarı kaydı yazılamazsa başlatmayı engelleme.
+            }
         }
 
         _startupStage = "profil kontrolü";

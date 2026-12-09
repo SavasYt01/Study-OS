@@ -309,12 +309,13 @@ public sealed class PlannerService
                 await db.ExecuteAsync(
                     """
                     INSERT INTO study_task_plan_details (task_id, planned_time, priority)
-                    VALUES ($id, $time, 'normal')
+                    VALUES ($id, $time, $priority)
                     ON CONFLICT(task_id) DO UPDATE SET
                         planned_time = excluded.planned_time,
+                        priority = excluded.priority,
                         updated_at = CURRENT_TIMESTAMP;
                     """,
-                    ("$id", suggestion.TaskId), ("$time", suggestion.NewTime!));
+                    ("$id", suggestion.TaskId), ("$time", suggestion.NewTime!), ("$priority", suggestion.OldPriority));
             }
         }, cancellationToken);
         return accepted.Count;

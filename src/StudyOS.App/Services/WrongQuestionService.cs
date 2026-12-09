@@ -136,8 +136,26 @@ public sealed class WrongQuestionService
         return items.FirstOrDefault(item => item.Id == id);
     }
 
-    public async Task<IReadOnlyList<WrongQuestionTopicGroup>> GetTopicGroupsAsync()
+    /// <summary>Hata türü dağılımı: açık kayıtların nedenlerine göre adet (filtreden bağımsız).</summary>
+    public async Task<IReadOnlyList<WrongReasonSummaryRow>> GetReasonSummaryAsync()
     {
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT COALESCE(NULLIF(TRIM(mistake_reason), ''), 'Bilinmiyor') AS reason,
+                   COUNT(*) AS n
+            FROM question_errors
+            WHERE is_mastered = 0
+            GROUP BY reason
+            ORDER BY n DESC;
+            """);
+        return rows
+            .Select(row => new WrongReasonSummaryRow(
+                row.Text("reason") ?? "Bilinmiyor",
+                Convert.ToInt32(row.Number("n"))))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<WrongQuestionTopicGroup>> GetTopicGroupsAsync()    {
         var rows = await _repository.QueryAsync(
             """
             SELECT e.topic_id, COALESCE(t.name, 'Konu atanmamış') AS topic_name,
@@ -502,8 +520,8 @@ public sealed class WrongQuestionService
         {
             throw new InvalidOperationException("Tekrar aralığı 1–365 gün arasında olmalı.");
         }
-        _ = NormalizeDifficulty(draft.Difficulty);
-        _ = NormalizeResult(draft.IsMastered ? WrongQuestionMetadata.Success : WrongQuestionMetadata.Fail);
+        NormalizeDifficulty(draft.Difficulty);
+        NormalizeResult(draft.IsMastered ? WrongQuestionMetadata.Success : WrongQuestionMetadata.Fail);
     }
 
     private static string NormalizeResult(string? result) => result switch

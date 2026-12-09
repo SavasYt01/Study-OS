@@ -218,7 +218,13 @@ public sealed class BackupService
                     .FirstOrDefault() ?? throw new InvalidOperationException("Yedek paketinde veritabanı dosyası bulunamadı.");
             }
 
-            await RestoreDatabaseFileAsync(dbCandidate, cancellationToken);
+            // Restore sırası bilinçli olarak: ek dosyalar ÖNCE, veritabanı EN SON.
+            // Dosya sistemi + SQLite tek atomik işlem olmadığından en riskli adım
+            // en sona alınır: DB değişimi başarısız olursa kendi rollback zinciri
+            // (koruyucu yedek + File.Replace geri dönüşü) eski veriyi korur ve
+            // güncellenmiş ek dosyalar yalnızca "fazla dosya" bırakır (zararsız);
+            // tersi sıralamada ise yarıda kalan restore DB'yi yeni yapar ama ekleri
+            // eksik bırakır (veri kaybı hissi).
 
             var restoredCount = 0;
             var missing = new List<string>();
@@ -266,6 +272,10 @@ public sealed class BackupService
                     missing.Add(item);
                 }
             }
+
+            // En riskli adım en sonda: DB değişimi başarısız olursa kendi rollback
+            // zinciri eski veritabanını korur (bkz. yukarıdaki sıra açıklaması).
+            await RestoreDatabaseFileAsync(dbCandidate, cancellationToken);
 
             return new BackupRestoreReport(zipPath, restoredCount, missing, []);
         }
@@ -344,7 +354,38 @@ public sealed class BackupService
         }
 
         await DatabaseMigrationService.VerifyBackupAsync(path, expectedVersion, cancellationToken);
+        PruneOldBackups(targetDirectory);
         return path;
+    }
+
+    /// <summary>
+    /// Disk dolmasını engellemek için her başarılı yedekten sonra eski yedek
+    /// dosyalarını temizler: her türden (studyos_manual_*.db, studyos_full_*.zip)
+    /// en yeni 20 dosya kalır. Geçici/staging dosyaları ve restore koruyucu
+    /// yedekleri studyos_ öneki dışındaysa zaten eşleşmez; yalnızca kendi
+    /// ürettiği desenler silinir. Silme hataları yedeği başarısız saymaz.
+    /// </summary>
+    private static void PruneOldBackups(string directory, int keep = 20)
+    {
+        try
+        {
+            foreach (var pattern in new[] { "studyos_manual_*.db", "studyos_full_*.zip" })
+            {
+                var files = Directory.GetFiles(directory, pattern)
+                    .OrderByDescending(File.GetLastWriteTime)
+                    .ToArray();
+                foreach (var file in files.Skip(keep))
+                {
+                    try { File.Delete(file); }
+                    catch (IOException) { /* kullanımda olabilir; bir sonraki yedekte denenir */ }
+                    catch (UnauthorizedAccessException) { /* erişim yok; atla */ }
+                }
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // yedek dizini bu arada silindiyse sorun değil.
+        }
     }
 
     private async Task RestoreDatabaseFileAsync(string backupPath, CancellationToken cancellationToken = default)

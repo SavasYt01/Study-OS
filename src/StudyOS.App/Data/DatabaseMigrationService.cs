@@ -383,6 +383,9 @@ public sealed class DatabaseMigrationService
         if (existingVersion < DatabaseSchema.Version16) scripts.Add(DatabaseSchema.Version16Script);
         if (existingVersion < DatabaseSchema.Version17) scripts.Add(DatabaseSchema.Version17Script);
         if (existingVersion < DatabaseSchema.Version18) scripts.Add(DatabaseSchema.Version18Script);
+        if (existingVersion < DatabaseSchema.Version19) scripts.Add(DatabaseSchema.Version19Script);
+        if (existingVersion < DatabaseSchema.Version20) scripts.Add(DatabaseSchema.Version20Script);
+        if (existingVersion < DatabaseSchema.Version21) scripts.Add(DatabaseSchema.Version21Script);
         return scripts;
     }
 

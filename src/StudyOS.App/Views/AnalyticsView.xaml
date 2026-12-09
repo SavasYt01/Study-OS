@@ -68,6 +68,24 @@
                                       Visibility="{Binding ShowSparseMessage, Converter={StaticResource BoolToVisibility}}" />
                 <controls:InlineError Text="{Binding ErrorMessage}" Margin="{StaticResource SpacingBottom8}" />
 
+                <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}"
+                        BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="16,12"
+                        Margin="{StaticResource SpacingBottom12}"
+                        ToolTip="Bu haftanın özeti: haftalık plan blokları, sayaçlardan kaydedilen süre, soru denemeleri ve denemeler">
+                    <StackPanel>
+                        <TextBlock Text="BU HAFTANIN ÖZETİ" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentBrush}" />
+                        <ItemsControl ItemsSource="{Binding WeekSummaryLines}" Margin="{StaticResource SpacingTop8}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeBody}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,2,0,2" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
                 <ItemsControl ItemsSource="{Binding Metrics}" AlternationCount="4">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

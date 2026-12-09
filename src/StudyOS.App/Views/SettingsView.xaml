@@ -36,6 +36,29 @@
                 </controls:SectionCard.InnerContent>
             </controls:SectionCard>
 
+            <controls:SectionCard Header="Dışa aktarma" Glyph="&#xE8C8;"
+                                  IconBackground="{StaticResource AccentSoftBrush}" IconForeground="{StaticResource AccentBrush}"
+                                  Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="CSV ve Markdown dışa aktarmalarının yazılacağı klasör. Boş bırakılırsa Belgeler\StudyOS kullanılır."
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding ExportDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}"
+                                     AutomationProperties.AutomationId="ExportDirectoryInput" />
+                            <Button Grid.Column="1" Content="Kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="8,0,0,0" Command="{Binding SaveExportDirectoryCommand}"
+                                    AutomationProperties.AutomationId="SaveExportDirectory" />
+                        </Grid>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
             <controls:SectionCard Header="Yedekleme" Glyph="&#xE753;"
                                   IconBackground="{StaticResource SuccessSoftBrush}" IconForeground="{StaticResource SuccessBrush}"
                                   Margin="0,0,0,14">

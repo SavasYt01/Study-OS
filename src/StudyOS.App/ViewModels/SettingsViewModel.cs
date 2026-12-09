@@ -9,15 +9,18 @@ public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly IStudentProfileRepository _profiles;
     private readonly BackupService _backupService;
+    private readonly ExportService? _export;
     private readonly IDeleteConfirmation _confirmation;
 
     public SettingsViewModel(
         IStudentProfileRepository profiles,
         BackupService backupService,
-        IDeleteConfirmation? confirmation = null)
+        IDeleteConfirmation? confirmation = null,
+        ExportService? exportService = null)
     {
         _profiles = profiles;
         _backupService = backupService;
+        _export = exportService;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
     }
 
@@ -26,6 +29,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string? statusMessage;
     [ObservableProperty] private string? lastBackupPath;
     [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private string exportDirectory = "";
 
     public bool CanInteract => !IsBusy;
 
@@ -76,7 +80,20 @@ public sealed partial class SettingsViewModel : ObservableObject
             : $"{profile.GradeLevel}. sınıf · Okul:{YesNo(profile.ScopeSchool)} TYT:{YesNo(profile.ScopeTyt)} " +
               $"AYT:{YesNo(profile.ScopeAyt)} İngilizce:{YesNo(profile.ScopeEnglish)} Yazılım:{YesNo(profile.ScopeCoding)}\n" +
               $"Hedef: {profile.TargetProgram ?? "—"} · Günlük hedef: {profile.DailyTargetMinutes} dk";
+        ExportDirectory = _export is null ? "" : await _export.ResolveDirectoryAsync();
     }
+
+    /// <summary>Dışa aktarma klasörünü kaydeder; boş bırakılırsa varsayılana döner.</summary>
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SaveExportDirectoryAsync() => RunGuardedAsync(async () =>
+    {
+        if (_export is null) return;
+        await _export.SetDirectoryAsync(string.IsNullOrWhiteSpace(ExportDirectory) ? null : ExportDirectory);
+        ExportDirectory = await _export.ResolveDirectoryAsync();
+        StatusMessage = string.IsNullOrWhiteSpace(ExportDirectory)
+            ? "Dışa aktarma klasörü varsayılana döndürüldü."
+            : $"Dışa aktarma klasörü: {ExportDirectory}";
+    }, "Dışa aktarma klasörü kaydedilemedi");
 
     [RelayCommand]
     private void EditProfile() => RequestEditProfile?.Invoke();

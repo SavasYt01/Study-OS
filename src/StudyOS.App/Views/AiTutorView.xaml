@@ -93,18 +93,25 @@
                                Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
                     <TextBlock Text="Geçmiş" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
                 </StackPanel>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding History}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Style="{StaticResource SlotBorderStyle}">
-                                    <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
-                                               TextWrapping="Wrap" LineHeight="18" />
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+                <!-- B20: sohbet geçmişi büyüyebildiği için sanallaştırılmış ListBox;
+                     seçim/Chrome kapalı, görsel çıktı eski ItemsControl ile aynı. -->
+                <ListBox Grid.Row="1" ItemsSource="{Binding History}"
+                         BorderThickness="0" Background="Transparent" Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         VirtualizingPanel.IsVirtualizing="True"
+                         VirtualizingPanel.VirtualizationMode="Recycling"
+                         Focusable="False"
+                         ItemContainerStyle="{StaticResource VirtualizedListItemStyle}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource SlotBorderStyle}">
+                                <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" LineHeight="18" />
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </Grid>
         </Border>
     </Grid>

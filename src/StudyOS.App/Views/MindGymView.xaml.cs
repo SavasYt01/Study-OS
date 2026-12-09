@@ -27,6 +27,10 @@ public partial class MindGymView : UserControl
         if (e.NewValue is MindGymViewModel current)
         {
             current.NBack.PropertyChanged += OnNBackPropertyChanged;
+            // VM kalıcı olduğu için sayfaya geri dönüldüğünde N-Back oturumu
+            // aktif olabilir; başlangıç durumunu da kontrol et.
+            if (current.NBack.IsActive && !_nBackTimer.IsEnabled)
+                _nBackTimer.Start();
         }
     }
 

@@ -187,9 +187,11 @@ public sealed partial class ModuleViewModel : ObservableObject
 
     private static async Task RunAfterAsync(Task previous, Func<Task> refresh)
     {
-        try { await previous.ConfigureAwait(false); }
+        // Not: Bu metot Items (ObservableCollection) ve bağlanabilir özellikleri güncellediği için
+        // UI context'ine dönmek zorundadır; ConfigureAwait(false) KULLANILMAZ.
+        try { await previous; }
         catch { /* önceki yenileme kendi hata mesajını zaten kaydetti. */ }
-        await refresh().ConfigureAwait(false);
+        await refresh();
     }
 
     partial void OnIsBusyChanged(bool value)
@@ -238,7 +240,7 @@ public sealed partial class ModuleViewModel : ObservableObject
         if (IsDirty && !_confirmation.Confirm("Kaydedilmemiş değişiklikler",
                 "Yenileme formdaki değişiklikleri silecek. Devam etmek istiyor musun?")) return;
         IsDirty = false;
-        await _lookupRefresh.ConfigureAwait(false);
+        await _lookupRefresh; // UI context'inde kal (Items koleksiyonu UI thread'inde güncellenir).
         await _loadGate.WaitAsync();
         try
         {
@@ -1052,6 +1054,17 @@ public sealed partial class ModuleViewModel : ObservableObject
         return links.Count > 0;
     }
 
+    /// <summary>Yerel zaman metnini learning_review_items.due_at'ın UTC standardına çevirir.</summary>
+    private static string ToUtcText(string localDueText)
+    {
+        if (DateTime.TryParse(localDueText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var local))
+        {
+            var utc = DateTime.SpecifyKind(local, DateTimeKind.Local).ToUniversalTime();
+            return utc.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+        return localDueText;
+    }
+
     private async Task SyncLegacyScheduleAsync(
         EntityRepository repository, long id, IReadOnlyDictionary<string, object?> values)
     {
@@ -1068,6 +1081,10 @@ public sealed partial class ModuleViewModel : ObservableObject
             var linkedDueAt = values.TryGetValue("next_review_at", out var linkedDue)
                 ? linkedDue?.ToString()
                 : null;
+            // learning_review_items.due_at UTC standardıyla yazılır (GetDueReviewsAsync
+            // CURRENT_TIMESTAMP = UTC ile karşılaştırır); formdan gelen next_review_at yereldir.
+            if (!string.IsNullOrWhiteSpace(linkedDueAt))
+                linkedDueAt = ToUtcText(linkedDueAt);
             var interval = LegacyInterval(values);
             foreach (var link in linked)
             {

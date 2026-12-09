@@ -1,7 +1,9 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using StudyOS.App.Services;
+using StudyOS.App.ViewModels;
 
 namespace StudyOS.App;
 
@@ -19,7 +21,29 @@ public partial class MainWindow : Window
 
         Loaded += (_, _) => LayoutState.Current.Update(ActualWidth);
         SizeChanged += (_, e) => LayoutState.Current.Update(e.NewSize.Width);
-        DataContextChanged += (_, e) => HookPageTransition(e.NewValue as INotifyPropertyChanged);
+        PreviewKeyDown += OnMainWindowPreviewKeyDown;
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is INotifyPropertyChanged oldVm)
+                oldVm.PropertyChanged -= OnViewModelPropertyChanged;
+            HookPageTransition(e.NewValue as INotifyPropertyChanged);
+        };
+    }
+
+    /// <summary>
+    /// Klavye kısayolları: Ctrl+N Haftalık Plan sayfasında bugüne yeni blok
+    /// açar. Metin kutularında yazı yazarken tetiklenmez (Ctrl+N metin
+    /// kutularında yaygın olarak başka anlama gelmediği için sadece sayfa
+    /// kontrolü yeterli; ek olarak odaklı öğe TextBox ise yok sayılır).
+    /// </summary>
+    private void OnMainWindowPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.N || Keyboard.Modifiers != ModifierKeys.Control) return;
+        if (DataContext is not MainViewModel { CurrentPageKey: "plan" } main) return;
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox) return;
+
+        main.Plan.StartNewBlockToday();
+        e.Handled = true;
     }
 
     /// <summary>

@@ -132,7 +132,15 @@ public sealed partial class PlannerViewModel : ObservableObject
     {
         if (task is null) return;
         var item = Module.Items.FirstOrDefault(row => row.Id == task.Id);
-        if (item is not null && !Module.TrySelectItem(item)) return;
+        if (item is null)
+        {
+            // B23: görev modül listesinde görünmüyorsa (ör. arşivli derse bağlı)
+            // boş form kullanıcıyı yeni kayıt oluşturmaya yöneltmesin.
+            ErrorMessage = "Bu görev düzenleme listesinde görünmüyor (arşivli ders ya da filtre nedeniyle). " +
+                           "Düzenlemek için önce görünümü genişletin.";
+            return;
+        }
+        if (!Module.TrySelectItem(item)) return;
         SelectedWeekTask = task;
         await _durationLoadTask;
     }
@@ -236,6 +244,9 @@ public sealed partial class PlannerViewModel : ObservableObject
             ReplanMessage = changed == 0
                 ? "Uygulanabilir öneri yok; görev tarihleri değişmedi."
                 : $"{changed} görev onaylanan öneriye göre güncellendi.";
+            // Not: IsBusy burada bırakılır çünkü LoadAsync kendi IsBusy korumasıyla
+            // erken döner. Çift tetiklemeye karşı ShowPreview/HasSuggestions bayrakları
+            // yukarıda temizlendi; Apply/Preview komutları artık canexecute=false.
             IsBusy = false;
             await LoadAsync();
         }

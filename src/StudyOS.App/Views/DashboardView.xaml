@@ -164,6 +164,10 @@
                         <TextBlock Text="Bugün küçük bir adım, yarın büyük bir fark." Style="{StaticResource TextDisplayStyle}"
                             Foreground="{StaticResource OnHeroTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         <TextBlock Text="Önce öğren. Sonra uygula. Ardından tekrar et." Foreground="{StaticResource OnHeroTextSecondaryBrush}" Style="{StaticResource TextBodyStyle}" Margin="0,6,0,0" />
+                        <TextBlock Text="{Binding TodaySuggestionLabel}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource OnHeroTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding TodaySuggestionLabel, Converter={StaticResource StringToVisibility}}"
+                                   ToolTip="Bugünün haftalık planındaki ilk tamamlanmamış blok ve bekleyen tekrar sayısı" />
                         <controls:InlineError Text="{Binding ErrorMessage}"
                             Glyph="&#xE783;"
                             PanelBackground="#33F87171"
@@ -395,12 +399,77 @@
                                            Foreground="{StaticResource WarningBrush}" />
                                 <TextBlock Text="{Binding ReviewNeededLabel}" FontSize="{StaticResource FontSizeBody}"
                                            Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <ItemsControl ItemsSource="{Binding TodayReviews}" Margin="0,10,0,0"
+                                              Visibility="{Binding HasTodayReviews, Converter={StaticResource BoolToVisibility}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1" Padding="0,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusPill}"
+                                                            Padding="8,2" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding Source}" FontSize="{StaticResource FontSizeMeta}"
+                                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeMeta}"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Reason}" FontSize="{StaticResource FontSizeMeta}"
+                                                                   Foreground="{StaticResource TextMutedBrush}" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding DueLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                             <Button Grid.Column="1" Content="Yanlış Defteri" VerticalAlignment="Center" Margin="12,0,0,0"
                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="wrongbook"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
                         </Grid>
+                    </Border>
+
+                    <Border Background="{StaticResource FocusCardBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusLarge}" Padding="18"
+                            Visibility="{Binding HasFadingTopics, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="UNUTULAN KONULAR" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource WarningBrush}" />
+                            <TextBlock Text="Güven seviyen düşük ve 14 günden uzun süredir çalışmadığın konular" FontSize="{StaticResource FontSizeMeta}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,6" />
+                            <ItemsControl ItemsSource="{Binding FadingTopics}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1" Padding="0,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding Topic}" FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding LastStudiedLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextMutedBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Subject}" FontSize="{StaticResource FontSizeMeta}"
+                                                           Foreground="{StaticResource TextMutedBrush}" Margin="8,0" />
+                                                <TextBlock Grid.Column="2" Text="{Binding ConfidenceLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                           Foreground="{StaticResource WarningBrush}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
                     </Border>
 
                     <Border Background="{StaticResource FocusCardBrush}" BorderBrush="{StaticResource BorderAccentBrush}" BorderThickness="1" CornerRadius="{StaticResource RadiusLarge}" Padding="18">

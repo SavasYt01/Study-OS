@@ -17,15 +17,18 @@ namespace StudyOS.App.ViewModels;
 public sealed partial class WrongBookViewModel : ObservableObject
 {
     private readonly WrongQuestionService _service;
+    private readonly ExportService? _exportService;
     private readonly IDeleteConfirmation _confirmation;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
     private bool _suppressSelection;
     private bool _suppressFilters;
     private bool _initialized;
 
-    public WrongBookViewModel(WrongQuestionService service, IDeleteConfirmation? confirmation = null)
+    public WrongBookViewModel(WrongQuestionService service, IDeleteConfirmation? confirmation = null,
+        ExportService? exportService = null)
     {
         _service = service;
+        _exportService = exportService;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
     }
 
@@ -46,6 +49,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
 
     public ObservableCollection<WrongQuestionItem> Items { get; } = [];
     [ObservableProperty] private WrongQuestionItem? selectedItem;
+    [ObservableProperty] private IReadOnlyList<WrongReasonSummaryRow> reasonSummary = [];
+
+    public bool HasReasonSummary => ReasonSummary.Count > 0;
 
     [ObservableProperty] private bool isNew = true;
     [ObservableProperty] private long editingId;
@@ -172,6 +178,27 @@ public sealed partial class WrongBookViewModel : ObservableObject
 
     public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "Yanlış defteri yüklenemedi");
 
+    /// <summary>Tüm yanlış kayıtlarını CSV olarak Belgeler\StudyOS klasörüne aktarır.</summary>
+    [RelayCommand]
+    private async Task ExportCsvAsync()
+    {
+        if (_exportService is null)
+        {
+            StatusMessage = "Dışa aktarma bu ekranda kullanılamıyor.";
+            return;
+        }
+
+        try
+        {
+            var path = await _exportService.ExportWrongBookAsync();
+            StatusMessage = $"CSV kaydedildi: {path}";
+        }
+        catch (Exception exception)
+        {
+            StatusMessage = "Dışa aktarma başarısız: " + exception.Message;
+        }
+    }
+
     private async Task LoadCoreAsync()
     {
         await _loadGate.WaitAsync();
@@ -197,6 +224,11 @@ public sealed partial class WrongBookViewModel : ObservableObject
             }
 
             TopicGroups = await _service.GetTopicGroupsAsync();
+
+            // Hata türü dağılımı: açık (mastered değil) kayıtların nedenlerine göre
+            // adetleri. Filtreden bağımsızdır; genel tabloyu gösterir.
+            ReasonSummary = await _service.GetReasonSummaryAsync();
+            OnPropertyChanged(nameof(HasReasonSummary));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(ItemCountLabel));
             OnPropertyChanged(nameof(SelectedForPrintCount));

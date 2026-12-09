@@ -24,7 +24,11 @@ public static class DatabaseSchema
     public const int Version16 = 16;
     public const int Version17 = 17;
     public const int Version18 = 18;
-    public const int CurrentVersion = Version18;
+    /// <summary>Haftalık plan genişletmesi: serbest günlük/haftalık çalışma blokları.</summary>
+    public const int Version19 = 19;
+    public const int Version20 = 20;
+    public const int Version21 = 21;
+    public const int CurrentVersion = Version21;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -52,6 +56,14 @@ public static class DatabaseSchema
             FOREIGN KEY(parent_topic_id) REFERENCES topics(id) ON DELETE SET NULL
         );
 
+        -- ZAMAN STANDARTLARI (B17 kararı — değiştirmeden önce okuyucuları kontrol edin):
+        -- study_tasks.completed_at: UTC ("yyyy-MM-dd HH:mm:ss"). Okuyucular
+        --   date(completed_at, 'localtime') ile yerel güne çevirir (AcademicCoachService, AchievementService).
+        -- study_sessions.started_at / ended_at: YEREL saat; okuyucular düz date() kullanır.
+        -- learning_review_items.due_at: UTC (CURRENT_TIMESTAMP ile karşılaştırılır).
+        -- legacy_review_schedule.due_at ve question_errors/flashcards.next_review_at: YEREL.
+        -- user_topic_resources.completed_at: UTC ISO-8601 ("o" biçimi, yalnızca görüntüleme).
+        -- Kural: her kolon yazıldığı standardla okunur; tablolar arası dönüşüm yoktur.
         CREATE TABLE IF NOT EXISTS study_tasks (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
@@ -983,6 +995,74 @@ public static class DatabaseSchema
     public static readonly string[] Version18Tables =
         ["brain_training_logs"];
 
+    /// <summary>
+    /// Haftalık plan genişletmesi: Notion tarzı serbest günlük/haftalık çalışma
+    /// blokları. Planner görevlerinden bağımsızdır; bloklar kullanıcı tarafından
+    /// tamamen özelleştirilebilir (kategori, saat, süre, not, tamamlanma, sıralama).
+    /// </summary>
+    public const string Version19Script = """
+        CREATE TABLE IF NOT EXISTS weekly_plan_blocks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            week_start TEXT NOT NULL,
+            day_offset INTEGER NOT NULL CHECK (day_offset BETWEEN 0 AND 6),
+            title TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'genel',
+            start_time TEXT NULL CHECK (
+                start_time IS NULL OR (
+                    length(start_time) = 5
+                    AND substr(start_time, 1, 2) GLOB '[0-9][0-9]'
+                    AND CAST(substr(start_time, 1, 2) AS INTEGER) BETWEEN 0 AND 23
+                    AND substr(start_time, 3, 1) = ':'
+                    AND substr(start_time, 4, 2) GLOB '[0-9][0-9]'
+                    AND CAST(substr(start_time, 4, 2) AS INTEGER) BETWEEN 0 AND 59
+                )
+            ),
+            duration_minutes INTEGER NULL CHECK (duration_minutes IS NULL OR duration_minutes > 0),
+            note TEXT NOT NULL DEFAULT '',
+            is_done INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_weekly_plan_blocks_week
+            ON weekly_plan_blocks(week_start, day_offset, sort_order);
+        """;
+
+    public static readonly string[] Version19Tables =
+        ["weekly_plan_blocks"];
+
+    // v20: konu güven seviyesi. mevcut topics tablosuna ekleme; yıkıcı işlem yok.
+    // confidence_level: 1–5 kullanıcı beyanı (NULL = henüz değerlendirilmedi).
+    // last_studied_at: yerel saat "yyyy-MM-dd HH:mm:ss" (study_sessions.started_at standardıyla uyumlu).
+    public const string Version20Script = """
+        ALTER TABLE topics ADD COLUMN confidence_level INTEGER NULL;
+        ALTER TABLE topics ADD COLUMN last_studied_at TEXT NULL;
+        """;
+
+    public static readonly string[] Version20Tables = [];
+
+    // v21: haftalık plan şablonları. Aynı isim yeniden kaydedilirse eski şablon
+    // satırları silinip yenileri yazılır (şablon verisi; kullanıcı çalışma verisi değil).
+    public const string Version21Script = """
+        CREATE TABLE IF NOT EXISTS plan_templates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            day_offset INTEGER NOT NULL CHECK (day_offset BETWEEN 0 AND 6),
+            title TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'genel',
+            start_time TEXT NULL,
+            duration_minutes INTEGER NULL CHECK (duration_minutes IS NULL OR duration_minutes > 0),
+            note TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 1
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_plan_templates_name
+            ON plan_templates(name, day_offset, sort_order);
+        """;
+
+    public static readonly string[] Version21Tables = ["plan_templates"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1018,7 +1098,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1039,6 +1119,7 @@ public static class DatabaseSchema
         "ix_weekly_goals_week",
         "ix_user_topic_resources_topic", "ix_topic_video_notes_resource",
         "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
-        "ix_brain_training_date"
+        "ix_brain_training_date",
+        "ix_weekly_plan_blocks_week", "ix_plan_templates_name"
     ];
 }

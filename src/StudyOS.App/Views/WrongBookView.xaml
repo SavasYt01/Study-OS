@@ -111,7 +111,30 @@
                             </StackPanel>
                         </UniformGrid>
 
+                        <ItemsControl ItemsSource="{Binding ReasonSummary}" Margin="{StaticResource SpacingTop8}"
+                                      Visibility="{Binding HasReasonSummary, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource PillStyle}" Margin="0,0,6,6"
+                                            ToolTip="Açık yanlışların hata nedeni dağılımı">
+                                        <TextBlock Text="{Binding Display}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <WrapPanel Margin="{StaticResource SpacingTop8}" Orientation="Horizontal">
+                            <Button Content="CSV olarak aktar" Command="{Binding ExportCsvCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                    Margin="{StaticResource SpacingRight8}"
+                                    ToolTip="Tüm yanlış kayıtlarını Belgeler\StudyOS klasörüne CSV olarak kaydeder"
+                                    AutomationProperties.AutomationId="WrongBookExportCsv" />
                             <Button Content="Temizle" Command="{Binding ClearFiltersCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
                                     Margin="{StaticResource SpacingRight8}"

@@ -178,6 +178,14 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="{StaticResource FocusCardBrush}" BorderBrush="{StaticResource BorderAccentBrush}" BorderThickness="1"
+                            CornerRadius="{StaticResource RadiusPill}" Padding="14,8" Margin="0,0,8,0" VerticalAlignment="Center"
+                            Style="{StaticResource CompactHiddenBorderStyle}"
+                            ToolTip="Ayarlar &gt; Deneme Hedefleri'nden sınav tarihi girildiğinde burada kalan gün görünür.">
+                        <TextBlock Text="{Binding ExamCountdownLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentBrush}"
+                                   Visibility="{Binding ExamCountdownLabel, Converter={StaticResource StringToVisibility}}" />
+                    </Border>
                     <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
                             CornerRadius="{StaticResource RadiusPill}" Padding="14,8" Margin="0,0,8,0" VerticalAlignment="Center"
                             Style="{StaticResource CompactHiddenBorderStyle}"

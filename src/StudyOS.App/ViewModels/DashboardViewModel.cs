@@ -10,6 +10,15 @@ using StudyOS.App.Services;
 
 namespace StudyOS.App.ViewModels;
 
+/// <summary>Bugünün tekrar listesindeki tek satır: vadesi gelen tekrar veya açık yanlış.</summary>
+public sealed record DashboardReviewRow(string Source, string Title, string Reason, string DueLabel);
+
+/// <summary>Unutulan konu satırı: güven seviyesi düşük ve uzun süredir çalışılmamış konu.</summary>
+public sealed record DashboardFadingTopicRow(string Subject, string Topic, int Confidence, string LastStudiedLabel)
+{
+    public string ConfidenceLabel => $"güven {Confidence}/5";
+}
+
 /// <summary>
 /// Genel Bakış sayfası yalnızca gerçek veritabanı kayıtlarını gösterir.
 /// Görevler study_tasks; konu ilerlemesi content_topics + topic_progress;
@@ -29,17 +38,31 @@ public partial class DashboardViewModel : ObservableObject
     private readonly DateTime _viewModelCreatedAt = TruncateToSecond(DateTime.Now);
     private DateTime? _activeSessionStartedAt;
 
-    public string GreetingLabel { get; } = DateTime.Now.Hour switch
+    public string GreetingLabel { get; private set; } = BuildGreeting(DateTime.Now);
+
+    public string DateLabel { get; private set; } =
+        DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
+
+    private static string BuildGreeting(DateTime now) => now.Hour switch
     {
         < 6 => "İyi geceler",
         < 12 => "Günaydın",
         < 18 => "İyi günler",
         _ => "İyi akşamlar"
     };
-    public string DateLabel { get; } = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
+
+    private void RefreshGreeting()
+    {
+        GreetingLabel = BuildGreeting(DateTime.Now);
+        OnPropertyChanged(nameof(GreetingLabel));
+        DateLabel = DateTime.Now.ToString("dddd, dd MMMM yyyy", new CultureInfo("tr-TR"));
+        OnPropertyChanged(nameof(DateLabel));
+    }
 
     public ObservableCollection<StudyTask> TodayTasks { get; } = [];
     public ObservableCollection<SubjectProgress> SubjectProgresses { get; } = [];
+    public ObservableCollection<DashboardReviewRow> TodayReviews { get; } = [];
+    public ObservableCollection<DashboardFadingTopicRow> FadingTopics { get; } = [];
 
     [ObservableProperty] private bool hasTodayTasks;
     [ObservableProperty] private bool hasProgress;
@@ -48,6 +71,9 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string continueLearningDetail = "";
     [ObservableProperty] private bool hasReviewNeeded;
     [ObservableProperty] private string reviewNeededLabel = "";
+    [ObservableProperty] private bool hasTodayReviews;
+    [ObservableProperty] private bool hasFadingTopics;
+    [ObservableProperty] private string todaySuggestionLabel = "";
     [ObservableProperty] private string rhythmLabel = "Bugün oturum yok";
     [ObservableProperty] private string rhythmDetail = "Çalışma oturumu kaydedilmedi";
     [ObservableProperty] private string? errorMessage;
@@ -70,6 +96,8 @@ public partial class DashboardViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(SessionActionLabel));
         ResetRecoveredSessionCommand.NotifyCanExecuteChanged();
+        // Aktif oturum başka ekranda kapatıldıysa saniyelik timer'ı boşa çalıştırma.
+        if (!value) _sessionTimer.Stop();
     }
 
     partial void OnHasRecoveredSessionChanged(bool value)
@@ -115,6 +143,7 @@ public partial class DashboardViewModel : ObservableObject
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
+        RefreshGreeting(); // gece yarısı açık kalan uygulamada tarih/karşılama güncel kalsın
         IsBusy = true;
         ErrorMessage = null;
         try
@@ -259,6 +288,98 @@ public partial class DashboardViewModel : ObservableObject
                 ? $"{openErrors} açık yanlış · {dueItems} vadesi gelen tekrar"
                 : "";
 
+            // Bugünün tekrar listesi: vadesi gelen tekrarlar + tekrar zamanı gelen
+            // açık yanlışlar. Zaman standartları şema yorumuna göre okunur:
+            // learning_review_items.due_at UTC; question_errors.next_review_at YEREL.
+            TodayReviews.Clear();
+            var reviewItems = await _entities.QueryAsync("""
+                SELECT 'Tekrar' AS source,
+                       prompt AS title,
+                       error_reason AS reason,
+                       due_at AS due
+                  FROM learning_review_items
+                 WHERE is_mastered = 0 AND due_at <= datetime('now')
+                UNION ALL
+                SELECT 'Yanlış',
+                       COALESCE(NULLIF(TRIM(question_text), ''), 'Yanlış kaydı'),
+                       COALESCE(NULLIF(TRIM(mistake_reason), ''), 'Bilinmiyor'),
+                       COALESCE(next_review_at, '')
+                  FROM question_errors
+                 WHERE is_mastered = 0
+                   AND (next_review_at IS NULL
+                        OR next_review_at <= datetime('now', 'localtime'))
+                 ORDER BY due
+                 LIMIT 8;
+                """);
+            var today = DateTime.Today;
+            foreach (var item in reviewItems)
+            {
+                var dueText = item.Text("due");
+                var dueLabel = string.IsNullOrWhiteSpace(dueText)
+                    ? "Tekrar tarihi yok"
+                    : DateOnly.TryParse(dueText, out var dueDate) && dueDate == DateOnly.FromDateTime(today)
+                        ? "Bugün"
+                        : dueText!.Length >= 10 ? dueText[..10] : dueText!;
+                TodayReviews.Add(new DashboardReviewRow(
+                    item.Text("source") ?? "Tekrar",
+                    item.Text("title") ?? "",
+                    item.Text("reason") ?? "Bilinmiyor",
+                    dueLabel));
+            }
+
+            HasTodayReviews = TodayReviews.Count > 0;
+
+            // Bugünün önerisi: bugünün planındaki ilk tamamlanmamış blok + tekrar özeti.
+            var todayOffset = ((int)DateTime.Today.DayOfWeek + 6) % 7;
+            var monday = DateTime.Today.AddDays(-todayOffset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var suggestionRows = await _entities.QueryAsync(
+                """
+                SELECT title FROM weekly_plan_blocks
+                 WHERE week_start = $week AND day_offset = $day AND is_done = 0
+                 ORDER BY COALESCE(NULLIF(start_time, ''), '99:99'), sort_order, id
+                 LIMIT 1;
+                """,
+                ("$week", monday), ("$day", todayOffset));
+            var nextBlock = suggestionRows.Count > 0 ? suggestionRows[0].Text("title") : null;
+            TodaySuggestionLabel = nextBlock is null
+                ? (dueItems > 0
+                    ? $"Bugün plan bloğu yok; {dueItems} tekrar bekliyor."
+                    : "")
+                : dueItems > 0
+                    ? $"Sıradaki: {nextBlock} · ayrıca {dueItems} tekrar bekliyor."
+                    : $"Sıradaki: {nextBlock}";
+
+            // Unutulan konular: güven 1-2 ve 14 gündür çalışılmamış (veya hiç çalışılmamış).
+            // last_studied_at YEREL saat standardındadır.
+            FadingTopics.Clear();
+            var fadingRows = await _entities.QueryAsync(
+                """
+                SELECT COALESCE(s.name, 'Ders yok') AS subject, t.name AS topic,
+                       t.confidence_level, t.last_studied_at
+                FROM topics t
+                LEFT JOIN subjects s ON s.id = t.subject_id
+                WHERE t.status <> 'archived'
+                  AND t.confidence_level BETWEEN 1 AND 2
+                  AND (t.last_studied_at IS NULL
+                       OR t.last_studied_at <= datetime('now', 'localtime', '-14 days'))
+                ORDER BY t.last_studied_at, t.confidence_level
+                LIMIT 6;
+                """);
+            foreach (var row in fadingRows)
+            {
+                var last = row.Text("last_studied_at");
+                var lastLabel = string.IsNullOrWhiteSpace(last)
+                    ? "hiç çalışılmadı"
+                    : last!.Length >= 10 ? $"son {last[..10]}" : $"son {last}";
+                FadingTopics.Add(new DashboardFadingTopicRow(
+                    row.Text("subject") ?? "Ders yok",
+                    row.Text("topic") ?? "",
+                    Convert.ToInt32(row.Number("confidence_level")),
+                    lastLabel));
+            }
+
+            HasFadingTopics = FadingTopics.Count > 0;
+
             OnPropertyChanged(nameof(CompletedTaskCount));
             OnPropertyChanged(nameof(TotalTaskCount));
             OnPropertyChanged(nameof(RemainingTaskCount));
@@ -335,36 +456,6 @@ public partial class DashboardViewModel : ObservableObject
     /// işareti kaldıran kullanıcı görevin "tamamlanmadı" niyetini, önceki
     /// planned/postponed durumunu koruyarak geri alır. Şema değişikliği gerekmez.
     /// </summary>
-    private async Task<string> RememberStatusBeforeDoneAsync(long taskId)
-    {
-        var rows = await _entities.QueryAsync(
-            "SELECT COALESCE(status, 'planned') AS status FROM study_tasks WHERE id = $id;",
-            ("$id", taskId));
-        var status = rows.FirstOrDefault()?.Text("status");
-        if (status is "planned" or "postponed")
-        {
-            await _entities.ExecuteAsync(
-                """
-                INSERT INTO app_settings (key, value) VALUES ($key, $value)
-                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
-                """,
-                ("$key", StatusBeforeDoneKey + taskId.ToString(CultureInfo.InvariantCulture)),
-                ("$value", status));
-        }
-        return "done";
-    }
-
-    private async Task<string> RestoreStatusBeforeDoneAsync(long taskId)
-    {
-        var key = StatusBeforeDoneKey + taskId.ToString(CultureInfo.InvariantCulture);
-        var rows = await _entities.QueryAsync(
-            "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
-        var status = rows.FirstOrDefault()?.Text("value");
-        await _entities.ExecuteAsync("DELETE FROM app_settings WHERE key = $key;", ("$key", key));
-        // Başka ekranda tamamlanan görevler için kayıt yoksa güvenli varsayılan "planned".
-        return status is "planned" or "postponed" ? status! : "planned";
-    }
-
     [RelayCommand(CanExecute = nameof(CanToggleTask))]
     private async Task ToggleTaskAsync(StudyTask? task)
     {
@@ -377,18 +468,51 @@ public partial class DashboardViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var completedAt = completed
-                ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
-                : null;
-            var restoredStatus = completed
-                ? await RememberStatusBeforeDoneAsync(task.Id)
-                : await RestoreStatusBeforeDoneAsync(task.Id);
-            await _entities.ExecuteAsync(
+        var completedAt = completed
+            ? DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            : null;
+        // B18: durum okuma/yazma ve görev güncellemesi tek transaction'da;
+        // başka sekmeden gelen eşzamanlı planner yazımıyla tutarsızlık oluşamaz.
+        await _entities.ExecuteInTransactionAsync(async db =>
+        {
+            string statusToWrite;
+            if (completed)
+            {
+                var rows = await db.QueryAsync(
+                    "SELECT COALESCE(status, 'planned') AS status FROM study_tasks WHERE id = $id;",
+                    ("$id", task.Id));
+                var current = rows.FirstOrDefault()?.Text("status");
+                if (current is "planned" or "postponed")
+                {
+                    await db.ExecuteAsync(
+                        """
+                        INSERT INTO app_settings (key, value) VALUES ($key, $value)
+                        ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
+                        """,
+                        ("$key", StatusBeforeDoneKey + task.Id.ToString(CultureInfo.InvariantCulture)),
+                        ("$value", current));
+                }
+                statusToWrite = "done";
+            }
+            else
+            {
+                // Geri alma da aynı transaction'da; db bağlantısı transaction'a bağlı.
+                var key = StatusBeforeDoneKey + task.Id.ToString(CultureInfo.InvariantCulture);
+                var saved = await db.QueryAsync(
+                    "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
+                var value = saved.FirstOrDefault()?.Text("value");
+                await db.ExecuteAsync("DELETE FROM app_settings WHERE key = $key;", ("$key", key));
+                // Başka ekranda tamamlanan görevler için kayıt yoksa güvenli varsayılan "planned".
+                statusToWrite = value is "planned" or "postponed" ? value! : "planned";
+            }
+
+            await db.ExecuteAsync(
                 "UPDATE study_tasks SET status = $status, completed_at = $completed WHERE id = $id;",
-                ("$status", completed ? "done" : restoredStatus),
+                ("$status", statusToWrite),
                 ("$completed", completedAt),
                 ("$id", task.Id));
-            await LoadAsync();
+        });
+        await LoadAsync();
         }
         catch (Exception exception)
         {

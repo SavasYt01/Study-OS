@@ -130,12 +130,14 @@ public partial class PdfWorkspaceView : UserControl
 
         if (_attached.ActiveTool == PdfAnnotationTools.TextNote)
         {
-            await _attached.AddTextNoteAsync(normX, normY, _attached.TextNoteDraft);
+            try { await _attached.AddTextNoteAsync(normX, normY, _attached.TextNoteDraft); }
+            catch (Exception ex) { ShowCanvasError(ex); }
             return;
         }
         if (_attached.ActiveTool == PdfAnnotationTools.Eraser)
         {
-            await _attached.EraseNearAsync(normX, normY);
+            try { await _attached.EraseNearAsync(normX, normY); }
+            catch (Exception ex) { ShowCanvasError(ex); }
             return;
         }
         if (_attached.ActiveTool is not (PdfAnnotationTools.Ink or PdfAnnotationTools.Highlight or PdfAnnotationTools.CropQuestion))
@@ -220,7 +222,8 @@ public partial class PdfWorkspaceView : UserControl
             var points = _inkPoints.ToArray();
             _inkPoints.Clear();
             _activePolyline = null;
-            await _attached.AddInkStrokeAsync(points);
+            try { await _attached.AddInkStrokeAsync(points); }
+            catch (Exception ex) { ShowCanvasError(ex); }
             return;
         }
 
@@ -257,5 +260,12 @@ public partial class PdfWorkspaceView : UserControl
         {
         }
         return fallback;
+    }
+
+    /// <summary>async void fare handler'larında istisna yutulmasın; VM'e yazılır.</summary>
+    private void ShowCanvasError(Exception exception)
+    {
+        if (DataContext is PdfWorkspaceViewModel vm)
+            vm.ErrorMessage = "Not/kalem işlemi başarısız: " + exception.Message;
     }
 }

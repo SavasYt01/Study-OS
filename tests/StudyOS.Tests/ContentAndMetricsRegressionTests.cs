@@ -70,7 +70,7 @@ public class ContentAndMetricsRegressionTests
         Assert.Equal("1/2", topicMetric.Value);
         Assert.Equal(50d, topicMetric.Percent);
         Assert.True(topicMetric.ShowBar);
-        Assert.Contains(analytics.Metrics, metric => metric.Label == "Ortalama ustalık");
+        Assert.Contains(analytics.Metrics, metric => metric.Label == "Ustalık (katalog geneli)");
     }
 
     [Fact]

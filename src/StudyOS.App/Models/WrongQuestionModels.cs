@@ -89,6 +89,12 @@ public sealed record WrongQuestionTopicGroup(
 
 public sealed record WrongQuestionLookupOption(long? Value, string Display);
 
+/// <summary>Hata türü dağılımı: açık yanlışların nedenine göre adet.</summary>
+public sealed record WrongReasonSummaryRow(string Reason, int Count)
+{
+    public string Display => $"{Reason} ({Count})";
+}
+
 public sealed record WrongQuestionFilter(
     string SearchText = "",
     long? SubjectId = null,

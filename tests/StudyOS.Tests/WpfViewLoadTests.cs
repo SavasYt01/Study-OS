@@ -25,6 +25,7 @@ public sealed class WpfViewLoadTests
                     new DashboardView(),
                     new ModuleView(),
                     new PlannerView(),
+                    new PlanView(),
                     new AnalyticsView(),
                     new AiTutorView(),
                     new ResourceCatalogView(),
@@ -43,7 +44,7 @@ public sealed class WpfViewLoadTests
                     new OnboardingWindow()
                 ];
 
-                Assert.Equal(20, views.Length);
+                Assert.Equal(21, views.Length);
             }
             catch (Exception exception)
             {

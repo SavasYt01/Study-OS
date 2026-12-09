@@ -47,7 +47,7 @@ public sealed partial class FocusViewModel : ObservableObject
         Reminders = new RemindersViewModel(reminderService ?? new ReminderService(repository));
         _roomService = roomService ?? new FocusRoomService(repository);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _timer.Tick += async (_, _) => await TickAsync(DateTime.Now);
+        _timer.Tick += OnTimerTick;
         remainingSeconds = PhaseSeconds(FocusPhase.Work);
     }
 
@@ -213,6 +213,25 @@ public sealed partial class FocusViewModel : ObservableObject
 
     /// <summary>Saat tabanlı geri sayım; zamanlayıcı gecikse de süre kaymaz.</summary>
     public async Task TickAsync(DateTime now)
+    {
+        if (!IsRunning || _endsAt is not { } endsAt) return;
+        if (_tickInFlight) return; // 250ms tick'i, uzun süren DB işleminin üstüne binmesin
+        _tickInFlight = true;
+        try
+        {
+            await TickCoreAsync(now);
+        }
+        finally
+        {
+            _tickInFlight = false;
+        }
+    }
+
+    private bool _tickInFlight;
+
+    private void OnTimerTick(object? sender, EventArgs e) => _ = TickAsync(DateTime.Now);
+
+    private async Task TickCoreAsync(DateTime now)
     {
         if (!IsRunning || _endsAt is not { } endsAt) return;
         var remaining = (int)Math.Ceiling((endsAt - now).TotalSeconds);

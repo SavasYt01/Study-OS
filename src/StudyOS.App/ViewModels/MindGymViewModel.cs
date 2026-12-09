@@ -119,14 +119,25 @@ public partial class MindGymViewModel : ObservableObject
     /// <summary>İnteraktif oturum sonunu günlüğe yazar ve özetleri tazeler.</summary>
     public async Task LogMinutesAsync(string categoryKey, int minutes)
     {
-        await _entities.InsertAsync("brain_training_logs", new Dictionary<string, object?>
+        // Fire-and-forget çağrıldığı için istisna burada yakalanmazsa
+        // unobserved task exception olur; kalıcılık hatası sessiz kalmamalı.
+        try
         {
-            ["category"] = categoryKey,
-            ["minutes"] = Math.Clamp(minutes, 1, 600),
-            ["practiced_date"] = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-            ["note"] = "İnteraktif antrenman"
-        });
-        await LoadAsync();
+            await _entities.InsertAsync("brain_training_logs", new Dictionary<string, object?>
+            {
+                ["category"] = categoryKey,
+                ["minutes"] = Math.Clamp(minutes, 1, 600),
+                ["practiced_date"] = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                ["note"] = "İnteraktif antrenman"
+            });
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Antrenman kaydı günlüğe yazılamadı: " + ex.Message;
+            try { await _entities.LogErrorAsync(ex.ToString(), "mindgym.logminutes"); }
+            catch { /* log yazımı başarısız olursa sessiz geç */ }
+        }
     }
 
     public IReadOnlyList<string> CategoryOptions => Paths.Select(p => p.Title).ToList();

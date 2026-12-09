@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
@@ -12,10 +13,13 @@ public partial class MainViewModel : ObservableObject
 {
     private readonly DashboardViewModel _dashboard;
     private readonly IStudentProfileRepository _repository;
+    private readonly EntityRepository _entities;
     private readonly Dictionary<string, ModuleViewModel> _modules = new(StringComparer.OrdinalIgnoreCase);
     private readonly AnalyticsViewModel _analytics;
     private readonly AiTutorViewModel _aiTutor;
     private readonly PlannerViewModel _planner;
+    private readonly PlanViewModel _plan;
+    public PlanViewModel Plan => _plan;
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
     private readonly CourseCenterViewModel _courseCenter;
@@ -30,6 +34,19 @@ public partial class MainViewModel : ObservableObject
     private readonly ReadingViewModel _reading;
     private NotesView? _notesView;
     private ReadingView? _readingView;
+
+    // B25: sık ziyaret edilen sayfaların görselleri cache'lenir; VM'ler zaten kalıcı
+    // olduğu için DataContext değişmez, böylece scroll pozisyonu korunur ve her
+    // geçişte XAML parse/layout maliyeti ödenmez. ModuleView bilinçli olarak hariçtir:
+    // beş farklı modül aynı View sınıfını kullandığından taze örnek doğru davranışı sağlar.
+    private PlannerView? _plannerView;
+    private PlanView? _planView;
+    private AnalyticsView? _analyticsView;
+    private AchievementsView? _achievementsView;
+    private FocusView? _focusView;
+    private AiTutorView? _aiTutorView;
+    private CourseCenterView? _courseCenterView;
+    private SettingsView? _settingsView;
     private readonly MindGymViewModel _mindGym;
     private MindGymView? _mindView;
 
@@ -39,7 +56,8 @@ public partial class MainViewModel : ObservableObject
         BackupService backupService)
     {
         _repository = repository;
-        var entities = new EntityRepository(databaseContext);
+        _entities = new EntityRepository(databaseContext);
+        var entities = _entities;
         var coachService = new AcademicCoachService(entities);
         _dashboard = new DashboardViewModel(entities, coachService);
 
@@ -50,6 +68,8 @@ public partial class MainViewModel : ObservableObject
 
         _planner = new PlannerViewModel(
             _modules["planner"], new PlannerService(entities, repository));
+
+        _plan = new PlanViewModel(entities);
 
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
@@ -64,7 +84,7 @@ public partial class MainViewModel : ObservableObject
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities));
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
-        _wrongBook = new WrongBookViewModel(wrongService);
+        _wrongBook = new WrongBookViewModel(wrongService, exportService: new ExportService(entities));
         _englishHub = new EnglishHubViewModel(new VocabularyService(entities));
         _softwareLab = new SoftwareLabViewModel(new SoftwareLabService(entities), _modules["coding"]);
         _pdfWorkspace = new PdfWorkspaceViewModel(
@@ -72,7 +92,7 @@ public partial class MainViewModel : ObservableObject
             new PdfAnnotationService(entities, wrongService),
             wrongService,
             _modules["library"]);
-        _settings = new SettingsViewModel(repository, backupService);
+        _settings = new SettingsViewModel(repository, backupService, exportService: new ExportService(entities));
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
         _notes = new NotesViewModel(entities);
         _reading = new ReadingViewModel(entities);
@@ -86,6 +106,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private object currentPage;
     [ObservableProperty] private string currentPageTitle = "Genel Bakış";
     public string AppVersion => AppVersionInfo.Current;
+    [ObservableProperty] private string examCountdownLabel = "";
     [ObservableProperty] private bool needsSetup;
     [ObservableProperty] private string currentPageKey = "dashboard";
 
@@ -166,6 +187,7 @@ public partial class MainViewModel : ObservableObject
         {
             NeedsSetup = !await _repository.HasProfileAsync(cancellationToken);
             ApplyProfileScope(await _repository.LoadAsync(cancellationToken));
+            await LoadExamCountdownAsync(cancellationToken);
             await _dashboard.LoadAsync(cancellationToken);
             await _settings.LoadAsync();
             await _analytics.LoadAsync();
@@ -177,11 +199,59 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// Üst bardaki sınav geri sayım rozeti: en yakın tarihli exam_target'e kalan
+    /// gün. Hedef yoksa rozet boş kalır (gizlenir). Tarih "yyyy-MM-dd" yerel takvim
+    /// anlamındadır; bugünle karşılaştırma yerel tarihte yapılır.
+    /// </summary>
+    private async Task LoadExamCountdownAsync(CancellationToken cancellationToken)
+    {
+        ExamCountdownLabel = "";
+        var rows = await _entities.QueryAsync(
+            "SELECT exam_type, target_date, target_net FROM exam_targets WHERE target_date IS NOT NULL ORDER BY ABS(julianday(target_date) - julianday('now','localtime')) LIMIT 1;");
+        if (rows.Count == 0 || cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var typeKey = string.Equals(rows[0].Text("exam_type"), "ayt", StringComparison.OrdinalIgnoreCase)
+            ? "ayt" : "tyt";
+        var typeLabel = typeKey == "ayt" ? "AYT" : "TYT";
+        var dateText = rows[0].Text("target_date");
+        if (!DateOnly.TryParse(dateText, CultureInfo.InvariantCulture, out var targetDate))
+        {
+            return;
+        }
+
+        var days = targetDate.DayNumber - DateOnly.FromDateTime(DateTime.Today).DayNumber;
+        var label = days == 0
+            ? $"{typeLabel} bugün!"
+            : days > 0 ? $"{typeLabel}'ye {days} gün" : $"{typeLabel} · {Math.Abs(days)} gün önce";
+
+        // Hedef net + o sınav türündeki son deneme neti: rozet bir hedefe dönüşür.
+        var targetNetValue = rows[0].Number("target_net");
+        double? targetNet = targetNetValue > 0 ? targetNetValue : null;
+        if (targetNet is not null)
+        {
+            label += $" · hedef {targetNet:0.#} net";
+            var lastNetRows = await _entities.QueryAsync(
+                "SELECT net_score FROM exam_results WHERE exam_type = $type ORDER BY exam_date DESC, id DESC LIMIT 1;",
+                ("$type", typeKey));
+            if (lastNetRows.Count > 0)
+            {
+                var lastNet = lastNetRows[0].Number("net_score");
+                var diff = lastNet - targetNet.Value;
+                label += $" · son {lastNet:0.#} ({(diff >= 0 ? "+" : "")}{diff:0.#})";
+            }
+        }
+
+        ExamCountdownLabel = label;
+    }
+
+    /// <summary>
     /// Profil kapsamı yalnızca menüde öncelik sırası belirler; hiçbir modül
     /// kapatılmaz. "Tüm modüller" ile tüm ekranlar her zaman erişilebilir kalır.
     /// </summary>
-    private void ApplyProfileScope(StudentProfile? profile)
-    {
+    private void ApplyProfileScope(StudentProfile? profile)    {
         PrimaryNavItems.Clear();
         if (profile is null || !profile.HasAnyScope)
         {
@@ -232,7 +302,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     private static readonly string[] WorkspaceKeys =
-        ["dashboard", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
+        ["dashboard", "plan", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
     private static readonly string[] ContentKeys = ["course-center", "learning-hub", "resource-catalog"];
     private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai", "mind"];
     private static readonly string[] OtherKeys = ["english", "coding", "library", "notes", "reading"];
@@ -268,6 +338,7 @@ public partial class MainViewModel : ObservableObject
     private static NavigationItem CreateNavItem(string key) => key switch
     {
         "dashboard" => new(key, "Genel Bakış", "\uE80F"),
+        "plan" => new(key, "Haftalık Plan", "\uE8FD"),
         "ai" => new(key, "AI Öğretmen", "\uE99A"),
         "library" => new(key, "Kütüphanem", "\uE8F1"),
         "notes" => new(key, "Notlarım", "\uE70B"),
@@ -307,6 +378,10 @@ public partial class MainViewModel : ObservableObject
         var key = pageKey?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(key)) return;
 
+        // Sayfadan çıkarken arka planda çalışmaya devam eden zamanlayıcıları durdur;
+        // VM kalıcı olduğu için playback aksi halde görünmez biçimde ilerler.
+        if (key != "softwarelab") _softwareLab.StopPlayback();
+
         if (key == "dashboard")
         {
             CurrentPageTitle = "Genel Bakış";
@@ -316,11 +391,20 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        if (key == "plan")
+        {
+            CurrentPageTitle = "Haftalık Plan";
+            CurrentPageKey = key;
+            CurrentPage = _planView ??= new PlanView { DataContext = _plan };
+            await _plan.LoadAsync();
+            return;
+        }
+
         if (key == "planner")
         {
             CurrentPageTitle = ModuleCatalog.All["planner"].Title;
             CurrentPageKey = key;
-            CurrentPage = new PlannerView { DataContext = _planner };
+            CurrentPage = _plannerView ??= new PlannerView { DataContext = _planner };
             await _planner.LoadAsync();
             return;
         }
@@ -393,32 +477,32 @@ public partial class MainViewModel : ObservableObject
             case "analytics":
                 CurrentPageTitle = "Gelişim Analizi";
                 CurrentPageKey = key;
-                CurrentPage = new AnalyticsView { DataContext = _analytics };
+                CurrentPage = _analyticsView ??= new AnalyticsView { DataContext = _analytics };
                 await _analytics.LoadAsync();
                 break;
             case "achievements":
                 CurrentPageTitle = "Başarılar";
                 CurrentPageKey = key;
-                CurrentPage = new AchievementsView { DataContext = _achievements };
+                CurrentPage = _achievementsView ??= new AchievementsView { DataContext = _achievements };
                 await _achievements.LoadAsync();
                 break;
             case "focus":
                 CurrentPageTitle = "Odak Modu";
                 CurrentPageKey = key;
-                CurrentPage = new FocusView { DataContext = _focus };
+                CurrentPage = _focusView ??= new FocusView { DataContext = _focus };
                 await _focus.LoadAsync();
                 await _focus.LoadRoomAsync();
                 break;
             case "ai":
                 CurrentPageTitle = "AI Öğretmen";
                 CurrentPageKey = key;
-                CurrentPage = new AiTutorView { DataContext = _aiTutor };
+                CurrentPage = _aiTutorView ??= new AiTutorView { DataContext = _aiTutor };
                 await _aiTutor.LoadHistoryAsync();
                 break;
             case "course-center":
                 CurrentPageTitle = "Ders Merkezi";
                 CurrentPageKey = key;
-                CurrentPage = new CourseCenterView { DataContext = _courseCenter };
+                CurrentPage = _courseCenterView ??= new CourseCenterView { DataContext = _courseCenter };
                 await _courseCenter.LoadAsync();
                 break;
             case "learning-hub":
@@ -436,7 +520,7 @@ public partial class MainViewModel : ObservableObject
             case "settings":
                 CurrentPageTitle = "Ayarlar";
                 CurrentPageKey = key;
-                CurrentPage = new SettingsView { DataContext = _settings };
+                CurrentPage = _settingsView ??= new SettingsView { DataContext = _settings };
                 await _settings.LoadAsync();
                 break;
             case "mind":

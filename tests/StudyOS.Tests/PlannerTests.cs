@@ -572,7 +572,7 @@ public class PlannerTests
 
         var topicMetric = Assert.Single(analytics.Metrics, metric => metric.Label == "Konu");
         Assert.Equal("0/1", topicMetric.Value);
-        var mastery = Assert.Single(analytics.Metrics, metric => metric.Label == "Ortalama ustalık");
+        var mastery = Assert.Single(analytics.Metrics, metric => metric.Label == "Ustalık (katalog geneli)");
         Assert.Equal("%0", mastery.Value);
         Assert.Contains(analytics.Notes, note => note.Contains("isim benzerliğinden sonuç çıkarılmaz", StringComparison.Ordinal));
     }

@@ -63,6 +63,9 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     public ObservableCollection<MetricRow> Metrics { get; } = [];
     public ObservableCollection<string> Notes { get; } = [];
 
+    /// <summary>Haftalık özet kartı satırları (LoadAsync doldurur).</summary>
+    public IReadOnlyList<string> WeekSummaryLines { get; private set; } = [];
+
     [ObservableProperty] private bool isSparse;
     [ObservableProperty] private bool isLoading;
     [ObservableProperty] private bool hasLoaded;
@@ -200,6 +203,44 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             Metrics.Add(new MetricRow("Haftalık planlanan görev", weeklyPlanned.ToString(), 0, ShowBar: false));
             Metrics.Add(new MetricRow("Haftalık tamamlanan görev", weeklyDone.ToString(), 0, ShowBar: false));
             Metrics.Add(new MetricRow("Haftalık gerçek süre", $"{weeklyMinutes} dk", 0, ShowBar: false));
+
+            // Haftalık özet kartı: bu haftanın tek bakışta görülebilen tablosu.
+            // Blok verisi weekly_plan_blocks'tan, süre study_sessions'tan, netler
+            // exam_results'tan gelir; eksik olan satır "—" gösterilir.
+            var planSummaryRows = await FirstNumberAsync(
+                "SELECT COUNT(*) AS v FROM weekly_plan_blocks WHERE week_start = $week;",
+                ("$week", start));
+            if (planSummaryRows > 0)
+            {
+                var blockDone = await CountAsync(
+                    "SELECT COUNT(*) AS n FROM weekly_plan_blocks WHERE week_start = $week AND is_done = 1;",
+                    ("$week", start));
+                var blockTotal = (int)planSummaryRows;
+                var plannedMin = (int)(await FirstNumberAsync(
+                    "SELECT COALESCE(SUM(CASE WHEN duration_minutes > 0 THEN duration_minutes ELSE 0 END), 0) AS v FROM weekly_plan_blocks WHERE week_start = $week;",
+                    ("$week", start)));
+                var recordedMin = (int)(await FirstNumberAsync(
+                    """
+                    SELECT COALESCE(SUM(s.duration_seconds), 0) / 60.0 AS v
+                    FROM study_sessions s
+                    JOIN weekly_plan_blocks b ON s.notes = 'weekly_plan:' || CAST(b.id AS TEXT)
+                    WHERE b.week_start = $week;
+                    """,
+                    ("$week", start)));
+                WeekSummaryLines =
+                [
+                    $"• Bloklar: {blockDone}/{blockTotal} tamamlandı",
+                    $"• Süre: planlanan {plannedMin} dk, kaydedilen {recordedMin} dk",
+                    $"• Soru denemesi: {attempts}",
+                    exams > 0 ? $"• Deneme: {exams}" : "• Deneme: bu hafta yok"
+                ];
+            }
+            else
+            {
+                WeekSummaryLines = ["Bu hafta için haftalık plan bloğu yok."];
+            }
+
+            OnPropertyChanged(nameof(WeekSummaryLines));
             Metrics.Add(new MetricRow(
                 "Bağlı görev süre farkı",
                 linkedSessions == 0 ? "— (bağlı oturum yok)" : $"{linkedActual} / {linkedPlanned} dk",
@@ -210,7 +251,9 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var hasMasterySource = contentTopics > 0 || authoredTopics > 0;
             if (mastery.HasValue && hasMasterySource)
             {
-                Metrics.Add(new MetricRow("Ortalama ustalık", $"%{mastery.Value:0}", mastery.Value));
+                // B22: ortalama başlanmamış konuları da %0 olarak katar (katalog geneli);
+                // metrik adı bu anlamı açıkça yansıtır ki kullanıcı yanılgısı olmasın.
+                Metrics.Add(new MetricRow("Ustalık (katalog geneli)", $"%{mastery.Value:0}", mastery.Value));
             }
 
             Notes.Clear();

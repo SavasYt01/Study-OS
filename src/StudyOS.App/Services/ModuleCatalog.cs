@@ -54,6 +54,10 @@ public static class ModuleCatalog
      new("needs_review", "Tekrar gerekiyor"), new("learned", "Öğrenildi"),
      new("unknown", "Önceki durum bilinmiyor")];
 
+    private static readonly FieldChoice[] ConfidenceChoices =
+    [new("1", "1 · Çok zayıf"), new("2", "2 · Zayıf"), new("3", "3 · Orta"),
+     new("4", "4 · İyi"), new("5", "5 · Çok iyi")];
+
     private static readonly FieldChoice[] TaskStatusChoices =
     [new("planned", "Planlandı"), new("done", "Tamamlandı"), new("postponed", "Ertelendi")];
 
@@ -193,15 +197,20 @@ public static class ModuleCatalog
                 new ModuleField("parent_topic_id", "Üst konu (isteğe bağlı)", "Listeden seçin", "", null, TopicLookup),
                 new ModuleField("name", "Konu adı", "Örn. Üslü ifadeler"),
                 new ModuleField("status", "Kişisel ilerleme", "Durum İçerik Merkezi'ne otomatik aktarılmaz", "not_started", WorkStatusChoices),
-                new ModuleField("mastery_percent", "Ustalık %", "0–100", "0")
+                new ModuleField("mastery_percent", "Ustalık %", "0–100", "0"),
+                new ModuleField("confidence_level", "Güven seviyesi (1–5)", "Ne kadar iyi biliyorum?", "", ConfidenceChoices),
+                new ModuleField("last_studied_at", "Son çalışma tarihi", "yyyy-aa-gg", "")
             ],
             r => r.Text("name") ?? "(konu)",
             r => $"{FormatWorkStatus(r.Text("status"))} · %{r.Number("mastery_percent"):0}" +
+                 (r.Text("confidence_level") is { } conf ? $" · güven {Convert.ToInt32(r.Number("confidence_level"))}/5" : "") +
                  (r.Text("status") == "archived" ? " · arşivli" : ""),
-            ["subject_id", "parent_topic_id", "mastery_percent"], ["mastery_percent"], ["subject_id", "name"],
+            ["subject_id", "parent_topic_id", "mastery_percent", "confidence_level"], ["mastery_percent", "confidence_level"], ["subject_id", "name"],
             ArchiveColumn: "status", ArchiveArchivedValue: "archived",
             ArchiveActiveFilter: "status <> 'archived'", ArchiveRestoreValue: "unknown",
-            DeleteGuard: ModuleDeleteGuards.TopicAsync, Ranges: TopicRanges);
+            DeleteGuard: ModuleDeleteGuards.TopicAsync,
+            Ranges: Combine(IdRange, MasteryRange, new Dictionary<string, ValueRange> { ["confidence_level"] = new(1, 5) }),
+            DateFields: ["last_studied_at"]);
 
         yield return new ModuleDefinition(
             "topic-map", "Konu Eşleştirme",

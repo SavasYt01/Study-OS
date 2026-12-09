@@ -38,7 +38,6 @@
     <Color x:Key="TextSecondaryColor">#A3A9C7</Color>
     <Color x:Key="TextMutedColor">#8A90B2</Color>
     <Color x:Key="AccentColor">#8B7CFF</Color>
-    <Color x:Key="AccentStrongColor">#7C5CFF</Color>
     <Color x:Key="AccentSecondaryColor">#22D3EE</Color>
     <Color x:Key="SuccessColor">#34D399</Color>
     <Color x:Key="WarningColor">#FBBF24</Color>
@@ -95,7 +94,6 @@
     <SolidColorBrush x:Key="SubjectBlueBrush" Color="#5B8CFF" />
     <SolidColorBrush x:Key="SubjectOrangeBrush" Color="#FB923C" />
     <SolidColorBrush x:Key="SubjectGreenBrush" Color="#34D399" />
-    <SolidColorBrush x:Key="SubjectTealBrush" Color="#2DD4BF" />
     <SolidColorBrush x:Key="SubjectPinkBrush" Color="#F472B6" />
     <SolidColorBrush x:Key="SubjectAmberBrush" Color="#FBBF24" />
     <SolidColorBrush x:Key="SubjectVioletBrush" Color="#A78BFA" />
@@ -115,10 +113,6 @@
         <GradientStop Color="#5B3FE8" Offset="0" />
         <GradientStop Color="#6D4CFF" Offset="0.45" />
         <GradientStop Color="#2F5BD0" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="RingGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#A78BFA" Offset="0" />
-        <GradientStop Color="#22D3EE" Offset="1" />
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="FocusCardBrush" StartPoint="0,0" EndPoint="1,1">
         <GradientStop Color="#2A2160" Offset="0" />
@@ -268,8 +262,23 @@
         <Setter Property="TextElement.FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
-    <Style x:Key="SlotBorderStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource InputBackgroundBrush}" />
+    <!-- B20: sanallaştırılmış listelerde ListBoxItem kromunu kaldıran kap; seçim
+         vurgusu ve kenarlıklar olmadan yalnızca içerik sunar. -->
+    <Style x:Key="VirtualizedListItemStyle" TargetType="ListBoxItem">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <ContentPresenter />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+
+    <Style x:Key="SlotBorderStyle" TargetType="Border">        <Setter Property="Background" Value="{StaticResource InputBackgroundBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource RadiusMedium}" />

@@ -224,19 +224,6 @@ public sealed class CourseCenterService(EntityRepository entities)
         });
     }
 
-    public async Task RenameTopicAsync(long topicId, string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            throw new ArgumentException("Konu adı boş olamaz.", nameof(name));
-        }
-
-        await _entities.UpdateAsync("topics", topicId, new Dictionary<string, object?>
-        {
-            ["name"] = name.Trim()
-        });
-    }
-
     /// <summary>
     /// Konu siler. Üniteler için alt konu varsa silme reddedilir; böylece alt
     /// konular sessizce yetim kalmaz.
@@ -300,32 +287,6 @@ public sealed class CourseCenterService(EntityRepository entities)
             parsed.VideoId, parsed.PlaylistId, kind, normalizedUrl, displayTitle);
     }
 
-    /// <summary>Genel bağlantı (ders sitesi, makale vb.) ekler.</summary>
-    public async Task<VideoParseResult> AddLinkAsync(long topicId, string url, string title)
-    {
-        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-        {
-            return VideoParseResult.Fail("Geçerli bir http/https bağlantısı gir.");
-        }
-
-        var normalized = uri.ToString();
-        await _entities.InsertAsync("user_topic_resources", new Dictionary<string, object?>
-        {
-            ["topic_id"] = topicId,
-            ["resource_id"] = DBNull.Value,
-            ["library_item_id"] = DBNull.Value,
-            ["kind"] = "link",
-            ["title"] = string.IsNullOrWhiteSpace(title) ? uri.Host : title.Trim(),
-            ["url"] = normalized,
-            ["sort_order"] = 0,
-            ["is_completed"] = 0
-        });
-
-        return new VideoParseResult(true, "Bağlantı eklendi.", null, null, "link", normalized,
-            string.IsNullOrWhiteSpace(title) ? uri.Host : title.Trim());
-    }
-
     /// <summary>Kütüphanedeki bir PDF'i konuya bağlar; dosya yolu kopyalanmaz.</summary>
     public async Task AttachLibraryPdfAsync(long topicId, long libraryItemId, string title)
     {
@@ -344,30 +305,6 @@ public sealed class CourseCenterService(EntityRepository entities)
             ["library_item_id"] = libraryItemId,
             ["kind"] = "pdf",
             ["title"] = string.IsNullOrWhiteSpace(title) ? "PDF" : title.Trim(),
-            ["url"] = "",
-            ["sort_order"] = 0,
-            ["is_completed"] = 0
-        });
-    }
-
-    /// <summary>Kaynak kataloğundaki bir kaydı konuya bağlar.</summary>
-    public async Task AttachCatalogResourceAsync(long topicId, long resourceId, string kind, string title)
-    {
-        var rows = await _entities.QueryAsync(
-            "SELECT id FROM resource_catalog WHERE id = @id;",
-            ("@id", resourceId));
-        if (rows.Count == 0)
-        {
-            throw new InvalidOperationException("Kaynak bulunamadı.");
-        }
-
-        await _entities.InsertAsync("user_topic_resources", new Dictionary<string, object?>
-        {
-            ["topic_id"] = topicId,
-            ["resource_id"] = resourceId,
-            ["library_item_id"] = DBNull.Value,
-            ["kind"] = kind is "video" or "playlist" or "pdf" or "note" ? kind : "link",
-            ["title"] = title,
             ["url"] = "",
             ["sort_order"] = 0,
             ["is_completed"] = 0

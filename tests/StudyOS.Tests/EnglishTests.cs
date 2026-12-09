@@ -129,4 +129,48 @@ public sealed class EnglishTests
     {
         public bool Confirm(string title, string message) => true;
     }
+
+    [Fact]
+    public async Task IrregularVerbQuiz_Cards_HaveUniqueChoices()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var service = new VocabularyService(repository);
+        await service.EnsureSeededAsync();
+        await new EnglishSeedService(repository).EnsureSeededAsync();
+
+        var cards = await service.BuildPracticeSessionAsync(EnglishStudyModes.IrregularVerbQuiz, maxItems: 12);
+
+        Assert.NotEmpty(cards);
+        foreach (var card in cards.Take(5))
+        {
+            Assert.True(card.Choices.Count >= 2);
+            Assert.Equal(card.Choices.Count, card.Choices
+                .Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Contains(card.ExpectedAnswer, card.Choices);
+        }
+    }
+
+    [Fact]
+    public async Task AddOrQueueWord_ExistingMasteredCard_ResetsInterval()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var service = new VocabularyService(repository);
+        await service.EnsureSeededAsync();
+        await new EnglishSeedService(repository).EnsureSeededAsync();
+
+        var words = await service.ListVocabularyAsync();
+        var word = words.First();
+
+        // Kelimeyi tekrar ekle: kart yeniden kuyruğa alınmalı, ustalık sıfırlanmalı.
+        await service.AddOrQueueWordAsync(word.Front, "test anlamı");
+        var updated = (await service.ListVocabularyAsync()).Single(w =>
+            string.Equals(w.Front, word.Front, StringComparison.OrdinalIgnoreCase));
+
+        Assert.False(updated.IsMastered);
+        Assert.Equal(1, updated.ReviewIntervalDays);
+    }
 }

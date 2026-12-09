@@ -154,7 +154,9 @@ public sealed partial class VocabularyService
             await _repository.ExecuteInTransactionAsync(async db =>
             {
                 await db.ExecuteAsync(
-                    "UPDATE flashcards SET back = $back, next_review_at = $due, is_mastered = 0 WHERE id = $id;",
+                    // Yeniden kuyruğa alınan kart "yeni kelime" gibi davranmalı;
+                    // interval sıfırlanmazsa ustalaşmış kart merdiven tepesinden devam eder.
+                    "UPDATE flashcards SET back = $back, next_review_at = $due, is_mastered = 0, review_interval_days = 1 WHERE id = $id;",
                     ("$back", meaningTr.Trim()), ("$due", nowDue), ("$id", targetId));
                 await SyncScheduleAsync(db, targetId, false, nowDue, 1);
             }, cancellationToken);
@@ -457,9 +459,17 @@ public sealed partial class VocabularyService
         if (distinct.Count > 0)
         {
             var start = Math.Abs(seed * 7 + correct.Length) % distinct.Count;
-            for (var i = 0; i < distinct.Count && picks.Count < 4; i++)
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // Adım 3 ile havuz boyutunun EBOB'u 3'ten büyükse aynı indekse dönülebilir;
+            // çakışmada indeksi kaydırarak yalnızca benzersiz çeldiriciler eklenir.
+            var idx = start;
+            var visited = 0;
+            while (visited < distinct.Count && picks.Count < 4)
             {
-                picks.Add(distinct[(start + i * 3) % distinct.Count]);
+                if (seen.Add(distinct[idx]))
+                    picks.Add(distinct[idx]);
+                idx = (idx + 3) % distinct.Count;
+                visited++;
             }
         }
         return picks.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).ToList();

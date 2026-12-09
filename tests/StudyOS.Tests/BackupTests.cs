@@ -223,9 +223,49 @@ public class BackupTests
         Assert.Single(dbOnlyReport.MissingAttachments);
     }
 
-    private sealed class AcceptingConfirmation : IDeleteConfirmation
+    [Fact]
+    public async Task ZipRestore_DbFailure_KeepsOriginalDatabaseIntact()
     {
-        public bool WasCalled { get; private set; }
+        // B15: ZIP restore'da ekler DB'den ÖNCE kopyalanır; DB değişimi en son ve
+        // başarısız olursa mevcut veritabanı bozulmadan kalmalıdır.
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var attachmentsDir = Path.Combine(temp.DirectoryPath, "attachments");
+        var storage = new AttachmentStorageService(attachmentsDir);
+        var entities = new EntityRepository(temp.Context);
+        var wrongService = new WrongQuestionService(entities, storage);
+
+        var id = await wrongService.CreateAsync(new WrongQuestionDraft(
+            "B15 sorusu", null, null, "Dikkat hatası", "Not",
+            WrongQuestionMetadata.Normal, null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), 1, false));
+
+        var backupService = new BackupService(temp.Context);
+        var goodZip = await backupService.CreateFullBackupAsync(temp.BackupDirectory, storage);
+
+        // Geçersiz (daha yeni sürümlü) bir DB içeren ZIP üret: iyi zip'i kopyala,
+        // içindeki database.db'yi boz ve manifest sürümünü yükselt.
+        var badZip = Path.Combine(temp.BackupDirectory, "bad.zip");
+        using (var archive = System.IO.Compression.ZipFile.Open(goodZip, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            var dbEntry = archive.GetEntry("database.db")!;
+            dbEntry.Delete();
+            var broken = archive.CreateEntry("database.db");
+            await using var writer = new StreamWriter(broken.Open());
+            await writer.WriteAsync("bu bir sqlite dosyasi degildir");
+        }
+
+        var before = await wrongService.GetAsync(id);
+        Assert.NotNull(before);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => backupService.RestoreWithReportAsync(badZip, storage));
+
+        var after = await wrongService.GetAsync(id);
+        Assert.NotNull(after);
+        Assert.Equal(before!.QuestionText, after.QuestionText);
+    }
+
+    private sealed class AcceptingConfirmation : IDeleteConfirmation
+    {        public bool WasCalled { get; private set; }
 
         public bool Confirm(string title, string message)
         {
