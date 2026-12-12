@@ -1,0 +1,107 @@
+using StudyOS.App.Data;
+
+namespace StudyOS.App.Services.Learning;
+
+/// <summary>
+/// Öğretmenin kullandığı yapılandırılmış öğrenme bağlamı. Sadece sohbet
+/// geçmişine değil, kalıcı veritabanı kayıtlarına dayanır.
+/// </summary>
+public sealed record StudentContext(
+    int PendingReviews,
+    int OpenTasks,
+    int UnmasteredCards,
+    int ContentTopics,
+    IReadOnlyList<string> WeakTopics,
+    IReadOnlyList<string> MistakeReasons)
+{
+    public bool HasData => PendingReviews > 0 || OpenTasks > 0 ||
+                           UnmasteredCards > 0 || WeakTopics.Count > 0;
+}
+
+/// <summary>
+/// Öğretmen yanıtlarının veri kaynağı: ustalık durumu, açık görevler, hata
+/// nedenleri ve tekrar kuyruğunu tek yapıda toplar. Hatalı sorgular arayüzü
+/// düşürmez; o bölüm boş geçilir.
+/// </summary>
+public sealed class StudentContextService
+{
+    private readonly EntityRepository _repository;
+    private readonly EducationContentService _content;
+
+    public StudentContextService(EntityRepository repository)
+    {
+        _repository = repository;
+        _content = new EducationContentService(repository);
+    }
+
+    public async Task<StudentContext> BuildAsync()
+    {
+        // Bekleyen tekrar sayısı Analytics ile aynı kaynağı kullanır
+        // (PendingReviewConsistencyTests buna bağlıdır).
+        var reviews = (long)await SafeAsync(async () => (long)await _content.GetPendingReviewCountAsync());
+        var tasks = await SafeCountAsync("SELECT COUNT(*) AS n FROM study_tasks WHERE status <> 'done'");
+        var cards = await SafeCountAsync("SELECT COUNT(*) AS n FROM flashcards WHERE is_mastered = 0");
+        var topics = await SafeCountAsync("SELECT COUNT(*) AS n FROM content_topics WHERE content_status = 'ready'");
+
+        var weakTopics = new List<string>();
+        try
+        {
+            var rows = await _repository.QueryAsync(
+                """
+                SELECT ct.title AS title, tp.status AS status
+                FROM topic_progress tp
+                JOIN content_topics ct ON ct.stable_key = tp.topic_key
+                WHERE tp.status IN ('in_progress','needs_review')
+                ORDER BY tp.updated_at DESC
+                LIMIT 5;
+                """);
+            weakTopics.AddRange(rows.Select(r =>
+            {
+                var title = r.Text("title");
+                var status = r.Text("status");
+                var label = status == "needs_review" ? "tekrar gerekli" : "geliştiriliyor";
+                return $"{title} ({label})";
+            }));
+        }
+        catch { /* tablo boş veya şema farklı: bağlam bu bölüm olmadan kurulur */ }
+
+        var reasons = new List<string>();
+        try
+        {
+            var rows = await _repository.QueryAsync(
+                """
+                SELECT COALESCE(NULLIF(TRIM(mistake_reason), ''), 'Bilinmiyor') AS reason, COUNT(*) AS n
+                FROM question_errors WHERE is_mastered = 0
+                GROUP BY reason ORDER BY n DESC LIMIT 3;
+                """);
+            reasons.AddRange(rows.Select(r => $"{r.Text("reason")} ({r.Text("n")})"));
+        }
+        catch { /* yukarıdaki gibi */ }
+
+        return new StudentContext(
+            (int)reviews, (int)tasks, (int)cards, (int)topics, weakTopics, reasons);
+    }
+
+    private static async Task<long> SafeAsync(Func<Task<long>> action)
+    {
+        try { return await action(); }
+        catch { return 0; }
+    }
+
+    private async Task<long> SafeCountAsync(string sql)
+    {
+        try
+        {
+            var rows = await _repository.QueryAsync(sql);
+            if (rows.Count == 0 || !rows[0].Values.TryGetValue("n", out var value) || value is null)
+            {
+                return 0;
+            }
+            return Convert.ToInt64(value);
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+}

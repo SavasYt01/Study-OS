@@ -1,0 +1,333 @@
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using StudyOS.App.Data;
+using StudyOS.App.Services.Learning;
+
+namespace StudyOS.App.Services.Integration;
+
+/// <summary>Öğretmen sağlayıcılarının ortak arayüzü.</summary>
+public interface IAiTutorProvider
+{
+    string Kind { get; }
+    /// <summary>Sağlayıcının şu anda kullanılabilir olup olmadığını hızlıca denetler.</summary>
+    Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default);
+    Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Ağ isteği yapmayan kural tabanlı öğretmen (Mod 1). Her zaman kullanılabilir.</summary>
+public sealed class OfflineTutorProvider : IAiTutorProvider
+{
+    public const string KindName = "offline";
+    private readonly OfflineTutorService _service = new();
+
+    public string Kind => KindName;
+
+    public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult((true, "Çevrimdışı kural tabanlı öğretmen hazır."));
+
+    public Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default) =>
+        _service.AnswerAsync(question, context);
+}
+
+/// <summary>
+/// Yerel Ollama sağlayıcısı (Mod 2). Varsayılan uç nokta
+/// http://localhost:11434'dür; model bilgisayarın RAM'ine göre kullanıcı
+/// tarafından seçilir. Uygulama Ollama olmadan da tam çalışır.
+/// </summary>
+public sealed class OllamaTutorProvider : IAiTutorProvider
+{
+    public const string KindName = "ollama";
+    private readonly HttpClient _http;
+    private readonly string _endpoint;
+    private readonly string _model;
+
+    public OllamaTutorProvider(HttpClient? httpClient = null, string? endpoint = null, string? model = null)
+    {
+        _http = httpClient ?? new HttpClient();
+        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "http://localhost:11434" : endpoint.TrimEnd('/');
+        _model = string.IsNullOrWhiteSpace(model) ? "llama3.2:3b" : model!;
+    }
+
+    public string Kind => KindName;
+
+    public async Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(3));
+        try
+        {
+            using var response = await _http.GetAsync($"{_endpoint}/api/tags", timeout.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+                return (false, $"Ollama yanıt verdi ama beklenmeyen durum döndü: {(int)response.StatusCode}.");
+            }
+            return (true, $"Ollama erişilebilir ({_endpoint}); model: {_model}.");
+        }
+        catch (OperationCanceledException)
+        {
+            return (false, "Ollama'ya ulaşılamadı (zaman aşımı). Yerel model çalışmıyor olabilir; öğretmen çevrimdışı moda döner.");
+        }
+        catch (Exception ex)
+        {
+            return (false, "Ollama'ya ulaşılamadı: " + ex.Message);
+        }
+    }
+
+    public async Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default)
+    {
+        var systemPrompt =
+            "Sen Türkçe konuşan sabırlı bir öğretmensin. Kısa ve anlaşılır yanıt ver. " +
+            "Öğrencinin durumu: bekleyen tekrar " + context.PendingReviews +
+            ", açık görev " + context.OpenTasks +
+            ", ustalaşmamış kart " + context.UnmasteredCards +
+            (context.WeakTopics.Count > 0
+                ? ", zayıf konular: " + string.Join(", ", context.WeakTopics.Take(3))
+                : string.Empty) + ".";
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+
+        var payload = new
+        {
+            model = _model,
+            system = systemPrompt,
+            prompt = question,
+            stream = false,
+            options = new { temperature = 0.3, num_predict = 400 }
+        };
+
+        using var response = await _http.PostAsJsonAsync($"{_endpoint}/api/generate", payload, timeout.Token);
+        response.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        var text = doc.RootElement.TryGetProperty("response", out var value)
+            ? value.GetString()
+            : null;
+        return string.IsNullOrWhiteSpace(text)
+            ? "Yerel model boş yanıt döndürdü."
+            : text.Trim();
+    }
+}
+
+/// <summary>
+/// OpenAI-uyumlu harici sağlayıcı (Mod 3). Uç nokta ve model app_settings
+/// üzerinden alınır; API anahtarı DPAPI ile şifreli saklanır, kaynak koda ve
+/// günlüklere yazılmaz. Kota/bitmeyen ücretsiz erişim durumunda öğretmen
+/// çevrimdışı moda döner.
+/// </summary>
+public sealed class ExternalTutorProvider : IAiTutorProvider
+{
+    public const string KindName = "external";
+    private readonly HttpClient _http;
+    private readonly string _endpoint;
+    private readonly string _model;
+    private readonly string? _apiKey;
+
+    public ExternalTutorProvider(HttpClient? httpClient = null, string? endpoint = null, string? model = null, string? apiKey = null)
+    {
+        _http = httpClient ?? new HttpClient();
+        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://api.openai.com/v1" : endpoint.TrimEnd('/');
+        _model = string.IsNullOrWhiteSpace(model) ? "gpt-4o-mini" : model!;
+        _apiKey = apiKey;
+    }
+
+    public string Kind => KindName;
+
+    public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            return Task.FromResult((false, "Harici sağlayıcı için API anahtarı girilmemiş. Ayarlar → Yapay Zekâ bölümünden anahtar ekle; anahtar olmadan öğretmen çevrimdışı çalışır."));
+        }
+        return Task.FromResult((true, $"Harici sağlayıcı yapılandırıldı ({_endpoint}, model: {_model}). Anahtar cihazda şifreli saklanır."));
+    }
+
+    public async Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            throw new InvalidOperationException("API anahtarı yok.");
+        }
+
+        var systemPrompt =
+            "Sen Türkçe konuşan sabırlı bir öğretmensin. Kısa ve anlaşılır yanıt ver, doğrudan cevabı söylemeden önce düşünmeye yönlendir. " +
+            "Öğrencinin durumu: bekleyen tekrar " + context.PendingReviews +
+            ", açık görev " + context.OpenTasks +
+            ", ustalaşmamış kart " + context.UnmasteredCards +
+            (context.WeakTopics.Count > 0
+                ? ", zayıf konular: " + string.Join(", ", context.WeakTopics.Take(3))
+                : string.Empty) + ".";
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(45));
+
+        var payload = new
+        {
+            model = _model,
+            messages = new object[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = question }
+            },
+            temperature = 0.3,
+            max_tokens = 400
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_endpoint}/chat/completions")
+        {
+            Content = JsonContent.Create(payload)
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _apiKey);
+
+        using var response = await _http.SendAsync(request, timeout.Token);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+            response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            throw new InvalidOperationException("API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+        }
+        if ((int)response.StatusCode == 429)
+        {
+            throw new InvalidOperationException("Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+        }
+        response.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        var text = doc.RootElement.TryGetProperty("choices", out var choices) &&
+                   choices.GetArrayLength() > 0 &&
+                   choices[0].TryGetProperty("message", out var message) &&
+                   message.TryGetProperty("content", out var content)
+            ? content.GetString()
+            : null;
+        return string.IsNullOrWhiteSpace(text)
+            ? "Harici model boş yanıt döndürdü."
+            : text.Trim();
+    }
+}
+
+/// <summary>
+/// Sağlayıcı seçimi ve geri dönüş (fallback) yönetimi. Kullanıcının seçtiği
+/// sağlayıcı kullanılamazsa hatayı açıkça bildirir ve çevrimdışı öğretmene
+/// döner; yanıtın hangi moddan geldiği etiketle bildirilir.
+/// </summary>
+public sealed class AiProviderManager
+{
+    public sealed record TutorAnswer(string Answer, string ProviderKind, string? FallbackReason);
+
+    private readonly Func<string, Task<IAiTutorProvider>> _providerFactory;
+
+    public AiProviderManager(Func<string, Task<IAiTutorProvider>> providerFactory)
+    {
+        _providerFactory = providerFactory;
+    }
+
+    public async Task<TutorAnswer> AskAsync(
+        string preferredKind, string question, StudentContext context, CancellationToken cancellationToken = default)
+    {
+        var offline = new OfflineTutorProvider();
+        if (preferredKind == OfflineTutorProvider.KindName)
+        {
+            return new TutorAnswer(await offline.AnswerAsync(question, context, cancellationToken), OfflineTutorProvider.KindName, null);
+        }
+
+        var provider = await _providerFactory(preferredKind);
+        try
+        {
+            var (available, message) = await provider.CheckAvailabilityAsync(cancellationToken);
+            if (!available)
+            {
+                return new TutorAnswer(
+                    await offline.AnswerAsync(question, context, cancellationToken),
+                    OfflineTutorProvider.KindName,
+                    message);
+            }
+
+            var answer = await provider.AnswerAsync(question, context, cancellationToken);
+            return new TutorAnswer(answer, provider.Kind, null);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return new TutorAnswer(
+                await offline.AnswerAsync(question, context, cancellationToken),
+                OfflineTutorProvider.KindName,
+                "Sağlayıcı yanıt vermedi (zaman aşımı).");
+        }
+        catch (Exception ex)
+        {
+            return new TutorAnswer(
+                await offline.AnswerAsync(question, context, cancellationToken),
+                OfflineTutorProvider.KindName,
+                $"Sağlayıcı hatası: {ex.Message}");
+        }
+    }
+}
+
+/// <summary>
+/// app_settings üzerindeki AI yapılandırmasını okur/yazar. API anahtarı DPAPI
+/// (CurrentUser) ile şifrelenip base64 olarak saklanır; düz metin yazılmaz.
+/// </summary>
+public static class AiSettingsStore
+{
+    public const string ProviderKey = "ai_provider";
+    public const string OllamaEndpointKey = "ai_ollama_endpoint";
+    public const string OllamaModelKey = "ai_ollama_model";
+    public const string ExternalEndpointKey = "ai_external_endpoint";
+    public const string ExternalModelKey = "ai_external_model";
+    public const string ExternalKeyEncKey = "ai_external_key_enc";
+
+    private static readonly byte[] Entropy = "StudyOS.AiTutor.v1"u8.ToArray();
+
+    public static async Task<string> GetAsync(EntityRepository repository, string key, string? fallback = null)
+    {
+        try
+        {
+            var rows = await repository.QueryAsync(
+                "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
+            return rows.Count > 0 ? rows[0].Text("value") ?? fallback ?? string.Empty : fallback ?? string.Empty;
+        }
+        catch
+        {
+            return fallback ?? string.Empty;
+        }
+    }
+
+    public static async Task SetAsync(EntityRepository repository, string key, string value)
+    {
+        await repository.ExecuteAsync(
+            """
+            INSERT INTO app_settings(key, value, updated_at) VALUES ($key, $value, CURRENT_TIMESTAMP)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
+            """, ("$key", (object?)key), ("$value", value));
+    }
+
+    public static string Protect(string plain)
+    {
+        if (string.IsNullOrEmpty(plain)) return string.Empty;
+        try
+        {
+            return Convert.ToBase64String(
+                System.Security.Cryptography.ProtectedData.Protect(
+                    Encoding.UTF8.GetBytes(plain), Entropy, System.Security.Cryptography.DataProtectionScope.CurrentUser));
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            throw new InvalidOperationException("API anahtarı bu cihazda şifrelenemedi (DPAPI kullanılamıyor).");
+        }
+    }
+
+    public static string? Unprotect(string stored)
+    {
+        if (string.IsNullOrWhiteSpace(stored)) return null;
+        try
+        {
+            var bytes = System.Security.Cryptography.ProtectedData.Unprotect(
+                Convert.FromBase64String(stored), Entropy, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+            return Encoding.UTF8.GetString(bytes);
+        }
+        catch (Exception ex) when (ex is FormatException or System.Security.Cryptography.CryptographicException)
+        {
+            return null;
+        }
+    }
+}

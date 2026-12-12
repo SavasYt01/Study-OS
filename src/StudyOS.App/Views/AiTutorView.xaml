@@ -32,6 +32,19 @@
 
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
+                        <TextBlock Text="ÖĞRETMEN MODU" Style="{StaticResource FieldLabelStyle}" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                            <ComboBox ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}"
+                                      Width="200" AutomationProperties.Name="Öğretmen modu seçimi" />
+                            <Button Content="Bağlantıyı test et" Command="{Binding CheckProviderCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ProviderStatusMessage}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="{StaticResource SpacingBottom8}" />
+                        <TextBlock Text="{Binding FallbackNotice}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
+                                   Visibility="{Binding FallbackNotice, Converter={StaticResource StringToVisibility}}" />
                         <TextBlock Text="SORUN" Style="{StaticResource FieldLabelStyle}" />
                         <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="84" TextWrapping="Wrap"
