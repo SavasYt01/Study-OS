@@ -20,6 +20,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private readonly EducationContentService _content;
     private readonly StudentContextService _studentContext;
     private readonly AiProviderManager _manager;
+    private CancellationTokenSource? _askCts;
 
     public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null, IDeleteConfirmation? confirmation = null)
     {
@@ -63,6 +64,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanEditPrompt));
         AskCommand.NotifyCanExecuteChanged();
+        CancelAskCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnPromptChanged(string value) => AskCommand.NotifyCanExecuteChanged();
@@ -144,6 +146,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
     }
 
+    /// <summary>Faz 6: devam eden yapay zekâ yanıtını iptal eder.</summary>
+    [RelayCommand(CanExecute = nameof(IsBusy))]
+    private void CancelAsk() => _askCts?.Cancel();
+
     [RelayCommand(CanExecute = nameof(CanAsk))]
     public async Task AskAsync()
     {
@@ -157,11 +163,25 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
 
         IsBusy = true;
+        _askCts = new CancellationTokenSource();
+        var askToken = _askCts.Token;
         try
         {
+            // Faz 6: kaynak arama niyeti — YouTube araması AI zincirine bağlanır.
+            // Anahtar yoksa/kota dolduysa FallbackNotice ile normal AI yanıtına devam edilir.
+            string? searchNotice = null;
+            if (IsVideoSearchRequest(question))
+            {
+                if (await TryAnswerWithVideoSearchAsync(question, askToken))
+                {
+                    return;
+                }
+                searchNotice = FallbackNotice;
+            }
+
             var context = await _studentContext.BuildAsync();
             var preferredKind = await ResolvePreferredKindAsync();
-            var answer = await _manager.AskAsync(preferredKind, question, context);
+            var answer = await _manager.AskAsync(preferredKind, question, context, askToken);
 
             if (answer.FallbackReason is not null)
             {
@@ -169,7 +189,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
             }
             else
             {
-                FallbackNotice = null;
+                // Faz 6: kaynak arama bildirimi, sağlayıcı yanıtının üstüne korunur.
+                FallbackNotice = searchNotice;
             }
 
             var label = answer.ProviderKind switch
@@ -189,6 +210,12 @@ public sealed partial class AiTutorViewModel : ObservableObject
             History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {answer.Answer}");
             Prompt = string.Empty;
         }
+        catch (OperationCanceledException)
+        {
+            // Faz 6: kullanıcı yanıtı durdurdu; hata değil, açık durum mesajı.
+            ErrorMessage = null;
+            ProviderStatusMessage = "Yanıt iptal edildi; istediğin zaman yeniden sorabilirsin.";
+        }
         catch (Exception ex)
         {
             ErrorMessage = "Yanıt üretilemedi: " + ex.Message;
@@ -197,7 +224,46 @@ public sealed partial class AiTutorViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            _askCts = null;
         }
+    }
+
+    /// <summary>Faz 6: "video bul/ara" sorularını gerçek YouTube aramasına yönlendirir.</summary>
+    private static bool IsVideoSearchRequest(string question)
+    {
+        var lower = question.ToLowerInvariant().Replace("\u0130", "i");
+        return lower.Contains("video")
+            && (lower.Contains("bul") || lower.Contains("ara") || lower.Contains("öner") || lower.Contains("oner"));
+    }
+
+    /// <summary>
+    /// Faz 6: kayıtlı YouTube API anahtarıyla gerçek arama yapar. Başarılıysa
+    /// sonucu yanıt olarak kaydedip true döner; anahtar/kota/çevrimdışı
+    /// durumunda nedeni FallbackNotice'a yazıp false döner (sahte sonuç yok).
+    /// </summary>
+    private async Task<bool> TryAnswerWithVideoSearchAsync(string question, CancellationToken token)
+    {
+        var apiKey = await AiSettingsStore.GetAsync(_repository, "youtube_api_key");
+        var outcome = await new YouTubeService().SearchAsync(question, apiKey, token);
+        if (!outcome.Succeeded)
+        {
+            FallbackNotice = outcome.ErrorMessage;
+            return false;
+        }
+
+        var lines = outcome.Videos.Take(5)
+            .Select(v => "\u2022 " + v.Title + " \u2014 " + v.Channel + " (" + v.WatchUrl + ")");
+        var answer = "YouTube'da bulunan ders videolar\u0131 (YouTube Data API):\n" + string.Join("\n", lines);
+        await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
+        {
+            ["prompt"] = question,
+            ["response"] = answer,
+            ["context_key"] = "youtube"
+        });
+        Response = answer;
+        History.Insert(0, "Sen: " + question + "\n\u00D6\u011Fretmen [Kaynak]: " + answer);
+        Prompt = string.Empty;
+        return true;
     }
 
     private async Task<IAiTutorProvider> CreateProviderAsync(string kind)

@@ -68,6 +68,11 @@
                                     <TextBlock Text="Sor" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
+                            <Button Command="{Binding CancelAskCommand}" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="10,0,0,0" Padding="10,6" AutomationProperties.Name="Durdur"
+                                    ToolTip="Devam eden yapay zekâ yanıtını iptal et">
+                                <TextBlock Text="Durdur" VerticalAlignment="Center" />
+                            </Button>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center"
                                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                                 <ProgressBar Width="90" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
