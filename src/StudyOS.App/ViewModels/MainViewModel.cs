@@ -100,7 +100,7 @@ public partial class MainViewModel : ObservableObject
         _learning = new LearningHubViewModel(educationContent, entities);
         _recommendationService = new RecommendationService(entities);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
-        _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities));
+        _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities), entities);
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
         _wrongBook = new WrongBookViewModel(wrongService, exportService: new ExportService(entities));
         _englishHub = new EnglishHubViewModel(new VocabularyService(entities));

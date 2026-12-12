@@ -25,6 +25,16 @@ public sealed class BoolToStringConverter : IValueConverter
         Binding.DoNothing;
 }
 
+/// <summary>Faz 1: odak modu düğme etiketi — açıkken kapatma, kapalıyken açma.</summary>
+public sealed class BoolToFocusLabelConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is bool flag && flag ? "Odak modundan çık" : "Odak modu";
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}
+
 /// <summary>Boş metin taşıyan bileşen parçalarını (alt başlık, hata vb.) gizler.</summary>
 public sealed class StringToVisibilityConverter : IValueConverter
 {

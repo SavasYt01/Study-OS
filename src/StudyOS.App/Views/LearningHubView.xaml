@@ -8,6 +8,7 @@
         <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
+        <converters:BoolToFocusLabelConverter x:Key="BoolToFocusLabel" />
     </UserControl.Resources>
     <DockPanel>
         <Border Padding="14">
@@ -16,6 +17,8 @@
                     <Setter Property="DockPanel.Dock" Value="Left" />
                     <Setter Property="Width" Value="248" />
                     <Setter Property="Margin" Value="0,0,14,0" />
+                    <!-- Faz 1: odak modu sol paneli gizler; kompakt kırılımda panel üsttedir. -->
+                    <Setter Property="Visibility" Value="{Binding IsFocusMode, Converter={StaticResource InverseBoolToVisibility}}" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
                             <Setter Property="DockPanel.Dock" Value="Top" />
@@ -108,6 +111,70 @@
                     <TextBlock Text="İçerik yükleniyor…" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
                                VerticalAlignment="Center" />
                 </StackPanel>
+
+                <!-- Faz 1: görsel öğrenme haritası — düğümler gerçek konu durumlarıdır, sıralama rota sırasıdır -->
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}"
+                        Visibility="{Binding HasMapNodes, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <TextBlock Text="&#xE836;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                       Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                            <TextBlock Text="Öğrenme haritası" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                            <!-- Odak modu düğmesi haritanın yanında: ders sırasında dikkat dağıtıcıyı gizler. -->
+                            <Button Content="{Binding IsFocusMode, Converter={StaticResource BoolToFocusLabel}}" VerticalAlignment="Center"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="10,0,0,0"
+                                    Command="{Binding ToggleFocusModeCommand}"
+                                    AutomationProperties.Name="Odak modu"
+                                    ToolTip="Sol paneli gizler; ders sırasında dikkat dağıtıcıyı azaltır." />
+                        </StackPanel>
+                        <ItemsControl ItemsSource="{Binding MapNodes}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Command="{Binding DataContext.SelectMapNodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7" Margin="0,0,0,6"
+                                                AutomationProperties.Name="{Binding Title}"
+                                                ToolTip="{Binding StatusLabel}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Width="9" Height="9" VerticalAlignment="Center" Margin="0,0,7,0">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="{StaticResource TextMutedBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding StageKey}" Value="learning">
+                                                                    <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StageKey}" Value="improving">
+                                                                    <Setter Property="Fill" Value="{StaticResource CyanSoftBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StageKey}" Value="well_learned">
+                                                                    <Setter Property="Fill" Value="{StaticResource SuccessBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StageKey}" Value="needs_review">
+                                                                    <Setter Property="Fill" Value="{StaticResource WarningBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeMeta}" VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" MaxWidth="170" />
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Text="→" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                                   VerticalAlignment="Center" Margin="6,0,6,6" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
                 <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
                     <StackPanel>

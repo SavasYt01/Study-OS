@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 
 namespace StudyOS.App.ViewModels;
 
@@ -14,10 +16,14 @@ namespace StudyOS.App.ViewModels;
 public sealed partial class CourseCenterViewModel : ObservableObject
 {
     private readonly CourseCenterService _service;
+    private readonly EntityRepository _entities;
+    private readonly YouTubeService _youTube = new();
+    private readonly WikimediaService _wikimedia = new();
 
-    public CourseCenterViewModel(CourseCenterService service)
+    public CourseCenterViewModel(CourseCenterService service, EntityRepository entities)
     {
         _service = service;
+        _entities = entities;
     }
 
     public ObservableCollection<CourseOverview> Courses { get; } = [];
@@ -588,5 +594,133 @@ public sealed partial class CourseCenterViewModel : ObservableObject
     {
         StatusMessage = "";
         ErrorMessage = "";
+    }
+
+    // ---- Faz 2: içerik keşfi (YouTube API + Wikimedia; anahtar yoksa elle URL yolu korunur) ----
+
+    [ObservableProperty] private string discoverQuery = "";
+    [ObservableProperty] private IReadOnlyList<YouTubeVideo> discoverVideos = [];
+    [ObservableProperty] private string discoverMessage = "";
+    [ObservableProperty] private IReadOnlyList<WikimediaResult> wikiResults = [];
+    private CancellationTokenSource? _discoverCts;
+
+    public bool HasDiscoverVideos => DiscoverVideos.Count > 0;
+    public bool HasWikiResults => WikiResults.Count > 0;
+
+    partial void OnDiscoverVideosChanged(IReadOnlyList<YouTubeVideo> value) =>
+        OnPropertyChanged(nameof(HasDiscoverVideos));
+
+    partial void OnWikiResultsChanged(IReadOnlyList<WikimediaResult> value) =>
+        OnPropertyChanged(nameof(HasWikiResults));
+
+    /// <summary>YouTube API anahtarı app_settings'ten okunur; kaynak koda asla yazılmaz.</summary>
+    private async Task<string?> GetYouTubeApiKeyAsync()
+    {
+        try
+        {
+            var rows = await _entities.QueryAsync(
+                "SELECT value FROM app_settings WHERE key = $key;", ("$key", "youtube_api_key"));
+            return rows.Count > 0 ? rows[0].Text("value") : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SearchVideosAsync()
+    {
+        _discoverCts?.Cancel();
+        _discoverCts = new CancellationTokenSource();
+        var token = _discoverCts.Token;
+        IsBusy = true;
+        try
+        {
+            DiscoverMessage = "YouTube'da aranıyor…";
+            var apiKey = await GetYouTubeApiKeyAsync();
+            var outcome = await _youTube.SearchAsync(DiscoverQuery, apiKey, token);
+            DiscoverVideos = outcome.Videos;
+            DiscoverMessage = outcome.Succeeded
+                ? (outcome.Videos.Count == 0
+                    ? "Bu aramada video bulunamadı; farklı anahtar kelimeler dene."
+                    : $"{outcome.Videos.Count} video bulundu. Bir konu seçip 'Konuya ekle' ile dersine bağlayabilirsin.")
+                : outcome.ErrorMessage ?? "Arama başarısız oldu.";
+        }
+        catch (OperationCanceledException)
+        {
+            // Yeni arama eskisini iptal etti; normal akış.
+        }
+        catch (Exception exception)
+        {
+            DiscoverMessage = "Arama başarısız oldu: " + exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddDiscoveredVideoAsync(YouTubeVideo? video)
+    {
+        ClearMessages();
+        if (video is null) return;
+        if (SelectedTopic is null)
+        {
+            ErrorMessage = "Videoyu eklemek için önce bir konu seç.";
+            return;
+        }
+        try
+        {
+            var result = await _service.AddYouTubeAsync(SelectedTopic.Id, video.WatchUrl, video.Title);
+            StatusMessage = result.Success ? result.Message : result.Message;
+            if (result.Success) await ReloadDetailAsync();
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Video eklenemedi: " + exception.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SearchWikiAsync()
+    {
+        _discoverCts?.Cancel();
+        _discoverCts = new CancellationTokenSource();
+        var token = _discoverCts.Token;
+        IsBusy = true;
+        try
+        {
+            var outcome = await _wikimedia.SearchAsync(DiscoverQuery, token);
+            WikiResults = outcome.Results;
+            DiscoverMessage = outcome.Succeeded
+                ? (outcome.Results.Count == 0
+                    ? "Bu aramada Wikipedia makalesi bulunamadı."
+                    : WikimediaService.LicenseLabel)
+                : outcome.ErrorMessage ?? "Arama başarısız oldu.";
+        }
+        catch (OperationCanceledException)
+        {
+            // Yeni arama eskisini iptal etti; normal akış.
+        }
+        catch (Exception exception)
+        {
+            DiscoverMessage = "Arama başarısız oldu: " + exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenDiscoveredLink(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        if (!EducationLinkOpener.Open(url))
+        {
+            DiscoverMessage = "Bağlantı güvenli olmadığı için açılmadı (yalnızca http/https).";
+        }
     }
 }

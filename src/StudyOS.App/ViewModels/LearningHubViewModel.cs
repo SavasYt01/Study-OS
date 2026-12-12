@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -1106,7 +1107,43 @@ public sealed partial class LearningHubViewModel : ObservableObject
         TrackInProgressCount = total - TrackLearnedCount - TrackNeedsReviewCount;
         TrackSummaryLabel = $"{TrackLearnedCount}/{total} konu öğrenildi · " +
                             $"{TrackInProgressCount} çalışılıyor · {TrackNeedsReviewCount} tekrar gerekli";
+        RebuildLearningMap();
     }
+
+    /// <summary>
+    /// Faz 1: görsel öğrenme haritası. Her düğüm gerçek konu durumunu taşır;
+    /// sıralama rotanın takip sırasıdır (dekoratif düğüm yoktur).
+    /// </summary>
+    private void RebuildLearningMap()
+    {
+        MapNodes.Clear();
+        foreach (var topic in Topics)
+        {
+            MapNodes.Add(new LearningMapNodeViewModel(
+                topic.Key, topic.Title, topic.StageKey, topic.StatusLabel));
+        }
+        OnPropertyChanged(nameof(HasMapNodes));
+    }
+
+    public bool HasMapNodes => MapNodes.Count > 0;
+
+    public ObservableCollection<LearningMapNodeViewModel> MapNodes { get; } = [];
+
+    [RelayCommand]
+    private Task SelectMapNodeAsync(LearningMapNodeViewModel node) =>
+        RunGuardedAsync(generation =>
+        {
+            var match = Topics.FirstOrDefault(topic => topic.Key == node.TopicKey);
+            if (match is null) return Task.CompletedTask;
+            SelectedTopic = match;
+            return SelectTopicCoreAsync(match, generation);
+        }, "Harita düğümü seçilemedi");
+
+    // Faz 1: odak modu — sol panel gizlenir, dikkat dağıtıcı azalır.
+    [ObservableProperty] private bool isFocusMode;
+
+    [RelayCommand]
+    private void ToggleFocusMode() => IsFocusMode = !IsFocusMode;
 
     [ObservableProperty] private string trackSummaryLabel = "";
     [ObservableProperty] private int trackLearnedCount;
@@ -1238,4 +1275,16 @@ public sealed partial class LearningHubViewModel : ObservableObject
         var history = await _service.GetReviewHistoryAsync();
         if (IsCurrent(generation)) ReviewHistory = history;
     }
+}
+
+/// <summary>
+/// Faz 1: öğrenme haritası düğümü. StageKey gerçek konu durumudur
+/// (LearningProgressPolicy anahtarları); XAML renk eşlemesi yapar.
+/// </summary>
+public sealed class LearningMapNodeViewModel(string topicKey, string title, string stageKey, string statusLabel)
+{
+    public string TopicKey { get; } = topicKey;
+    public string Title { get; } = title;
+    public string StageKey { get; } = stageKey;
+    public string StatusLabel { get; } = statusLabel;
 }
