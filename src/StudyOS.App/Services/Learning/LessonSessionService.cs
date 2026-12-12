@@ -33,6 +33,9 @@ public static class MasteryStateLabels
 /// <summary>Mastery değerlendirme sonucu: durum + gerekçesi (kullanıcıya gösterilir).</summary>
 public sealed record MasteryResult(MasteryState State, string Reason);
 
+/// <summary>Seviye doğrulama sonucu (Faz 5): kanıt kaydedildi mi + açık mesaj + güncel mastery.</summary>
+public sealed record MasteryVerificationResult(bool Verified, string Message, MasteryResult Mastery);
+
 /// <summary>
 /// Ders oturumu + kanıt tabanlı mastery (Faz 1 + Faz 3 çekirdeği).
 ///
@@ -118,9 +121,9 @@ public sealed class LessonSessionService(EntityRepository entities)
     public async Task AddEvidenceAsync(string topicKey, string eventType, string source,
         long? sessionId = null, double weight = 1.0, CancellationToken cancellationToken = default)
     {
-        if (eventType is not ("correct" or "wrong" or "recall" or "regression"))
+        if (eventType is not ("correct" or "wrong" or "recall" or "regression" or "verify"))
             throw new ArgumentOutOfRangeException(nameof(eventType), "Geçersiz kanıt tipi.");
-        if (source is not ("exercise" or "quiz" or "review" or "mission"))
+        if (source is not ("exercise" or "quiz" or "review" or "mission" or "verification"))
             throw new ArgumentOutOfRangeException(nameof(source), "Geçersiz kanıt kaynağı.");
         if (weight <= 0)
             throw new ArgumentOutOfRangeException(nameof(weight), "Kanıt ağırlığı pozitif olmalıdır.");
@@ -168,7 +171,7 @@ public sealed class LessonSessionService(EntityRepository entities)
         {
             var weight = row.Number("weight");
             var type = row.Text("event_type");
-            score += type is "correct" or "recall" ? weight : -weight;
+            score += type is "correct" or "recall" or "verify" ? weight : -weight;
             lastEvidenceAt ??= row.Text("recorded_at");
         }
 
@@ -179,7 +182,7 @@ public sealed class LessonSessionService(EntityRepository entities)
             ("$topic", topicKey)))
         {
             var weight = row.Number("weight");
-            lifetimeScore += row.Text("event_type") is "correct" or "recall" ? weight : -weight;
+            lifetimeScore += row.Text("event_type") is "correct" or "recall" or "verify" ? weight : -weight;
         }
 
         // Son kanıt zamanı: tüm kanıtların en yenisi (pencere dışı da sayılır).
@@ -218,5 +221,80 @@ public sealed class LessonSessionService(EntityRepository entities)
 
         var reason = $"Son 14 günde {score:0} puan kanıt ({rows.Count} olay).";
         return new MasteryResult(state, reason);
+    }
+
+    /// <summary>
+    /// Seviye doğrulama (Faz 5): "Tamamlamak öğrenmek değildir" kuralı.
+    /// Yetkin/Öğrenildi seviyesindeki konu için ayrı bir 'verify' kanıtı kaydeder;
+    /// konu ilerlemesini kanıta dayalı 'learned' durumuna taşır. Yetkin altındaki
+    /// konu doğrulanamaz; eksik gerekçe kullanıcıya açıkça söylenir.
+    /// </summary>
+    public async Task<MasteryVerificationResult> VerifyMasteryAsync(string topicKey)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey))
+            throw new InvalidOperationException("Konu anahtarı boş olamaz.");
+
+        var mastery = await ComputeMasteryAsync(topicKey);
+        if (mastery.State is not (MasteryState.Proficient or MasteryState.Mastered))
+        {
+            return new MasteryVerificationResult(false,
+                $"Doğrulama için en az Yetkin seviyesi gerekli; şu an {MasteryStateLabels.Label(mastery.State)}. {mastery.Reason}",
+                mastery);
+        }
+
+        // Çözülmemiş yanlış varsa doğrulama kabul edilmez (SetTopicStatusAsync kuralıyla aynı).
+        var openWrongBook = await entities.QueryAsync(
+            """
+            SELECT COUNT(DISTINCT e.id) AS n
+            FROM question_errors e
+            WHERE COALESCE(e.is_mastered, 0) = 0
+              AND (
+                EXISTS (
+                    SELECT 1 FROM question_error_review_links l
+                    JOIN lesson_quiz_map m ON m.question_id = l.question_id
+                    WHERE l.question_error_id = e.id AND m.topic_key = $key
+                )
+                OR EXISTS (
+                    SELECT 1 FROM question_error_review_links l
+                    JOIN learning_review_items i ON i.item_key = l.review_item_key
+                    WHERE l.question_error_id = e.id AND i.topic_key = $key
+                )
+              );
+            """,
+            ("$key", topicKey));
+        if (openWrongBook.Count > 0 && Convert.ToInt32(openWrongBook[0].Number("n")) > 0)
+        {
+            return new MasteryVerificationResult(false,
+                "Bu konuda çözülmemiş yanlışlar var. Önce tekrar listesindeki soruları doğru çözün; sonra doğrulamayı tekrar deneyin.",
+                mastery);
+        }
+
+        await AddEvidenceAsync(topicKey, "verify", "verification");
+        var updated = await ComputeMasteryAsync(topicKey);
+
+        await entities.ExecuteAsync(
+            """
+            UPDATE topic_progress SET status = 'learned',
+                learned_at = COALESCE(learned_at, CURRENT_TIMESTAMP),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE topic_key = $key AND status IN ('not_started','in_progress');
+            """,
+            ("$key", topicKey));
+
+        var topicExists = await entities.QueryAsync(
+            "SELECT 1 FROM content_topics WHERE stable_key = $key;", ("$key", topicKey));
+        if (topicExists.Count > 0)
+        {
+            await entities.InsertAsync("review_history", new Dictionary<string, object?>
+            {
+                ["topic_key"] = topicKey,
+                ["action"] = "verified",
+                ["note"] = $"Mastery doğrulaması geçti: {MasteryStateLabels.Label(updated.State)}"
+            });
+        }
+
+        return new MasteryVerificationResult(true,
+            $"Doğrulama kanıtı kaydedildi. Güncel durum: {MasteryStateLabels.Label(updated.State)}. {updated.Reason}",
+            updated);
     }
 }

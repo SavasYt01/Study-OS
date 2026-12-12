@@ -848,6 +848,31 @@ public sealed partial class LearningHubViewModel : ObservableObject
         }
     }
 
+    /// <summary>Faz 5: seviye doğrulama — ayrı 'verify' kanıtı kaydeder, konuyu learned yapar.</summary>
+    [RelayCommand]
+    private async Task VerifyMasteryAsync()
+    {
+        if (_lessonSessions is null || SelectedTopic is null) return;
+        try
+        {
+            var result = await _lessonSessions.VerifyMasteryAsync(SelectedTopic.Key);
+            if (result.Verified)
+            {
+                await RefreshMasteryAsync(_generation);
+                if (!IsCurrent(_generation)) return;
+                MasteryReason = result.Message;
+            }
+            else
+            {
+                MasteryReason = result.Message;
+            }
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.mastery.verify");
+        }
+    }
+
     /// <summary>Faz 2: konu gelişim raporu — tek kartlık gerçek veri özeti.</summary>
     [ObservableProperty] private TopicProgressReport? topicReport;
 

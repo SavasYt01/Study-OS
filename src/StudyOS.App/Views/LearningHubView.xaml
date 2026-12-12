@@ -613,6 +613,10 @@
                                     <Border Style="{StaticResource PillStyle}" Margin="10,0,0,0">
                                         <TextBlock Text="{Binding MasteryLabel}" FontWeight="SemiBold" />
                                     </Border>
+                                    <Button Content="Doğrula" Command="{Binding VerifyMasteryCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Padding="10,4" Margin="10,0,0,0"
+                                            ToolTip="Yetkin+ konuyu ayrı bir kanıtla doğrula; konu Öğrenildi durumuna geçer" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding MasteryReason}" FontSize="{StaticResource FontSizeMeta}"
                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />

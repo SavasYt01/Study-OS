@@ -33,7 +33,7 @@ public class SmartPlannerTests : IDisposable
     public async Task Migration_V24_CreatesBlockKindColumnsAndSkillEvents()
     {
         var versionRows = await _repository.QueryAsync("SELECT MAX(version) AS v FROM schema_version;");
-        Assert.Equal(24, Convert.ToInt32(versionRows[0].Number("v")));
+        Assert.True(Convert.ToInt32(versionRows[0].Number("v")) >= 24, "v24 şeması uygulanmış olmalı");
 
         var cols = await _repository.QueryAsync("PRAGMA table_info(weekly_plan_blocks);");
         var names = cols.Select(r => r.Text("name")).ToList();

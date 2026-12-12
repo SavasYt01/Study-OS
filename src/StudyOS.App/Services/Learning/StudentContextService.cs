@@ -16,7 +16,8 @@ public sealed record StudentContext(
     int WeeklyPlannedMinutes = 0,
     int WeeklyRecordedMinutes = 0,
     int WeeklyTotalBlocks = 0,
-    int WeeklyDoneBlocks = 0)
+    int WeeklyDoneBlocks = 0,
+    int VerificationReady = 0)
 {
     public bool HasData => PendingReviews > 0 || OpenTasks > 0 ||
                            UnmasteredCards > 0 || WeakTopics.Count > 0;
@@ -90,9 +91,22 @@ public sealed class StudentContextService
             return (summary.PlannedMinutes, summary.RecordedMinutes, summary.TotalBlocks, summary.DoneBlocks);
         }, (0, 0, 0, 0));
 
+        // Faz 5: Yetkin+ ama doğrulanmamış konu sayısı (14 günlük pencere, mastery_evidence).
+        var verificationReady = await SafeCountAsync("""
+            SELECT COUNT(*) AS n FROM (
+                SELECT me.topic_key
+                FROM mastery_evidence me
+                WHERE me.recorded_at >= datetime('now', '-14 days')
+                GROUP BY me.topic_key
+                HAVING SUM(CASE WHEN me.event_type IN ('correct', 'recall', 'verify') THEN me.weight ELSE -me.weight END) >= 5
+                   AND SUM(CASE WHEN me.event_type = 'verify' THEN 1 ELSE 0 END) = 0
+            );
+            """);
+
         return new StudentContext(
             (int)reviews, (int)tasks, (int)cards, (int)topics, weakTopics, reasons,
-            weekSummary.Item1, weekSummary.Item2, weekSummary.Item3, weekSummary.Item4);
+            weekSummary.Item1, weekSummary.Item2, weekSummary.Item3, weekSummary.Item4,
+            (int)verificationReady);
     }
 
     private static async Task<T> SafeAsync<T>(Func<Task<T>> action, T fallback)

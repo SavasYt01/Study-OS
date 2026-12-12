@@ -47,6 +47,15 @@ public sealed class OfflineTutorService
             return Task.FromResult($"Tekrar kuyruğunda {context.PendingReviews} açık kayıt var. Önce en eski tekrar tarihli olanları çöz; doğru cevapta aralık tek SRS kuralıyla uzar.{reasonPart}");
         }
 
+        if (lower.Contains("doğrula") || lower.Contains("dogrula") ||
+            lower.Contains("doğrulama") || lower.Contains("öğrendim mi") ||
+            lower.Contains("ogrendim mi"))
+        {
+            return Task.FromResult(context.VerificationReady == 0
+                ? "Doğrulamaya hazır konu yok. Bir konu Yetkin seviyesine ulaştığında ders ekranındaki 'Doğrula' düğmesi ayrı bir kanıt kaydeder ve konuyu Öğrenildi durumuna taşır."
+                : $"Doğrulamaya hazır {context.VerificationReady} konun var. Ders ekranında 'Doğrula' düğmesini kullan; doğrulama ayrı bir kanıt kaydeder ve konuyu Öğrenildi durumuna taşır.");
+        }
+
         if (lower.Contains("matematik") || lower.Contains("tyt") || lower.Contains("ayt") ||
             lower.Contains("yazılım") || lower.Contains("c#"))
         {

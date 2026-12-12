@@ -31,7 +31,8 @@ public static class DatabaseSchema
     public const int Version22 = 22;
     public const int Version23 = 23;
     public const int Version24 = 24;
-    public const int CurrentVersion = Version24;
+    public const int Version25 = 25;
+    public const int CurrentVersion = Version25;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1085,9 +1086,9 @@ public static class DatabaseSchema
         CREATE TABLE IF NOT EXISTS mastery_evidence (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
-            event_type TEXT NOT NULL CHECK (event_type IN ('correct','wrong','recall','regression')),
+            event_type TEXT NOT NULL CHECK (event_type IN ('correct','wrong','recall','regression','verify')),
             weight REAL NOT NULL DEFAULT 1.0 CHECK (weight > 0),
-            source TEXT NOT NULL DEFAULT 'exercise' CHECK (source IN ('exercise','quiz','review','mission')),
+            source TEXT NOT NULL DEFAULT 'exercise' CHECK (source IN ('exercise','quiz','review','mission','verification')),
             session_id INTEGER NULL REFERENCES learning_sessions(id) ON DELETE SET NULL,
             recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
@@ -1150,6 +1151,34 @@ public static class DatabaseSchema
         """;
 
     public static readonly string[] Version24Tables = ["english_skill_events"];
+
+    // v25: Faz 5 — mastery_evidence CHECK kısıtlarına 'verify' kanıt tipi ve
+    // 'verification' kaynağı eklendi. SQLite CHECK kısıtı ALTER ile değiştirilemez;
+    // tablo veri korunarak yeniden kurulur (12 adımlı rebuild). Eklemeli ve
+    // geriye dönük uyumlu: hiçbir satır silinmez, kolon yapısı değişmez.
+    public const string Version25Script = """
+        CREATE TABLE mastery_evidence_v25 (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            event_type TEXT NOT NULL CHECK (event_type IN ('correct','wrong','recall','regression','verify')),
+            weight REAL NOT NULL DEFAULT 1.0 CHECK (weight > 0),
+            source TEXT NOT NULL DEFAULT 'exercise' CHECK (source IN ('exercise','quiz','review','mission','verification')),
+            session_id INTEGER NULL REFERENCES learning_sessions(id) ON DELETE SET NULL,
+            recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        INSERT INTO mastery_evidence_v25 (id, topic_key, event_type, weight, source, session_id, recorded_at)
+            SELECT id, topic_key, event_type, weight, source, session_id, recorded_at FROM mastery_evidence;
+
+        DROP TABLE mastery_evidence;
+
+        ALTER TABLE mastery_evidence_v25 RENAME TO mastery_evidence;
+
+        CREATE INDEX IF NOT EXISTS ix_mastery_evidence_topic
+            ON mastery_evidence(topic_key, recorded_at);
+        """;
+
+    public static readonly string[] Version25Tables = [];
 
     public static readonly string[] Version1Tables =
     [
