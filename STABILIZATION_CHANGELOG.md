@@ -235,3 +235,49 @@ dönüşür ve "Öğrenmeye Başla" tek tıkla bugünün önerisine götürür.
 - Open Library bölümü isteğe bağlıdır ve çevrimdışıyken açık durum mesajı gösterir.
 - Kelime kartları SRS'e (AnkiConnect) aktarımı Faz 7'de değerlendirildi ancak Anki
   çalışmıyorsa gereksiz bağımlılık olacağından bu turda eklenmedi.
+
+## Dönüşüm Fazları 1–7 — Ultimate Learning Platform (bu oturum)
+
+Denetim raporu: `STUDY_OS_TRANSFORMATION_AUDIT.md`. Tüm fazlar eklemeli; mevcut modüller genişletildi, paralel ikinci sistem yazılmadı.
+
+### Faz 1 — Öğrenme haritası ve odak modu (Öğrenme Merkezi)
+
+- `ViewModels/LearningHubViewModel.cs`: `MapNodes` (gerçek konu durumundan üretilen öğrenme haritası), `RebuildLearningMap()`, `SelectMapNodeCommand`, `IsFocusMode` + `ToggleFocusModeCommand`
+- `Views/LearningHubView.xaml`: harita kartı (durum renkleri: geliştiriliyor=Accent, tekrar gerekli=Warning, öğrenildi=Success, iyileşiyor=Cyan), odak modu (sol panel gizlenir)
+- `Converters/UiConverters.cs`: `BoolToFocusLabelConverter`
+
+### Faz 2 — İçerik keşif merkezi
+
+- `Services/Integration/DiscoveryServices.cs` (YENİ): `YouTubeService` (search.list, 10 sn timeout, önbellek, kota/anahtar/çevrimdışı ayrımı) ve `WikimediaService` (tr.wikipedia list=search, CC BY-SA etiketi)
+- `ViewModels/CourseCenterViewModel.cs` + `Views/CourseCenterView.xaml`: "Kaynak keşfi" kartı — video arama, Wikimedia arama, sonuçları konuya ekleme, OGM Materyal/ÖSYM resmî bağlantı notu (belgelenmiş API yok; bağlantı elle eklenir)
+- YouTube API anahtarı app_settings'ten okunur; kaynak koda yazılmaz
+
+### Faz 3 — PDF metin çıkarma ve materyal analizi
+
+- `StudyOS.App.csproj`: PdfPig 0.1.16 (Apache 2.0)
+- `Services/Learning/PdfMaterialAnalyzer.cs` (YENİ): `PdfTextExtractionService` (sayfa bazlı metin, max 300 sayfa; taranmış PDF için açık durum) + `PdfMaterialAnalyzer` (başlık/formül adayları; özet ve kartlar için mevcut `StudyMaterialGenerator` yeniden kullanıldı)
+- `ViewModels/PdfWorkspaceViewModel.cs` + `Views/PdfWorkspaceView.xaml`: "PDF'den çalışma materyali" paneli, Markdown kopyalama, "üretilmiş — doğrulanmamış" etiketi
+
+### Faz 4 — AI Öğretmen 2.0
+
+- `Services/Learning/StudentContextService.cs` (YENİ): ustalık, tekrar, görev ve hata verilerinden yapılandırılmış öğrenme bağlamı (tekrar sayısı Analytics ile aynı kaynak)
+- `Services/Learning/OfflineTutorService.cs` (YENİ): kural tabanlı motor ViewModel'den ayrıştırıldı
+- `Services/Integration/AiTutorProviders.cs` (YENİ): `AiProviderManager` + Offline/Ollama/External sağlayıcılar; seçilen sağlayıcı kullanılamazsa çevrimdışıya açık fallback; harici anahtar DPAPI (CurrentUser) ile şifreli
+- `ViewModels/AiTutorViewModel.cs` + `Views/AiTutorView.xaml`: sağlayıcı seçimi, bağlantı testi, fallback bildirimi, yanıt modu etiketi
+
+### Faz 5 — Süre takibi ve akıllı analitik
+
+- Şema v23 (eklemeli): `question_attempts.duration_seconds`, `ix_question_attempts_attempted_at`; v22→v23 migration testi
+- `Services/EducationContentService.cs`: `AnswerQuizAsync` ölçülen süreyi kaydeder; ölçülmemiş/olağansız değer NULL (uydurma yok)
+- `ViewModels/LearningHubViewModel.cs`: soru gösterim→yanıt süresi ölçümü
+- `ViewModels/AnalyticsViewModel.cs`: haftalık doğruluk satırı, ortalama soru süresi metriği, zayıf konu önerisi (≥5 deneme koşulu; yetersiz veri öneri üretmez)
+
+### Faz 6 — Ayarlar merkezi
+
+- `ViewModels/SettingsViewModel.cs` + `Views/SettingsView.xaml`: "Yapay zekâ öğretmeni" (mod, Ollama uç/model, harici uç/model, şifreli anahtar kaydı) ve "İçerik kaynakları" (YouTube API anahtarı) kartları; ayarlar gerçek davranışı değiştirir
+
+### Faz 7 — Doğrulama
+
+- Debug + Release build; 514/514 test (487 taban + 27 yeni)
+- Yeni test dosyaları: `PdfMaterialAnalyzerTests`, `AiProviderTests`, `AnalyticsSmartSummaryTests`, `SettingsAiSectionTests`
+- Bilinen sınırlar: Ollama/harici AI isteğe bağlıdır ve testlerde canlı API kullanılmaz (stub HttpClient); OGM Materyal/ÖSYM için API yok (bağlantı + elle ekleme); YouTube keşfi kullanıcı anahtarı gerektirir
