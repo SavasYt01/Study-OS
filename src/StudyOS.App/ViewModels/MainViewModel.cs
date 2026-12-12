@@ -103,7 +103,9 @@ public partial class MainViewModel : ObservableObject
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities), entities);
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
         _wrongBook = new WrongBookViewModel(wrongService, exportService: new ExportService(entities));
-        _englishHub = new EnglishHubViewModel(new VocabularyService(entities));
+        _englishHub = new EnglishHubViewModel(
+            new VocabularyService(entities),
+            skills: new EnglishSkillService(entities));
         _softwareLab = new SoftwareLabViewModel(new SoftwareLabService(entities), _modules["coding"]);
         _pdfWorkspace = new PdfWorkspaceViewModel(
             new PdfDocumentService(),

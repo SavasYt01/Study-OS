@@ -1,0 +1,76 @@
+using StudyOS.App.Data;
+
+namespace StudyOS.App.Services;
+
+/// <summary>İngilizce becerileri; english_skill_events tablosundaki skill alanıyla aynı küme.</summary>
+public static class EnglishSkills
+{
+    public const string Listening = "listening";
+    public const string Speaking = "speaking";
+    public const string Reading = "reading";
+    public const string Writing = "writing";
+    public const string Grammar = "grammar";
+    public const string Vocabulary = "vocabulary";
+
+    public static readonly string[] All =
+        [Listening, Speaking, Reading, Writing, Grammar, Vocabulary];
+}
+
+/// <summary>Tek bir beceri olayının kaydı.</summary>
+public sealed record EnglishSkillEvent(
+    string Skill,
+    string EventType,
+    string Detail,
+    string CreatedAt);
+
+/// <summary>Bir becerinin özeti; yalnızca gerçek kayıtlardan üretilir.</summary>
+public sealed record EnglishSkillSummary(
+    string Skill,
+    int TotalEvents,
+    int Last7Days);
+
+/// <summary>
+/// İngilizce beceri olaylarını english_skill_events tablosuna kaydeder ve
+/// beceri bazında özet üretir. Yeterli veri yoksa özet bunu açıkça bildirir;
+/// hiçbir sayı uydurulmaz.
+/// </summary>
+public sealed class EnglishSkillService(EntityRepository repository)
+{
+    /// <summary>Beceri olayı kaydeder; eventType örn. 'writing_check', 'conversation_step'.</summary>
+    public async Task<long> LogAsync(
+        string skill, string eventType, string detail = "", CancellationToken cancellationToken = default)
+    {
+        if (!EnglishSkills.All.Contains(skill, StringComparer.Ordinal))
+            throw new ArgumentException($"Bilinmeyen beceri: {skill}", nameof(skill));
+        if (string.IsNullOrWhiteSpace(eventType))
+            throw new InvalidOperationException("Olay türü boş olamaz.");
+
+        return await repository.InsertAsync("english_skill_events", new Dictionary<string, object?>
+        {
+            ["skill"] = skill,
+            ["event_type"] = eventType.Trim(),
+            ["detail"] = detail.Length > 500 ? detail[..500] : detail
+        });
+    }
+
+    /// <summary>Beceri bazında olay özeti. Hiç kayıt yoksa boş liste döner.</summary>
+    public async Task<IReadOnlyList<EnglishSkillSummary>> GetSummariesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT skill,
+                   COUNT(*) AS total,
+                   SUM(CASE WHEN created_at >= datetime('now', '-7 days') THEN 1 ELSE 0 END) AS recent
+            FROM english_skill_events
+            GROUP BY skill
+            ORDER BY total DESC;
+            """);
+        return rows
+            .Select(r => new EnglishSkillSummary(
+                r.Text("skill") ?? "",
+                Convert.ToInt32(r.Number("total")),
+                Convert.ToInt32(r.Number("recent"))))
+            .ToList();
+    }
+}

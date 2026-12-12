@@ -8,6 +8,7 @@
     <UserControl.Resources>
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
+        <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -60,7 +61,17 @@
                                 <Button Content="Hızlı Quiz"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="quiz"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        Margin="{StaticResource SpacingRight8}"
                                         AutomationProperties.AutomationId="EnglishTabQuiz" />
+                                <Button Content="Konuşma"
+                                        Command="{Binding SwitchTabCommand}" CommandParameter="speaking"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="EnglishTabSpeaking" />
+                                <Button Content="Yazma kontrolü"
+                                        Command="{Binding SwitchTabCommand}" CommandParameter="writing"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        AutomationProperties.AutomationId="EnglishTabWriting" />
                             </WrapPanel>
                         </controls:Toolbar.InnerContent>
                     </controls:Toolbar>
@@ -666,6 +677,116 @@
                                     <Button Content="Kapat" Command="{Binding EndQuizCommand}" Padding="12,7"
                                             Style="{StaticResource SecondaryActionButtonStyle}" />
                                 </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sekme 6: Konuşma pratiği (metin tabanlı; mikrofon gerekmez) -->
+        <ScrollViewer Grid.Row="1"
+                      Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=speaking}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+                <controls:SectionCard Overline="KONUŞMA PRATİĞİ" Header="A1 günlük diyalog" Glyph="&#xE720;"
+                                      Margin="{StaticResource SpacingBottom12}">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <TextBlock Text="Metin tabanlı konuşma öğretmeni: öğretmen sırayla soru sorar, sen yazılı cevap verirsin; kalıp ve yazım kontrolü yapılır. Mikrofon gerekmez."
+                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Konuşmayı başlat" Command="{Binding StartConversationCommand}"
+                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
+                                        Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="StartConversation" />
+                                <TextBlock Text="{Binding ConversationStepPosition, StringFormat=adım {0}}"
+                                           FontSize="{StaticResource FontSizeMeta}" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Margin="{StaticResource SpacingRight8}" />
+                                <TextBlock Text="{Binding ConversationStepCount, StringFormat=/ {0} adım}"
+                                           FontSize="{StaticResource FontSizeMeta}" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextMutedBrush}" />
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding CurrentConversationStep, Converter={StaticResource NullToVisibility}}">
+                                <TextBlock Text="{Binding CurrentConversationStep.TeacherLine}"
+                                           FontSize="{StaticResource FontSizeH2}" FontWeight="SemiBold"
+                                           TextWrapping="Wrap" Margin="0,12,0,0" />
+                                <TextBlock Text="{Binding CurrentConversationStep.TeacherLineTr}"
+                                           FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock Text="{Binding CurrentConversationStep.ExpectedPattern, StringFormat=kalıp: {0}}"
+                                           FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource AccentBrush}"
+                                           TextWrapping="Wrap" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding CurrentConversationStep.HintTr}"
+                                           FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBox Text="{Binding ConversationAnswer, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FieldTextBoxStyle}" Margin="0,10,0,0"
+                                         AcceptsReturn="False"
+                                         AutomationProperties.AutomationId="ConversationAnswerBox" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Cevabı gönder" Command="{Binding SubmitConversationAnswerCommand}"
+                                            Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
+                                            Margin="{StaticResource SpacingRight8}"
+                                            AutomationProperties.AutomationId="SubmitConversationAnswer" />
+                                    <Button Content="Sonraki adım →" Command="{Binding NextConversationStepCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
+                                            Visibility="{Binding IsConversationAccepted, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding ConversationFeedback}"
+                                           FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Visibility="{Binding HasConversationFeedback, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sekme 7: Yazma kontrolü (kural tabanlı, offline) -->
+        <ScrollViewer Grid.Row="1"
+                      Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=writing}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+                <controls:SectionCard Overline="YAZMA KONTROLÜ" Header="Cümlelerini kontrol et" Glyph="&#xE70F;"
+                                      Margin="{StaticResource SpacingBottom12}">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <TextBlock Text="İngilizce cümleni yaz; kural tabanlı kontrol (offline) büyük harf, noktalama, I/i ve am/is/are uyuşması gibi A1 hatalarını bulur. Anlam değerlendirmesi yapmaz."
+                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBox Text="{Binding WritingInput, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" Margin="0,10,0,0"
+                                     AcceptsReturn="True" TextWrapping="Wrap" Height="88"
+                                     AutomationProperties.AutomationId="WritingInputBox" />
+                            <Button Content="Kontrol et" Command="{Binding CheckWritingCommand}"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left"
+                                    AutomationProperties.AutomationId="CheckWriting" />
+
+                            <StackPanel Visibility="{Binding HasWritingReport, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding WritingMethodLabel}"
+                                           FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap" Margin="0,10,0,0" />
+                                <ItemsControl ItemsSource="{Binding WritingFindings}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeLabel}"
+                                                       Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl ItemsSource="{Binding WritingSuggestions}" Margin="0,6,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeLabel}"
+                                                       Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </StackPanel>
                     </controls:SectionCard.InnerContent>

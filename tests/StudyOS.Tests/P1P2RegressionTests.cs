@@ -216,7 +216,7 @@ public class P1P2RegressionTests
             SELECT stable_key, summary, objectives, prerequisites FROM content_topics;
             """);
 
-        Assert.Equal(15, rows.Count);
+        Assert.Equal(EducationContentCatalog.Topics.Count, rows.Count);
         foreach (var row in rows)
         {
             Assert.False(string.IsNullOrWhiteSpace(row.Text("summary")), row.Text("stable_key"));

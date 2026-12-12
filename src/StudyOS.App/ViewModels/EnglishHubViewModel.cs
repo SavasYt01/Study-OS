@@ -32,13 +32,21 @@ public sealed partial class EnglishHubViewModel : ObservableObject
 {
     private readonly VocabularyService _service;
     private readonly IDeleteConfirmation _confirmation;
+    private readonly EnglishConversationService _conversation;
+    private readonly EnglishSkillService? _skills;
     private bool _suppressFilters;
     private bool _initialized;
 
-    public EnglishHubViewModel(VocabularyService service, IDeleteConfirmation? confirmation = null)
+    public EnglishHubViewModel(
+        VocabularyService service,
+        IDeleteConfirmation? confirmation = null,
+        EnglishConversationService? conversation = null,
+        EnglishSkillService? skills = null)
     {
         _service = service;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
+        _conversation = conversation ?? new EnglishConversationService();
+        _skills = skills;
     }
 
     public string Title => "İngilizce Öğrenme";
@@ -382,6 +390,108 @@ public sealed partial class EnglishHubViewModel : ObservableObject
 
     [RelayCommand]
     private void SwitchTab(string tabKey) => ActiveTab = tabKey;
+
+    // -------------------------------------------------- Konuşma pratiği sekmesi
+    [ObservableProperty] private ConversationStep? currentConversationStep;
+    [ObservableProperty] private string conversationAnswer = "";
+    [ObservableProperty] private string? conversationFeedback;
+    [ObservableProperty] private bool isConversationAccepted;
+    [ObservableProperty] private bool hasConversationFeedback;
+    public int ConversationStepPosition =>
+        CurrentConversationStep is null ? 0 : CurrentConversationStep.Index;
+    public int ConversationStepCount => _conversation.Steps.Count;
+
+    [RelayCommand]
+    private void StartConversation()
+    {
+        CurrentConversationStep = _conversation.GetStep(1);
+        ConversationAnswer = "";
+        ConversationFeedback = null;
+        HasConversationFeedback = false;
+        IsConversationAccepted = false;
+    }
+
+    [RelayCommand]
+    private void NextConversationStep()
+    {
+        var next = _conversation.Steps.FirstOrDefault(s => s.Index == ConversationStepPosition + 1);
+        if (next is null)
+        {
+            StatusMessage = "Diyalog tamamlandı! Yeni tur için 'Konuşmayı başlat'a bas.";
+            CurrentConversationStep = null;
+            return;
+        }
+        CurrentConversationStep = next;
+        ConversationAnswer = "";
+        ConversationFeedback = null;
+        HasConversationFeedback = false;
+        IsConversationAccepted = false;
+    }
+
+    [RelayCommand]
+    private async Task SubmitConversationAnswerAsync()
+    {
+        if (CurrentConversationStep is null)
+        {
+            ErrorMessage = "Önce 'Konuşmayı başlat'a bas.";
+            return;
+        }
+        ErrorMessage = null;
+        try
+        {
+            var result = _conversation.Evaluate(CurrentConversationStep.Index, ConversationAnswer);
+            ConversationFeedback = result.Feedback;
+            HasConversationFeedback = true;
+            IsConversationAccepted = result.IsAcceptable;
+            if (_skills is not null)
+            {
+                await _skills.LogAsync(EnglishSkills.Speaking, "conversation_step",
+                    $"adım {CurrentConversationStep.Index}; kabul={result.IsAcceptable}");
+            }
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Konuşma değerlendirmesi başarısız: " + exception.Message;
+        }
+    }
+
+    // -------------------------------------------------- Yazma kontrolü sekmesi
+    [ObservableProperty] private string writingInput = "";
+    [ObservableProperty] private string? writingMethodLabel;
+    [ObservableProperty] private bool hasWritingReport;
+    public ObservableCollection<string> WritingFindings { get; } = [];
+    public ObservableCollection<string> WritingSuggestions { get; } = [];
+
+    [RelayCommand]
+    private async Task CheckWritingAsync()
+    {
+        ErrorMessage = null;
+        try
+        {
+            var report = WritingFeedbackService.Analyze(WritingInput);
+            WritingFindings.Clear();
+            WritingSuggestions.Clear();
+            foreach (var finding in report.Findings)
+            {
+                WritingFindings.Add($"{finding.Rule}: {finding.Message}");
+            }
+            foreach (var suggestion in report.Suggestions)
+            {
+                WritingSuggestions.Add(suggestion);
+            }
+            WritingMethodLabel = report.MethodLabel;
+            HasWritingReport = true;
+            if (_skills is not null)
+            {
+                await _skills.LogAsync(EnglishSkills.Writing, "writing_check",
+                    $"bulgu={report.Findings.Count}");
+            }
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Yazma kontrolü başarısız: " + exception.Message;
+        }
+    }
 
     [RelayCommand]
     private void NewWord()

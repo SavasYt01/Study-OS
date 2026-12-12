@@ -20,8 +20,8 @@ public class ExerciseProgressTests
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name = $name;", ("$name", table)));
         }
 
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
-        Assert.Equal(30, await CountAsync(repository,
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository,
             "SELECT COUNT(*) AS n FROM lesson_exercises e JOIN lesson_exercise_keys k ON k.exercise_id = e.id;"));
         Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_progress;"));
         Assert.Equal(0, await CountAsync(repository, "SELECT COUNT(*) AS n FROM resource_watch_progress;"));

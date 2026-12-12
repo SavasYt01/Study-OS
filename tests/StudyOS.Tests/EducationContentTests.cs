@@ -35,10 +35,10 @@ public class EducationContentTests
         Assert.True(first > 0);
         Assert.Equal(0, second);
         Assert.Equal(3, await CountAsync(repository, "SELECT COUNT(*) AS n FROM content_tracks"));
-        Assert.Equal(15, await CountAsync(repository, "SELECT COUNT(*) AS n FROM content_topics"));
-        Assert.Equal(12, await CountAsync(repository, "SELECT COUNT(*) AS n FROM resource_catalog"));
-        Assert.Equal(45, await CountAsync(repository, "SELECT COUNT(*) AS n FROM questions"));
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises"));
+        Assert.Equal(EducationContentCatalog.Topics.Count, await CountAsync(repository, "SELECT COUNT(*) AS n FROM content_topics"));
+        Assert.Equal(EducationContentCatalog.Resources.Count, await CountAsync(repository, "SELECT COUNT(*) AS n FROM resource_catalog"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Questions.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM questions"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises"));
     }
 
     [Fact]

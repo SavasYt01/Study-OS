@@ -45,8 +45,8 @@ public class SeedUpdateTests
         var solved = Assert.Single(await repository.QueryAsync(
             "SELECT is_solved FROM lesson_exercise_progress WHERE exercise_key = $key;", ("$key", exerciseKey)));
         Assert.Equal(1, Convert.ToInt32(solved.Number("is_solved")));
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
     }
 
     [Fact]
@@ -93,11 +93,11 @@ public class SeedUpdateTests
         var solved = Assert.Single(await repository.QueryAsync(
             "SELECT is_solved FROM lesson_exercise_progress WHERE exercise_key = $key;", ("$key", exerciseKey)));
         Assert.Equal(1, Convert.ToInt32(solved.Number("is_solved")));
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercise_keys;"));
 
         Assert.Equal(0, await seed.SeedAsync());
-        Assert.Equal(30, await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
+        Assert.Equal(EducationContentCatalog.Topics.Sum(t => t.Exercises.Count), await CountAsync(repository, "SELECT COUNT(*) AS n FROM lesson_exercises;"));
     }
 
     [Fact]
