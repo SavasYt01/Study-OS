@@ -449,7 +449,7 @@ public sealed class EducationContentService(EntityRepository repository)
         });
     }
 
-    public async Task<QuizResult> AnswerQuizAsync(long questionId, string chosenOption)
+    public async Task<QuizResult> AnswerQuizAsync(long questionId, string chosenOption, int? durationSeconds = null)
     {
         var normalized = chosenOption.Trim().ToUpperInvariant();
         if (normalized is not ("A" or "B" or "C" or "D"))
@@ -459,11 +459,11 @@ public sealed class EducationContentService(EntityRepository repository)
 
         QuizResult result = null!;
         await repository.ExecuteInTransactionAsync(
-            async db => result = await AnswerQuizCoreAsync(db, questionId, normalized));
+            async db => result = await AnswerQuizCoreAsync(db, questionId, normalized, durationSeconds));
         return result;
     }
 
-    private async Task<QuizResult> AnswerQuizCoreAsync(EntityRepository db, long questionId, string normalized)
+    private async Task<QuizResult> AnswerQuizCoreAsync(EntityRepository db, long questionId, string normalized, int? durationSeconds = null)
     {
         var rows = await db.QueryAsync(
             "SELECT prompt, correct_option, explanation FROM questions WHERE id = $id;",
@@ -477,11 +477,14 @@ public sealed class EducationContentService(EntityRepository repository)
         var explanation = rows[0].Text("explanation") ?? "";
         var correct = rows[0].Text("correct_option") ?? "";
         var isCorrect = correct == normalized;
+        // Süre yalnızca ölçülmüşse yazılır; uydurma değer üretilmez.
+        var clampedDuration = durationSeconds is > 0 and <= 7200 ? durationSeconds : null;
         await db.InsertAsync("question_attempts", new Dictionary<string, object?>
         {
             ["question_id"] = questionId,
             ["chosen_option"] = normalized,
-            ["is_correct"] = isCorrect ? 1 : 0
+            ["is_correct"] = isCorrect ? 1 : 0,
+            ["duration_seconds"] = clampedDuration
         });
 
         var links = await db.QueryAsync(

@@ -29,7 +29,8 @@ public static class DatabaseSchema
     public const int Version20 = 20;
     public const int Version21 = 21;
     public const int Version22 = 22;
-    public const int CurrentVersion = Version22;
+    public const int Version23 = 23;
+    public const int CurrentVersion = Version23;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1117,6 +1118,17 @@ public static class DatabaseSchema
     public static readonly string[] Version22Tables =
         ["learning_sessions", "mastery_evidence", "daily_missions"];
 
+    // v23: soru çözüm süresi takibi ve deneme zamanı endeksi. Tamamı eklemeli;
+    // mevcut veriler korunur, duration_seconds boş bırakılabilir (eski denemeler).
+    public const string Version23Script = """
+        ALTER TABLE question_attempts ADD COLUMN duration_seconds INTEGER NULL;
+
+        CREATE INDEX IF NOT EXISTS ix_question_attempts_attempted_at
+            ON question_attempts(attempted_at);
+        """;
+
+    public static readonly string[] Version23Tables = [];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1152,7 +1164,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1174,6 +1186,7 @@ public static class DatabaseSchema
         "ix_user_topic_resources_topic", "ix_topic_video_notes_resource",
         "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
         "ix_brain_training_date",
-        "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date"
+        "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date",
+        "ix_question_attempts_attempted_at"
     ];
 }

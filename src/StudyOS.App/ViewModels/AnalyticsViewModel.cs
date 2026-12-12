@@ -247,6 +247,33 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 0, ShowBar: false));
             Metrics.Add(new MetricRow("Bağlantısız oturum süresi", $"{unlinkedMinutes} dk", 0, ShowBar: false));
 
+            // Akıllı özet: yalnızca gerçek kayıtlardan üretilir; yeterli veri yoksa
+            // satır üretilmez veya açıkça "veri yok" denir (sahte istatistik yok).
+            var weeklyAttempts = await CountAsync(
+                "SELECT COUNT(*) AS n FROM question_attempts WHERE date(attempted_at) BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
+            var weeklyCorrect = await CountAsync(
+                "SELECT COUNT(*) AS n FROM question_attempts WHERE is_correct = 1 AND date(attempted_at) BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
+            if (weeklyAttempts > 0)
+            {
+                WeekSummaryLines = [.. WeekSummaryLines,
+                    $"• Bu hafta doğruluk: {weeklyCorrect}/{weeklyAttempts} (%{weeklyCorrect * 100 / weeklyAttempts})"];
+                OnPropertyChanged(nameof(WeekSummaryLines));
+            }
+
+            var avgSeconds = await OptionalNumberAsync(
+                "SELECT AVG(duration_seconds) AS v FROM question_attempts WHERE duration_seconds IS NOT NULL AND duration_seconds > 0;");
+            if (avgSeconds.HasValue)
+            {
+                Metrics.Add(new MetricRow(
+                    "Ortalama soru süresi",
+                    avgSeconds.Value >= 90
+                        ? $"{avgSeconds.Value / 60:0.#} dk"
+                        : $"{avgSeconds.Value:0} sn",
+                    0, ShowBar: false));
+            }
+
             var mastery = contentTopics > 0 ? contentMastery : authoredMastery;
             var hasMasterySource = contentTopics > 0 || authoredTopics > 0;
             if (mastery.HasValue && hasMasterySource)
@@ -278,6 +305,12 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 if (Notes.Count == 0) Notes.Add("Düzenli veri akışı var. Mevcut rotayı koru.");
             }
 
+            var weakest = await QueryWeakestTopicAsync();
+            if (weakest is not null)
+            {
+                Notes.Add($"Zorlandığın konu: {weakest.Title} (%{weakest.Accuracy} doğru, {weakest.Attempts} deneme). Yeni konuya geçmeden önce kısa bir tekrar öneriyorum.");
+            }
+
             Notes.Add("Konu ilerlemesi İçerik Merkezi kayıtlarından, ustalık kayıtlı adımlardan gelir.");
             Notes.Add("Planlanan/gerçek süre farkı yalnızca bir göreve bağlanan tamamlanmış oturumları kullanır; bağlantısız oturumlar genel sürede kalır.");
             Notes.Add("Kullanıcı konuları ile içerik konuları yalnızca açık eşleştirme varsa ilişkilendirilir; isim benzerliğinden sonuç çıkarılmaz.");
@@ -306,6 +339,36 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     {
         var rows = await _repository.QueryAsync(sql, parameters);
         return rows.Count == 0 ? 0 : rows[0].Number("v");
+    }
+
+    private sealed record WeakTopicInfo(string Title, int Accuracy, int Attempts);
+
+    /// <summary>
+    /// En az 5 denemesi olan en düşük doğruluklu içerik konusu; yeterli veri
+    /// yoksa null döner ve öneri üretilmez.
+    /// </summary>
+    private async Task<WeakTopicInfo?> QueryWeakestTopicAsync()
+    {
+        var rows = await _repository.QueryAsync("""
+            SELECT c.title AS title,
+                   SUM(CASE WHEN a.is_correct = 1 THEN 1 ELSE 0 END) * 100 / COUNT(*) AS accuracy,
+                   COUNT(*) AS attempts
+            FROM question_attempts a
+            JOIN lesson_quiz_map m ON m.question_id = a.question_id
+            JOIN content_topics c ON c.stable_key = m.topic_key
+            GROUP BY c.stable_key
+            HAVING COUNT(*) >= 5
+            ORDER BY accuracy ASC, attempts DESC
+            LIMIT 1;
+            """);
+        if (rows.Count == 0)
+        {
+            return null;
+        }
+        return new WeakTopicInfo(
+            rows[0].Text("title") ?? "Bilinmeyen konu",
+            Convert.ToInt32(rows[0].Number("accuracy")),
+            Convert.ToInt32(rows[0].Number("attempts")));
     }
 
     private async Task<double?> OptionalNumberAsync(

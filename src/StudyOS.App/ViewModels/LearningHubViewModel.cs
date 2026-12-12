@@ -32,6 +32,7 @@ public sealed partial class QuizQuestionViewModel(
     private readonly EducationContentService _service = service;
     private readonly Func<Task> _onAnswered = onAnswered;
     private readonly Func<QuizResult, Task>? _onQuizResult;
+    private readonly DateTime _questionShownAt = DateTime.MinValue;
 
     public QuizQuestionItem Question { get; } = null!;
 
@@ -74,6 +75,7 @@ public sealed partial class QuizQuestionViewModel(
         : this(service, onAnswered, levelLabel)
     {
         Question = question;
+        _questionShownAt = DateTime.Now;
         _onQuizResult = onQuizResult;
         Choices =
         [
@@ -98,7 +100,9 @@ public sealed partial class QuizQuestionViewModel(
         IsBusy = true;
         try
         {
-            var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter);
+            var durationSeconds = (int)Math.Clamp(
+                (DateTime.Now - _questionShownAt).TotalSeconds, 1, 7200);
+            var result = await _service.AnswerQuizAsync(Question.Id, SelectedChoice.Letter, durationSeconds);
             IsAnswered = true;
             IsCorrect = result.IsCorrect;
             ShowReasonPicker = result.RequiresReason;
