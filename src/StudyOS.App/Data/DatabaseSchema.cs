@@ -28,7 +28,8 @@ public static class DatabaseSchema
     public const int Version19 = 19;
     public const int Version20 = 20;
     public const int Version21 = 21;
-    public const int CurrentVersion = Version21;
+    public const int Version22 = 22;
+    public const int CurrentVersion = Version22;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1063,6 +1064,59 @@ public static class DatabaseSchema
 
     public static readonly string[] Version21Tables = ["plan_templates"];
 
+    // v22: öğrenme oturumu, mastery kanıtı, günlük görev. Tümü eklemeli;
+    // mevcut tablolar yıkıcı değişiklik içermez. Zaman damgaları UTC standardındadır.
+    public const string Version22Script = """
+        CREATE TABLE IF NOT EXISTS learning_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            style TEXT NOT NULL DEFAULT 'standard' CHECK (style IN ('quick','standard','deep')),
+            current_step INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed','abandoned')),
+            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            completed_at TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_learning_sessions_topic
+            ON learning_sessions(topic_key, started_at);
+
+        CREATE TABLE IF NOT EXISTS mastery_evidence (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            event_type TEXT NOT NULL CHECK (event_type IN ('correct','wrong','recall','regression')),
+            weight REAL NOT NULL DEFAULT 1.0 CHECK (weight > 0),
+            source TEXT NOT NULL DEFAULT 'exercise' CHECK (source IN ('exercise','quiz','review','mission')),
+            session_id INTEGER NULL REFERENCES learning_sessions(id) ON DELETE SET NULL,
+            recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_mastery_evidence_topic
+            ON mastery_evidence(topic_key, recorded_at);
+
+        CREATE TABLE IF NOT EXISTS daily_missions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            mission_date TEXT NOT NULL,
+            mission_type TEXT NOT NULL CHECK (mission_type IN ('review','weak_topic','short_lesson','mistakes')),
+            title TEXT NOT NULL,
+            target INTEGER NOT NULL DEFAULT 1 CHECK (target > 0),
+            done INTEGER NOT NULL DEFAULT 0 CHECK (done >= 0),
+            status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done','skipped')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_daily_missions_date
+            ON daily_missions(mission_date, status);
+
+        ALTER TABLE question_attempts ADD COLUMN session_id INTEGER NULL;
+        ALTER TABLE question_attempts ADD COLUMN confidence INTEGER NULL;
+
+        ALTER TABLE learning_review_items ADD COLUMN stability REAL NULL;
+        ALTER TABLE learning_review_items ADD COLUMN ease REAL NULL;
+        """;
+
+    public static readonly string[] Version22Tables =
+        ["learning_sessions", "mastery_evidence", "daily_missions"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1098,7 +1152,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1120,6 +1174,6 @@ public static class DatabaseSchema
         "ix_user_topic_resources_topic", "ix_topic_video_notes_resource",
         "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
         "ix_brain_training_date",
-        "ix_weekly_plan_blocks_week", "ix_plan_templates_name"
+        "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date"
     ];
 }

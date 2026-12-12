@@ -2,8 +2,12 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
              xmlns:views="clr-namespace:StudyOS.App.Views"
              Background="Transparent">
+    <UserControl.Resources>
+        <converters:StringToVisibilityConverter x:Key="StringToVisibility" />
+    </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -191,6 +195,53 @@
                         </MultiBinding>
                     </controls:EmptyState.Visibility>
                 </controls:EmptyState>
+
+                <!-- Faz 7: Open Library kitap araması (isteğe bağlı; offline fallback) -->
+                <controls:SectionCard Overline="EK KAYNAK (İSTEĞE BAĞLI)" Header="Open Library'de kitap ara" Glyph="&#xE8F2;" Margin="0,14,0,0">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <TextBlock Text="Open Library arama API'si 2026-12-12 tarihinde doğrulandı: ücretsiz, anahtar gerektirmez. Çevrimdışıyken bu bölüm çalışmaz; çekirdek öğrenme deneyimi bağımsızdır."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBox Text="{Binding BookSearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FieldTextBoxStyle}" Width="260" VerticalAlignment="Center"
+                                         AutomationProperties.Name="Kitap arama" />
+                                <Button Content="Kitap ara" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="8,0,0,0"
+                                        Command="{Binding SearchBooksCommand}" AutomationProperties.AutomationId="SearchOpenLibrary" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding BookSearchMessage}" FontSize="{StaticResource FontSizeMeta}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <ItemsControl ItemsSource="{Binding BookResults}" Margin="0,6,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                                    <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                                        <Run Text="{Binding Authors, Mode=OneWay}" />
+                                                        <Run Text="{Binding FirstYearLabel, Mode=OneWay}" />
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Content="Aç" VerticalAlignment="Center" Margin="10,0,0,0"
+                                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6"
+                                                        Command="{Binding DataContext.OpenBookCommand, RelativeSource={RelativeSource AncestorType={x:Type views:ResourceCatalogView}}}"
+                                                        CommandParameter="{Binding}"
+                                                        Visibility="{Binding DetailUrl, Converter={StaticResource StringToVisibility}}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
             </StackPanel>
         </ScrollViewer>
     </Grid>

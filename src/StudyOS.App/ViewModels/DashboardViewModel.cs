@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -132,6 +133,33 @@ public partial class DashboardViewModel : ObservableObject
 
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(HasError));
 
+    // Faz 3: günlük görev kartı. Görevler MissionService'ten gelir; ceza yok,
+    // atlanan gün kaybolmaz (kural 3.5: cezalandırıcı gamification yasak).
+    public ObservableCollection<DailyMissionRow> DailyMissions { get; } = [];
+
+    [ObservableProperty] private bool hasDailyMissions;
+
+    private async Task LoadDailyMissionsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var missions = new StudyOS.App.Services.Learning.MissionService(_entities);
+            var rows = await missions.EnsureTodayMissionsAsync(cancellationToken);
+            DailyMissions.Clear();
+            foreach (var mission in rows)
+            {
+                DailyMissions.Add(mission);
+            }
+            HasDailyMissions = DailyMissions.Count > 0;
+        }
+        catch (Exception)
+        {
+            // Görev üretimi başarısızsa pano çalışmaya devam eder; hata örtülmez
+            // ama öğrenme akışını da engellemez.
+            HasDailyMissions = false;
+        }
+    }
+
     [ObservableProperty] private int streakDays;
     [ObservableProperty] private int level = 1;
 
@@ -244,6 +272,9 @@ public partial class DashboardViewModel : ObservableObject
 
             HasTodayTasks = TodayTasks.Count > 0;
             HasProgress = SubjectProgresses.Count > 0;
+
+            // Faz 3: günlük görevler (gerçek veriden; hedefe ulaşınca otomatik tamamlanır).
+            await LoadDailyMissionsAsync(cancellationToken);
 
             // Son çalışılan ders/konu: kullanıcı kaldığı yerden devam edebilsin.
             var lastStudy = await _entities.QueryAsync("""

@@ -8,6 +8,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:StringToVisibilityConverter x:Key="StringToVisibility" />
     </UserControl.Resources>
     <Grid>
         <Grid.ColumnDefinitions>
@@ -166,6 +167,50 @@
                                      FontFamily="Segoe UI" FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextPrimaryBrush}"
                                      MinHeight="380" VerticalScrollBarVisibility="Auto"
                                      AutomationProperties.Name="Not önizlemesi" />
+
+                        <!-- Faz 5: nottan çalışma materyali üretimi (üretilmiş + doğrulanmamış etiketiyle) -->
+                        <StackPanel Margin="0,16,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button Content="Çalışma materyali üret" Command="{Binding GenerateStudyMaterialCommand}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="0,0,8,0"
+                                        AutomationProperties.AutomationId="GenerateStudyMaterial" />
+                                <Button Content="Markdown kopyala" Command="{Binding CopyStudyMaterialCommand}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
+                                        AutomationProperties.AutomationId="CopyStudyMaterial"
+                                        Visibility="{Binding HasGeneratedMaterial, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding HasGeneratedMaterial, Converter={StaticResource BoolToVisibility}}">
+                                <Border Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}"
+                                        BorderThickness="1" CornerRadius="{StaticResource RadiusMedium}" Padding="12,8" Margin="0,0,0,8">
+                                    <TextBlock Text="{Binding GeneratedMaterial.DisclaimerLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" />
+                                </Border>
+                                <TextBlock Text="{Binding GeneratedMaterial.SourceTitle, StringFormat='Kaynak: {0}'}" FontSize="{StaticResource FontSizeLabel}"
+                                           FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                <TextBlock Text="ÖZET" Style="{StaticResource FieldLabelStyle}" Margin="0,10,0,4" />
+                                <TextBlock Text="{Binding GeneratedMaterial.Summary}" FontSize="{StaticResource FontSizeBodyCompact}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="ANAHTAR TERİMLER" Style="{StaticResource FieldLabelStyle}" Margin="0,10,0,4"
+                                           Visibility="{Binding GeneratedKeyTermsLabel, Converter={StaticResource StringToVisibility}}" />
+                                <TextBlock Text="{Binding GeneratedKeyTermsLabel}" FontSize="{StaticResource FontSizeBodyCompact}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding GeneratedKeyTermsLabel, Converter={StaticResource StringToVisibility}}" />
+                                <ItemsControl ItemsSource="{Binding GeneratedMaterial.Flashcards}" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Front}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Back}" FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
             </Border>

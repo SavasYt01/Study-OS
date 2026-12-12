@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -112,6 +114,62 @@ public partial class NotesViewModel : ObservableObject
     }
 
     public ObservableCollection<NoteItem> FilteredItems { get; } = [];
+
+    // ---- Faz 5: nottan çalışma materyali üretimi (üretilmiş + doğrulanmamış) ----
+
+    [ObservableProperty] private GeneratedStudyMaterial? generatedMaterial;
+
+    public bool HasGeneratedMaterial => GeneratedMaterial is not null
+        && (GeneratedMaterial.Summary.Length > 0 || GeneratedMaterial.Flashcards.Count > 0);
+
+    public string GeneratedMaterialMarkdown => GeneratedMaterial is null
+        ? string.Empty
+        : StudyMaterialGenerator.ToMarkdown(GeneratedMaterial);
+
+    public string GeneratedKeyTermsLabel => GeneratedMaterial is null || GeneratedMaterial.KeyTerms.Count == 0
+        ? string.Empty
+        : string.Join(", ", GeneratedMaterial.KeyTerms);
+
+    partial void OnGeneratedMaterialChanged(GeneratedStudyMaterial? value)
+    {
+        OnPropertyChanged(nameof(HasGeneratedMaterial));
+        OnPropertyChanged(nameof(GeneratedMaterialMarkdown));
+        OnPropertyChanged(nameof(GeneratedKeyTermsLabel));
+    }
+
+    [RelayCommand]
+    private void GenerateStudyMaterial()
+    {
+        if (SelectedItem is null)
+        {
+            StatusMessage = "Materyal üretmek için önce bir not seç.";
+            return;
+        }
+        try
+        {
+            GeneratedMaterial = StudyMaterialGenerator.Generate(SelectedItem.Title, SelectedItem.Body);
+            StatusMessage = "Materyal üretildi. İçeriği kaynağınla karşılaştırmayı unutma.";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Materyal üretilemedi: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void CopyStudyMaterial()
+    {
+        if (GeneratedMaterial is null) return;
+        try
+        {
+            Clipboard.SetText(GeneratedMaterialMarkdown);
+            StatusMessage = "Materyal Markdown olarak panoya kopyalandı (etiketle birlikte).";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Panoya kopyalanamadı: {ex.Message}";
+        }
+    }
 
     private void ApplyFilter()
     {

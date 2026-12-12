@@ -5,6 +5,7 @@ using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 using StudyOS.App.Views;
 
 namespace StudyOS.App.ViewModels;
@@ -22,6 +23,22 @@ public partial class MainViewModel : ObservableObject
     public PlanViewModel Plan => _plan;
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
+    private readonly RecommendationService _recommendationService;
+
+    /// <summary>Bugünün öğrenme önerisi: sebep + konu başlığı; veri yoksa null.</summary>
+    public LearningRecommendation? CurrentRecommendation
+    {
+        get => currentRecommendation;
+        set
+        {
+            if (SetProperty(ref currentRecommendation, value))
+            {
+                OnPropertyChanged(nameof(HasRecommendation));
+            }
+        }
+    }
+    private LearningRecommendation? currentRecommendation;
+    public bool HasRecommendation => CurrentRecommendation is not null;
     private readonly CourseCenterViewModel _courseCenter;
     private readonly ResourceCatalogViewModel _resourceCatalog;
     private readonly WrongBookViewModel _wrongBook;
@@ -80,7 +97,8 @@ public partial class MainViewModel : ObservableObject
             reminderService: new ReminderService(entities),
             roomService: new FocusRoomService(entities));
         var educationContent = new EducationContentService(entities);
-        _learning = new LearningHubViewModel(educationContent);
+        _learning = new LearningHubViewModel(educationContent, entities);
+        _recommendationService = new RecommendationService(entities);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities));
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
@@ -369,6 +387,42 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenSetup() => RequestSetup?.Invoke();
 
+    /// <summary>
+    /// Dashboard "Öğrenmeye Başla": gerçek veriden öneri üretir (vadesi geçmiş
+    /// tekrar → zayıf konu → açık oturum → yeni konu) ve İçerik Merkezi'ni
+    /// ilgili konuyla açar. Öneri bulunamazsa merkezi olduğu gibi açar.
+    /// </summary>
+    [RelayCommand]
+    private async Task StartLearningAsync()
+    {
+        try
+        {
+            var recommendation = await _recommendationService.GetRecommendationAsync();
+            _learning.PendingTopicKey = recommendation?.TopicKey;
+            CurrentRecommendation = recommendation;
+        }
+        catch (Exception)
+        {
+            // Öneri üretimi başarısızsa ders deneyimi engellenmemeli; merkez
+            // olduğu gibi açılır (hata gösterilmez, öğrenme akışı önceliklidir).
+            _learning.PendingTopicKey = null;
+        }
+        await NavigateAsync("learning-hub");
+    }
+
+    /// <summary>Dashboard yüklenirken bugünün önerisini arka planda hazırlar.</summary>
+    public async Task RefreshRecommendationAsync()
+    {
+        try
+        {
+            CurrentRecommendation = await _recommendationService.GetRecommendationAsync();
+        }
+        catch
+        {
+            CurrentRecommendation = null;
+        }
+    }
+
     [RelayCommand]
     private void ToggleSidebar() => IsSidebarCollapsed = !IsSidebarCollapsed;
 
@@ -388,6 +442,8 @@ public partial class MainViewModel : ObservableObject
             CurrentPageKey = "dashboard";
             CurrentPage = _dashboard;
             await _dashboard.LoadAsync();
+            // Faz 1: bugünün öğrenme önerisi gerçek veriden hazırlanır.
+            await RefreshRecommendationAsync();
             return;
         }
 

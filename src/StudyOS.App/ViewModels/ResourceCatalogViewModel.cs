@@ -2,12 +2,14 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 
 namespace StudyOS.App.ViewModels;
 
 public sealed partial class ResourceCatalogViewModel : ObservableObject
 {
     private readonly EducationContentService _service;
+    private readonly OpenLibraryService _openLibrary = new();
 
     public ResourceCatalogViewModel(EducationContentService service)
     {
@@ -139,5 +141,68 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         await _service.MarkResourceOpenedAsync(resource.Id);
         StatusMessage = $"'{resource.Title}' tarayıcıda açıldı.";
         await LoadCoreAsync();
+    }
+
+    // ---- Faz 7: Open Library kitap araması (isteğe bağlı; offline fallback var) ----
+
+    [ObservableProperty] private string bookSearchQuery = "";
+    [ObservableProperty] private IReadOnlyList<OpenLibraryBook> bookResults = [];
+    [ObservableProperty] private string bookSearchMessage = "";
+    [ObservableProperty] private bool bookSearchFailed;
+    private CancellationTokenSource? _bookSearchCts;
+
+    public bool HasBookResults => BookResults.Count > 0;
+
+    partial void OnBookResultsChanged(IReadOnlyList<OpenLibraryBook> value) =>
+        OnPropertyChanged(nameof(HasBookResults));
+
+    [RelayCommand]
+    private async Task SearchBooksAsync()
+    {
+        _bookSearchCts?.Cancel();
+        _bookSearchCts = new CancellationTokenSource();
+        var token = _bookSearchCts.Token;
+        IsBusy = true;
+        BookSearchFailed = false;
+        try
+        {
+            BookSearchMessage = "Open Library'de aranıyor…";
+            var outcome = await _openLibrary.SearchAsync(BookSearchQuery, token);
+            BookResults = outcome.Books;
+            BookSearchFailed = !outcome.Succeeded;
+            if (outcome.Succeeded)
+            {
+                BookSearchMessage = outcome.Books.Count == 0
+                    ? "Bu aramada kitap bulunamadı; farklı anahtar kelimeler dene."
+                    : $"{outcome.Books.Count} kitap bulundu. Kitapları açmak için başlıklara tıkla.";
+            }
+            else
+            {
+                BookSearchMessage = outcome.ErrorMessage ?? "Arama başarısız oldu.";
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Yeni arama eski aramayı iptal etti; normal akış.
+        }
+        catch (Exception exception)
+        {
+            BookSearchFailed = true;
+            BookSearchMessage = "Arama başarısız oldu: " + exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenBook(OpenLibraryBook book)
+    {
+        if (string.IsNullOrWhiteSpace(book.DetailUrl)) return;
+        if (!EducationLinkOpener.Open(book.DetailUrl))
+        {
+            BookSearchMessage = "Bağlantı güvenli olmadığı için açılmadı (yalnızca http/https).";
+        }
     }
 }

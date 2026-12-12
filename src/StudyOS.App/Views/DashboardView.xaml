@@ -168,6 +168,14 @@
                                    Foreground="{StaticResource OnHeroTextBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                    Visibility="{Binding TodaySuggestionLabel, Converter={StaticResource StringToVisibility}}"
                                    ToolTip="Bugünün haftalık planındaki ilk tamamlanmamış blok ve bekleyen tekrar sayısı" />
+                        <!-- Faz 1: gerçek veriden üretilen bugünün önerisi (sahte aciliyet yok; öneri yoksa görünmez). -->
+                        <TextBlock Foreground="{StaticResource OnHeroTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                   Visibility="{Binding DataContext.HasRecommendation, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                            <Run Text="Bugünün önerisi: " FontWeight="SemiBold" />
+                            <Run Text="{Binding DataContext.CurrentRecommendation.TopicTitle, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" FontWeight="SemiBold" />
+                            <Run Text=" — " />
+                            <Run Text="{Binding DataContext.CurrentRecommendation.Reason, Mode=OneWay, RelativeSource={RelativeSource AncestorType=Window}}" />
+                        </TextBlock>
                         <controls:InlineError Text="{Binding ErrorMessage}"
                             Glyph="&#xE783;"
                             PanelBackground="#33F87171"
@@ -175,6 +183,17 @@
                             PanelForeground="{StaticResource OnHeroErrorTextBrush}"
                             Padding="10,7" Margin="{StaticResource SpacingTop8}" />
                         <WrapPanel Margin="0,18,0,0">
+                            <!-- Faz 1: bugünün önerisiyle derse tek tıkla giriş (MainViewModel üzerinden). -->
+                            <Button Command="{Binding DataContext.StartLearningCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                Style="{StaticResource OnHeroPrimaryButtonStyle}" Margin="0,0,10,0"
+                                AutomationProperties.AutomationId="StartLearning"
+                                AutomationProperties.Name="Öğrenmeye başla"
+                                ToolTip="{Binding DataContext.CurrentRecommendation.Reason, RelativeSource={RelativeSource AncestorType=Window}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeLabel}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                    <TextBlock Text="Öğrenmeye Başla" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
                             <Button Command="{Binding ToggleSessionCommand}"
                                 Style="{StaticResource OnHeroPrimaryButtonStyle}" Margin="0,0,10,0"
                                 AutomationProperties.AutomationId="ToggleSession"
@@ -347,6 +366,45 @@
                                         </MultiBinding>
                                     </controls:EmptyState.Visibility>
                                 </controls:EmptyState>
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+
+                    <!-- Faz 3: günlük görevler (gerçek veriden; hedefe ulaşınca tamamlanır, ceza yok) -->
+                    <controls:SectionCard Overline="BUGÜNÜN GÖREVLERİ" Header="Günlük hedefler" Glyph="&#xE9F3;" Margin="0,0,0,14">
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding DailyMissions}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeLabel}"
+                                                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                                        <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                                                   Margin="0,2,0,0">
+                                                            <Run Text="{Binding Done, Mode=OneWay}" /><Run Text="/" /><Run Text="{Binding Target, Mode=OneWay}" />
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                                                               FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeBody}"
+                                                               Foreground="{StaticResource SuccessBrush}" Text="&#xE73E;"
+                                                               Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}"
+                                                               AutomationProperties.Name="Görev tamamlandı" />
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Bugün için görev üretilmedi; yarın yeni görevler otomatik hazırlanır."
+                                           FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding HasDailyMissions, Converter={StaticResource InverseBoolToVisibility}}" />
                             </StackPanel>
                         </controls:SectionCard.InnerContent>
                     </controls:SectionCard>

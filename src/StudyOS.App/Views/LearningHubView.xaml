@@ -137,6 +137,10 @@
                                 </WrapPanel>
                                 <TextBlock Text="{Binding LearningStateDescription}" FontSize="{StaticResource FontSizeSmall}"
                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}" />
+                                <!-- Faz 6: rota (beceri haritası) özeti — gerçek konu durumlarından -->
+                                <TextBlock Text="{Binding TrackSummaryLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}"
+                                           Visibility="{Binding TrackSummaryLabel, Converter={StaticResource StringToVisibility}}" />
                             </StackPanel>
                         </DockPanel>
                     </StackPanel>
@@ -203,6 +207,16 @@
                         Visibility="{Binding CurrentStepKey, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=intro}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE7C1;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Giriş ve öğrenme hedefleri" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
+                        <!-- Faz 4: rota tipine göre öğretim yönlendirmesi (deterministik) -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,10" Padding="12,8"
+                                Visibility="{Binding SubjectIntroGuidance, Converter={StaticResource StringToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding SubjectStrategyLabel}" FontSize="{StaticResource FontSizeMeta}" FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBrush}" />
+                                <TextBlock Text="{Binding SubjectIntroGuidance}" FontSize="{StaticResource FontSizeBodyCompact}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
                         <TextBlock Text="{Binding Detail.Objectives}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap" LineHeight="21" />
                         <TextBlock Text="ÖN KOŞULLAR" Style="{StaticResource FieldLabelStyle}" Margin="0,16,0,6" />
@@ -292,6 +306,9 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE70F;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Uygulama ve alıştırmalar" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                         <TextBlock Text="{Binding Detail.Exercise}" FontSize="{StaticResource FontSizeBodyCompact}" Foreground="{StaticResource TextPrimaryBrush}"
                                    TextWrapping="Wrap" Margin="{StaticResource SpacingBottom12}" />
+                        <TextBlock Text="{Binding SubjectPracticeGuidance}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource AccentBrush}"
+                                   TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
+                                   Visibility="{Binding SubjectPracticeGuidance, Converter={StaticResource StringToVisibility}}" />
                         <TextBlock Text="{Binding PracticeSummary}" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
                                    Margin="{StaticResource SpacingBottom8}" />
                         <ItemsControl ItemsSource="{Binding Exercises}">
@@ -301,6 +318,27 @@
                                         <StackPanel>
                                             <TextBlock Text="{Binding Exercise.Prompt}" FontSize="{StaticResource FontSizeBodyCompact}"
                                                        Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                            <!-- Faz 1: cevap girişi + otomatik değerlendirme (metin/sayı; hesap makinesi yok). -->
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <TextBox Text="{Binding UserAnswer, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FieldTextBoxStyle}" Width="220" VerticalAlignment="Center"
+                                                         AutomationProperties.Name="Cevabınız"
+                                                         ToolTip="Cevabını yaz; sayısal cevaplarda 0,5 ile 1/2 eşdeğerdir." />
+                                                <Button Content="Cevabı kontrol et" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="8,0,0,0" Command="{Binding CheckAnswerCommand}"
+                                                        AutomationProperties.AutomationId="ExerciseCheckAnswer" />
+                                                <Button Content="İpucu" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="8,0,0,0" Command="{Binding ToggleHintCommand}"
+                                                        Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}"
+                                                        AutomationProperties.AutomationId="ExerciseHint" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding AnswerStateLabel}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       AutomationProperties.Name="Değerlendirme sonucu"
+                                                       AutomationProperties.LiveSetting="Polite"
+                                                       Margin="0,8,0,0" />
+                                            <TextBlock Text="Kendin dene: önce cevabını yaz, sonra yanıtı göster."
+                                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                                       TextWrapping="Wrap" Margin="0,4,0,0" />
                                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                                 <CheckBox Content="Çözüldü" IsChecked="{Binding IsSolved, Mode=OneWay}"
                                                           VerticalAlignment="Center" Margin="0,0,7,0"
@@ -495,6 +533,24 @@
                                    Margin="0,0,0,10" />
                         <TextBlock Text="{Binding SessionNextAction}" FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource AccentBrush}"
                                    TextWrapping="Wrap" />
+                        <!-- Faz 3: kanıt tabanlı mastery kartı (gerekçeli durum, sahte yüzde yok). -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,12,0,0"
+                                Padding="12,10"
+                                Visibility="{Binding MasteryLabel, Converter={StaticResource StringToVisibility}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock Text="&#xE9F3;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                    <TextBlock Text="Kanıt tabanlı öğrenme durumu" FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                    <Border Style="{StaticResource PillStyle}" Margin="10,0,0,0">
+                                        <TextBlock Text="{Binding MasteryLabel}" FontWeight="SemiBold" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="{Binding MasteryReason}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                         <Button Content="Durum güncelleme adımına geç" Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
                                 HorizontalAlignment="Left" Margin="0,16,0,0" Command="{Binding NextStepCommand}" />
                     </StackPanel>

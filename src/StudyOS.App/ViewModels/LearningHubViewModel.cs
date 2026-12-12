@@ -1,8 +1,10 @@
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -28,6 +30,7 @@ public sealed partial class QuizQuestionViewModel(
 {
     private readonly EducationContentService _service = service;
     private readonly Func<Task> _onAnswered = onAnswered;
+    private readonly Func<QuizResult, Task>? _onQuizResult;
 
     public QuizQuestionItem Question { get; } = null!;
 
@@ -65,10 +68,12 @@ public sealed partial class QuizQuestionViewModel(
     }
 
     public QuizQuestionViewModel(
-        QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered, string levelLabel)
+        QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered, string levelLabel,
+        Func<QuizResult, Task>? onQuizResult = null)
         : this(service, onAnswered, levelLabel)
     {
         Question = question;
+        _onQuizResult = onQuizResult;
         Choices =
         [
             new("A", question.OptionA),
@@ -101,6 +106,11 @@ public sealed partial class QuizQuestionViewModel(
                 ? $"Doğru. {result.Explanation}"
                 : $"Yanlış. Doğru seçenek {result.CorrectOption}. {result.Explanation} Hata nedenini seçerek kaydı tamamla.";
             ApplyChoiceFeedback(result);
+            if (_onQuizResult is not null)
+            {
+                await _onQuizResult(result);
+            }
+
             await _onAnswered();
         }
         catch (Exception ex)
@@ -134,7 +144,12 @@ public sealed partial class QuizQuestionViewModel(
             else if (choice.IsWrongSelection)
             {
                 choice.StateLabel = "✗ Senin seçimin";
-                choice.Feedback = $"Bu seçenek doğru değil. Doğru cevap {result.CorrectOption}.";
+                // Faz 2: seçilen ve doğru seçeneğin metinlerini karşılaştıran açıklama.
+                var chosenText = SelectedChoice?.Text;
+                var correctChoice = Choices.FirstOrDefault(c =>
+                    string.Equals(c.Letter, result.CorrectOption, StringComparison.OrdinalIgnoreCase));
+                choice.Feedback = Services.Learning.TeachingFeedbackService.BuildQuizWrongFeedback(
+                    chosen, chosenText, result.CorrectOption, correctChoice?.Text, result.Explanation);
             }
             else
             {
@@ -180,19 +195,96 @@ public sealed class WpfClipboardWriter : IClipboardWriter
 }
 
 public sealed partial class ExerciseViewModel(
-    LessonExerciseItem exercise, IClipboardWriter? clipboard = null) : ObservableObject
+    LessonExerciseItem exercise, IClipboardWriter? clipboard = null,
+    Func<bool, Task>? onEvaluated = null) : ObservableObject
 {
     private readonly IClipboardWriter _clipboard = clipboard ?? new WpfClipboardWriter();
+    private readonly Func<bool, Task>? _onEvaluated = onEvaluated;
 
     public LessonExerciseItem Exercise { get; } = exercise;
 
     [ObservableProperty] private bool isAnswerVisible;
+    [ObservableProperty] private bool isHintVisible;
     [ObservableProperty] private bool isSolved = exercise.IsSolved;
     [ObservableProperty] private string copyFeedback = "";
     [ObservableProperty] private bool copyFeedbackIsError;
+    [ObservableProperty] private string userAnswer = "";
+    [ObservableProperty] private string? answerStateLabel;
+    [ObservableProperty] private bool answerStateIsError;
+    private int wrongAttemptCount;
+
+    public bool HasHint => !string.IsNullOrWhiteSpace(Exercise.Hint);
 
     [RelayCommand]
     private void ToggleAnswer() => IsAnswerVisible = !IsAnswerVisible;
+
+    /// <summary>Kademeli ipucu (Faz 1): önce konu ipucu, sonra cevap. Çözüm en son adım.</summary>
+    [RelayCommand]
+    private void ToggleHint()
+    {
+        IsHintVisible = !IsHintVisible;
+        if (!IsHintVisible) return;
+        // Cevabı göstermeden önce ipucu görülmüş olmalı (progressive disclosure).
+        if (!IsAnswerVisible && !HasHint)
+        {
+            IsAnswerVisible = true; // ipucu yoksa ipucu adımı atlanır, doğrudan cevap
+        }
+    }
+
+    /// <summary>
+    /// Yazılan cevabı değerlendirir (AnswerEvaluationService, auto tip: sayısal
+    /// tolerans + metin normalizasyonu). Cevabı görünmez yapmaz — öğrenci doğru
+    /// gerekçeyi görür; kanıt kaydı LearningHubViewModel'de yapılır.
+    /// </summary>
+    [RelayCommand]
+    private async Task CheckAnswerAsync()
+    {
+        if (string.IsNullOrWhiteSpace(UserAnswer))
+        {
+            AnswerStateIsError = true;
+            AnswerStateLabel = "Önce bir cevap yaz.";
+            return;
+        }
+
+        try
+        {
+            var verdict = Services.Learning.AnswerEvaluationService.Evaluate(
+                Exercise.Answer, UserAnswer, "auto");
+            AnswerStateIsError = verdict != Services.Learning.AnswerVerdict.Correct;
+            if (verdict == Services.Learning.AnswerVerdict.Correct)
+            {
+                wrongAttemptCount = 0;
+                AnswerStateLabel = "Doğru! Bu alıştırmada kavramı doğru uyguladın.";
+            }
+            else
+            {
+                // Faz 2: kademeli, deterministik yanlış geri bildirimi (TeachingFeedbackService).
+                wrongAttemptCount++;
+                AnswerStateLabel = Services.Learning.TeachingFeedbackService.BuildExerciseWrongFeedback(
+                    Exercise.Answer, UserAnswer, wrongAttemptCount);
+                if (wrongAttemptCount >= 2 && HasHint)
+                {
+                    // İkinci yanlışta ipucu kendiliğinden açılır (progressive disclosure).
+                    IsHintVisible = true;
+                }
+            }
+            if (verdict == Services.Learning.AnswerVerdict.Correct && _onEvaluated is not null)
+            {
+                await _onEvaluated(true);
+            }
+            else if (verdict == Services.Learning.AnswerVerdict.Wrong && _onEvaluated is not null)
+            {
+                // Yanlış da kanıttır; mastery modeli bunu hesaba katar.
+                await _onEvaluated(false);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Beklenen cevap boşsa değerlendirme reddedilir — sahte kesinlik yok.
+            AnswerStateIsError = true;
+            AnswerStateLabel = "Bu alıştırmanın kayıtlı cevabı boş; otomatik değerlendirilemedi. Çözümü kendin karşılaştır.";
+        }
+    }
 
     [RelayCommand]
     private void CopyCode()
@@ -399,12 +491,22 @@ public sealed partial class LearningHubViewModel : ObservableObject
     ];
 
     private readonly EducationContentService _service;
+    private readonly EntityRepository? _entities;
+    private readonly LessonSessionService? _lessonSessions;
+    private readonly RecommendationService? _recommendations;
+    private long? _activeLearningSessionId;
     private readonly HashSet<string> _visitedSteps = new(StringComparer.Ordinal);
     private long _generation;
 
-    public LearningHubViewModel(EducationContentService service)
+    public LearningHubViewModel(EducationContentService service, EntityRepository? entities = null)
     {
         _service = service;
+        _entities = entities;
+        if (entities is not null)
+        {
+            _lessonSessions = new LessonSessionService(entities);
+            _recommendations = new RecommendationService(entities);
+        }
     }
 
     [ObservableProperty] private IReadOnlyList<ContentTrackItem> tracks = [];
@@ -422,6 +524,13 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private string stepProgressLabel = "Adım 1/10";
     [ObservableProperty] private string learningStateLabel = "Başlanmadı";
     [ObservableProperty] private string learningStateDescription = LearningProgressPolicy.Description(LearningStage.NotStarted);
+    // Faz 3: kanıt tabanlı mastery (LessonSessionService.ComputeMasteryAsync).
+    [ObservableProperty] private string masteryLabel = "";
+    [ObservableProperty] private string masteryReason = "";
+    // Faz 4: rota tipine göre öğretim stratejisi (SubjectStrategyCatalog).
+    [ObservableProperty] private string subjectStrategyLabel = "";
+    [ObservableProperty] private string subjectIntroGuidance = "";
+    [ObservableProperty] private string subjectPracticeGuidance = "";
     [ObservableProperty] private string practiceSummary = "Alıştırma: 0/0 çözüldü";
     [ObservableProperty] private string quizSummary = "Mini test: 0/0 yanıtlandı • 0 doğru";
     [ObservableProperty] private string sessionNextAction = LearningProgressPolicy.NextAction(LearningStage.NotStarted);
@@ -568,12 +677,72 @@ public sealed partial class LearningHubViewModel : ObservableObject
         RebuildSessionSteps();
     }
 
-    private void StartSession()
+    private async Task StartSessionAsync()
     {
         _visitedSteps.Clear();
         _visitedSteps.Add("intro");
         CurrentStepKey = "intro";
         RebuildSessionSteps();
+
+        // Öğrenme oturumu kaydı (Faz 1): konu açıldığında learning_sessions'a
+        // yazılır; kanıtlar bu oturuma bağlanır. Hata öğrenmeyi engellemez.
+        if (_lessonSessions is null || SelectedTopic is null) return;
+        await StartLearningSessionRecordAsync(SelectedTopic.Key);
+    }
+
+    private async Task StartLearningSessionRecordAsync(string topicKey)
+    {
+        try
+        {
+            _activeLearningSessionId = await _lessonSessions!.StartSessionAsync(topicKey);
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.session.start");
+        }
+    }
+
+    /// <summary>
+    /// Alıştırma cevabından öğrenme kanıtı (Faz 3): doğru/yanlış her ikisi de
+    /// mastery_evidence'a yazılır; tamamlanan tekrar görevi ilerletilir.
+    /// </summary>
+    private async Task OnExerciseEvaluatedAsync(bool correct)
+    {
+        if (_lessonSessions is null || SelectedTopic is null) return;
+        try
+        {
+            await _lessonSessions.AddEvidenceAsync(
+                SelectedTopic.Key, correct ? "correct" : "wrong", "exercise",
+                _activeLearningSessionId);
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.evidence");
+        }
+        finally
+        {
+            await RefreshMasteryAsync(_generation);
+        }
+    }
+
+    /// <summary>Mini test cevabından öğrenme kanıtı (Faz 3).</summary>
+    private async Task OnQuizResultAsync(QuizResult result)
+    {
+        if (_lessonSessions is null || SelectedTopic is null) return;
+        try
+        {
+            await _lessonSessions.AddEvidenceAsync(
+                SelectedTopic.Key, result.IsCorrect ? "correct" : "wrong", "quiz",
+                _activeLearningSessionId);
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.evidence.quiz");
+        }
+        finally
+        {
+            await RefreshMasteryAsync(_generation);
+        }
     }
 
     private void RebuildSessionSteps()
@@ -649,6 +818,28 @@ public sealed partial class LearningHubViewModel : ObservableObject
         OnPropertyChanged(nameof(HasLinkedPersonalTopics));
     }
 
+    /// <summary>Kanıt tabanlı mastery kartı (Faz 3): durum + gerekçe, sahte yüzde yok.</summary>
+    private async Task RefreshMasteryAsync(long generation)
+    {
+        if (_lessonSessions is null || SelectedTopic is null)
+        {
+            MasteryLabel = "";
+            MasteryReason = "";
+            return;
+        }
+        try
+        {
+            var mastery = await _lessonSessions.ComputeMasteryAsync(SelectedTopic.Key);
+            if (!IsCurrent(generation)) return;
+            MasteryLabel = MasteryStateLabels.Label(mastery.State);
+            MasteryReason = mastery.Reason;
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.mastery");
+        }
+    }
+
     private static string StepTitle(string key) => key switch
     {
         "concept" => "Kavram",
@@ -679,6 +870,12 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
     public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "İçerik yüklenemedi");
 
+    /// <summary>
+    /// Dashboard "Öğrenmeye Başla" önerisiyle açılacak konunun anahtarı.
+    /// Tüketilince temizlenir; null ise normal yükleme yapılır.
+    /// </summary>
+    public string? PendingTopicKey { get; set; }
+
     private async Task LoadCoreAsync(long generation)
     {
         Tracks = await _service.GetTracksAsync();
@@ -693,6 +890,24 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
         await LoadTopicsAsync(generation);
         if (!IsCurrent(generation)) return;
+
+        // Dashboard önerisiyle gelindiyse ilgili konuyu doğrudan seç.
+        if (!string.IsNullOrWhiteSpace(PendingTopicKey))
+        {
+            var pending = PendingTopicKey;
+            PendingTopicKey = null;
+            var match = Topics.FirstOrDefault(topic =>
+                string.Equals(topic.Key, pending, StringComparison.Ordinal));
+            if (match is not null)
+            {
+                SelectedTopic = match;
+                await LoadDetailAsync(match.Key, generation);
+                if (!IsCurrent(generation)) return;
+                StatusMessage = "Bugünün önerisi hazır. Derse başlayabilirsin.";
+                return;
+            }
+        }
+
         if (SelectedTopic is not null)
         {
             await LoadDetailAsync(SelectedTopic.Key, generation);
@@ -863,11 +1078,40 @@ public sealed partial class LearningHubViewModel : ObservableObject
         var topics = trackKey is null ? [] : await _service.GetTopicsAsync(trackKey);
         if (!IsCurrent(generation)) return;
         Topics = topics;
+        RefreshTrackSummary();
         if (SelectedTopic is null && Topics.Count > 0)
         {
             SelectedTopic = Topics[0];
         }
     }
+
+    /// <summary>
+    /// Faz 6: rota (beceri haritası) özeti. Konu durumları gerçek kayıtlardan
+    /// gelir; gerileme sayısı kanıt tabanlı NeedsReview konularını gösterir.
+    /// </summary>
+    private void RefreshTrackSummary()
+    {
+        var total = Topics.Count;
+        if (total == 0)
+        {
+            TrackSummaryLabel = "";
+            TrackLearnedCount = 0;
+            TrackInProgressCount = 0;
+            TrackNeedsReviewCount = 0;
+            return;
+        }
+
+        TrackLearnedCount = Topics.Count(topic => topic.StageKey == LearningProgressPolicy.WellLearnedKey || topic.Status == "learned");
+        TrackNeedsReviewCount = Topics.Count(topic => topic.StageKey == LearningProgressPolicy.NeedsReviewKey);
+        TrackInProgressCount = total - TrackLearnedCount - TrackNeedsReviewCount;
+        TrackSummaryLabel = $"{TrackLearnedCount}/{total} konu öğrenildi · " +
+                            $"{TrackInProgressCount} çalışılıyor · {TrackNeedsReviewCount} tekrar gerekli";
+    }
+
+    [ObservableProperty] private string trackSummaryLabel = "";
+    [ObservableProperty] private int trackLearnedCount;
+    [ObservableProperty] private int trackInProgressCount;
+    [ObservableProperty] private int trackNeedsReviewCount;
 
     private async Task LoadDetailAsync(string topicKey, long generation, bool resetSession = true)
     {
@@ -881,6 +1125,15 @@ public sealed partial class LearningHubViewModel : ObservableObject
             }
             return;
         }
+
+        // Faz 4: konu tipine göre öğretim yönlendirmesi (deterministik eşleme).
+        var topicForStrategy = SelectedTopic is not null && SelectedTopic.Key == topicKey
+            ? SelectedTopic
+            : Topics.FirstOrDefault(candidate => candidate.Key == topicKey);
+        var strategy = SubjectStrategyCatalog.For(topicForStrategy?.TrackKey);
+        SubjectStrategyLabel = strategy.StrategyLabel;
+        SubjectIntroGuidance = strategy.IntroGuidance;
+        SubjectPracticeGuidance = strategy.PracticeGuidance;
 
         var detail = await _service.GetTopicAsync(topicKey);
         if (!IsCurrent(generation) || SelectedTopic?.Key != topicKey) return;
@@ -899,15 +1152,20 @@ public sealed partial class LearningHubViewModel : ObservableObject
                 question,
                 _service,
                 RefreshAfterQuizAsync,
-                QuizLevelPolicy.For(index, questionCount)))
+                QuizLevelPolicy.For(index, questionCount),
+                onQuizResult: _entities is null ? null : result => OnQuizResultAsync(result)))
             .ToList();
-        Exercises = detail.Exercises.Select(exercise => new ExerciseViewModel(exercise)).ToList();
+        Exercises = detail.Exercises.Select(exercise => new ExerciseViewModel(
+            exercise,
+            onEvaluated: _entities is null ? null : correct => OnExerciseEvaluatedAsync(correct))).ToList();
         LinkedPersonalTopics = await _service.GetLinkedPersonalTopicsAsync(topicKey);
+        if (!IsCurrent(generation)) return;
+        await RefreshMasteryAsync(generation);
         if (!IsCurrent(generation)) return;
 
         if (resetSession)
         {
-            StartSession();
+            await StartSessionAsync();
         }
         else
         {

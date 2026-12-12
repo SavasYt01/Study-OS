@@ -56,6 +56,8 @@ public sealed class AchievementService(EntityRepository repository)
     public const int XpPerCompletedTask = 20;
     public const int XpPerLearnedTopic = 50;
     public const int XpPerCorrectAnswer = 2;
+    // Faz 6: öğrenme kanıtı XP — mastery_evidence'daki gerçek doğru/hatırlama olayları.
+    public const int XpPerLearningEvidence = 3;
     public const int HeatmapWeeks = 12;
 
     public async Task<AchievementSnapshot> GetSnapshotAsync(DateOnly? today = null)
@@ -105,9 +107,12 @@ public sealed class AchievementService(EntityRepository repository)
         var focusSessions = await CountAsync(
             "SELECT COUNT(*) AS n FROM study_sessions WHERE ended_at IS NOT NULL AND notes = $notes",
             ("$notes", FocusSessionService.SessionNote));
+        // Faz 6: gerçek öğrenme kanıtı (mastery_evidence) — ekran açma XP vermez.
+        var learningEvidence = await CountAsync(
+            "SELECT COUNT(*) AS n FROM mastery_evidence WHERE event_type IN ('correct','recall')");
 
         var (current, longest) = ComputeStreaks(activeDays, day);
-        var xp = ComputeXp(totalMinutes, completedTasks, learnedTopics, correctAnswers);
+        var xp = ComputeXp(totalMinutes, completedTasks, learnedTopics, correctAnswers, learningEvidence);
 
         return new AchievementSnapshot(
             current, longest, totalMinutes, completedTasks, learnedTopics, correctAnswers, focusSessions,
@@ -115,11 +120,13 @@ public sealed class AchievementService(EntityRepository repository)
             BuildBadges(longest, totalMinutes, completedTasks, learnedTopics, correctAnswers, focusSessions, hasSession));
     }
 
-    public static int ComputeXp(int minutes, int completedTasks, int learnedTopics, int correctAnswers) =>
+    public static int ComputeXp(int minutes, int completedTasks, int learnedTopics, int correctAnswers,
+        int learningEvidence = 0) =>
         Math.Max(0, minutes) * XpPerMinute +
         Math.Max(0, completedTasks) * XpPerCompletedTask +
         Math.Max(0, learnedTopics) * XpPerLearnedTopic +
-        Math.Max(0, correctAnswers) * XpPerCorrectAnswer;
+        Math.Max(0, correctAnswers) * XpPerCorrectAnswer +
+        Math.Max(0, learningEvidence) * XpPerLearningEvidence;
 
     /// <summary>Seviye L'den L+1'e geçmek için 100 + 50·(L−1) XP gerekir.</summary>
     public static LevelInfo ComputeLevel(int xp)

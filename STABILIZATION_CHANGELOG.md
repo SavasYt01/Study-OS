@@ -111,3 +111,127 @@ Sıralı değişiklik kaydı. Commit/push yapılmadı; tüm değişiklikler work
 
 1. Debug + Release build: 0 hata, 0 uyarı
 2. `dotnet test`: **442/442**
+
+---
+
+# STUDY OS 2.0 — Faz 1: Gerçek Ders Deneyimi (PHASE 0 + Faz 1)
+
+## Amaç
+
+Study OS'u takip panosundan öğrenme platformuna çevirmenin ilk adımı: ders açılır,
+konu anlatılır, alıştırmalar gerçekten değerlendirilir, cevaplar öğrenme kanıtına
+dönüşür ve "Öğrenmeye Başla" tek tıkla bugünün önerisine götürür.
+
+## Yapılanlar
+
+| Dosya | Değişiklik |
+|---|---|
+| `Data/DatabaseSchema.cs` + `Data/DatabaseMigrationService.cs` | Şema v22 (eklemeli): `learning_sessions`, `mastery_evidence`, `daily_missions` + 3 indeks; `question_attempts`/`learning_review_items` sütun eklemeleri |
+| `Services/Learning/AnswerEvaluationService.cs` (YENİ) | Cevap değerlendirme: numeric (0,5 = 1/2, tolerans), text (boşluk/büyük-küçük normalizasyonu), choice, true_false, auto; boş beklenen cevapta değerlendirme reddedilir (sahte kesinlik yok) |
+| `Services/Learning/LessonSessionService.cs` (YENİ) | Ders oturumu (idempotent başlatma, ilerletme, tamamlama, bırakma) + kanıt kaydı + kanıt tabanlı mastery: 7 durum (NotStarted→Mastered + NeedsReview), 14 gün pencere, 21 gün gerileme (gerileme tüm zamanların puanıyla değerlendirilir), yüzdeler yerine gerekçeli durumlar |
+| `Services/Learning/RecommendationService.cs` (YENİ) | "Şimdi ne çalışmalıyım?" önerisi: vadesi gelen tekrar → needs_review → açık oturum → in_progress → yeni konu; tümü gerçek veri, öneri yoksa null. + `MissionService`: günlük görevler (idempotent, hedefe ulaşınca otomatik tamamlanır, ceza yok) |
+| `ViewModels/LearningHubViewModel.cs` | `PendingTopicKey` (dashboard önerisiyle konuya doğrudan açılış), alıştırma cevap girişi + `CheckAnswerCommand` (AnswerEvaluationService) + kademeli ipucu, ders/mini test cevaplarından `mastery_evidence` kanıtı, oturum kaydı artık await'li (repo kuralı: `_ = ` yok) |
+| `ViewModels/MainViewModel.cs` | `_learning` artık entities alıyor; `StartLearningCommand` (öneri üret → İçerik Merkezi'ni o konuyla aç), `RefreshRecommendationAsync` (dashboard yüklenirken), `CurrentRecommendation` |
+| `Views/DashboardView.xaml` | Hero'ya "Öğrenmeye Başla" birincil butonu + "Bugünün önerisi: <konu> — <sebep>" satırı (öneri yoksa görünmez) |
+| `Views/LearningHubView.xaml` | Alıştırma şablonuna cevap TextBox + "Cevabı kontrol et" + "İpucu" butonları + değerlendirme sonucu metni (mevcut stil token'larıyla) |
+| `tests/StudyOS.Tests/LearningEngineTests.cs` (YENİ) | 30 test: cevap değerlendirme (12 teori + tolerans + boş-cevap reddi), oturum idempotensi, kanıt doğrulama, mastery durum haritası (0→9 puan), yanlış-baskın NeedsReview, 21 gün gerileme (yalnız Developing üstü), pencere dışı kanıt, öneri öncelik zinciri (5 katman), görev idempotensi + otomatik tamamlama |
+
+## Hata düzeltmesi
+
+- `ComputeMasteryAsync` gerileme kontrolü 14 günlük pencere skorunu kullanıyordu;
+  bayat kanıt pencerenin dışında olduğu için gerileme hiç tetiklenemiyordu.
+  Artık gerileme kararı tüm zamanların toplam puanıyla verilir (test bunu yakaladı).
+
+## Doğrulama
+
+1. Debug + Release build: 0 hata, 0 uyarı
+2. `dotnet test`: **472/472** (442 mevcut + 30 yeni)
+3. Migration: v22 eklemeli, mevcut veri korunur; migration testleri süitte geçti
+
+## Bilinen sınırlar (Faz 2+ planlı)
+
+- Alıştırma değerlendirmesi "auto" tipiyle yapılır; soru tipi bazlı açıklamalar (yanlış
+  seçeneğin neden yanlış olduğu) Faz 2'de gelir
+- Mastery göstergesi UI'da henüz görünmüyor; dashboard "Bugünün önerisi" yalnızca
+  metin (Faz 3'te mastery kartı + görev UI'ı)
+- Günlük görevler veritabanında üretiliyor ama henüz ekranda gösterilmiyor (Faz 3)
+
+---
+
+# STUDY OS 2.0 — Faz 2 (Öğretme Motoru) + Faz 3 (Kişiselleştirme) ilk bölümü
+
+## Yapılanlar
+
+| Dosya | Değişiklik |
+|---|---|
+| `Services/Learning/TeachingFeedbackService.cs` (YENİ) | Deterministik öğretme geri bildirimi: alıştırmada yanlışta kademeli mesaj (1. yanlış → yöneltme; 2. → ipucu aç; 3. → çözümü incele), sayısal/metin ayrımı; mini testte yanlış seçenekte seçilen vs. doğru seçenek metinlerini karşılaştıran açıklama (gerekçe uydurmaz — kural 3.2) |
+| `ViewModels/LearningHubViewModel.cs` | Alıştırmada `wrongAttemptCount` + kademeli geri bildirim; 2. yanlışta ipucu kendiliğinden açılır (progressive disclosure). Quiz yanlış seçenek geri bildirimi TeachingFeedbackService ile karşılaştırmalı |
+| `ViewModels/LearningHubViewModel.cs` (Faz 3) | `RefreshMasteryAsync`: mastery kartı (MasteryLabel + MasteryReason) detay yüklemede, alıştırma ve quiz kanıtından sonra tazelenir |
+| `Views/LearningHubView.xaml` | Sonuç adımına "Kanıt tabanlı öğrenme durumu" kartı (gerekçeli durum, sahte yüzde yok; kanıt yoksa gizli) |
+| `ViewModels/DashboardViewModel.cs` | `DailyMissions` + `LoadDailyMissionsAsync` (MissionService.EnsureTodayMissionsAsync); görev üretimi başarısızsa pano çalışmaya devam eder |
+| `Views/DashboardView.xaml` | "Bugünün Görevleri" kartı: görev başlığı, x/y ilerleme, tamamlandığında işaret; görev yoksa açıklama metni |
+| `tests/StudyOS.Tests/LearningEngineTests.cs` | +4 test (TeachingFeedbackTests): kademeli yanlış geri bildirimi, sayısal/metin yolları, karşılaştırmalı quiz açıklaması, aynı metin durumu |
+
+## Doğrulama
+
+1. Debug + Release build: 0 hata, 0 uyarı
+2. `dotnet test`: **476/476**
+
+## Kalan (Faz 4-8)
+
+- Faz 4: konu-tipe özgü ders içerikleri (matematik adım adım çözüm görselleri, kelime kartları vb.)
+- Faz 5: materyal çalışma alanı üretimi ("üretilmiş/doğrulanmamış" etiketiyle)
+- Faz 6: beceri haritası, gerçek XP, haftalık özet
+- Faz 7: API doğrulama-kapılı entegrasyonlar (önce dokümantasyon kontrolü)
+- Faz 8: parlatma + UI tutarlılık turu
+
+---
+
+# STUDY OS 2.0 — Faz 4-8: Ders Tipleri, Materyal Üretimi, XP, Open Library, Parlatma
+
+## Faz 4 — Konu-tipe özgü ders deneyimi
+
+- `Services/Learning/SubjectStrategy.cs` (YENİ): rota anahtarına göre deterministik
+  öğretim stratejisi (TYT Matematik → adım adım çözüm, işlem sırası yönlendirmesi;
+  İngilizce A1 → kelimeyi cümle içinde öğren; C# → çıktı tahmini akışı).
+  Eşleşmeyen rotalar için genel varsayılan; uydurma yok.
+- LearningHub giriş adımına strateji kartı, uygulama adımına pratik yönlendirmesi eklendi.
+
+## Faz 5 — Materyal çalışma alanı üretimi
+
+- `Services/Learning/StudyMaterialGenerator.cs` (YENİ): not metninden çıkarımsal özet
+  (yalnızca kaynak cümleler), anahtar terimler (Türkçe çoğul ek heuristiğiyle),
+  kelime kartları. Zorunlu "ÜRETMİŞ İÇERİK — DOĞRULANMAMIŞ" etiketi; Markdown
+  dışa aktarma etiketiyle birlikte.
+- Notlar ekranına "Çalışma materyali üret" + "Markdown kopyala" eklendi.
+
+## Faz 6 — Beceri haritası özeti + gerçek XP
+
+- LearningHub başlık kartına rota özeti: "x/y konu öğrenildi · n çalışılıyor · m tekrar gerekli" (gerçek konu durumları).
+- `AchievementService.ComputeXp` artık `mastery_evidence`'daki gerçek doğru/hatırlama
+  kanıtlarını da ödüllendirir (XpPerLearningEvidence = 3). Ekran açma XP vermez.
+
+## Faz 7 — API doğrulaması + Open Library (isteğe bağlı)
+
+- Doğrulama: openlibrary.org/dev/docs/api/search — 2026-12-12. Ücretsiz, anahtar yok,
+  anonim ~1 istek/sn, tanımlayıcı User-Agent önerilir. (YouTube/OpenAI gibi anahtar
+  gerektiren sağlayıcılar bilinçli olarak eklenmedi: kullanıcının anahtarı yok,
+  çekirdek offline-first kalmalı.)
+- `Services/Integration/OpenLibraryService.cs` (YENİ): 10 sn timeout + iptal + bellek
+  içi önbellek (aynı arama tekrar ağa gitmez) + offline/hata ayrımı (sahte boş sonuç yok).
+- Kaynak Kataloğu'na "Open Library'de kitap ara" bölümü; bağlantı yalnızca http/https.
+
+## Faz 8 — Test ve doğrulama
+
+- `tests/StudyOS.Tests/Phase4To8Tests.cs` (YENİ): 11 test — SubjectStrategy eşlemesi,
+  materyal üretimi (boş not → uydurma yok; etiket zorunlu), Open Library mock
+  HttpClient ile ayrıştırma/offline/önbellek (canlı API testte yok).
+- Debug + Release build: 0 hata, 0 uyarı
+- `dotnet test`: **487/487**
+
+## Bilinen sınırlar
+
+- Materyal üretimi çıkarımsaldır: tanım cümleleri kaynakta yoksa kart üretmez, uydurmaz.
+- Open Library bölümü isteğe bağlıdır ve çevrimdışıyken açık durum mesajı gösterir.
+- Kelime kartları SRS'e (AnkiConnect) aktarımı Faz 7'de değerlendirildi ancak Anki
+  çalışmıyorsa gereksiz bağımlılık olacağından bu turda eklenmedi.
