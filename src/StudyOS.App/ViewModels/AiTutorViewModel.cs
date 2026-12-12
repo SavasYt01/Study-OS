@@ -21,14 +21,17 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private readonly StudentContextService _studentContext;
     private readonly AiProviderManager _manager;
 
-    public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null)
+    public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null, IDeleteConfirmation? confirmation = null)
     {
         _repository = repository;
         _content = content ?? new EducationContentService(repository);
+        _confirmation = confirmation ?? new WpfDeleteConfirmation();
         _studentContext = new StudentContextService(repository);
         _manager = new AiProviderManager(CreateProviderAsync);
         ProviderOptions = [ProviderOffline, ProviderOllama, ProviderExternal];
     }
+
+    private readonly IDeleteConfirmation _confirmation;
 
     public ObservableCollection<string> History { get; } = [];
 
@@ -99,9 +102,38 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
     }
 
+    /// <summary>Kullanıcı onayıyla sohbet geçmişini temizler: koleksiyon ve ai_interactions kayıtları.</summary>
     [RelayCommand]
-    private async Task CheckProviderAsync()
+    private async Task ClearHistoryAsync()
     {
+        if (History.Count == 0 && Response.StartsWith("Yerel öğretmen hazır", StringComparison.Ordinal))
+        {
+            StatusOrError("Silinecek sohbet geçmişi yok.");
+            return;
+        }
+        if (!_confirmation.Confirm("Sohbet geçmişi silinsin mi?", "Tüm öğretmen konuşma geçmişi veritabanından da silinecek. Bu işlem geri alınamaz."))
+        {
+            return;
+        }
+        ErrorMessage = null;
+        try
+        {
+            await _repository.ExecuteAsync("DELETE FROM ai_interactions;");
+            History.Clear();
+            Response = "Sohbet geçmişi silindi. Yeni bir soru yazabilirsin.";
+            StatusOrError(null);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Geçmiş silinemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.clear-history");
+        }
+    }
+
+    private void StatusOrError(string? message) => ProviderStatusMessage = message ?? ProviderStatusMessage;
+
+    [RelayCommand]
+    private async Task CheckProviderAsync()    {
         ErrorMessage = null;
         var provider = await CreateProviderAsync(SelectedKind);
         var (available, message) = await provider.CheckAvailabilityAsync();

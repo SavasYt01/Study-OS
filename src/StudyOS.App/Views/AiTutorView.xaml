@@ -38,6 +38,9 @@
                                       Width="200" AutomationProperties.Name="Öğretmen modu seçimi" />
                             <Button Content="Bağlantıyı test et" Command="{Binding CheckProviderCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0" />
+                            <Button Content="Geçmişi temizle" Command="{Binding ClearHistoryCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0"
+                                    ToolTip="Tüm öğretmen konuşma geçmişini (ai_interactions) onayınızla siler" />
                         </StackPanel>
                         <TextBlock Text="{Binding ProviderStatusMessage}" FontSize="{StaticResource FontSizeLabel}"
                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"

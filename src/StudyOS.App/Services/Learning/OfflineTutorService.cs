@@ -13,6 +13,19 @@ public sealed class OfflineTutorService
     {
         var lower = question.ToLowerInvariant().Replace("i\u0307", "i");
 
+        // Günlük özet / haftalık rapor: gerçek kayıtlardan kısa değerlendirme.
+        if (lower.Contains("günlük özet") || lower.Contains("gunluk ozet") ||
+            lower.Contains("bugün ne yaptım") || lower.Contains("bugun ne yaptim"))
+        {
+            return Task.FromResult(BuildDailySummary(context));
+        }
+
+        if (lower.Contains("haftalık") || lower.Contains("haftalik") ||
+            lower.Contains("haftayı değerlendir") || lower.Contains("haftayi degerlendir"))
+        {
+            return Task.FromResult(BuildWeeklyReview(context));
+        }
+
         if (lower.Contains("ingilizce") || lower.Contains("ıngılızce") ||
             lower.Contains("kelime") || lower.Contains("english"))
         {
@@ -61,6 +74,62 @@ public sealed class OfflineTutorService
         return Task.FromResult(
             "Yerel öğretmen şu konularda yardımcı olabilir: tekrar, çalışma planı, İngilizce kelime kartları, TYT/AYT konuları ve yazılım rotası." +
             summary);
+    }
+
+    /// <summary>Günlük özet; yalnızca gerçek kayıtlardan üretilir, veri yoksa bunu söyler.</summary>
+    private static string BuildDailySummary(StudentContext context)
+    {
+        if (!context.HasData)
+        {
+            return "Bugün için kayıtlı çalışma verisi yok: bekleyen tekrar, açık görev veya ustalaşmamış kart kaydı bulunmuyor. İlk dersini başlattığında günlük özet gerçek verilerle dolacak.";
+        }
+
+        var sb = new StringBuilder("Bugünkü durum:");
+        sb.Append($" {context.PendingReviews} bekleyen tekrar");
+        sb.Append($", {context.OpenTasks} açık görev");
+        sb.Append($", {context.UnmasteredCards} ustalaşmamış kart");
+        if (context.WeakTopics.Count > 0)
+        {
+            sb.Append($". Tekrar gerektiren konular: {string.Join(", ", context.WeakTopics.Take(2))}");
+        }
+        sb.Append(". Öneri: önce bekleyen tekrarları çöz, sonra yeni konuya geç.");
+        return sb.ToString();
+    }
+
+    /// <summary>Haftalık değerlendirme; haftalık plan kayıtları gerçek veridir, uydurulmaz.</summary>
+    private static string BuildWeeklyReview(StudentContext context)
+    {
+        if (!context.HasWeeklyPlan)
+        {
+            var baseNote = "Bu hafta için planlı çalışma bloğu yok. Çalışma Planım ekranından haftalık blokları oluştur veya günlük AI önerisini uygula.";
+            return context.PendingReviews > 0
+                ? baseNote + $" Tekrar kuyruğunda {context.PendingReviews} açık kayıt var; planlamaya buradan başlayabilirsin."
+                : baseNote;
+        }
+
+        var sb = new StringBuilder("Haftalık değerlendirme:");
+        sb.Append($" {context.WeeklyDoneBlocks}/{context.WeeklyTotalBlocks} blok tamamlandı");
+        sb.Append($", planlanan {context.WeeklyPlannedMinutes} dk");
+        sb.Append($", kaydedilen {context.WeeklyRecordedMinutes} dk.");
+
+        if (context.WeeklyPlannedMinutes > 0)
+        {
+            var ratio = context.WeeklyRecordedMinutes * 100 / context.WeeklyPlannedMinutes;
+            if (ratio < 50)
+            {
+                sb.Append($" Kaydedilen süre planlananın %{ratio}'ı; blokları daha kısa tutmak (15-25 dk) programı gerçekçi yapabilir.");
+            }
+            else if (ratio >= 90)
+            {
+                sb.Append($" Planlanan sürenin %{ratio}'ini gerçekleştirdin; mevcut blok uzunlukları sana uygun.");
+            }
+        }
+
+        if (context.PendingReviews > 0)
+        {
+            sb.Append($" {context.PendingReviews} tekrar bekliyor; haftaya girmeden kapatmayı hedefle.");
+        }
+        return sb.ToString();
     }
 
     private static string BuildSummary(StudentContext context)

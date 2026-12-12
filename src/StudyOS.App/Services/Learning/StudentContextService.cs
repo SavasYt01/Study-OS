@@ -12,10 +12,15 @@ public sealed record StudentContext(
     int UnmasteredCards,
     int ContentTopics,
     IReadOnlyList<string> WeakTopics,
-    IReadOnlyList<string> MistakeReasons)
+    IReadOnlyList<string> MistakeReasons,
+    int WeeklyPlannedMinutes = 0,
+    int WeeklyRecordedMinutes = 0,
+    int WeeklyTotalBlocks = 0,
+    int WeeklyDoneBlocks = 0)
 {
     public bool HasData => PendingReviews > 0 || OpenTasks > 0 ||
                            UnmasteredCards > 0 || WeakTopics.Count > 0;
+    public bool HasWeeklyPlan => WeeklyTotalBlocks > 0;
 }
 
 /// <summary>
@@ -78,8 +83,22 @@ public sealed class StudentContextService
         }
         catch { /* yukarıdaki gibi */ }
 
+        var plans = new StudyPlanService(_repository);
+        var weekSummary = await SafeAsync(async () =>
+        {
+            var summary = await plans.GetWeekSummaryAsync(PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now)));
+            return (summary.PlannedMinutes, summary.RecordedMinutes, summary.TotalBlocks, summary.DoneBlocks);
+        }, (0, 0, 0, 0));
+
         return new StudentContext(
-            (int)reviews, (int)tasks, (int)cards, (int)topics, weakTopics, reasons);
+            (int)reviews, (int)tasks, (int)cards, (int)topics, weakTopics, reasons,
+            weekSummary.Item1, weekSummary.Item2, weekSummary.Item3, weekSummary.Item4);
+    }
+
+    private static async Task<T> SafeAsync<T>(Func<Task<T>> action, T fallback)
+    {
+        try { return await action(); }
+        catch { return fallback; }
     }
 
     private static async Task<long> SafeAsync(Func<Task<long>> action)
