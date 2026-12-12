@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -39,9 +40,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     public bool IsCoachTab => ActiveTab == "coach";
     public bool IsExamsTab => ActiveTab == "exams";
     public bool IsMaterialTab => ActiveTab == "material";
+    public bool IsHistoryTab => ActiveTab == "history";
 
     [RelayCommand]
-    private void SwitchTab(string? tab)
+    private async Task SwitchTab(string? tab)
     {
         if (string.IsNullOrWhiteSpace(tab)) return;
         ActiveTab = tab;
@@ -49,6 +51,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         OnPropertyChanged(nameof(IsCoachTab));
         OnPropertyChanged(nameof(IsExamsTab));
         OnPropertyChanged(nameof(IsMaterialTab));
+        OnPropertyChanged(nameof(IsHistoryTab));
         switch (tab)
         {
             case "coach":
@@ -57,6 +60,61 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             case "exams":
                 Exams.LoadCommand.Execute(null);
                 break;
+            case "history":
+                await LoadHistoryAsync();
+                break;
+        }
+    }
+
+    // Faz 2: gün bazlı öğrenme geçmişi + aylık trend (gerçek kayıtlardan).
+    public ObservableCollection<DayHistoryRow> HistoryDays { get; } = [];
+    public ObservableCollection<MonthTrendRow> MonthTrend { get; } = [];
+
+    [ObservableProperty] private bool hasHistory;
+    [ObservableProperty] private string historyEmptyMessage = "";
+
+    public string? MonthComparisonLine
+    {
+        get
+        {
+            if (MonthTrend.Count < 2) return null;
+            var last = MonthTrend[^1];
+            var prev = MonthTrend[^2];
+            var diff = last.Minutes - prev.Minutes;
+            var direction = diff > 0 ? "arttı" : diff < 0 ? "azaldı" : "aynı kaldı";
+            return $"Geçen aya göre çalışma süresi {Math.Abs(diff)} dk {direction}" +
+                   $" ({prev.Month}: {prev.Minutes} dk → {last.Month}: {last.Minutes} dk).";
+        }
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        if (IsLoading) return;
+        ErrorMessage = null;
+        IsLoading = true;
+        try
+        {
+            var history = new LearningHistoryService(_repository);
+            var days = await history.GetRecentDaysAsync(30);
+            HistoryDays.Clear();
+            foreach (var day in days) HistoryDays.Add(day);
+            var months = await history.GetMonthlyTrendAsync(3);
+            MonthTrend.Clear();
+            foreach (var month in months) MonthTrend.Add(month);
+            HasHistory = HistoryDays.Count > 0 || MonthTrend.Count > 0;
+            HistoryEmptyMessage = HasHistory
+                ? ""
+                : "Son 30 günde kayıtlı çalışma yok. Ders veya odak oturumu başlattığında geçmiş burada görünür.";
+            OnPropertyChanged(nameof(MonthComparisonLine));
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Öğrenme geçmişi yüklenemedi: " + exception.Message;
+            await _repository.LogErrorAsync(exception.ToString(), "AnalyticsViewModel.LoadHistory");
+        }
+        finally
+        {
+            IsLoading = false;
         }
     }
 

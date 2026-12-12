@@ -47,7 +47,12 @@
                     <Button Content="Materyalden Çalış"
                             Command="{Binding SwitchTabCommand}" CommandParameter="material"
                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                            Margin="{StaticResource SpacingRight8}"
                             AutomationProperties.AutomationId="AnalyticsTabMaterial" />
+                    <Button Content="Geçmiş"
+                            Command="{Binding SwitchTabCommand}" CommandParameter="history"
+                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                            AutomationProperties.AutomationId="AnalyticsTabHistory" />
                 </WrapPanel>
             </controls:Toolbar.InnerContent>
         </controls:Toolbar>
@@ -542,6 +547,76 @@
                         </ItemsControl>
                     
 </StackPanel></controls:SectionCard.InnerContent>
+                </controls:SectionCard>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Faz 2: Geçmiş sekmesi — gün bazlı öğrenme geçmişi + aylık trend -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Visibility="{Binding IsHistoryTab, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Margin="0,0,6,24" MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+                <controls:Skeleton Label="Geçmiş yükleniyor…"
+                                   Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+                <controls:EmptyState Text="{Binding HistoryEmptyMessage}" Glyph="&#xE823;">
+                    <controls:EmptyState.Visibility>
+                        <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                            <Binding Path="HasHistory" />
+                            <Binding Path="IsLoading" />
+                        </MultiBinding>
+                    </controls:EmptyState.Visibility>
+                </controls:EmptyState>
+
+                <TextBlock Text="{Binding MonthComparisonLine}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
+                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
+                           Visibility="{Binding MonthComparisonLine, Converter={StaticResource StringToVisibility}}" />
+
+                <controls:SectionCard Overline="SON 3 AY" Header="Aylık trend" Glyph="&#xE9D2;" Margin="0,0,0,14">
+                    <controls:SectionCard.InnerContent>
+                        <ItemsControl ItemsSource="{Binding MonthTrend}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                        <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontSizeLabel}"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
+
+                <controls:SectionCard Overline="SON 30 GÜN" Header="Gün gün öğrenme geçmişi" Glyph="&#xE787;">
+                    <controls:SectionCard.InnerContent>
+                        <ItemsControl ItemsSource="{Binding HistoryDays}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Date}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                                <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                                           TextWrapping="Wrap">
+                                                    <Run Text="{Binding Minutes, Mode=OneWay}" /><Run Text=" dk · " /><Run Text="{Binding Sessions, Mode=OneWay}" /><Run Text=" oturum" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding CorrectLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{StaticResource FontSizeMeta}"
+                                                       Foreground="{StaticResource TextMutedBrush}">
+                                                <Run Text="{Binding MissionsDone, Mode=OneWay}" /><Run Text="/" /><Run Text="{Binding MissionsTotal, Mode=OneWay}" /><Run Text=" görev" />
+                                            </TextBlock>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:SectionCard.InnerContent>
                 </controls:SectionCard>
             </StackPanel>
         </ScrollViewer>

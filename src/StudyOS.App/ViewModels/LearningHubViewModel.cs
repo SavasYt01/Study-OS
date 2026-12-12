@@ -499,6 +499,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
     private readonly EntityRepository? _entities;
     private readonly LessonSessionService? _lessonSessions;
     private readonly RecommendationService? _recommendations;
+    private readonly LearningHistoryService? _history;
     private long? _activeLearningSessionId;
     private readonly HashSet<string> _visitedSteps = new(StringComparer.Ordinal);
     private long _generation;
@@ -511,6 +512,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
         {
             _lessonSessions = new LessonSessionService(entities);
             _recommendations = new RecommendationService(entities);
+            _history = new LearningHistoryService(entities);
         }
     }
 
@@ -838,10 +840,45 @@ public sealed partial class LearningHubViewModel : ObservableObject
             if (!IsCurrent(generation)) return;
             MasteryLabel = MasteryStateLabels.Label(mastery.State);
             MasteryReason = mastery.Reason;
+            await RefreshTopicReportAsync(generation);
         }
         catch (Exception exception)
         {
             await _service.LogErrorAsync(exception, "learning.mastery");
+        }
+    }
+
+    /// <summary>Faz 2: konu gelişim raporu — tek kartlık gerçek veri özeti.</summary>
+    [ObservableProperty] private TopicProgressReport? topicReport;
+
+    public bool HasTopicReport => TopicReport is not null;
+
+    public string TopicReportQuestionLabel => TopicReport is null
+        ? string.Empty
+        : TopicReport.Questions == 0 ? "soru çözülmedi" : $"{TopicReport.Correct}/{TopicReport.Questions} doğru";
+
+    partial void OnTopicReportChanged(TopicProgressReport? value)
+    {
+        OnPropertyChanged(nameof(HasTopicReport));
+        OnPropertyChanged(nameof(TopicReportQuestionLabel));
+    }
+
+    private async Task RefreshTopicReportAsync(long generation)
+    {
+        if (_history is null || SelectedTopic is null)
+        {
+            TopicReport = null;
+            return;
+        }
+        try
+        {
+            var report = await _history.GetTopicReportAsync(SelectedTopic.Key);
+            if (!IsCurrent(generation)) return;
+            TopicReport = report;
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.history");
         }
     }
 

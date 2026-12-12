@@ -618,6 +618,33 @@
                                            Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
+                        <!-- Faz 2: konu gelişim raporu — yalnızca gerçek kayıtlardan; hiç çalışılmadıysa gösterilmez -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,8,0,0" Padding="12,10"
+                                Visibility="{Binding HasTopicReport, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                    <TextBlock Text="Konu gelişim raporu" FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap">
+                                    <Run Text="İlk çalışma: " /><Run Text="{Binding TopicReport.FirstStudiedAt, Mode=OneWay}" />
+                                    <Run Text="  ·  son çalışma: " /><Run Text="{Binding TopicReport.LastStudiedAt, Mode=OneWay}" />
+                                    <Run Text="  ·  tamamlanan ders: " /><Run Text="{Binding TopicReport.SessionsCompleted, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0">
+                                    <Run Text="Soru: " /><Run Text="{Binding TopicReportQuestionLabel, Mode=OneWay}" />
+                                    <Run Text="  ·  durum: " /><Run Text="{Binding TopicReport.MasteryState, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                                           Visibility="{Binding TopicReport.TopMistakeReason, Converter={StaticResource StringToVisibility}}">
+                                    <Run Text="Sık hata: " /><Run Text="{Binding TopicReport.TopMistakeReason, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Text="{Binding TopicReport.NextSuggestion}" FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            </StackPanel>
+                        </Border>
                         <Button Content="Durum güncelleme adımına geç" Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
                                 HorizontalAlignment="Left" Margin="0,16,0,0" Command="{Binding NextStepCommand}" />
                     </StackPanel>
