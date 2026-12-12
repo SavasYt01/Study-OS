@@ -26,7 +26,17 @@ public sealed class StudyPlanService(EntityRepository entities)
         int? DurationMinutes,
         string Note,
         bool IsDone,
-        int SortOrder);
+        int SortOrder,
+        string? BlockKind = null,
+        string? Status = null);
+
+    /// <summary>Görev türleri; plan analizi ve AI önerisi bu türleri kullanır.</summary>
+    public static readonly string[] BlockKinds =
+    [
+        "Yeni konu", "Konu tekrarı", "Soru çözme", "Deneme",
+        "İngilizce kelime", "İngilizce dinleme", "İngilizce konuşma", "İngilizce gramer",
+        "Yazılım teorisi", "Kodlama pratiği", "Proje", "PDF/Video", "Yanlış analizi"
+    ];
 
     public static string WeekKey(DateOnly weekStart) =>
         weekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -39,7 +49,8 @@ public sealed class StudyPlanService(EntityRepository entities)
     {
         var rows = await entities.QueryAsync(
             """
-            SELECT id, day_offset, title, category, start_time, duration_minutes, note, is_done, sort_order
+            SELECT id, day_offset, title, category, start_time, duration_minutes, note, is_done, sort_order,
+                   block_kind, status
             FROM weekly_plan_blocks
             WHERE week_start = $week
             ORDER BY day_offset, sort_order, id;
@@ -57,12 +68,15 @@ public sealed class StudyPlanService(EntityRepository entities)
         row.Number("duration_minutes") is > 0 ? Convert.ToInt32(row.Number("duration_minutes")) : null,
         row.Text("note") ?? "",
         Convert.ToInt32(row.Number("is_done")) == 1,
-        Convert.ToInt32(row.Number("sort_order")));
+        Convert.ToInt32(row.Number("sort_order")),
+        string.IsNullOrWhiteSpace(row.Text("block_kind")) ? null : row.Text("block_kind"),
+        string.IsNullOrWhiteSpace(row.Text("status")) ? null : row.Text("status"));
 
     public async Task<long> AddBlockAsync(
         DateOnly weekStart, int dayOffset, string title, string category,
         string? startTime, int? durationMinutes, string note,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? blockKind = null)
     {
         if (dayOffset is < 0 or > 6)
             throw new ArgumentOutOfRangeException(nameof(dayOffset));
@@ -89,8 +103,28 @@ public sealed class StudyPlanService(EntityRepository entities)
             ["duration_minutes"] = durationMinutes ?? (object)DBNull.Value,
             ["note"] = note?.Trim() ?? "",
             ["is_done"] = 0,
-            ["sort_order"] = sortOrder
+            ["sort_order"] = sortOrder,
+            ["block_kind"] = string.IsNullOrWhiteSpace(blockKind) ? DBNull.Value : blockKind!.Trim()
         });
+    }
+
+    /// <summary>
+    /// Yapılmayan bir bloğu aynı hafta içinde başka güne taşır. Görev
+    /// başarısız sayılmaz; durum 'postponed' olarak kaydedilir.
+    /// </summary>
+    public async Task PostponeBlockAsync(long id, int targetDayOffset, CancellationToken cancellationToken = default)
+    {
+        if (targetDayOffset is < 0 or > 6)
+            throw new ArgumentOutOfRangeException(nameof(targetDayOffset));
+
+        await entities.ExecuteAsync(
+            """
+            UPDATE weekly_plan_blocks
+               SET day_offset = $day, status = 'postponed', is_done = 0,
+                   updated_at = CURRENT_TIMESTAMP
+             WHERE id = $id;
+            """,
+            ("$id", id), ("$day", targetDayOffset));
     }
 
     public async Task UpdateBlockAsync(

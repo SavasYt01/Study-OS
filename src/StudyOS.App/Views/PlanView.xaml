@@ -253,6 +253,93 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+
+            <!-- Günlük program (seçili gün) -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,18" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Margin="0,0,0,10">Günlük program</TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <Button Content="‹  Önceki gün" Command="{Binding PreviousDayCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,6,0" />
+                        <Button Content="Sonraki gün  ›" Command="{Binding NextDayCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" Margin="0,0,10,0" />
+                        <Button Content="Programı yükle" Command="{Binding LoadDayCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="9,5" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding DayLabel}" FontSize="{StaticResource FontSizeMeta}"
+                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding DailyBlocks}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="6"
+                                        Padding="10,8" Margin="0,0,0,6">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding StartTime}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="320" />
+                                        <TextBlock Text="{Binding BlockKind}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        <Button Content="Ertele →" Command="{Binding DataContext.PostponeDayBlockCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,3"
+                                                Margin="12,0,0,0" VerticalAlignment="Center"
+                                                ToolTip="Bu bloğu ertele; yarının programına öneri olarak düşer" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="Bu gün için henüz blok yok. Haftalık görünümünden ekleyebilir veya AI önerisini uygulayabilirsin."
+                               FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- Günlük AI önerisi -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,18" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Margin="0,0,0,10">Günlük öneri</TextBlock>
+                    <TextBlock Text="{Binding SuggestionSummary}" FontSize="{StaticResource FontSizeMeta}"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <Button Content="Öneri hazırla" Command="{Binding BuildSuggestionCommand}"
+                                Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="0,0,8,0" />
+                        <Button Content="Öneriyi programa uygula" Command="{Binding ApplySuggestionCommand}"
+                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                Visibility="{Binding HasSuggestion, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding SuggestionLines}" Margin="0,0,0,4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!-- Haftalık değerlendirme -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,18" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitleStyle}" Margin="0,0,0,10">Haftalık değerlendirme</TextBlock>
+                    <TextBlock Text="{Binding WeeklyReviewSummary}" FontSize="{StaticResource FontSizeMeta}"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Button Content="Haftayı değerlendir" Command="{Binding LoadWeeklyReviewCommand}"
+                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding WeeklyReviewLines}" Margin="0,0,0,4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="{StaticResource FontSizeMeta}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

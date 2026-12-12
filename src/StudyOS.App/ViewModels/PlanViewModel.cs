@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Planning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -86,12 +87,25 @@ public partial class PlanViewModel : ObservableObject
 {
     private readonly StudyPlanService _service;
     private readonly ExportService _export;
+    private readonly SmartPlanService _smartPlan;
 
     [ObservableProperty] private DateOnly weekStart;
     [ObservableProperty] private string weekLabel = "";
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string statusMessage = "";
+
+    // ---- Günlük görünüm + AI öneri + haftalık değerlendirme (PLOS Faz 1)
+    [ObservableProperty] private DateOnly selectedDay = DateOnly.FromDateTime(DateTime.Today);
+    [ObservableProperty] private string dayLabel = "";
+    [ObservableProperty] private string suggestionSummary = "";
+    [ObservableProperty] private bool hasSuggestion;
+    [ObservableProperty] private string weeklyReviewSummary = "";
+    [ObservableProperty] private string weeklyReviewSuggestions = "";
+
+    public ObservableCollection<PlanBlockRow> DailyBlocks { get; } = [];
+    public ObservableCollection<string> SuggestionLines { get; } = [];
+    public ObservableCollection<string> WeeklyReviewLines { get; } = [];
 
     // Düzenleme formu
     [ObservableProperty] private bool hasEditor;
@@ -117,6 +131,7 @@ public partial class PlanViewModel : ObservableObject
     {
         _service = new StudyPlanService(entities);
         _export = new ExportService(entities);
+        _smartPlan = new SmartPlanService(entities, new EducationContentService(entities), _service);
         WeekStart = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Today));
     }
 
@@ -200,6 +215,158 @@ public partial class PlanViewModel : ObservableObject
     {
         WeekStart = WeekStart.AddDays(-7);
         await LoadAsync();
+    }
+
+    // ---- PLOS Faz 1: günlük görünüm, AI öneri, erteleme, haftalık değerlendirme
+
+    [RelayCommand]
+    private async Task LoadDayAsync()
+    {
+        if (IsBusy) return;
+        try
+        {
+            DayLabel = SelectedDay.ToString("dddd, dd MMMM", new CultureInfo("tr-TR"));
+            DailyBlocks.Clear();
+            var weekStart = PlannerService.StartOfWeek(SelectedDay);
+            var dayOffset = SelectedDay.DayNumber - weekStart.DayNumber;
+            var blocks = await _service.LoadWeekAsync(weekStart);
+            foreach (var block in blocks.Where(b => b.DayOffset == dayOffset).OrderBy(b => b.StartTime ?? "99:99").ThenBy(b => b.SortOrder))
+            {
+                DailyBlocks.Add(ToRow(block));
+            }
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Günlük program yüklenemedi: " + exception.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task PreviousDayAsync()
+    {
+        SelectedDay = SelectedDay.AddDays(-1);
+        await LoadDayCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private async Task NextDayAsync()
+    {
+        SelectedDay = SelectedDay.AddDays(1);
+        await LoadDayCommand.ExecuteAsync(null);
+    }
+
+    [RelayCommand]
+    private async Task BuildSuggestionAsync()
+    {
+        if (IsBusy) return;
+        ErrorMessage = null;
+        try
+        {
+            var suggestion = await _smartPlan.BuildDailySuggestionAsync(SelectedDay);
+            SuggestionLines.Clear();
+            foreach (var block in suggestion.Blocks)
+            {
+                SuggestionLines.Add($"• {block.Title} ({block.Minutes} dk) — {block.Reason}");
+            }
+            SuggestionSummary = suggestion.ReasonSummary;
+            HasSuggestion = suggestion.Blocks.Count > 0;
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Öneri üretilemedi: " + exception.Message;
+        }
+    }
+
+    /// <summary>Görüntülenen öneriyi kullanıcı onaylayınca plana ekler; öneri önceden uygulanmışsa çoğaltmaz.</summary>
+    [RelayCommand]
+    private async Task ApplySuggestionAsync()
+    {
+        if (IsBusy || !HasSuggestion) return;
+        ErrorMessage = null;
+        try
+        {
+            var blocks = SuggestionLines
+                .Select(line =>
+                {
+                    var titlePart = line.TrimStart('•', ' ').Split(" — ")[0];
+                    var openParen = titlePart.LastIndexOf('(');
+                    var minutes = openParen > 0
+                        ? int.TryParse(titlePart[(openParen + 1)..].Replace(" dk)", ""), out var m) ? m : 15
+                        : 15;
+                    var title = openParen > 0 ? titlePart[..openParen].Trim() : titlePart;
+                    var kind = title.Contains("kelime", StringComparison.OrdinalIgnoreCase)
+                        ? "İngilizce kelime"
+                        : title.Contains("tekrar", StringComparison.OrdinalIgnoreCase) ? "Konu tekrarı" : "Soru çözme";
+                    return new SuggestedBlock(kind, title, minutes, "Onaylanan günlük öneri");
+                })
+                .ToList();
+            var added = await _smartPlan.ApplySuggestionAsync(SelectedDay, blocks);
+            StatusMessage = $"{added} blok plana eklendi; saatlerini Planım'dan ayarlayabilirsin.";
+            HasSuggestion = false;
+            SuggestionLines.Clear();
+            SuggestionSummary = "";
+            await LoadDayCommand.ExecuteAsync(null);
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Öneri uygulanamadı: " + exception.Message;
+        }
+    }
+
+    /// <summary>Yapılmayan bloğu yarına taşır; görev başarısız sayılmaz.</summary>
+    [RelayCommand]
+    private async Task PostponeDayBlockAsync(PlanBlockRow? row)
+    {
+        if (row is null || IsBusy) return;
+        ErrorMessage = null;
+        try
+        {
+            var weekStart = PlannerService.StartOfWeek(SelectedDay);
+            var currentOffset = SelectedDay.DayNumber - weekStart.DayNumber;
+            var targetOffset = Math.Min(currentOffset + 1, 6);
+            if (targetOffset == currentOffset)
+            {
+                StatusMessage = "Bugün haftanın son günü; bloğu yarın için haftalık görünümde taşı.";
+                return;
+            }
+            await _service.PostponeBlockAsync(row.Id, targetOffset);
+            StatusMessage = $"'{row.Title}' yarına taşındı; bu bir başarısızlık değil, plan esnektir.";
+            await LoadDayCommand.ExecuteAsync(null);
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Erteleme başarısız: " + exception.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task LoadWeeklyReviewAsync()
+    {
+        if (IsBusy) return;
+        ErrorMessage = null;
+        try
+        {
+            var review = await _smartPlan.BuildWeeklyReviewAsync(WeekStart);
+            WeeklyReviewLines.Clear();
+            WeeklyReviewLines.Add($"• Tamamlanan: {review.CompletionLabel}");
+            WeeklyReviewLines.Add($"• Süre: planlanan {review.PlannedMinutes} dk, kaydedilen {review.RecordedMinutes} dk");
+            if (review.PostponedCount > 0)
+            {
+                WeeklyReviewLines.Add($"• Erteleme: {review.PostponedCount} blok");
+            }
+            foreach (var line in review.CategoryMinutes)
+            {
+                WeeklyReviewLines.Add($"• {line}");
+            }
+            WeeklyReviewSuggestions = review.Suggestions.Count == 0
+                ? "Bu hafta için öneri üretilemedi: plan verisi yetersiz."
+                : "Gelecek hafta: " + string.Join(" ", review.Suggestions);
+            WeeklyReviewSummary = $"{review.WeekStart:dd MMMM} haftası değerlendirmesi (gerçek kayıtlardan).";
+        }
+        catch (Exception exception)
+        {
+            ErrorMessage = "Haftalık değerlendirme yüklenemedi: " + exception.Message;
+        }
     }
 
     /// <summary>Güncel haftanın planını isimli şablon olarak kaydeder (aynı isim üzerine yazar).</summary>

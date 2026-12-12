@@ -30,7 +30,8 @@ public static class DatabaseSchema
     public const int Version21 = 21;
     public const int Version22 = 22;
     public const int Version23 = 23;
-    public const int CurrentVersion = Version23;
+    public const int Version24 = 24;
+    public const int CurrentVersion = Version24;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1129,6 +1130,27 @@ public static class DatabaseSchema
 
     public static readonly string[] Version23Tables = [];
 
+    // v24: PLOS Faz 1-2 — plan bloklarına görev türü/durum, İngilizce beceri
+    // olayları. Tümü eklemeli; mevcut satırlar korunur (yeni kolonlar NULL).
+    public const string Version24Script = """
+        ALTER TABLE weekly_plan_blocks ADD COLUMN block_kind TEXT NULL;
+        ALTER TABLE weekly_plan_blocks ADD COLUMN linked_topic_key TEXT NULL;
+        ALTER TABLE weekly_plan_blocks ADD COLUMN status TEXT NULL;
+
+        CREATE TABLE IF NOT EXISTS english_skill_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            skill TEXT NOT NULL CHECK (skill IN ('listening','speaking','reading','writing','grammar','vocabulary')),
+            event_type TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_english_skill_events_skill
+            ON english_skill_events(skill, created_at);
+        """;
+
+    public static readonly string[] Version24Tables = ["english_skill_events"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1164,7 +1186,7 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1187,6 +1209,6 @@ public static class DatabaseSchema
         "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
         "ix_brain_training_date",
         "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date",
-        "ix_question_attempts_attempted_at"
+        "ix_question_attempts_attempted_at", "ix_english_skill_events_skill"
     ];
 }

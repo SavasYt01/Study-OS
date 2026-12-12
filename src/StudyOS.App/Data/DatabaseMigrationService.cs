@@ -254,7 +254,7 @@ public sealed class DatabaseMigrationService
         {
             for (var i = 0; i < scripts.Count; i++)
             {
-                await ExecuteAsync(connection, transaction, scripts[i], cancellationToken);
+                await ExecuteScriptIdempotentAsync(connection, transaction, scripts[i], cancellationToken);
                 if (_migrationHook is not null)
                 {
                     await _migrationHook($"script:{i}", cancellationToken);
@@ -388,6 +388,7 @@ public sealed class DatabaseMigrationService
         if (existingVersion < DatabaseSchema.Version21) scripts.Add(DatabaseSchema.Version21Script);
         if (existingVersion < DatabaseSchema.Version22) scripts.Add(DatabaseSchema.Version22Script);
         if (existingVersion < DatabaseSchema.Version23) scripts.Add(DatabaseSchema.Version23Script);
+        if (existingVersion < DatabaseSchema.Version24) scripts.Add(DatabaseSchema.Version24Script);
         return scripts;
     }
 
@@ -809,6 +810,47 @@ public sealed class DatabaseMigrationService
         if (!string.Equals(mode, "wal", StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException($"WAL modu etkinleştirilemedi: {mode}");
+        }
+    }
+
+
+    /// <summary>
+    /// Script'i statement statement yürütür; "ALTER TABLE x ADD COLUMN y" satırlarını
+    /// yalnızca kolon henüz yoksa uygular. Böylece şema sürümü geride kalmış ama kolon
+    /// mevcut olan veritabanlarında (ör. yedekten dönüş) migration çökmez.
+    /// </summary>
+    private static async Task ExecuteScriptIdempotentAsync(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        string sql,
+        CancellationToken cancellationToken)
+    {
+        var statements = sql.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var statement in statements)
+        {
+            var trimmed = statement.Trim();
+            if (trimmed.Length == 0)
+            {
+                continue;
+            }
+            var alterMatch = System.Text.RegularExpressions.Regex.Match(
+                trimmed,
+                @"^ALTER\s+TABLE\s+[`""\[]?([A-Za-z_][A-Za-z0-9_]*)[`""\]]?\s+ADD\s+COLUMN\s+[`""\[]?([A-Za-z_][A-Za-z0-9_]*)",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (alterMatch.Success)
+            {
+                var table = alterMatch.Groups[1].Value;
+                var column = alterMatch.Groups[2].Value;
+                await using var check = connection.CreateCommand();
+                check.Transaction = transaction;
+                check.CommandText = $"SELECT COUNT(*) FROM pragma_table_info('{EscapeLiteral(table)}') WHERE name = '{EscapeLiteral(column)}';";
+                var exists = Convert.ToInt32(await check.ExecuteScalarAsync(cancellationToken)) > 0;
+                if (exists)
+                {
+                    continue;
+                }
+            }
+            await ExecuteAsync(connection, transaction, trimmed + ";", cancellationToken);
         }
     }
 
