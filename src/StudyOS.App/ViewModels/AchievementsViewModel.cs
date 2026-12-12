@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -12,11 +13,26 @@ public sealed partial class AchievementsViewModel : ObservableObject
     private readonly EntityRepository _repository;
     private readonly AchievementService _achievements;
 
-    public AchievementsViewModel(EntityRepository repository, AchievementService? achievements = null)
+    public AchievementsViewModel(EntityRepository repository, AchievementService? achievements = null,
+        IStudentProfileRepository? profiles = null)
     {
         _repository = repository;
         _achievements = achievements ?? new AchievementService(repository);
+        _profiles = profiles;
     }
+
+    private readonly IStudentProfileRepository? _profiles;
+
+    /// <summary>Faz 7: birleşik Profil — son 14 günün gerçek etkinlik özeti.</summary>
+    public ObservableCollection<DayHistoryRow> RecentDays { get; } = [];
+    [ObservableProperty] private bool hasRecentDays;
+    public string RecentDaysHeader => HasRecentDays
+        ? $"Öğrenme geçmişi (son {RecentDays.Count} gün)"
+        : "Öğrenme geçmişi";
+
+    /// <summary>Faz 7: öğrenci profili özeti; profil yoksa bölüm gizlenir.</summary>
+    [ObservableProperty] private string? profileSummary;
+    [ObservableProperty] private bool hasProfileSummary;
 
     public ObservableCollection<Badge> Badges { get; } = [];
     public ObservableCollection<ActivityWeek> Weeks { get; } = [];
@@ -84,6 +100,39 @@ public sealed partial class AchievementsViewModel : ObservableObject
 
             EarnedBadgeCount = Badges.Count(b => b.IsEarned);
             OnPropertyChanged(nameof(BadgeSummary));
+
+            // Faz 7: öğrenme geçmişi — yalnızca gerçek kayıtlardan; veri yoksa satır yok.
+            try
+            {
+                var days = await new LearningHistoryService(_repository).GetRecentDaysAsync(14);
+                RecentDays.Clear();
+                foreach (var day in days) RecentDays.Add(day);
+                HasRecentDays = RecentDays.Count > 0;
+                OnPropertyChanged(nameof(RecentDaysHeader));
+            }
+            catch { /* geçmiş bölümü olmadan profil yüklenir */ }
+
+            // Faz 7: profil özeti — isim, sınıf ve hedef; profil kurulmadıysa gizlenir.
+            if (_profiles is not null)
+            {
+                try
+                {
+                    var profile = await _profiles.LoadAsync();
+                    if (profile is not null && !string.IsNullOrWhiteSpace(profile.DisplayName))
+                    {
+                        var target = string.IsNullOrWhiteSpace(profile.TargetProgram)
+                            ? ""
+                            : $" · hedef: {profile.TargetProgram}";
+                        ProfileSummary = $"{profile.DisplayName} · {profile.GradeLevel}. sınıf{target} · günlük hedef {profile.DailyTargetMinutes} dk";
+                        HasProfileSummary = true;
+                    }
+                    else
+                    {
+                        HasProfileSummary = false;
+                    }
+                }
+                catch { /* profil bölümü olmadan ekran çalışır */ }
+            }
         }
         catch (Exception exception)
         {

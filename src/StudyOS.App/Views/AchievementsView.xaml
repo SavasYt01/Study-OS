@@ -143,6 +143,50 @@
                 </StackPanel>
             </Border>
 
+            <!-- Faz 7: birleşik Profil — profil özeti + son 14 günün gerçek öğrenme geçmişi -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12"
+                    Visibility="{Binding HasProfileSummary, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding ProfileSummary}" FontSize="{StaticResource FontSizeLabel}"
+                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </Border>
+
+            <DockPanel Margin="0,0,12,12"
+                       Visibility="{Binding HasRecentDays, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{StaticResource CyanSoftBrush}"
+                               VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                    <TextBlock Text="{Binding RecentDaysHeader}" Style="{StaticResource SectionTitleStyle}" VerticalAlignment="Center" />
+                </StackPanel>
+            </DockPanel>
+            <Border Style="{StaticResource CardStyle}" Margin="0,0,12,12"
+                    Visibility="{Binding HasRecentDays, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl ItemsSource="{Binding RecentDays}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Date}" FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                    <TextBlock Grid.Column="1" FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap">
+                                        <Run Text="{Binding Minutes, Mode=OneWay}" /><Run Text=" dk · " /><Run Text="{Binding Sessions, Mode=OneWay}" /><Run Text=" ders · " /><Run Text="{Binding CorrectLabel, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <TextBlock Grid.Column="2" FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource AccentBrush}"
+                                               VerticalAlignment="Center">
+                                        <Run Text="{Binding MissionsDone, Mode=OneWay}" /><Run Text="/" /><Run Text="{Binding MissionsTotal, Mode=OneWay}" /><Run Text=" görev" />
+                                    </TextBlock>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
             <DockPanel Margin="0,0,12,12">
                 <Border DockPanel.Dock="Right" Style="{StaticResource PillStyle}" VerticalAlignment="Center">
                     <TextBlock Text="{Binding BadgeSummary}" />

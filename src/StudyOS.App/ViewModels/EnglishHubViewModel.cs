@@ -34,6 +34,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     private readonly IDeleteConfirmation _confirmation;
     private readonly EnglishConversationService _conversation;
     private readonly EnglishSkillService? _skills;
+    private readonly TtsService? _tts;
     private bool _suppressFilters;
     private bool _initialized;
 
@@ -41,12 +42,14 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         VocabularyService service,
         IDeleteConfirmation? confirmation = null,
         EnglishConversationService? conversation = null,
-        EnglishSkillService? skills = null)
+        EnglishSkillService? skills = null,
+        TtsService? tts = null)
     {
         _service = service;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
         _conversation = conversation ?? new EnglishConversationService();
         _skills = skills;
+        _tts = tts;
     }
 
     public string Title => "İngilizce Öğrenme";
@@ -65,6 +68,28 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [ObservableProperty] private string statusFilter = "Tümü";
     public ObservableCollection<VocabularyEntry> Words { get; } = [];
     [ObservableProperty] private VocabularyEntry? selectedWord;
+
+    /// <summary>Faz 7: seçili kelimeyi ve örnek cümleyi Windows yerel sesiyle okur (çevrimdışı TTS).</summary>
+    [RelayCommand]
+    private void SpeakWord()
+    {
+        if (_tts is null)
+        {
+            StatusMessage = "Sesli okuma bu kurulumda etkin değil.";
+            return;
+        }
+        if (!HasSelectedWord || string.IsNullOrWhiteSpace(EditFront))
+        {
+            StatusMessage = "Sesli dinlemek için önce listeden bir kelime seç.";
+            return;
+        }
+        var text = EditFront.Trim();
+        if (!string.IsNullOrWhiteSpace(EditExampleEn)) text += ". " + EditExampleEn.Trim();
+        var started = _tts.Speak(text);
+        StatusMessage = started
+            ? "Sesli okuma başlatıldı."
+            : "Sesli okuma bu cihazda kullanılamıyor" + (string.IsNullOrEmpty(_tts.LastError) ? "." : ": " + _tts.LastError);
+    }
     public bool IsWordsEmpty => Words.Count == 0;
     public string WordCountLabel => $"{Words.Count} kelime";
 

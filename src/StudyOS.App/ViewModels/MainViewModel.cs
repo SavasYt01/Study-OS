@@ -46,6 +46,7 @@ public partial class MainViewModel : ObservableObject
     private readonly SoftwareLabViewModel _softwareLab;
     private readonly PdfWorkspaceViewModel _pdfWorkspace;
     private readonly AchievementsViewModel _achievements;
+    private readonly TtsService _tts;
     private readonly FocusViewModel _focus;
     private readonly NotesViewModel _notes;
     private readonly ReadingViewModel _reading;
@@ -90,7 +91,7 @@ public partial class MainViewModel : ObservableObject
 
         _analytics = new AnalyticsViewModel(entities);
         _aiTutor = new AiTutorViewModel(entities);
-        _achievements = new AchievementsViewModel(entities);
+        _achievements = new AchievementsViewModel(entities, profiles: _repository);
         _focus = new FocusViewModel(
             entities,
             habitService: new HabitService(entities),
@@ -103,9 +104,11 @@ public partial class MainViewModel : ObservableObject
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities), entities);
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
         _wrongBook = new WrongBookViewModel(wrongService, exportService: new ExportService(entities));
+        _tts = new TtsService();
         _englishHub = new EnglishHubViewModel(
             new VocabularyService(entities),
-            skills: new EnglishSkillService(entities));
+            skills: new EnglishSkillService(entities),
+            tts: _tts);
         _softwareLab = new SoftwareLabViewModel(new SoftwareLabService(entities), _modules["coding"]);
         _pdfWorkspace = new PdfWorkspaceViewModel(
             new PdfDocumentService(),

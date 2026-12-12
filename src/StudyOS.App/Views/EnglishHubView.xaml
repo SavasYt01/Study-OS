@@ -182,6 +182,12 @@
                                     Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
                                     Margin="{StaticResource SpacingRight8}"
                                     AutomationProperties.AutomationId="EnglishSaveWord" />
+                            <Button Content="Dinle" Command="{Binding SpeakWordCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                    Margin="{StaticResource SpacingRight8}"
+                                    IsEnabled="{Binding HasSelectedWord}"
+                                    ToolTip="Kelimeyi ve örnek cümleyi sesli dinle (çevrimdışı Windows sesi)"
+                                    AutomationProperties.AutomationId="EnglishSpeakWord" />
                             <Button Content="Sil" Command="{Binding DeleteWordCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
                                     Foreground="{StaticResource DangerBrush}"
