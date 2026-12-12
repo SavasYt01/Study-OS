@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 
 namespace StudyOS.App.ViewModels;
 
@@ -11,17 +12,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly BackupService _backupService;
     private readonly ExportService? _export;
     private readonly IDeleteConfirmation _confirmation;
+    private readonly EntityRepository? _repository;
 
     public SettingsViewModel(
         IStudentProfileRepository profiles,
         BackupService backupService,
         IDeleteConfirmation? confirmation = null,
-        ExportService? exportService = null)
+        ExportService? exportService = null,
+        EntityRepository? repository = null)
     {
         _profiles = profiles;
         _backupService = backupService;
         _export = exportService;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
+        _repository = repository;
+        AiProviderOptions = [AiProviderOffline, AiProviderOllama, AiProviderExternal];
+
     }
 
     [ObservableProperty] private string summary = "Profil yükleniyor…";
@@ -64,6 +70,74 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string AppVersion => AppVersionInfo.Current;
     public string DatabasePath => DatabaseInitializer.DatabasePath;
 
+    // ---- Yapay Zekâ ve Kaynaklar bölümü --------------------------------
+    private const string AiProviderOffline = "Çevrimdışı öğretmen";
+    private const string AiProviderOllama = "Yerel AI (Ollama)";
+    private const string AiProviderExternal = "Harici sağlayıcı";
+
+    public IReadOnlyList<string> AiProviderOptions { get; }
+    [ObservableProperty] private string aiProvider = AiProviderOffline;
+    [ObservableProperty] private string ollamaEndpoint = "";
+    [ObservableProperty] private string ollamaModel = "";
+    [ObservableProperty] private string externalEndpoint = "";
+    [ObservableProperty] private string externalModel = "";
+    [ObservableProperty] private string newApiKey = "";
+    [ObservableProperty] private string newYouTubeApiKey = "";
+    [ObservableProperty] private string apiKeyStatus = "";
+
+    private string SelectedAiKind => AiProvider switch
+    {
+        AiProviderOllama => OllamaTutorProvider.KindName,
+        AiProviderExternal => ExternalTutorProvider.KindName,
+        _ => OfflineTutorProvider.KindName
+    };
+
+    /// <summary>
+    /// Öğretmen sağlayıcısını kaydeder. Harici sağlayıcı için girilen API
+    /// anahtarı DPAPI ile şifrelenip saklanır; giriş alanı temizlenir ve
+    /// düz metin olarak hiçbir yere yazılmaz.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SaveAiSettingsAsync() => RunGuardedAsync(async () =>
+    {
+        if (_repository is null)
+        {
+            ErrorMessage = "Yapay zekâ ayarları için veritabanı kullanılamıyor.";
+            return;
+        }
+
+        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ProviderKey, SelectedAiKind);
+        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaEndpointKey, OllamaEndpoint.Trim());
+        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaModelKey, OllamaModel.Trim());
+        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ExternalEndpointKey, ExternalEndpoint.Trim());
+        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ExternalModelKey, ExternalModel.Trim());
+
+        if (!string.IsNullOrWhiteSpace(NewApiKey))
+        {
+            await AiSettingsStore.SetAsync(
+                _repository, AiSettingsStore.ExternalKeyEncKey, AiSettingsStore.Protect(NewApiKey.Trim()));
+            NewApiKey = string.Empty;
+            ApiKeyStatus = "Harici API anahtarı şifreli olarak kaydedildi.";
+        }
+
+        StatusMessage = "Yapay zekâ ayarları kaydedildi. Öğretmen ekranındaki 'Bağlantıyı test et' ile doğrulayabilirsin.";
+    }, "Yapay zekâ ayarları kaydedilemedi");
+
+    /// <summary>YouTube API anahtarını kaydeder (kurs merkezi keşfi kullanır).</summary>
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task SaveYouTubeApiKeyAsync() => RunGuardedAsync(async () =>
+    {
+        if (_repository is null) return;
+        var hadKey = !string.IsNullOrWhiteSpace(NewYouTubeApiKey);
+        await AiSettingsStore.SetAsync(
+            _repository, "youtube_api_key",
+            hadKey ? NewYouTubeApiKey.Trim() : "");
+        NewYouTubeApiKey = string.Empty;
+        StatusMessage = hadKey
+            ? "YouTube API anahtarı kaydedildi."
+            : "YouTube API anahtarı temizlendi.";
+    }, "YouTube API anahtarı kaydedilemedi");
+
     public event Action? RequestEditProfile;
 
     /// <summary>Gerçek dosya seçimi görünüm katmanında yapılır; ViewModel yol doğrular.</summary>
@@ -81,6 +155,26 @@ public sealed partial class SettingsViewModel : ObservableObject
               $"AYT:{YesNo(profile.ScopeAyt)} İngilizce:{YesNo(profile.ScopeEnglish)} Yazılım:{YesNo(profile.ScopeCoding)}\n" +
               $"Hedef: {profile.TargetProgram ?? "—"} · Günlük hedef: {profile.DailyTargetMinutes} dk";
         ExportDirectory = _export is null ? "" : await _export.ResolveDirectoryAsync();
+
+        if (_repository is not null)
+        {
+            var storedKind = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ProviderKey);
+            AiProvider = storedKind switch
+            {
+                OllamaTutorProvider.KindName => AiProviderOllama,
+                ExternalTutorProvider.KindName => AiProviderExternal,
+                _ => AiProviderOffline
+            };
+            OllamaEndpoint = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaEndpointKey);
+            OllamaModel = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaModelKey);
+            ExternalEndpoint = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalEndpointKey);
+            ExternalModel = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalModelKey);
+
+            var keyEnc = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalKeyEncKey);
+            var ytKey = await AiSettingsStore.GetAsync(_repository, "youtube_api_key");
+            ApiKeyStatus = $"Harici anahtar: {(string.IsNullOrWhiteSpace(keyEnc) ? "girilmedi" : "şifreli kayıtlı")} · " +
+                           $"YouTube anahtarı: {(string.IsNullOrWhiteSpace(ytKey) ? "girilmedi" : "kayıtlı")}";
+        }
     }
 
     /// <summary>Dışa aktarma klasörünü kaydeder; boş bırakılırsa varsayılana döner.</summary>

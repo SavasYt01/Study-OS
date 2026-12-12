@@ -59,6 +59,105 @@
                 </controls:SectionCard.InnerContent>
             </controls:SectionCard>
 
+            <controls:SectionCard Header="Yapay zekâ öğretmeni" Glyph="&#xE99A;"
+                                  IconBackground="{StaticResource AccentSoftBrush}" IconForeground="{StaticResource AccentBrush}"
+                                  Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="Çevrimdışı öğretmen her zaman çalışır. Yerel AI (Ollama) bilgisayarında çalışır, veri göndermez. Harici sağlayıcı anahtarını cihazda şifreli saklar; sağlayıcı kullanılamazsa öğretmen çevrimdışıya döner."
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}">
+                            <TextBlock Text="Mod:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding AiProviderOptions}" SelectedItem="{Binding AiProvider}"
+                                      Width="200" AutomationProperties.AutomationId="AiProviderSelect" />
+                        </StackPanel>
+                        <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Ollama uç:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox Grid.Column="1" Text="{Binding OllamaEndpoint, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" ToolTip="Boşsa http://localhost:11434 kullanılır"
+                                     AutomationProperties.AutomationId="OllamaEndpointInput" />
+                            <TextBlock Grid.Column="2" Text="Model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,8,0" />
+                        </Grid>
+                        <TextBox Text="{Binding OllamaModel, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource FieldTextBoxStyle}" ToolTip="Boşsa llama3.2:3b kullanılır"
+                                 Margin="{StaticResource SpacingTop4}"
+                                 AutomationProperties.AutomationId="OllamaModelInput" />
+                        <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Harici uç:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox Grid.Column="1" Text="{Binding ExternalEndpoint, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" ToolTip="OpenAI-uyumlu uç nokta (örn. https://api.openai.com/v1)" />
+                        </Grid>
+                        <Grid Margin="{StaticResource SpacingTop4}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox Grid.Column="1" Text="{Binding ExternalModel, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" />
+                        </Grid>
+                        <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="API anahtarı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox Grid.Column="1" Text="{Binding NewApiKey, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}"
+                                     ToolTip="DPAPI ile şifrelenerek saklanır; kaydettikten sonra alan temizlenir"
+                                     AutomationProperties.AutomationId="ExternalApiKeyInput" />
+                            <Button Grid.Column="2" Content="Kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="8,0,0,0" Command="{Binding SaveAiSettingsCommand}"
+                                    AutomationProperties.AutomationId="SaveAiSettings" />
+                        </Grid>
+                        <TextBlock Text="{Binding ApiKeyStatus}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop4}" />
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <controls:SectionCard Header="İçerik kaynakları" Glyph="&#xE8F1;"
+                                  IconBackground="{StaticResource CyanSoftBrush}" IconForeground="{StaticResource AccentSecondaryBrush}"
+                                  Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="YouTube Data API anahtarı: Ders Merkezi'ndeki 'Kaynak keşfi' video araması için kullanılır. Kota sınırlarına uyulur; anahtar girilmezse bağlantılar elle eklenir."
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                        <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Text="{Binding NewYouTubeApiKey, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}"
+                                     AutomationProperties.AutomationId="YouTubeApiKeyInput" />
+                            <Button Grid.Column="1" Content="Kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="8,0,0,0" Command="{Binding SaveYouTubeApiKeyCommand}"
+                                    AutomationProperties.AutomationId="SaveYouTubeApiKey" />
+                        </Grid>
+                        <TextBlock Text="OGM Materyal (ogmmateryal.eba.gov.tr) ve ÖSYM (osym.gov.tr) belgelenmiş bir API sunmaz; resmî içerik bağlantıları Ders Merkezi'nden elle eklenir."
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextMutedBrush}"
+                                   TextWrapping="Wrap" Margin="{StaticResource SpacingTop4}" />
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
             <controls:SectionCard Header="Yedekleme" Glyph="&#xE753;"
                                   IconBackground="{StaticResource SuccessSoftBrush}" IconForeground="{StaticResource SuccessBrush}"
                                   Margin="0,0,0,14">
