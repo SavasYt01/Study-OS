@@ -312,3 +312,42 @@ Denetim raporu: `STUDY_OS_TRANSFORMATION_AUDIT.md`. Tüm fazlar eklemeli; mevcut
 - Debug + Release build; 514/514 test (487 taban + 27 yeni)
 - Yeni test dosyaları: `PdfMaterialAnalyzerTests`, `AiProviderTests`, `AnalyticsSmartSummaryTests`, `SettingsAiSectionTests`
 - Bilinen sınırlar: Ollama/harici AI isteğe bağlıdır ve testlerde canlı API kullanılmaz (stub HttpClient); OGM Materyal/ÖSYM için API yok (bağlantı + elle ekleme); YouTube keşfi kullanıcı anahtarı gerektirir
+
+## Gelişim fazları (PHASE1_DEVELOPMENT_AUDIT sonrası, 8 fazlı plan)
+
+### Faz 1 — Denetim
+- `PHASE1_DEVELOPMENT_AUDIT.md`: 12 maddelik eksik listesi ve 8 fazlı plan (commit `284d64c`)
+
+### Faz 2 — Öğrenme geçmişi
+- `LearningHistoryService`: son 30 günün etkinlik özeti, 3 aylık trend, tek kartlık konu gelişim raporu (ilk/son çalışma, soru/doğru, sık hata nedeni, veriye dayalı öneri)
+- Analitik'te "Geçmiş" sekmesi; Öğrenme Merkezi'nde konu gelişim raporu kartı (commit `26a9879`)
+
+### Faz 3 — Dashboard Tekrar Merkezi + Öğrenme yolu
+- Tekrar Merkezi kartı üç kuyruğu birleştirir (yanlış defteri + bekleyen tekrarlar + vadesi gelen kelimeler)
+- CourseCenter'da Duolingo tarzı numaralı öğrenme yolu (commit `68e8f79`)
+
+### Faz 4 — İçerik derinliği
+- TYT Matematik 5 → 15 konu (Üslü, Köklü, Mutlak Değer, Bölünebilme, EBOB/EKOK, Eşitsizlikler, Kümeler, Fonksiyonlar, Problemler, Yüzde/Kâr-Zarar)
+- İngilizce A2 rotası + 8 konu; Web Temelleri rotası + 8 konu (commit `f8d9df5`)
+
+### Faz 5 — Seviye doğrulama
+- `LessonSessionService.VerifyMasteryAsync`: Yetkin+ konu için ayrı `verify` kanıtı; konu kanıta dayalı "Öğrenildi" durumuna taşınır
+- Şema v25: `mastery_evidence` CHECK kısıtları veri korunarak yeniden kuruldu (tablo rebuild)
+- Öğrenme Merkezi'nde "Doğrula" düğmesi; çevrimdışı öğretmen "öğrendim mi" sorularını gerçek veriyle yanıtlar (commit `bd2c826`)
+
+### Faz 6 — Online AI
+- AI Öğretmen'de yanıt iptali (Durdur) — CancellationToken
+- "video bul/ara" soruları gerçek YouTube Data API aramasına bağlandı; anahtar/kota/çevrimdışı durumları açıkça bildirilir, sahte sonuç yok (commit `ba01e1e`)
+
+### Faz 7 — Dinleme + Profil
+- `TtsService` (System.Speech): Windows yerel sesiyle çevrimdışı sesli okuma; İngilizce Merkezi'nde "Dinle" düğmesi
+- Birleşik Profil: profil özeti + son 14 günün gerçek öğrenme geçmişi (veri yoksa bölüm gizlenir) (commit `b2a3718`)
+
+### Faz 8 — Polisaj
+- Release build + Release test: 567/567 başarılı; Debug build 0 hata
+- Test sayısı plan başında 554 → 567 (MasteryVerificationTests 5, AiTutorPhase6Tests 3, ProfilePhase7Tests 4, track sayısı katalogdan türetildi)
+
+## Bilinen sınırlar
+- TTS yalnızca Windows yüklü SAPI sesleriyle çalışır; telaffuz değerlendirmesi yoktur
+- YouTube araması kullanıcının kendi API anahtarına bağlıdır; anahtar yoksa uygulama elle URL eklemeyle çalışmayı sürdürür
+- AI yanıt üretimi çevrimdışı kural tabanlı motora düşer; Ollama/harici sağlayıcı isteğe bağlıdır
