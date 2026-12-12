@@ -108,4 +108,42 @@ public class DashboardLearningAreaTests : IDisposable
         Assert.Equal(50, dashboard.WeeklyPlannedMinutes);
         Assert.Equal("1/2 blok tamamlandı", dashboard.WeeklyPlanHeading);
     }
+
+    [Fact]
+    public async Task ReviewCenter_UnifiesWrongBookReviewsAndDueWords()
+    {
+        // Faz 3: üç kuyruk (yanlış + tekrar + kelime) tek Tekrar Merkezi kartında.
+        await new EducationContentSeedService(_repository).SeedAsync();
+        await _repository.InsertAsync("question_errors", new System.Collections.Generic.Dictionary<string, object?>
+        {
+            ["question_text"] = "yanlış soru",
+            ["mistake_reason"] = "İşlem hatası"
+        });
+        await _repository.InsertAsync("learning_review_items", new System.Collections.Generic.Dictionary<string, object?>
+        {
+            ["item_key"] = "quiz_question:2001",
+            ["item_type"] = "quiz_question",
+            ["topic_key"] = "en-a1-01",
+            ["prompt"] = "tekrar sorusu",
+            ["error_reason"] = "Bilinmiyor",
+            ["due_at"] = "2000-01-01 00:00:00"
+        });
+        await _repository.InsertAsync("flashcards", new System.Collections.Generic.Dictionary<string, object?>
+        {
+            ["level"] = "A1",
+            ["front"] = "apple",
+            ["back"] = "elma",
+            ["next_review_at"] = "2000-01-01 09:00:00",
+            ["is_mastered"] = 0
+        });
+
+        var dashboard = await CreateLoadedAsync();
+
+        Assert.True(dashboard.HasReviewNeeded);
+        Assert.Contains("tekrar zamanı gelen kelime", dashboard.ReviewNeededLabel);
+        Assert.Equal(3, dashboard.TodayReviews.Count);
+        Assert.Contains(dashboard.TodayReviews, r => r.Source == "Kelime" && r.Title == "apple");
+        Assert.Contains(dashboard.TodayReviews, r => r.Source == "Tekrar" && r.Title == "tekrar sorusu");
+        Assert.Contains(dashboard.TodayReviews, r => r.Source == "Yanlış" && r.Title == "yanlış soru");
+    }
 }

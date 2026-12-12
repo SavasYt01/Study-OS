@@ -127,50 +127,76 @@
                             <ItemsControl ItemsSource="{Binding Detail.Topics}" AlternationCount="2">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Padding="8,6" CornerRadius="6" Margin="{StaticResource SpacingBottom4}"
-                                                Background="{StaticResource SurfaceBrush}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Width="6" VerticalAlignment="Stretch" Margin="0,0,8,0">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Background" Value="{StaticResource RingTrackBrush}" />
+                                        <!-- Faz 3: Duolingo tarzı öğrenme yolu — numaralı düğüm + bağlantı çizgisi -->
+                                        <Grid Margin="{StaticResource SpacingBottom4}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="34" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid VerticalAlignment="Stretch">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="*" />
+                                                </Grid.RowDefinitions>
+                                                <Rectangle Grid.Row="0" Width="2" HorizontalAlignment="Center"
+                                                           Fill="{StaticResource BorderBrushSoft}" />
+                                                <Rectangle Grid.Row="2" Width="2" HorizontalAlignment="Center"
+                                                           Fill="{StaticResource BorderBrushSoft}" />
+                                                <Border Grid.Row="1" Width="26" Height="26" CornerRadius="13"
+                                                        HorizontalAlignment="Center" Padding="0">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushSoft}" />
+                                                            <Setter Property="BorderThickness" Value="2" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Status}" Value="learned">
                                                                     <Setter Property="Background" Value="{StaticResource SuccessBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="in_progress">
                                                                     <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="needs_review">
                                                                     <Setter Property="Background" Value="{StaticResource WarningBrush}" />
+                                                                    <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                <Button Grid.Column="1" HorizontalContentAlignment="Left" Background="Transparent"
-                                                        BorderThickness="0" Padding="2"
-                                                        Command="{Binding DataContext.SelectTopicCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontSizeBody}"
-                                                                   Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontSizeCaption}"
-                                                                   Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                                        <TextBlock Text="{Binding MasteryLabel}" FontSize="{StaticResource FontSizeCaption}"
-                                                                   Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
-                                                    </StackPanel>
-                                                </Button>
-                                                <TextBlock Grid.Column="2" Text="{Binding IsUnit, Converter={StaticResource UnitBadgeConverter}}"
-                                                           FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource AccentBrush}"
-                                                           VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                                    </Border.Style>
+                                                    <TextBlock Text="{Binding PathNumber}" FontSize="11" FontWeight="Bold"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                </Border>
                                             </Grid>
-                                        </Border>
+                                            <Border Grid.Column="1" Padding="10,8" CornerRadius="6"
+                                                    Background="{StaticResource SurfaceBrush}" Margin="8,0,0,0">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button HorizontalContentAlignment="Left" Background="Transparent"
+                                                            BorderThickness="0" Padding="2"
+                                                            Command="{Binding DataContext.SelectTopicCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontSizeBody}"
+                                                                       Foreground="{StaticResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding StatusLabel}" FontSize="{StaticResource FontSizeCaption}"
+                                                                       Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                            <TextBlock Text="{Binding MasteryLabel}" FontSize="{StaticResource FontSizeCaption}"
+                                                                       Foreground="{StaticResource TextMutedBrush}" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <TextBlock Grid.Column="1" Text="{Binding IsUnit, Converter={StaticResource UnitBadgeConverter}}"
+                                                               FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource AccentBrush}"
+                                                               VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

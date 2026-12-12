@@ -419,19 +419,25 @@ public partial class DashboardViewModel : ObservableObject
             var reviewRows = await _entities.QueryAsync("""
                 SELECT (SELECT COUNT(*) FROM question_errors WHERE is_mastered = 0) AS open_errors,
                        (SELECT COUNT(*) FROM learning_review_items
-                        WHERE is_mastered = 0 AND due_at <= datetime('now')) AS due_items;
+                        WHERE is_mastered = 0 AND due_at <= datetime('now')) AS due_items,
+                       (SELECT COUNT(*) FROM flashcards
+                        WHERE COALESCE(is_mastered, 0) = 0
+                          AND date(next_review_at) <= date('now', 'localtime')) AS due_words;
                 """);
             var reviewRow = reviewRows.FirstOrDefault();
             var openErrors = reviewRow is null ? 0 : Convert.ToInt32(reviewRow.Number("open_errors"));
             var dueItems = reviewRow is null ? 0 : Convert.ToInt32(reviewRow.Number("due_items"));
-            HasReviewNeeded = openErrors > 0 || dueItems > 0;
+            var dueWords = reviewRow is null ? 0 : Convert.ToInt32(reviewRow.Number("due_words"));
+            HasReviewNeeded = openErrors > 0 || dueItems > 0 || dueWords > 0;
             ReviewNeededLabel = HasReviewNeeded
-                ? $"{openErrors} açık yanlış · {dueItems} vadesi gelen tekrar"
+                ? $"{openErrors} açık yanlış · {dueItems} vadesi gelen tekrar · {dueWords} tekrar zamanı gelen kelime"
                 : "";
 
             // Bugünün tekrar listesi: vadesi gelen tekrarlar + tekrar zamanı gelen
-            // açık yanlışlar. Zaman standartları şema yorumuna göre okunur:
-            // learning_review_items.due_at UTC; question_errors.next_review_at YEREL.
+            // açık yanlışlar + tekrar zamanı gelen İngilizce kelimeler (Tekrar
+            // Merkezi: üç kuyruk tek ekranda). Zaman standartları şema yorumuna
+            // göre okunur: learning_review_items.due_at UTC;
+            // question_errors.next_review_at YEREL; flashcards.next_review_at YEREL.
             TodayReviews.Clear();
             var reviewItems = await _entities.QueryAsync("""
                 SELECT 'Tekrar' AS source,
@@ -449,6 +455,14 @@ public partial class DashboardViewModel : ObservableObject
                  WHERE is_mastered = 0
                    AND (next_review_at IS NULL
                         OR next_review_at <= datetime('now', 'localtime'))
+                UNION ALL
+                SELECT 'Kelime',
+                       front,
+                       back,
+                       COALESCE(next_review_at, '')
+                  FROM flashcards
+                 WHERE COALESCE(is_mastered, 0) = 0
+                   AND date(next_review_at) <= date('now', 'localtime')
                  ORDER BY due
                  LIMIT 8;
                 """);

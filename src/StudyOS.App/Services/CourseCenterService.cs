@@ -102,6 +102,12 @@ public sealed class CourseCenterService(EntityRepository entities)
             row.Text("status") ?? "not_started",
             row.Number("mastery_percent"))).ToList();
 
+        // Faz 3: öğrenme yolu düğüm numaraları (görünümdeki yol çizgisi bunu kullanır).
+        for (var i = 0; i < topics.Count; i++)
+        {
+            topics[i] = topics[i] with { PathNumber = (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) };
+        }
+
         var resourceRows = await _entities.QueryAsync(
             """
             SELECT r.id, r.kind, r.title, r.url, r.is_completed, r.completed_at,

@@ -89,6 +89,9 @@ public sealed record CourseTopicRow(
     string Status,
     double MasteryPercent)
 {
+    /// <summary>Faz 3: öğrenme yolundaki sıra numarası; VM yüklerken atanır.</summary>
+    public string PathNumber { get; init; } = string.Empty;
+
     public bool IsUnit => ParentTopicId is null;
 
     public string StatusLabel => Status switch
