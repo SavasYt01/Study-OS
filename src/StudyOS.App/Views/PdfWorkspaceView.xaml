@@ -116,6 +116,30 @@
                         </controls:SectionCard.InnerContent>
                     </controls:SectionCard>
 
+                    <controls:SectionCard Overline="MATERYAL ÜRETİMİ" Header="PDF'den çalışma materyali" Glyph="&#xE8A5;"
+                                          Margin="{StaticResource SpacingBottom12}">
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <TextBlock Text="Seçili PDF'ten metin çıkarır; başlık, kavram ve formül adaylarını belirler; özet ve kelime kartları üretir. Üretilen içerik 'üretilmiş ve doğrulanmamış' etiketiyle sunulur."
+                                           Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
+                                           Margin="{StaticResource SpacingBottom8}" />
+                                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                                    <Button Content="Materyal üret"
+                                            Command="{Binding GenerateMaterialFromPdfCommand}"
+                                            Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,7"
+                                            AutomationProperties.AutomationId="PdfGenerateMaterial" />
+                                    <Button Content="Markdown kopyala"
+                                            Command="{Binding CopyGeneratedMaterialCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="8,0,0,0" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding MaterialAnalysisMessage}"
+                                           Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasMaterialAnalysis, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+
                     <controls:SectionCard Overline="SORU AKTARIMI" Header="Yanlış defterine gönder" Glyph="&#xE7BA;">
                         <controls:SectionCard.InnerContent>
                             <StackPanel>

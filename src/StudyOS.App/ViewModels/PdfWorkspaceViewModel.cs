@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -14,6 +15,8 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     private readonly IPdfDocumentRenderer _renderer;
     private readonly PdfAnnotationService _annotations;
     private readonly WrongQuestionService _wrongQuestions;
+    private readonly PdfTextExtractionService _pdfText = new();
+    private readonly PdfMaterialAnalyzer _materialAnalyzer = new();
     private byte[]? _currentPagePngBytes;
     private string? _activeDocumentKey;
 
@@ -38,6 +41,9 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string? statusMessage;
+    [ObservableProperty] private string? materialAnalysisMessage;
+    [ObservableProperty] private string? materialAnalysisMarkdown;
+    [ObservableProperty] private bool hasMaterialAnalysis;
     public bool CanInteract => !IsBusy;
 
     public ObservableCollection<PdfLibraryDocument> PdfDocuments { get; } = [];
@@ -442,6 +448,64 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         catch (Exception ex)
         {
             ErrorMessage = "Konular yüklenemedi: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private Task GenerateMaterialFromPdfAsync() => RunGuardedAsync(async () =>
+    {
+        var doc = SelectedDocument;
+        if (doc is null)
+        {
+            MaterialAnalysisMessage = "Materyal üretmek için önce kütüphaneden bir PDF seç.";
+            HasMaterialAnalysis = false;
+            return;
+        }
+
+        MaterialAnalysisMessage = "PDF metni çıkarılıyor ve analiz ediliyor…";
+        HasMaterialAnalysis = false;
+        MaterialAnalysisMarkdown = null;
+
+        var extraction = await Task.Run(() => _pdfText.Extract(doc.FilePath));
+        var analysis = await Task.Run(() => _materialAnalyzer.Analyze(doc.Title, extraction));
+
+        if (analysis.IsScanned)
+        {
+            MaterialAnalysisMessage =
+                $"Bu PDF'ten metin çıkarılamadı ({analysis.TotalPages} sayfa, 0 sayfa metin). " +
+                "Dosya büyük olasılıkla taranmış görüntü tabanlı; içeriği elle not olarak girebilirsin.";
+            HasMaterialAnalysis = true;
+            return;
+        }
+
+        var headingInfo = analysis.Headings.Count == 0
+            ? "başlık adayı bulunamadı"
+            : $"{analysis.Headings.Count} başlık adayı: {string.Join(" · ", analysis.Headings.Take(5))}" +
+              (analysis.Headings.Count > 5 ? " …" : string.Empty);
+        var formulaInfo = analysis.FormulaCandidates.Count == 0
+            ? "formül adayı bulunamadı"
+            : $"{analysis.FormulaCandidates.Count} formül adayı";
+
+        MaterialAnalysisMessage =
+            $"Analiz tamamlandı: {analysis.TextPages}/{analysis.TotalPages} sayfadan metin çıkarıldı; " +
+            $"{headingInfo}; {formulaInfo}. Özet ve kartlar aşağıdaki kopyala düğmesiyle Markdown olarak alınabilir. " +
+            GeneratedStudyMaterial.DisclaimerLabel;
+        MaterialAnalysisMarkdown = StudyMaterialGenerator.ToMarkdown(analysis.Material);
+        HasMaterialAnalysis = true;
+    }, "PDF materyali üretilemedi");
+
+    [RelayCommand]
+    private void CopyGeneratedMaterial()
+    {
+        if (string.IsNullOrEmpty(MaterialAnalysisMarkdown)) return;
+        try
+        {
+            System.Windows.Clipboard.SetText(MaterialAnalysisMarkdown);
+            StatusMessage = "Üretilen materyal Markdown olarak panoya kopyalandı (etiketle birlikte).";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Panoya kopyalanamadı: " + ex.Message;
         }
     }
 
