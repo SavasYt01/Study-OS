@@ -292,6 +292,77 @@
                 </controls:SectionCard.InnerContent>
             </controls:SectionCard>
 
+            <!-- Faz 5 (PLOS): üç ana öğrenme alanı — tümü gerçek kayıtlardan; eksik veri açıkça bildirilir -->
+            <controls:SectionCard Overline="ÖĞRENME ALANLARI" Header="Üç ana öğrenme alanı" Glyph="&#xE7BE;" Margin="0,0,0,14">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <!-- İngilizce -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="İNGİLİZCE" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="{Binding EnglishAreaLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding EnglishAreaDetail}" FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="İngilizce Akademisi" VerticalAlignment="Center" Margin="12,0,0,0"
+                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="english"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
+                            </Grid>
+                        </Border>
+                        <!-- Yazılım -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="YAZILIM" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="{Binding SoftwareStatusLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Yazılım Öğrenimi" VerticalAlignment="Center" Margin="12,0,0,0"
+                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="coding"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
+                            </Grid>
+                        </Border>
+                        <!-- Haftalık plan özeti -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Padding="12,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="HAFTALIK PLAN" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="{Binding WeeklyPlanHeading}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"
+                                               Visibility="{Binding HasWeeklyPlan, Converter={StaticResource BoolToVisibility}}">
+                                        <Run Text="planlanan " /><Run Text="{Binding WeeklyPlannedMinutes, Mode=OneWay}" /><Run Text=" dk · kaydedilen " /><Run Text="{Binding WeeklyRecordedMinutes, Mode=OneWay}" /><Run Text=" dk" />
+                                    </TextBlock>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Çalışma Planım" VerticalAlignment="Center" Margin="12,0,0,0"
+                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="planner"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

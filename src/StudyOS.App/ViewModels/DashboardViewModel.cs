@@ -87,6 +87,37 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private string? coachNextStep;
     [ObservableProperty] private bool hasCoachSummary;
 
+    // Faz 5 (PLOS): üç ana öğrenme alanı — İngilizce, Yazılım, haftalık plan özeti.
+    // Tümü gerçek kayıtlardan okunur; eksik veri "yok" olarak açıkça bildirilir.
+    [ObservableProperty] private int englishDueCount;
+    [ObservableProperty] private int englishWeeklyEvents;
+    [ObservableProperty] private string softwareStatusLabel = "";
+    [ObservableProperty] private string weeklyPlanSummaryLabel = "";
+
+    public string EnglishAreaLabel => EnglishDueCount == 0
+        ? "Tekrar zamanı gelen kelime yok"
+        : $"{EnglishDueCount} kelimenin tekrar zamanı geldi";
+
+    public string EnglishAreaDetail => EnglishWeeklyEvents == 0
+        ? "Son 7 günde beceri pratiği kaydı yok"
+        : $"Son 7 günde {EnglishWeeklyEvents} beceri pratiği kaydedildi";
+
+    public string WeeklyPlanHeading => HasWeeklyPlan
+        ? $"{WeeklyDoneBlocks}/{WeeklyTotalBlocks} blok tamamlandı"
+        : "Bu hafta için planlı çalışma bloğu yok";
+
+    [ObservableProperty] private int weeklyPlannedMinutes;
+    [ObservableProperty] private int weeklyRecordedMinutes;
+    [ObservableProperty] private int weeklyDoneBlocks;
+    [ObservableProperty] private int weeklyTotalBlocks;
+
+    public bool HasWeeklyPlan => WeeklyTotalBlocks > 0;
+
+    partial void OnEnglishDueCountChanged(int value) => OnPropertyChanged(nameof(EnglishAreaLabel));
+    partial void OnEnglishWeeklyEventsChanged(int value) => OnPropertyChanged(nameof(EnglishAreaDetail));
+    partial void OnWeeklyTotalBlocksChanged(int value) => OnPropertyChanged(nameof(WeeklyPlanHeading));
+    partial void OnWeeklyDoneBlocksChanged(int value) => OnPropertyChanged(nameof(WeeklyPlanHeading));
+
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
     public bool CanToggleTask => !IsBusy;
     public bool CanManageSession => !IsBusy;
@@ -168,6 +199,82 @@ public partial class DashboardViewModel : ObservableObject
 
     partial void OnStreakDaysChanged(int value) => OnPropertyChanged(nameof(StreakPillLabel));
     partial void OnLevelChanged(int value) => OnPropertyChanged(nameof(LevelPillLabel));
+
+    /// <summary>
+    /// Faz 5 (PLOS): İngilizce, Yazılım ve haftalık plan alanlarının gerçek veri
+    /// özetini yükler. Eksik veri "yok" olarak bildirilir; hiçbir sayı uydurulmaz.
+    /// </summary>
+    private async Task LoadLearningAreasAsync(CancellationToken cancellationToken)
+    {
+        // İngilizce: tekrar zamanı gelen açık kartlar + son 7 günlük beceri olayı.
+        var dueRows = await _entities.QueryAsync(
+            "SELECT COUNT(*) AS n FROM flashcards WHERE COALESCE(is_mastered, 0) = 0 " +
+            "AND date(next_review_at) <= date('now', 'localtime');");
+        EnglishDueCount = dueRows.Count > 0 ? Convert.ToInt32(dueRows[0].Number("n")) : 0;
+
+        var eventRows = await _entities.QueryAsync(
+            "SELECT COUNT(*) AS n FROM english_skill_events WHERE created_at >= datetime('now', '-7 days');");
+        EnglishWeeklyEvents = eventRows.Count > 0 ? Convert.ToInt32(eventRows[0].Number("n")) : 0;
+
+        // Yazılım: C# başlangıç akışında süren konu; yoksa sıradaki başlanmamış; hepsi öğrenildiyse bunu bildir.
+        var swRows = await _entities.QueryAsync(
+            """
+            SELECT c.title AS title, p.status AS status
+            FROM content_topics c
+            LEFT JOIN topic_progress p ON p.topic_key = c.stable_key
+            WHERE c.track_key = 'csharp-baslangic'
+            ORDER BY c.sort_order, c.id;
+            """);
+        var inProgress = swRows.FirstOrDefault(r => r.Text("status") == "in_progress");
+        var notStarted = swRows.FirstOrDefault(r => r.Text("status") is null or "not_started");
+        if (inProgress is not null)
+        {
+            SoftwareStatusLabel = $"Sürüyor: {inProgress.Text("title")}";
+        }
+        else if (notStarted is not null)
+        {
+            SoftwareStatusLabel = $"Sıradaki konu: {notStarted.Text("title")}";
+        }
+        else if (swRows.Count > 0)
+        {
+            SoftwareStatusLabel = "Akıştaki tüm konular öğrenildi; yeni konular İçerik Merkezi'nde.";
+        }
+        else
+        {
+            SoftwareStatusLabel = "Yazılım akışı kaydı yok; İçerik Merkezi'nden C# Başlangıç akışını aç.";
+        }
+
+        // Haftalık özet: StudyPlanService.GetWeekSummaryAsync ile aynı SQL kuralı.
+        var todayOffset = ((int)DateTime.Today.DayOfWeek + 6) % 7;
+        var monday = DateTime.Today.AddDays(-todayOffset).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var summaryRows = await _entities.QueryAsync(
+            """
+            SELECT COALESCE(SUM(CASE WHEN b.duration_minutes > 0 THEN b.duration_minutes ELSE 0 END), 0) AS planned,
+                   (SELECT COALESCE(SUM(s.duration_seconds), 0)
+                      FROM study_sessions s
+                      JOIN weekly_plan_blocks b2 ON s.notes = 'weekly_plan:' || CAST(b2.id AS TEXT)
+                     WHERE b2.week_start = $week) AS recorded,
+                   SUM(CASE WHEN b.is_done = 1 THEN 1 ELSE 0 END) AS done,
+                   COUNT(*) AS total
+            FROM weekly_plan_blocks b
+            WHERE b.week_start = $week;
+            """,
+            ("$week", monday));
+        if (summaryRows.Count > 0 && Convert.ToInt32(summaryRows[0].Number("total")) > 0)
+        {
+            WeeklyPlannedMinutes = Convert.ToInt32(summaryRows[0].Number("planned"));
+            WeeklyRecordedMinutes = Convert.ToInt32(summaryRows[0].Number("recorded")) / 60;
+            WeeklyDoneBlocks = Convert.ToInt32(summaryRows[0].Number("done"));
+            WeeklyTotalBlocks = Convert.ToInt32(summaryRows[0].Number("total"));
+        }
+        else
+        {
+            WeeklyPlannedMinutes = 0;
+            WeeklyRecordedMinutes = 0;
+            WeeklyDoneBlocks = 0;
+            WeeklyTotalBlocks = 0;
+        }
+    }
 
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -275,6 +382,9 @@ public partial class DashboardViewModel : ObservableObject
 
             // Faz 3: günlük görevler (gerçek veriden; hedefe ulaşınca otomatik tamamlanır).
             await LoadDailyMissionsAsync(cancellationToken);
+
+            // Faz 5 (PLOS): üç ana öğrenme alanının gerçek veri özeti.
+            await LoadLearningAreasAsync(cancellationToken);
 
             // Son çalışılan ders/konu: kullanıcı kaldığı yerden devam edebilsin.
             var lastStudy = await _entities.QueryAsync("""
