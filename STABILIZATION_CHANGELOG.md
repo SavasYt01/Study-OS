@@ -1,5 +1,36 @@
 # STABILIZATION CHANGELOG — StudyOS
 
+## Personal Learning Operating System (PLOS) fazları
+
+### Faz 1 — Smart Planner
+- Şema v24: `weekly_plan_blocks` tablosuna `block_kind`, `status`, `linked_topic_key`; yeni `english_skill_events` tablosu (migration'lar idempotent: `ExecuteScriptIdempotentAsync`)
+- `SmartPlanService`: SRS kuyruğu, vadesi gelen kelimeler ve tekrar gerektiren konulardan günlük öneri; haftalık değerlendirme raporu
+- Çalışma Planım görünümünde görev türü etiketleri ve durum (ertelenen blok cezalandırılmaz)
+
+### Faz 2 — English Academy
+- `ingilizce-a1` akışı 5 → 18 konu (To Be'den Present Continuous'a A1 gramer yolu)
+- `EnglishSkillService`: dinleme/konuşma/okuma/yazma/gramer/kelime olayları `english_skill_events`'e kaydedilir, beceri özeti üretir
+- `WritingFeedbackService` (kural tabanlı, çevrimdışı yazma kontrolü) ve `EnglishConversationService` (metin tabanlı A1 diyalog pratiği) — İngilizce Merkezi'nde "Konuşma" ve "Yazma kontrolü" sekmeleri
+- Bilinen sınır: telaffuz/TTS değerlendirmesi yok; konuşma pratiği metin tabanlıdır
+
+### Faz 3 — Software Academy
+- `csharp-baslangic` akışı 5 → 12 konu: diziler, listeler, string'ler, sınıflar/nesneler, try/catch hata yönetimi, kod okuma/hata bulma ve mini proje (hesap makinesi)
+
+### Faz 4 — AI Coach
+- `StudentContextService`: öğrenci bağlamına haftalık plan özeti eklendi (planlanan/kaydedilen süre, blok sayaçları)
+- `OfflineTutorService`: "günlük özet" ve "haftalık değerlendirme" intent'leri — yalnızca gerçek kayıtlardan rapor; veri yoksa bunu açıkça söyler
+- AI Öğretmen: onaylı sohbet geçmişi temizleme (ai_interactions; onay verilmezse hiçbir şey silinmez)
+
+### Faz 5 — Dashboard öğrenme alanları
+- Genel Bakış'ta "Üç ana öğrenme alanı" kartı: İngilizce (tekrar zamanı gelen kelimeler + son 7 gün beceri pratiği), Yazılım (C# akışındaki güncel konu), Haftalık Plan (blok/süre özeti)
+- Tümü gerçek kayıtlardan okunur; eksik veri "yok" olarak bildirilir, hiçbir sayı uydurulmaz
+
+### Faz 6/7 — Doğrulama
+- Debug + Release build; 549/549 test (536 taban + 13 yeni: AiCoachTests 9, DashboardLearningAreaTests 4)
+- Yeni test dosyaları: `AiCoachTests`, `DashboardLearningAreaTests`
+- Bilinen sınırlar: konuşma pratiği metin tabanlı (mikrofon/TTS yok); AI sağlayıcıları isteğe bağlıdır, offline öğretmen her zaman çalışır
+
+
 Sıralı değişiklik kaydı. Commit/push yapılmadı; tüm değişiklikler working tree'de.
 
 ## Değişen dosyalar (15 dosya, +167/−93)
