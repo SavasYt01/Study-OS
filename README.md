@@ -59,7 +59,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 - **SQLite veritabanı** - Yerel, WAL, foreign key
 - **Sürüm yönetimi** - Eklemeli migration (v1→v25)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 605 xUnit testi, izole TempDatabase
+- **Testler** - 610 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -159,7 +159,7 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 360/360 test geçti
+**Sonuç:** 610/610 test geçti
 
 ### Test Kategorileri
 - MigrationTests (v1→v15)

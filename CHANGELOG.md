@@ -1,6 +1,6 @@
 # Study OS - Sürüm Geçmişi
 
-## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-8)
+## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-9)
 
 ### Yeni Özellikler
 - **Öğrenme geçmişi** - Gün bazlı etkinlik özeti, aylık trend, konu gelişim raporu
@@ -12,12 +12,14 @@
 - **Ortak çekirdek** - LearningActivityService/LearningProjectionService ile akademiler arası ortak öğrenme kaydı
 - **AI öğretmen 2.0** - TeachingContextBuilder/TeachingSessionService/TeachingAnswerEvaluator; yapılandırılmış ders oturumu
 - **Günlük İngilizce dersi** - Öğrenci durumuna göre hazırlanan günlük ders akışı; TTS dinleme etkinlikleri
+- **Yazılım Proje Laboratuvarı** - `SoftwareProjectService` (proje gönderimi, başlangıç kodu/örnek çözüm/manuel tamamlama), `SoftwareProjectCatalog`, `CodeEvaluationService` (regex tabanlı kod desen değerlendirmesi); `SoftwareLabViewModel` hataları düzeltildi
+- **TYT/AYT Akademi** - 8 yeni rotası (TYT Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya; AYT Matematik) + 24 özgün konu/soru/alıştırma; `SubjectStrategy` eşlemeleri genişletildi; `QuizQuestionItem.CorrectOption` eklendi; `Phase9TytAytTests` entegrasyon testleri
 
 ### Veritabanı
-- Şema v25'e yükseldi; tüm migration'lar eklemeli ve veri koruyucu
+- Şema v29'a yükseldi; tüm migration'lar eklemeli ve veri koruyucu
 
 ### Testler
-- 605 xUnit testi başarılı (Debug ve Release)
+- 610 xUnit testi başarılı (Debug ve Release)
 
 ## v0.8.0 - Ders Merkezi (Faz 1, Course Learning Center)
 

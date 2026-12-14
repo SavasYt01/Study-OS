@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** 0.9.0 (mevcut)
-- **HEAD:** `7843232`
+- **HEAD:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
@@ -53,5 +53,9 @@
 ## Güncel durum
 
 - **FAZ 0:** TAMAMLANDI (denetim)
-- **FAZ 1–6:** TAMAMLANDI (2026-12-14; build 0 uyarı/0 hata, 605/605 test, şema v28)
-- **FAZ 7+:** NOT_STARTED
+- **FAZ 1–6:** TAMAMLANDI (2026-12-14; build 0 uyarı/0 hata, 610/610 test, şema v29)
+- **FAZ 7:** TAMAMLANDI — Yazılım Vakfı (`SoftwareLabService`, `Phase7SoftwareTests`)
+- **FAZ 8:** TAMAMLANDI — Yazılım Proje Laboratuvarı (`SoftwareProjectService`, `SoftwareProjectCatalog`, `CodeEvaluationService`)
+- **FAZ 9:** TAMAMLANDI — TYT/AYT Akademi (8 rota, 24 konu, `Phase9TytAytTests`)
+- **FAZ 7–9:** TAMAMLANDI (2026-12-14; build 0 uyarı/0 hata, 610/610 test, şema v29)
+- **FAZ 10+:** NOT_STARTED

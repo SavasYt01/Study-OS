@@ -40,9 +40,9 @@
 
 ## TYT/AYT
 
-- Yalnızca **TYT Matematik** (15 konu) vardır.
-- Diğer TYT dersleri ve **AYT yoktur**.
-- Yanlış nedeni **kullanıcı seçimiyle** kaydedilir; otomatik sınıflandırma yoktur.
+- Yalnızca **TYT Matematik** (15 konu) mevcuttı; **Faz 9 ile 8 yeni rota eklendi**: TYT Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya ve AYT Matematik (24 konu/soru/alıştırma).
+- Diğer TYT dersleri (Felsefe, Din Kültürü) ve AYT'nın diğer dalları henüz eklenmemiştir.
+- Yanlış nedeni kullanıcı seçimiyle kaydedilir; otomatik sınıflandırma yoktur.
 
 ## İçerik
 
@@ -62,5 +62,5 @@
 
 ## Dokümantasyon
 
-- README `v0.7.0` ve "360 test" diyor; gerçek `0.9.0` / 605 test / şema v28.
+- README `v0.7.0` ve "360 test" diyor; gerçek `0.9.0` / 610 test / şema v29.
 - CHANGELOG en üst `v0.8.0`; 0.9.0 girişi yok.
