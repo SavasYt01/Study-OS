@@ -1,4 +1,4 @@
-# Study OS v0.7.0
+# Study OS v0.9.0
 
 Windows için kişisel eğitim platformu - TYT/AYT hazırlığı, ders yönetimi, soru çözümü ve öğrenme analizi.
 
@@ -57,9 +57,9 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 ### Teknik Özellikler
 
 - **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v15)
+- **Sürüm yönetimi** - Eklemeli migration (v1→v25)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 360 xUnit testi, izole TempDatabase
+- **Testler** - 605 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -85,7 +85,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 - .NET 10 Runtime
 
 ### Kurulum Adımları
-1. `StudyOS_v0.7.0.zip` dosyasını indir
+1. `StudyOS_v0.9.0.zip` dosyasını indir
 2. İçeriği çıkar
 3. `StudyOS.exe` dosyasını çalıştır
 

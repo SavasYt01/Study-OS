@@ -1,5 +1,24 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-8)
+
+### Yeni Özellikler
+- **Öğrenme geçmişi** - Gün bazlı etkinlik özeti, aylık trend, konu gelişim raporu
+- **Dashboard Tekrar Merkezi** - Yanlış defteri + bekleyen tekrarlar + vadesi gelen kelimeler tek kuyrukta
+- **İçerik derinliği** - TYT Matematik 15 konu, İngilizce A2 rotası, Web Temelleri rotası
+- **Seviye doğrulama** - Yetkin+ konu için ayrı `verify` kanıtı; şema v25 (mastery_evidence rebuild)
+- **Online AI** - Yanıt iptali, YouTube Data API kaynak arama bağlantısı
+- **Dinleme (TTS)** - Windows yerel sesiyle çevrimdışı kelime/örnek okuma; birleşik Profil ekranı
+- **Ortak çekirdek** - LearningActivityService/LearningProjectionService ile akademiler arası ortak öğrenme kaydı
+- **AI öğretmen 2.0** - TeachingContextBuilder/TeachingSessionService/TeachingAnswerEvaluator; yapılandırılmış ders oturumu
+- **Günlük İngilizce dersi** - Öğrenci durumuna göre hazırlanan günlük ders akışı; TTS dinleme etkinlikleri
+
+### Veritabanı
+- Şema v25'e yükseldi; tüm migration'lar eklemeli ve veri koruyucu
+
+### Testler
+- 605 xUnit testi başarılı (Debug ve Release)
+
 ## v0.8.0 - Ders Merkezi (Faz 1, Course Learning Center)
 
 ### Yeni Özellikler
