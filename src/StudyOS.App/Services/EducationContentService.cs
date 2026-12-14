@@ -1156,7 +1156,8 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Id, row.Text("prompt") ?? "",
         row.Text("option_a") ?? "", row.Text("option_b") ?? "",
         row.Text("option_c") ?? "", row.Text("option_d") ?? "",
-        row.Text("explanation") ?? "");
+        row.Text("explanation") ?? "",
+        row.Text("correct_option") ?? "");
 
     private static LessonExerciseItem MapExercise(EntityRow row) => new(
         row.Id,

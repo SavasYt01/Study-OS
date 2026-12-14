@@ -7,6 +7,8 @@
              Background="Transparent">
     <UserControl.Resources>
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
+        <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -29,6 +31,11 @@
                                         Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
                                         Margin="{StaticResource SpacingRight8}"
                                         AutomationProperties.AutomationId="SoftwareTabLab" />
+                                <Button Content="Proje Laboratuvarı"
+                                        Command="{Binding SwitchTabCommand}" CommandParameter="projects"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="SoftwareTabProjects" />
                                 <Button Content="C# Öğrenme Adımları"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="steps"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
@@ -339,7 +346,223 @@
             </ScrollViewer>
         </Grid>
 
-        <!-- Sekme 2: Mevcut C# Öğrenme Adımları -->
+        <!-- Sekme 2: Proje Laboratuvarı -->
+        <Grid Grid.Row="1"
+              Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=projects}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320" MinWidth="260" MaxWidth="400" />
+                <ColumnDefinition Width="*" MinWidth="400" />
+            </Grid.ColumnDefinitions>
+
+            <controls:SectionCard Grid.Column="0" Overline="PROJELER" Header="Yazılım projeleri"
+                                  Glyph="&#xE9D5;" Margin="0,0,14,0">
+                <controls:SectionCard.HeaderActions>
+                    <controls:Pill Text="{Binding ProjectSummaryLabel}"
+                                   Background="{StaticResource AccentSoftBrush}"
+                                   Foreground="{StaticResource AccentBrush}"
+                                   FontSize="{StaticResource FontSizeCaption}" />
+                </controls:SectionCard.HeaderActions>
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <ListBox ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
+                                 Background="Transparent" BorderThickness="0"
+                                 MinHeight="200" MaxHeight="480"
+                                 AutomationProperties.AutomationId="ProjectList">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="8,7">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Definition.Level}"
+                                                           FontSize="{StaticResource FontSizeCaption}"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource AccentSecondaryBrush}"
+                                                           Margin="0,0,6,0" />
+                                                <TextBlock Text="{Binding Definition.Title}"
+                                                           FontSize="{StaticResource FontSizeBody}"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Definition.Summary}"
+                                                       FontSize="{StaticResource FontSizeCaption}"
+                                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                                       TextWrapping="Wrap" Margin="0,3,0,0"
+                                                       MaxHeight="36" TextTrimming="CharacterEllipsis" />
+                                            <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                <TextBlock Text="{Binding CompletedSteps}"
+                                                           FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource SuccessBrush}" />
+                                                <TextBlock Text=" / "
+                                                           FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text="{Binding Definition.Steps.Count}"
+                                                           FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text=" adım"
+                                                           FontSize="{StaticResource FontSizeCaption}"
+                                                           Foreground="{StaticResource TextMutedBrush}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,4,16">
+                    <!-- Proje Detayı -->
+                    <controls:SectionCard Overline="PROJE DETAYI"
+                                          Header="{Binding SelectedProject.Definition.Title, FallbackValue='Proje seç'}"
+                                          Glyph="&#xE8FD;" Margin="{StaticResource SpacingBottom12}">
+                        <controls:SectionCard.HeaderActions>
+                            <StackPanel Orientation="Horizontal">
+                                <controls:Pill Text="{Binding SelectedProject.Definition.Level, FallbackValue=''}"
+                                               Background="{StaticResource CyanSoftBrush}"
+                                               Foreground="{StaticResource AccentSecondaryBrush}"
+                                               FontSize="{StaticResource FontSizeCaption}"
+                                               Margin="{StaticResource SpacingRight8}" />
+                                <TextBlock Text="{Binding ProjectProgressLabel}"
+                                           FontSize="{StaticResource FontSizeCaption}"
+                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                            </StackPanel>
+                        </controls:SectionCard.HeaderActions>
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <TextBlock Text="{Binding SelectedProject.Definition.Summary}"
+                                           FontSize="{StaticResource FontSizeBody}"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}" />
+                                <Border Style="{StaticResource SlotBorderStyle}" Padding="10"
+                                        Margin="{StaticResource SpacingBottom8}">
+                                    <StackPanel>
+                                        <TextBlock Text="KAZANIMLAR"
+                                                   Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBlock Text="{Binding SelectedProject.Definition.Concepts}"
+                                                   FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource AccentSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+
+                    <!-- Adımlar -->
+                    <controls:SectionCard Overline="ADIMLAR" Header="Proje adımları" Glyph="&#xE8FD;"
+                                          Margin="{StaticResource SpacingBottom12}">
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <ListBox ItemsSource="{Binding ProjectSteps}" SelectedItem="{Binding SelectedStep}"
+                                         Background="Transparent" BorderThickness="0"
+                                         MinHeight="120" MaxHeight="200"
+                                         Margin="{StaticResource SpacingBottom8}"
+                                         AutomationProperties.AutomationId="ProjectStepList">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Padding="8,6">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="✓"
+                                                               FontSize="{StaticResource FontSizeSmall}"
+                                                               Foreground="{StaticResource SuccessBrush}"
+                                                               Margin="0,0,6,0"
+                                                               Visibility="{Binding IsDone, Converter={StaticResource BoolToVisibility}}" />
+                                                    <TextBlock Text="○"
+                                                               FontSize="{StaticResource FontSizeSmall}"
+                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               Margin="0,0,6,0"
+                                                               Visibility="{Binding IsDone, Converter={StaticResource InverseBoolToVisibility}}" />
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="{StaticResource FontSizeBody}"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <TextBlock Text="{Binding SelectedStep.Description}"
+                                           FontSize="{StaticResource FontSizeBody}"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
+                                           Visibility="{Binding SelectedStep, Converter={StaticResource NullToVisibility}}" />
+                                <TextBlock Text="{Binding SelectedStep.Hint}"
+                                           FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
+                                           Visibility="{Binding SelectedStep, Converter={StaticResource NullToVisibility}}" />
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+
+                    <!-- Kod Editörü -->
+                    <controls:SectionCard Overline="KOD" Header="Kod gönder" Glyph="&#xE943;">
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <TextBlock Text="KOD ALANI"
+                                           Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding ProjectCode, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource FieldTextBoxStyle}"
+                                         AcceptsReturn="True" AcceptsTab="True"
+                                         MinHeight="140" MaxHeight="280"
+                                         VerticalScrollBarVisibility="Auto"
+                                         FontFamily="Cascadia Mono, Consolas"
+                                         FontSize="{StaticResource FontSizeSmall}"
+                                         Margin="{StaticResource SpacingBottom8}"
+                                         AutomationProperties.AutomationId="ProjectCodeInput" />
+
+                                <WrapPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                                    <Button Content="Gönder ve Değerlendir"
+                                            Command="{Binding SubmitProjectStepCommand}"
+                                            Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
+                                            Margin="{StaticResource SpacingRight8}"
+                                            AutomationProperties.AutomationId="ProjectSubmitCode" />
+                                    <Button Content="Başlangıç koduna dön"
+                                            Command="{Binding ResetProjectStepCodeCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="{StaticResource SpacingRight8}" />
+                                    <Button Content="Örnek çözüm"
+                                            Command="{Binding ToggleProjectSolutionCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="{StaticResource SpacingRight8}" />
+                                    <Button Content="Tamamlandı işaretle"
+                                            Command="{Binding ToggleProjectStepManualDoneCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7" />
+                                </WrapPanel>
+
+                                <Border Style="{StaticResource SlotBorderStyle}" Padding="10"
+                                        Margin="{StaticResource SpacingBottom8}"
+                                        Visibility="{Binding ShowProjectSolution, Converter={StaticResource BoolToVisibility}}">
+                                    <StackPanel>
+                                        <TextBlock Text="ÖRNEK ÇÖZÜM" Style="{StaticResource FieldLabelStyle}" />
+                                        <TextBlock Text="{Binding ProjectSolutionExample}"
+                                                   FontFamily="Cascadia Mono, Consolas"
+                                                   FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource AccentSecondaryBrush}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="{Binding ProjectFeedback}"
+                                           FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding ProjectFeedback, Converter={StaticResource StringToVisibility}}" />
+                                <TextBlock Text="{Binding ProjectStatusNote}"
+                                           FontSize="{StaticResource FontSizeCaption}"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap" Margin="0,6,0,0"
+                                           Visibility="{Binding HasProjectEvaluationNote, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Sekme 3: Mevcut C# Öğrenme Adımları -->
         <Grid Grid.Row="1"
               Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=steps}">
             <views:ModuleView DataContext="{Binding CodingSteps}" />

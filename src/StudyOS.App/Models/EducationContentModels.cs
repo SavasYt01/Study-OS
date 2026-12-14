@@ -119,7 +119,8 @@ public sealed record QuizQuestionItem(
     string OptionB,
     string OptionC,
     string OptionD,
-    string Explanation);
+    string Explanation,
+    string CorrectOption);
 
 public sealed record LessonExerciseItem(
     long Id,

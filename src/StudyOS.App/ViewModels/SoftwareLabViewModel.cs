@@ -12,13 +12,19 @@ namespace StudyOS.App.ViewModels;
 public sealed partial class SoftwareLabViewModel : ObservableObject
 {
     private readonly SoftwareLabService _service;
+    private readonly SoftwareProjectService _projects;
     private readonly DispatcherTimer _timer;
     private IReadOnlyList<AlgorithmStep> _steps = [];
     private string? _activeModuleKey;
+    private string? _activeProjectKey;
 
-    public SoftwareLabViewModel(SoftwareLabService service, ModuleViewModel codingStepsViewModel)
+    public SoftwareLabViewModel(
+        SoftwareLabService service,
+        ModuleViewModel codingStepsViewModel,
+        SoftwareProjectService projectService)
     {
         _service = service;
+        _projects = projectService;
         CodingSteps = codingStepsViewModel;
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
         _timer.Tick += (_, _) => OnTimerTick();
@@ -27,7 +33,7 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     public ModuleViewModel CodingSteps { get; }
     public string Title => "Yazılım ve Algoritma Laboratuvarı";
     public string Description =>
-        "Veri yapılarını ve sıralama/arama algoritmalarını adım adım görselleştir, C# kodunu incele ve öğrenme adımlarını takip et.";
+        "Veri yapılarını ve sıralama/arama algoritmalarını adım adım görselleştir, C# kodunu incele, görev çöz ve proje laboratuvarında uygulamalı ilerle.";
 
     [ObservableProperty] private string activeTab = "lab";
     [ObservableProperty] private bool isBusy;
@@ -51,6 +57,23 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     [ObservableProperty] private bool isPlaying;
     [ObservableProperty] private bool showPracticeHint;
     [ObservableProperty] private string? quizFeedback;
+
+    // ── Proje Laboratuvarı (Faz 7) ────────────────────────────────────────
+    public ObservableCollection<ProjectSummary> Projects { get; } = [];
+    [ObservableProperty] private ProjectSummary? selectedProject;
+    public ObservableCollection<ProjectStepState> ProjectSteps { get; } = [];
+    [ObservableProperty] private ProjectStepState? selectedStep;
+    [ObservableProperty] private string projectCode = "";
+    [ObservableProperty] private string? projectFeedback;
+    [ObservableProperty] private string projectProgressLabel = "";
+    [ObservableProperty] private string? projectStatusNote;
+    [ObservableProperty] private bool showProjectSolution;
+
+    public string ProjectSummaryLabel => Projects.Count == 0
+        ? "Henüz proje yok"
+        : $"{Projects.Count(p => p.IsCompleted)} / {Projects.Count} proje tamamlandı";
+    public bool HasProjectEvaluationNote => !string.IsNullOrWhiteSpace(ProjectStatusNote);
+    public string ProjectSolutionExample => FindCurrentStepDefinition()?.SolutionExample ?? "";
 
     public string StepCounterLabel => _steps.Count == 0
         ? "Adım 0 / 0"
@@ -101,7 +124,192 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
         {
             await LoadModulesCoreAsync();
             await CodingSteps.LoadAsync();
+            await LoadProjectsCoreAsync();
         }, "Yazılım laboratuvarı yüklenemedi");
+    }
+
+    private async Task LoadProjectsCoreAsync()
+    {
+        var projects = await _projects.ListProjectsAsync();
+        var previousKey = SelectedProject?.Definition.Key;
+        Projects.Clear();
+        foreach (var project in projects) Projects.Add(project);
+
+        SelectedProject = previousKey is not null
+            ? Projects.FirstOrDefault(p => p.Definition.Key == previousKey) ?? Projects.FirstOrDefault()
+            : Projects.FirstOrDefault();
+        OnPropertyChanged(nameof(ProjectSummaryLabel));
+        if (SelectedProject is { } selected)
+        {
+            await LoadProjectStepsCoreAsync(selected);
+        }
+    }
+
+    partial void OnSelectedProjectChanged(ProjectSummary? value)
+    {
+        var newKey = value?.Definition.Key;
+        if (string.Equals(_activeProjectKey, newKey, StringComparison.Ordinal))
+        {
+            return;
+        }
+        _activeProjectKey = newKey;
+        ProjectFeedback = null;
+        ShowProjectSolution = false;
+        if (value is null)
+        {
+            ProjectSteps.Clear();
+            SelectedStep = null;
+            ProjectProgressLabel = "";
+            return;
+        }
+        if (!IsBusy)
+        {
+            _ = RunGuardedAsync(async () => await LoadProjectStepsCoreAsync(value), "Proje adımları yüklenemedi");
+        }
+    }
+
+    private async Task LoadProjectStepsCoreAsync(ProjectSummary project)
+    {
+        var steps = await _projects.GetStepsAsync(project.Definition.Key);
+        var previousKey = SelectedStep?.Key;
+        ProjectSteps.Clear();
+        foreach (var step in steps) ProjectSteps.Add(step);
+
+        SelectedStep = previousKey is not null
+            ? ProjectSteps.FirstOrDefault(s => s.Key == previousKey)
+              ?? ProjectSteps.FirstOrDefault(s => !s.IsDone)
+              ?? ProjectSteps.FirstOrDefault()
+            : ProjectSteps.FirstOrDefault(s => !s.IsDone) ?? ProjectSteps.FirstOrDefault();
+        ProjectProgressLabel = $"{project.CompletedSteps} / {project.Definition.Steps.Count} adım tamamlandı";
+    }
+
+    partial void OnSelectedStepChanged(ProjectStepState? value)
+    {
+        ShowProjectSolution = false;
+        OnPropertyChanged(nameof(ProjectSolutionExample));
+        if (value is null) return;
+        ProjectCode = value.StarterCode;
+        if (SelectedProject is { } project)
+        {
+            _ = LoadLastSubmissionCodeSafeAsync(project.Definition.Key, value.Key, value.StarterCode);
+        }
+    }
+
+    private async Task LoadLastSubmissionCodeSafeAsync(string projectKey, string stepKey, string fallbackStarter)
+    {
+        try
+        {
+            var latest = await _projects.GetLastSubmissionCodeAsync(projectKey, stepKey);
+            if (!string.IsNullOrWhiteSpace(latest) &&
+                string.Equals(SelectedProject?.Definition.Key, projectKey, StringComparison.Ordinal) &&
+                string.Equals(SelectedStep?.Key, stepKey, StringComparison.Ordinal))
+            {
+                ProjectCode = latest;
+            }
+            else if (string.IsNullOrWhiteSpace(ProjectCode))
+            {
+                ProjectCode = fallbackStarter;
+            }
+        }
+        catch
+        {
+            // İlk yüklemede gönderim geçmişi okunamazsa başlangıç kodu korunur.
+        }
+    }
+
+    [RelayCommand]
+    private void ResetProjectStepCode()
+    {
+        if (SelectedStep is null) return;
+        ProjectCode = SelectedStep.StarterCode;
+        ProjectFeedback = "Başlangıç kodu geri yüklendi.";
+    }
+
+    [RelayCommand]
+    private void ToggleProjectSolution()
+    {
+        ShowProjectSolution = !ShowProjectSolution;
+        OnPropertyChanged(nameof(ProjectSolutionExample));
+    }
+
+    [RelayCommand]
+    private Task ToggleProjectStepManualDoneAsync() =>
+        RunGuardedAsync(ToggleProjectStepManualDoneCoreAsync, "Adım durumu güncellenemedi");
+
+    private async Task ToggleProjectStepManualDoneCoreAsync()
+    {
+        if (SelectedProject is null || SelectedStep is null) return;
+        var nextDone = !SelectedStep.IsDone;
+        await _projects.SaveStepProgressAsync(SelectedProject.Definition.Key, SelectedStep.Key, nextDone);
+        ProjectFeedback = nextDone
+            ? $"'{SelectedStep.Title}' manuel olarak tamamlandı işaretlendi."
+            : $"'{SelectedStep.Title}' tekrar bekliyor olarak işaretlendi.";
+        await RefreshCurrentProjectStateAsync();
+    }
+
+    private ProjectStepDefinition? FindCurrentStepDefinition()
+    {
+        if (SelectedProject is null || SelectedStep is null) return null;
+        return SelectedProject.Definition.Steps.FirstOrDefault(
+            s => string.Equals(s.Key, SelectedStep.Key, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task RefreshCurrentProjectStateAsync()
+    {
+        if (SelectedProject is not { } current) return;
+        var refreshed = await _projects.ListProjectsAsync();
+        var updated = refreshed.FirstOrDefault(p => p.Definition.Key == current.Definition.Key);
+        if (updated is not null)
+        {
+            var index = Projects.IndexOf(current);
+            if (index >= 0) Projects[index] = updated;
+            SelectedProject = updated;
+        }
+        OnPropertyChanged(nameof(ProjectSummaryLabel));
+        if (SelectedProject is not null)
+        {
+            await LoadProjectStepsCoreAsync(SelectedProject);
+        }
+    }
+
+    [RelayCommand]
+    private Task SubmitProjectStepAsync() =>
+        RunGuardedAsync(SubmitProjectStepCoreAsync, "Kod gönderimi kaydedilemedi");
+
+    private async Task SubmitProjectStepCoreAsync()
+    {
+        if (SelectedProject is null || SelectedStep is null)
+        {
+            ProjectFeedback = "Önce bir proje ve adım seç.";
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(ProjectCode))
+        {
+            ProjectFeedback = "Kod alanı boş. Başlangıç kodu üzerinde çalış.";
+            return;
+        }
+
+        var result = await _projects.SubmitStepAsync(
+            SelectedProject.Definition.Key, SelectedStep.Key, ProjectCode);
+
+        ProjectFeedback = result.Evaluation.Passed
+            ? $"✓ Doğru! {result.Evaluation.Feedback}"
+            : $"✗ Henüz tamamlanmadı ({result.Evaluation.PassedCount}/{result.Evaluation.TotalCount}). {result.Evaluation.Feedback}";
+        ProjectStatusNote = "Değerlendirme, kodu derlemeden/çalıştırmadan desen kontrolleriyle yapılır; " +
+                            "kesin sonucu kendi bilgisayarında derleyerek doğrula.";
+        OnPropertyChanged(nameof(HasProjectEvaluationNote));
+
+        await RefreshCurrentProjectStateAsync();
+
+        // Sıradaki tamamlanmamış adıma geç.
+        if (SelectedStep?.IsDone == true)
+        {
+            var nextIncomplete = ProjectSteps.FirstOrDefault(s => !s.IsDone);
+            if (nextIncomplete is not null)
+            {
+                SelectedStep = nextIncomplete;
+            }
+        }
     }
 
     private async Task LoadModulesCoreAsync()

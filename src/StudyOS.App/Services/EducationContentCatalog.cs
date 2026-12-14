@@ -17,6 +17,14 @@ public static class EducationContentCatalog
         new("csharp-baslangic", "C# Başlangıç", "C# ile programlamaya adım adım giriş; kod, açıklama ve alıştırma.", "Yazılım", "tr", "", 2),
         new("ingilizce-a2", "İngilizce A2", "CEFR A2 düzeyi; A1 temelinin üstünde geçmiş zaman, karşılaştırma ve Present Perfect.", "Dil", "en", "A2", 0),
         new("web-temelleri", "Web Temelleri", "HTML, CSS ve JavaScript ile sıfırdan web sayfası yapımı; uygulamalı konular.", "Yazılım", "tr", "", 0),
+        new("tyt-turkce", "TYT Türkçe", "Anlam bilgisi, paragraf, yazım ve noktalama kuralları; MEB/OGM müfredatına uyumlu özgün anlatım.", "TYT", "tr", "", 3),
+        new("tyt-geometri", "TYT Geometri", "Üçgenler, benzerlik, alan ve çokgenler; adım adım şekil okuma ve kural uygulamaları.", "TYT", "tr", "", 4),
+        new("tyt-fizik", "TYT Fizik", "Fizik bilimi, madde, hareket, kuvvet ve enerji; temel yasa ve birim analizleri.", "TYT", "tr", "", 5),
+        new("tyt-kimya", "TYT Kimya", "Atom yapısı, periyodik sistem, kimyasal türler ve maddenin hâlleri.", "TYT", "tr", "", 6),
+        new("tyt-biyoloji", "TYT Biyoloji", "Canlıların temel bileşenleri, hücre organelleri ve sınıflandırma.", "TYT", "tr", "", 7),
+        new("tyt-tarih", "TYT Tarih", "Tarih bilimi, ilk uygarlıklar ve Türk-İslam tarihi; neden-sonuç ilişkileri.", "TYT", "tr", "", 8),
+        new("tyt-cografya", "TYT Coğrafya", "Coğrafi konum, harita bilgisi ve iklim elemanları.", "TYT", "tr", "", 9),
+        new("ayt-matematik", "AYT Matematik", "Polinomlar, ikinci derece denklemler, parabol, logaritma, diziler ve limit temelleri.", "AYT", "tr", "", 10),
     ];
 
     public static readonly IReadOnlyList<ResourceSeed> Resources =
@@ -1269,6 +1277,494 @@ public static class EducationContentCatalog
             [
                 E("İki sayının ortalamasını döndüren metot yazınız.", "(a + b) / 2.", "double Ortalama(double a, double b) { return (a + b) / 2; }", "Metot + dönüş tipi bilgisi kullanılır."),
                 E("Kullanıcı 'çık' yazana kadar sayı soran döngü iskeletini yazınız.", "while + break.", "while (true) { string g = Console.ReadLine(); if (g == \"çık\") break; }", "Kullanıcı çıkışı kontrol edebilir.")
+            ]),
+
+        // ---------------- TYT TÜRKÇE ----------------
+        Topic("tyt-tr-01", "tyt-turkce", "Sözcükte Anlam",
+            "Gerçek, mecaz, terim anlam; eş/zıt anlam ve deyimler.",
+            "Bağlama göre sözcüğün kazandığı anlamı ayırt edersin; deyim ve kalıp ifadeleri doğru yorumlarsın.",
+            "Temel okuma anlama.",
+            "Bir sözcüğün tek başına anlamı değil, cümle içindeki görevi belirleyicidir. Akla ilk gelen sözlük anlamı gerçek, somut anlamdan uzaklaşıp yeni bir anlam kazanması mecaz, bilim/sanat dalına özgü kullanımı ise terim anlamdır.",
+            "Örnek: 'Soğuk su' gerçek, 'Soğuk bakış' mecaz anlamdır. 'Üçgenin iç açısı' cümlesindeki 'açı' terim anlamlıdır.",
+            "• Önce cümlenin tamamını oku, tek kelimeye odaklanma.\n• Somutlaşma/soyutlaşma bağlama göre değişir.",
+            "• Sözcüğü cümleden bağımsız değerlendirmek.\n• Mecaz ile yan anlamı karıştırmak.",
+            "'Ağır' sözcüğünü bir cümlede gerçek, bir cümlede mecaz anlamda kullanınız.", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("'Bu ağır sözleri hak etmedim' cümlesinde 'ağır' hangi anlamdadır?", "Gerçek", "Mecaz", "Terim", "Eş sesli", "B", "Kırıcı, incitici anlamıyla mecazdır."),
+                Q("'Şiirde redif ve uyak kullanılmış' cümlesindeki altı çizili terimler hangi alana aittir?", "Fizik", "Edebiyat", "Matematik", "Coğrafya", "B", "Redif ve uyak edebiyat terimleridir."),
+                Q("Hangi cümlede 'açık' sözcüğü mecaz anlamlıdır?", "Pencere açık kaldı", "Açık mavi gömlek giydi", "Açık sözlü bir insandır", "Mağaza saat dokuzda açık", "C", "Dürüst, içten anlamıyla mecazdır.")
+            ],
+            [
+                E("'Kırmak' fiili için bir mecaz anlamlı cümle yazınız.", "Duygusal etki düşünün.", "Arkadaşının kalbini kırdı.", "Fiziksel değil duygusal incitme mecazdır."),
+                E("Terim anlamlı bir Türkçe cümlesi yazınız.", "Bir bilim/sanat terimi seçin.", "Cümlenin yüklemi sonda yer alır.", "Yüklem dilbilgisi terimidir.")
+            ]),
+
+        Topic("tyt-tr-02", "tyt-turkce", "Cümlede Anlam",
+            "Neden-sonuç, amaç-sonuç, koşul, öznel-nesnel yargı ve cümle tamamlama.",
+            "İki yargı arasındaki mantık bağını kurarsın; öznel ve nesnel anlatımı ayırırsın.",
+            "Sözcükte anlam.",
+            "Neden-sonuç cümlelerinde eylem gerçekleşmiştir ve sebebi bellidir ('yağmur yağdığı için ıslandık'). Amaç-sonuçta ise hedef henüz kesinleşmemiştir ('başarmak için çok çalıştı'). Kanıtlanabilen yargılar nesnel, kişisel beğeni/yorum içerenler özneldir.",
+            "Örnek: 'Roman 320 sayfadır' nesnel; 'Roman çok sürükleyicidir' özneldir.",
+            "• Amaç cümlesinde '-mek için / diye' testini uygula.\n• Koşul cümlesinde '-se/-sa' veya 'yeter ki' bağlacını ara.",
+            "• Neden-sonuç ile amaç-sonuç cümlelerini karıştırmak.\n• Kişisel değerlendirme içeren sıfatları nesnel sanmak.",
+            "Bir amaç-sonuç, bir de neden-sonuç cümlesi kurunuz.", 2, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("'Sınavı kazanmak amacıyla düzenli çalıştı' cümlesinde hangi anlam ilişkisi vardır?", "Neden-sonuç", "Amaç-sonuç", "Koşul", "Karşılaştırma", "B", "Kazanmak henüz gerçekleşmemiş bir hedeftir."),
+                Q("Hangisi nesnel bir yargıdır?", "Film yılın en iyi yapımıydı", "Yazar bu eserde sade bir dil kullanmış", "Türkiye'nin başkenti Ankara'dır", "Müzik insana huzur verir", "C", "Herkesçe doğrulanabilen olgudur."),
+                Q("'Düzenli tekrar yaparsan kalıcılık artar' cümlesi hangi ilişkiyi kurar?", "Koşul-sonuç", "Abartma", "Benzetme", "Varsayım", "A", "'-sa' koşul eki sonuçla bağ kurar.")
+            ],
+            [
+                E("'Hava soğuduğu için mont giydim' cümlesinin türünü yazınız.", "Sebep gerçekleşmiş mi?", "Neden-sonuç", "Havanın soğuması gerçekleşmiş bir nedendir."),
+                E("Öznel bir cümleyi nesnel hâle çeviriniz.", "Yorum yerine ölçülebilir bilgi koyun.", "Kitap 240 sayfadan oluşuyor.", "Sayfa sayısı kanıtlanabilir.")
+            ]),
+
+        Topic("tyt-tr-03", "tyt-turkce", "Paragrafta Ana Düşünce ve Yapı",
+            "Konu, ana düşünce, yardımcı düşünceler ve paragraf akışı.",
+            "Paragrafın temel mesajını tek cümlede özetlersin; akışı bozan cümleyi bulursun.",
+            "Cümlede anlam.",
+            "Paragrafta 'yazar neyden söz ediyor?' sorusu konuyu, 'yazarın asıl vermek istediği mesaj nedir?' sorusu ana düşünceyi verir. Giriş cümlesi kendinden önceki cümleye bağlı bağlaçlarla ('bu nedenle', 'oysa') başlamaz.",
+            "Örnek: Başta genel yargı, ortada örnekler, sonda 'kısacası / sonuç olarak' ile özetlenen cümle genelde ana düşüncedir.",
+            "• Önce soru kökünü, sonra paragrafı oku.\n• 'Değinilmemiştir' sorularında şıkları metinden ele.",
+            "• Metinde olmayan kendi yorumunu doğru şık sanmak.\n• Yardımcı düşünceyi ana düşünce sanmak.",
+            "Kısa bir paragraf okuyup 1 cümlelik ana düşüncesini çıkarınız.", 3, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Aşağıdakilerden hangisi bir paragrafın giriş cümlesi olamaz?", "Kitap okumak zihni geliştirir.", "Bu yüzden her gün düzenli okumalıyız.", "İnsanlık tarihi boyunca iletişim gelişmiştir.", "Dil, kültürün en önemli taşıyıcısıdır.", "B", "'Bu yüzden' ifadesi önceki bir yargıya gönderme yapar."),
+                Q("Paragrafta ana düşünceyi bulmak için hangi soru sorulur?", "Kim yazmış?", "Yazarın asıl vurgulamak istediği mesaj nedir?", "Kaç sözcük var?", "Metin kaç yılında yazılmış?", "B", "Ana düşünce yazarın okura iletmek istediği temel fikirdir."),
+                Q("'Değinilmemiştir' tipi sorularda en güvenli strateji nedir?", "Sadece ilk cümleyi okumak", "Metindeki bilgileri seçeneklerle tek tek eşleştirmek", "En uzun şıkkı seçmek", "Tahmin etmek", "B", "Olumsuz soru köklerinde eleme yöntemi hatayı önler.")
+            ],
+            [
+                E("Paragrafın konusunu ve ana düşüncesini ayıran farkı yazınız.", "Soru kalıbını düşünün.", "Konu 'ne anlatılıyor?', ana düşünce 'ne mesaj veriliyor?' sorusunun yanıtıdır.", "Konu dar, ana düşünce yargı bildirir."),
+                E("Akışı bozan cümleyi nasıl tespit edersin?", "Konu bütünlüğü ve zamir/bağlaç takibi.", "Aynı konudan kopan veya önceki/sonraki cümleyle bağ kurmayan cümle elenir.", "Bağlantısız cümle akışı bozar.")
+            ]),
+
+        Topic("tyt-tr-04", "tyt-turkce", "Yazım Kuralları ve Noktalama",
+            "Büyük harfler, de/ki/mi yazımı, sayıların yazımı ve temel noktalama.",
+            "Bağlaç ile ek olan de/ki'yi ayırırsın; virgül ve noktalı virgülü doğru kullanırsın.",
+            "Cümlede anlam.",
+            "Bağlaç olan 'de/da' cümleden çıkarıldığında anlam bozulmaz ve ayrı yazılır; bulunma eki '-de/-da' bitişik yazılır. Soru eki 'mi' her zaman ayrı yazılır. Özel adlar büyük harfle başlar.",
+            "Örnek: 'Sen de gel' (bağlaç, ayrı) vs 'Evde kimse yok' (ek, bitişik). 'Geliyor musun?' (ayrı).",
+            "• '-ki'ye '-ler' eki getir: anlamlıysa bitişik ('evdekiler'), anlamsızsa ayrı bağlaç ('duydum ki').\n• Özne ile yüklem arasına gereksiz noktalama konmaz; sıralı cümlede virgül kullanılır.",
+            "• Bağlaç 'de'yi '-te/-ta' şeklinde sertleştirmek.\n• Tırnak içindeki cümlenin sonuna nokta koymamak.",
+            "'ki' ve 'de' için birer bitişik, birer ayrı örnek yazınız.", 4, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Hangi cümlede 'de/da'nın yazımı yanlıştır?", "Sende bizimle gel.", "Masada iki kitap var.", "Ben de aynı fikirdeyim.", "Yarın okulda tören var.", "A", "Bağlaç olan 'de' ayrı yazılmalıdır: 'Sen de'."),
+                Q("Hangisinde 'ki' bitişik yazılmalıdır?", "Bil ki çalışmadan olmaz", "Dışarıdaki sesler kesildi", "Öyle yoruldum ki uyudum", "Madem ki geldin otur", "B", "'Dışarıdakiler' anlamlı olduğu için sıfat yapan -ki bitişiktir."),
+                Q("Soru eki 'mi' ile ilgili hangisi doğrudur?", "Sözcüğe bitişik yazılır", "Kendisinden önceki sözcükten ayrı, sonraki ekle bitişik yazılır", "Yalnızca cümle sonunda bulunur", "Hiçbir zaman çekim eki almaz", "B", "Örn. 'Okuyor musun?' şeklinde yazılır.")
+            ],
+            [
+                E("'Geldi mi?' ifadesi neden ayrı yazılır?", "Soru eki kuralı.", "Soru eki mi/mı/mu/mü her zaman kendinden önceki kelimeden ayrı yazılır.", "Ek olmasına rağmen ayrı yazım kuralına tabidir."),
+                E("'Bende kalem var' ile 'Ben de geldim' farkını açıklayınız.", "Cümleden çıkararak test edin.", "İlkinde bulunma eki (bitişik), ikincisinde bağlaç (ayrı).", "Çıkarınca ilk cümle bozulur.")
+            ]),
+
+        // ---------------- TYT GEOMETRİ ----------------
+        Topic("tyt-geo-01", "tyt-geometri", "Doğruda ve Üçgende Açılar",
+            "Tümler/bütünler, yöndeş/iç ters açılar ve üçgende iç/dış açı özellikleri.",
+            "Paralel doğrularda açı taşırsın; üçgende iki iç açının toplamının komşu olmayan dış açıya eşitliğini kullanırsın.",
+            "Temel denklem çözme.",
+            "Bir üçgenin iç açıları toplamı 180°, dış açıları toplamı 360°'dir. Bir dış açı, kendisine komşu olmayan iki iç açının toplamına eşittir. Paralel iki doğrunun keseniyle oluşan Z kuralında iç ters açılar eşittir.",
+            "Örnek: İki iç açısı 45° ve 65° olan üçgende üçüncü iç açı 180 - 110 = 70°'dir; dış açısı 110° olur.",
+            "• İkizkenar üçgende eşit kenarların karşısındaki açılar eşittir.\n• Eşkenar üçgenin her iç açısı 60°'dir.",
+            "• Dış açıyı hesaplarken 180° yerine 360°'den çıkarmak.\n• İkizkenarlıkta tepe açısıyla taban açısını karıştırmak.",
+            "Taban açılarından biri 50° olan ikizkenar üçgenin tepe açısını bulunuz.", 1, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("Bir üçgenin iç açıları 50° ve 60° ise üçüncü açı kaç derecedir?", "60°", "70°", "80°", "90°", "B", "180 - (50 + 60) = 70°."),
+                Q("İç açıları 40° ve 75° olan üçgenin üçüncü köşesindeki dış açı kaç derecedir?", "65°", "105°", "115°", "140°", "C", "Komşu olmayan iki iç açının toplamı 40 + 75 = 115°."),
+                Q("Tümler iki açıdan biri diğerinin 2 katıysa küçük açı kaç derecedir?", "20°", "30°", "45°", "60°", "B", "x + 2x = 90 → x = 30°.")
+            ],
+            [
+                E("Bütünler iki açıdan biri 125° ise diğeri kaç derecedir?", "Toplam 180°.", "55°", "180 - 125 = 55°."),
+                E("Tepe açısı 40° olan ikizkenar üçgenin taban açısı kaç derecedir?", "(180 - 40) / 2.", "70°", "Taban açıları eşittir: 140 / 2 = 70°.")
+            ]),
+
+        Topic("tyt-geo-02", "tyt-geometri", "Üçgenlerde Benzerlik ve Alan",
+            "Açı-Açı benzerliği, Tales teoremi ve üçgen alanı hesaplama.",
+            "Benzerlik oranından kenar bulursun; alan oranının benzerlik oranının karesi olduğunu uygularsın.",
+            "Doğruda ve üçgende açılar.",
+            "İki üçgenin karşılıklı iki açısı eşitse Açı-Açı (AA) benzerliği vardır ve karşılıklı kenarlar orantılıdır. Benzerlik oranı k ise çevre oranı k, alan oranı k²'dir. Üçgen alanı = (taban × yükseklik) / 2.",
+            "Örnek: Benzerlik oranı 2/3 olan iki üçgenin alanları oranı (2/3)² = 4/9 olur.",
+            "• Paralel kesende küçük üçgenin kenarının büyük üçgenin tüm kenarına oranını al.\n• Aynı yüksekliğe sahip üçgenlerin alanları oranı tabanları oranına eşittir.",
+            "• Alan oranını k² yerine k almak.\n• Tabana ait olmayan yüksekliği alan hesabında kullanmak.",
+            "Tabanı 10 cm, bu tabana ait yüksekliği 6 cm olan üçgenin alanını bulunuz.", 2, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("Benzerlik oranı 1/3 olan iki üçgenin alanları oranı kaçtır?", "1/3", "1/6", "1/9", "2/3", "C", "Alan oranı benzerlik oranının karesidir: (1/3)² = 1/9."),
+                Q("Tabanı 12 cm, yüksekliği 5 cm olan üçgenin alanı kaç cm²'dir?", "17", "30", "45", "60", "B", "(12 × 5) / 2 = 30."),
+                Q("Dik kenarları 6 ve 8 cm olan dik üçgende hipotenüs kaç cm'dir?", "9", "10", "12", "14", "B", "6-8-10 özel dik üçgeni (6² + 8² = 100).")
+            ],
+            [
+                E("Benzer iki üçgenden birinin çevresi 12, diğerinin 36 ise alan oranı nedir?", "k = 1/3.", "1/9", "Benzerlik oranı 1/3, alan oranı 1/9."),
+                E("Dik kenarları 5 ve 12 olan dik üçgenin hipotenüsü ve alanı nedir?", "5-12-13 üçgeni.", "Hipotenüs 13, alan 30", "(5×12)/2 = 30.")
+            ]),
+
+        Topic("tyt-geo-03", "tyt-geometri", "Çokgenler ve Dörtgenler",
+            "İç/dış açı toplamı, paralelkenar, dikdörtgen, eşkenar dörtgen ve kare.",
+            "n kenarlı çokgenin açı toplamını bulursun; özel dörtgenlerin köşegen özelliklerini kullanırsın.",
+            "Üçgenlerde benzerlik ve alan.",
+            "n kenarlı konveks çokgenin iç açıları toplamı (n-2)×180°, dış açıları toplamı 360°'dir. Dikdörtgende köşegenler eşittir ve birbirini ortalar; kare ve eşkenar dörtgende köşegenler ayrıca dik kesişir.",
+            "Örnek: Düzgün altıgenin bir dış açısı 360/6 = 60°, bir iç açısı 180 - 60 = 120°'dir.",
+            "• Düzgün çokgende önce dış açıyı (360/n) bulmak çok hızlıdır.\n• Kare aynı zamanda bir dikdörtgen ve eşkenar dörtgendir.",
+            "• Dış açıyı (n-2)×180 ile karıştırmak.\n• Paralelkenarda köşegenleri eşit sanmak.",
+            "Düzgün sekizgenin bir dış açısını ve bir iç açısını bulunuz.", 3, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("Beşgenin iç açıları toplamı kaç derecedir?", "360°", "540°", "720°", "900°", "B", "(5 - 2) × 180 = 540°."),
+                Q("Düzgün bir beşgenin bir dış açısı kaç derecedir?", "60°", "72°", "90°", "108°", "B", "360 / 5 = 72°."),
+                Q("Hangi dörtgenin köşegenleri her zaman hem eşit hem dik kesişir?", "Paralelkenar", "Dikdörtgen", "Kare", "Yamuk", "C", "Karede köşegenler eşit uzunlukta ve diktir.")
+            ],
+            [
+                E("Bir dış açısı 45° olan düzgün çokgen kaç kenarlıdır?", "360 / 45.", "8", "360 / 45 = 8 kenarlı."),
+                E("Çevresi 36 cm olan karenin alanı kaç cm²'dir?", "Bir kenar 9 cm.", "81", "9 × 9 = 81 cm².")
+            ]),
+
+        // ---------------- TYT FİZİK ----------------
+        Topic("tyt-fiz-01", "tyt-fizik", "Fizik Bilimine Giriş ve Madde",
+            "Fizik alt dalları, skaler-vektörel büyüklükler ve özkütle.",
+            "Temel ve türetilmiş büyüklükleri ayırırsın; d = m/V ile özkütle hesaplarsın.",
+            "Oran-orantı ve birim dönüşümü.",
+            "Fizikte temel büyüklükler (KISA MUZ: Kütle, Işık şiddeti, Sıcaklık, Akım, Madde miktarı, Uzunluk, Zaman) doğrudan ölçülür. Yönü olmayan büyüklükler skaler, yönlü olanlar vektöreldir. Sabit sıcaklıkta özkütle d = m / V ile bulunur ve ayırt edici özelliktir.",
+            "Örnek: Kütlesi 200 g, hacmi 50 cm³ olan cismin özkütlesi d = 200 / 50 = 4 g/cm³'tür.",
+            "• Kütle (kg) sabitken ağırlık (N) yerçekimine göre değişir.\n• Özkütle sabit sıcaklık ve basınçta madde miktarına bağlı değildir.",
+            "• Kütle ile ağırlığı aynı kavram sanmak.\n• Sıcaklık değiştiğinde özkütleyi sabit kabul etmek.",
+            "Özkütlesi 2,5 g/cm³ olan maddeden 40 cm³ alınırsa kütlesi kaç gram olur?", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Aşağıdakilerden hangisi temel ve skaler bir büyüklüktür?", "Kuvvet", "Hız", "Kütle", "İvme", "C", "Kütle temel ve yönü olmayan skaler büyüklüktür."),
+                Q("Kütlesi 150 g, hacmi 30 cm³ olan cismin özkütlesi kaç g/cm³'tür?", "3", "4", "5", "6", "C", "d = 150 / 30 = 5 g/cm³."),
+                Q("Ağırlığın SI birim sistemindeki birimi nedir?", "Kilogram", "Newton", "Joule", "Watt", "B", "Ağırlık bir kuvvettir ve birimi Newton'dur.")
+            ],
+            [
+                E("m = 300 g, d = 1,5 g/cm³ ise hacim V kaç cm³'tür?", "V = m / d.", "200 cm³", "300 / 1,5 = 200 cm³."),
+                E("İki vektörel büyüklük örneği yazınız.", "Yön gerektiren büyüklükler.", "Kuvvet ve hız", "Her ikisi de büyüklük + yön içerir.")
+            ]),
+
+        Topic("tyt-fiz-02", "tyt-fizik", "Hareket ve Kuvvet",
+            "Konum, yer değiştirme, sürat-hız ve Newton'un hareket yasaları.",
+            "Alınan yol ile yer değiştirmeyi ayırırsın; F_net = m · a uygularsın.",
+            "Fizik bilimine giriş ve denklem çözme.",
+            "Alınan yol tüm yörüngenin uzunluğudur (skaler); yer değiştirme ilk konumdan son konuma çizilen en kısa yönlü doğrudur (vektörel). Newton'un II. yasasına göre cisme net kuvvet etki ederse ivme kazanır: F_net = m · a.",
+            "Örnek: Doğuya 30 m, kuzeye 40 m yürüyen kişinin aldığı yol 70 m, yer değiştirmesi 50 m'dir.",
+            "• Net kuvvet sıfırsa cisim duruyorsa durmaya, hareketliyse sabit hızlı hareketine devam eder (eylemsizlik).\n• Sürtünme kuvveti harekete veya hareket eğilimine zıt yöndedir.",
+            "• Sabit hızlı harekette net kuvvet var sanmak.\n• Alınan yol ile yer değiştirmeyi eşit saymak.",
+            "Kütlesi 4 kg olan cisme 20 N net kuvvet etki ederse ivmesi kaç m/s² olur?", 2, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Başladığı noktaya geri dönen bir koşucunun yer değiştirmesi kaç metredir?", "Alınan yola eşit", "Sıfır", "Yolun yarısı", "Negatif", "B", "İlk ve son konum aynı olduğu için Δx = 0."),
+                Q("5 kg kütleli cisme 15 N net kuvvet uygulanırsa ivmesi kaç m/s² olur?", "2", "3", "5", "10", "B", "a = F_net / m = 15 / 5 = 3 m/s²."),
+                Q("Net kuvvet sıfır iken hareket hâlindeki cisim ne yapar?", "Hemen durur", "Sabit hızla hareketini sürdürür", "Sürekli hızlanır", "Yön değiştirir", "B", "Newton'un I. yasası (Eylemsizlik) gereği sabit hız korunur.")
+            ],
+            [
+                E("Sabit 20 m/s hızla 5 saniye giden araç kaç metre yol alır?", "x = v · t.", "100 m", "20 × 5 = 100 m."),
+                E("2 kg'lık cisme aynı yönde 10 N ve 6 N kuvvet uygulanırsa ivmesi kaçtır?", "F_net = 16 N.", "8 m/s²", "a = 16 / 2 = 8 m/s².")
+            ]),
+
+        Topic("tyt-fiz-03", "tyt-fizik", "İş, Güç ve Enerji",
+            "Fiziksel iş, kinetik enerji, potansiyel enerji ve enerji korunumu.",
+            "W = F · Δx ile işi hesaplarsın; mekanik enerji korunumu sorularını çözersin.",
+            "Hareket ve kuvvet.",
+            "Fiziksel anlamda iş yapılabilmesi için kuvvetin doğrultusunda yer değiştirme olmalıdır: W = F · Δx (birim Joule). Hareket enerjisi E_k = ½mv², yerçekimi potansiyel enerjisi E_p = mgh'dir. Sürtünmesiz ortamda toplam mekanik enerji korunur.",
+            "Örnek: 10 N kuvvetle cismi aynı yönde 4 m itersek W = 10 × 4 = 40 J iş yapılır. Güç P = W / t (Watt).",
+            "• Kuvvet yer değiştirmeye dikse o kuvvet iş yapmaz.\n• Güç birim zamanda yapılan iştir.",
+            "• Çantayı yatayda sabit hızla taşırken yerçekimine karşı iş yapıldığını sanmak.",
+            "2 kg kütleli cisim yerden 5 m yükseklikte iken potansiyel enerjisi kaç J'dür (g = 10 m/s²)?", 3, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("20 N kuvvetle doğrultusunda 3 m yol aldırılan cisme kaç J iş yapılır?", "23 J", "40 J", "60 J", "120 J", "C", "W = 20 × 3 = 60 J."),
+                Q("2 kg kütleli cismin 4 m/s hızdaki kinetik enerjisi kaç J'dür?", "8 J", "16 J", "32 J", "64 J", "B", "E_k = ½ × 2 × 4² = 16 J."),
+                Q("Güç birimi aşağıdakilerden hangisidir?", "Newton", "Joule", "Watt", "Pascal", "C", "Güç birimi Watt (J/s)'tır.")
+            ],
+            [
+                E("120 J iş 6 saniyede yapılırsa güç kaç Watt olur?", "P = W / t.", "20 W", "120 / 6 = 20 W."),
+                E("Sürtünmesiz ortamda serbest bırakılan cismin potansiyel enerjisi azalırken ne artar?", "Enerji dönüşümü.", "Kinetik enerjisi artar", "Toplam mekanik enerji korunur.")
+            ]),
+
+        // ---------------- TYT KİMYA ----------------
+        Topic("tyt-kim-01", "tyt-kimya", "Atom ve Periyodik Sistem",
+            "Atom altı parçacıklar, izotop, katman dizilimi ve periyodik tablo grupları.",
+            "Proton/nötron/elektron sayılarını bulursun; katman dizilimiyle periyot ve grup belirlersin.",
+            "Temel dört işlem.",
+            "Nötr bir atomda proton sayısı = elektron sayısıdır. Kütle numarası = proton + nötron sayısıdır. İlk 20 elementte katman sayısı periyodu, son katmandaki değerlik elektron sayısı (Helyum hariç) A grubu numarasını verir.",
+            "Örnek: ₁₁Na → 2) 8) 1) → 3. periyot 1A grubu (metal).",
+            "• Proton sayısı elementin kimliğini belirler.\n• ₂He son katmanında 2 elektron olmasına rağmen soygazdır (8A).",
+            "• Helyumu 2A grubu sanmak.\n• Katyon oluşurken proton sayısının değiştiğini sanmak (elektron verilir).",
+            "₁₇Cl elementinin periyodik sistemdeki yerini bulunuz.", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Proton sayısı 12, nötron sayısı 12 olan atomun kütle numarası kaçtır?", "12", "24", "36", "0", "B", "Kütle numarası = proton + nötron = 24."),
+                Q("Katman dizilimi 2) 8) 6) olan nötr element hangi gruptadır?", "2A", "4A", "6A", "8A", "C", "Son katmandaki 6 elektron nedeniyle 6A grubudur."),
+                Q("Aynı elementin farklı nötron sayılı atomlarına ne ad verilir?", "İzoton", "İzobar", "İzotop", "Allotrop", "C", "Protonları aynı, nötronları farklı atomlar izotoptur.")
+            ],
+            [
+                E("₁₃Al elementinin katman dizilimini ve periyot/grubunu yazınız.", "2) 8) 3).", "3. periyot 3A", "3 katman = 3. periyot, 3 değerlik elektronu = 3A."),
+                E("Nötr X atomu 2 elektron verirse yükü ne olur?", "Elektron eksi yüklüdür.", "+2", "2 elektron verilince +2 yüklü katyon olur.")
+            ]),
+
+        Topic("tyt-kim-02", "tyt-kimya", "Kimyasal Türler Arası Etkileşimler",
+            "İyonik bağ, kovalent bağ ve zayıf etkileşimler (Hidrojen bağı, Van der Waals).",
+            "Metal-ametal ile ametal-ametal bağlarını ayırırsın; polar/apolar yapıyı tanırsın.",
+            "Atom ve periyodik sistem.",
+            "Güçlü etkileşimler (kimyasal bağlar) iyonik, kovalent ve metalik bağdır. Metal + ametal elektron alışverişiyle iyonik bağ, ametal + ametal elektron ortaklaşmasıyla kovalent bağ kurar. H atomunun F, O, N atomlarından birine doğrudan bağlı olduğu moleküller arasında hidrojen bağı görülür.",
+            "Örnek: NaCl iyonik, H₂O polar kovalenttir ve molekülleri arasında hidrojen bağı vardır.",
+            "• Aynı ametal atomları arası bağ apolar kovalenttir (O₂, N₂).\n• Zayıf etkileşimler fiziksel hâl değişimlerinde kopar.",
+            "• HCl içinde hidrojen bağı olduğunu sanmak (Cl, F-O-N grubunda değildir).",
+            "CO₂ ve NH₃ bileşiklerinin bağ türünü belirleyiniz.", 2, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Metal ve ametal atomları arasında elektron alışverişiyle hangi bağ oluşur?", "Kovalent", "İyonik", "Hidrojen", "Metalik", "B", "Elektron alışverişi iyonik bağ oluşturur."),
+                Q("Aşağıdakilerden hangisinde moleküller arası hidrojen bağı vardır?", "CH₄", "HCl", "H₂O", "CO₂", "C", "H, O'ya doğrudan bağlı olduğu için H₂O molekülleri arası hidrojen bağı içerir."),
+                Q("Ametaller arasında elektron ortaklaşmasıyla kurulan bağ hangisidir?", "İyonik bağ", "Kovalent bağ", "Dipol-dipol", "London", "B", "Ortaklaşa elektron kullanımı kovalent bağdır.")
+            ],
+            [
+                E("MgO bileşiğindeki güçlü etkileşim türü nedir?", "Mg metal, O ametal.", "İyonik bağ", "Metal-ametal elektron alışverişi."),
+                E("Hidrojen bağı için H hangi üç atomdan birine bağlı olmalıdır?", "FON kuralı.", "F, O veya N", "Flor, Oksijen veya Azot.")
+            ]),
+
+        Topic("tyt-kim-03", "tyt-kimya", "Maddenin Hâlleri",
+            "Katı, sıvı, gaz, plazma; buhar basıncı, kaynama noktası ve viskozite.",
+            "Hâl değişimlerini ve kaynama noktası-buhar basıncı ilişkisini açıklarsın.",
+            "Kimyasal türler arası etkileşimler.",
+            "Moleküller arası çekim kuvveti arttıkça sıvının viskozitesi ve kaynama noktası artar, aynı sıcaklıkta buhar basıncı azalır. Kaynama, sıvının buhar basıncının dış basınca eşit olduğu anda başlar.",
+            "Örnek: Dağ tepesinde dış basınç düşük olduğundan su 100°C'nin altında kaynar.",
+            "• Buharlaşma her sıcaklıkta yüzeyde, kaynama belirli sıcaklıkta sıvının her yerinde olur.\n• Sıcaklık arttıkça sıvının viskozitesi azalır.",
+            "• Kaynama sırasında saf sıvının sıcaklığının artmaya devam ettiğini sanmak.",
+            "Aynı sıcaklıkta gliserin sudan daha akışkan değilse hangisinin viskozitesi büyüktür?", 3, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Sıvıların akmaya karşı gösterdiği dirence ne ad verilir?", "Özkütle", "Viskozite", "Buhar basıncı", "Esneklik", "B", "Akmaya karşı direnç viskozitedir."),
+                Q("Dış basınç azaldığında saf bir sıvının kaynama noktası nasıl değişir?", "Artar", "Azalır", "Değişmez", "Sıfır olur", "B", "Daha düşük buhar basıncı yeterli olacağından kaynama noktası düşer."),
+                Q("Buharlaşma için hangisi doğrudur?", "Sadece 100°C'de olur", "Sıvının yüzeyinde her sıcaklıkta gerçekleşir", "Dış basınca hiç bağlı değildir", "Kimyasal değişimdir", "B", "Buharlaşma her sıcaklıkta sıvı yüzeyinde gerçekleşir.")
+            ],
+            [
+                E("Katıdan doğrudan gaza geçişe ne ad verilir?", "Örn. naftalin.", "Süblimleşme", "Sıvı faza uğramadan gaza geçiş."),
+                E("Moleküller arası çekim kuvveti büyük olan sıvının kaynama noktası nasıl olur?", "Daha fazla enerji gerekir.", "Yüksek olur", "Bağları koparmak için yüksek sıcaklık gerekir.")
+            ]),
+
+        // ---------------- TYT BİYOLOJİ ----------------
+        Topic("tyt-bio-01", "tyt-biyoloji", "Yaşam Bilimi Biyoloji ve Temel Bileşenler",
+            "Canlıların ortak özellikleri, inorganik ve organik bileşikler (karbonhidrat, yağ, protein, enzim).",
+            "Canlılık özelliklerini sayarsın; organik besinlerin yapı taşlarını ve enzim etkisini açıklarsın.",
+            "Temel fen bilgisi.",
+            "Canlılar hücresel yapı, metabolizma, homeostazi, üreme ve adaptasyon gibi ortak özellikler taşır. Karbonhidratların yapı taşı monosakkarit, proteinlerin amino asit, trigliseritlerin yağ asidi + gliseroldür. Enzimler aktivasyon enerjisini düşüren biyolojik katalizörlerdir.",
+            "Örnek: Yüksek sıcaklık enzimlerin protein yapısını bozar (denatürasyon).",
+            "• İnorganik bileşikler (su, mineraller) enerji vermez, düzenleyicidir.\n• Enzimler tepkimeden değişmeden çıkar ve tekrar kullanılır.",
+            "• Enzimlerin tepkimeyi başlattığını sanmak (başlatmaz, hızlandırır).\n• Minerallerin enerji verdiğini sanmak.",
+            "Karbonhidrat, protein ve yağların sindirim sonu yapı taşlarını eşleştiriniz.", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Proteinlerin yapı taşı aşağıdakilerden hangisidir?", "Glikoz", "Amino asit", "Yağ asidi", "Nükleotit", "B", "Proteinler amino asitlerin peptit bağıyla birleşmesinden oluşur."),
+                Q("Aşağıdakilerden hangisi enerji verici değildir?", "Glikoz", "Yağ asidi", "Vitamin", "Amino asit", "C", "Vitamin ve mineraller enerji vermez, düzenleyicidir."),
+                Q("Enzimler kimyasal tepkimeleri nasıl hızlandırır?", "Sıcaklığı artırarak", "Aktivasyon enerjisini düşürerek", "Tepkimede harcanarak", "pH'ı sıfırlayarak", "B", "Katalizör olarak eşik (aktivasyon) enerjisini düşürürler.")
+            ],
+            [
+                E("İç dengenin korunmasına biyolojide ne ad verilir?", "Sabit iç ortam.", "Homeostazi", "Vücut sıcaklığı ve pH dengesi buna örnektir."),
+                E("DNA ve RNA'nın yapı birimi nedir?", "Şeker + baz + fosfat.", "Nükleotit", "Nükleik asitler nükleotitlerden oluşur.")
+            ]),
+
+        Topic("tyt-bio-02", "tyt-biyoloji", "Hücre Yapısı ve Organeller",
+            "Prokaryot-ökaryot farkı, hücre zarı geçişleri ve organel görevleri.",
+            "Zardan madde geçişlerini (difüzyon/ozmoz/aktif taşıma) ve temel organelleri ayırırsın.",
+            "Temel bileşenler.",
+            "Prokaryotlarda zarlı organel ve çekirdek zarı yoktur (bakteri/arkeler); tüm canlılarda ribozom ortaktır. Küçük maddelerin çok yoğundan az yoğuna geçişi pasif taşımadır (ATP harcanmaz); azdan çoğa geçiş aktif taşımadır (ATP harcanır).",
+            "Örnek: Mitokondri ATP üretir; kloroplast fotosentez yapar; ribozom protein sentezler.",
+            "• Aktif taşıma yalnızca canlı hücrelerde gerçekleşir.\n• Bitki hücresinde hücre duvarı, hayvan hücresinde sentrozom bulunur.",
+            "• Ozmozda ATP harcandığını sanmak.\n• Prokaryotlarda ribozom olmadığını sanmak.",
+            "ATP harcanan ve harcanmayan madde geçişi örnekleri yazınız.", 2, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Prokaryot ve ökaryot tüm hücrelerde ortak bulunan organel hangisidir?", "Mitokondri", "Ribozom", "Golgi", "Lizozom", "B", "Protein sentezi için tüm hücrelerde ribozom vardır."),
+                Q("Az yoğun ortamdan çok yoğun ortama madde geçişi hangisidir?", "Difüzyon", "Ozmoz", "Aktif taşıma", "Diyaliz", "C", "Yoğunluk farkına karşı geçiş aktif taşımadır ve ATP gerektirir."),
+                Q("Hücre içi sindirimden sorumlu organel hangisidir?", "Lizozom", "Ribozom", "Sentrozom", "Kofullar", "A", "Lizozom sindirim enzimleri taşır.")
+            ],
+            [
+                E("Suyun seçici geçirgen zardan geçişine ne denir?", "Pasif su geçişi.", "Ozmoz", "Çok su → az su yönünde ATP'siz geçer."),
+                E("Oksijenli solunumla ATP üreten organel hangisidir?", "Çift zarlı organel.", "Mitokondri", "Hücrenin enerji merkezidir.")
+            ]),
+
+        Topic("tyt-bio-03", "tyt-biyoloji", "Canlıların Sınıflandırılması",
+            "Taksonomi basamakları, ikili adlandırma ve 6 âlem.",
+            "Âlemden türe basamakları sıralarsın; ikili adlandırmada cins ve tür adını okursun.",
+            "Hücre yapısı.",
+            "Sınıflandırma basamakları büyükten küçüğe: Âlem – Şube – Sınıf – Takım – Aile – Cins – Tür ('Türkiye Cumhuriyeti Futbol Takımı Sahada Şut Attı' tersinden). Türden âleme gidildikçe çeşitlilik artar, ortak özellik azalır. İkili adlandırmada ilk kelime cins adı (büyük harf), ikincisi tanımlayıcı addır.",
+            "Örnek: Felis leo (Aslan) ve Felis tigris (Kaplan) aynı cins (Felis) içindedir.",
+            "• Aynı türden verimli döller oluşur.\n• Virüsler hücresel yapı göstermediğinden âlemler içinde yer almaz.",
+            "• İkili adlandırmada ikinci kelimenin tek başına akrabalık gösterdiğini sanmak.",
+            "Pinus nigra ve Pinus sylvestris türlerinin yakınlık nedenini açıklayınız.", 3, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Aşağıdaki sınıflandırma birimlerinden hangisinde ortak gen sayısı en fazladır?", "Âlem", "Şube", "Sınıf", "Tür", "D", "En küçük birim olan türde benzerlik ve ortak gen en fazladır."),
+                Q("Canis lupus ve Canis familiaris için hangisi kesinlikle doğrudur?", "Aynı türdürler", "Aynı cins ve aynı üst basamaklardadırlar", "Hiç ortak özellikleri yoktur", "Bitkidirler", "B", "İlk kelime olan 'Canis' aynı cinste olduklarını gösterir."),
+                Q("Aşağıdakilerden hangisi ökaryot tek hücrelileri de içeren âlemdir?", "Bakteriler", "Arkeler", "Protista", "Virüsler", "C", "Protista (amip, öglena, paramesyum) ökaryottur.")
+            ],
+            [
+                E("Sınıflandırma basamaklarını küçükten büyüğe yazınız.", "Tür ile başla.", "Tür - Cins - Aile - Takım - Sınıf - Şube - Âlem", "Türden âleme kapsam büyür."),
+                E("İki canlının aynı tür sayılması için temel koşul nedir?", "Çiftleşme ve nesil.", "Doğal ortamda çiftleşip verimli (kısır olmayan) döl verebilmeleri.", "At ve eşek aynı tür değildir çünkü katır kısırdır.")
+            ]),
+
+        // ---------------- TYT TARİH ----------------
+        Topic("tyt-tar-01", "tyt-tarih", "Tarih Bilimi ve İlk Uygarlıklar",
+            "Tarihin kaynakları, çağlar ve Mezopotamya-Anadolu uygarlıkları.",
+            "Birincil ve ikincil kaynakları ayırırsın; Sümer, Hitit ve Lidya katkılarının farkını söylersin.",
+            "Okuduğunu anlama.",
+            "Tarih geçmişi yer ve zaman göstererek neden-sonuç ilişkisiyle inceler; deney ve gözlem yapılmaz. Olay döneminden kalan belgeler (kitabe, para, ferman) birincil kaynaktır. Sümerler çivi yazısını, Fenikeliler alfabeyi, Lidyalılar parayı bulmuştur.",
+            "Örnek: Hititlerde 'Anal' adı verilen yıllıklar objektif tarih yazıcılığının ilk örneklerindendir.",
+            "• Yeni bulunan bir belge mevcut tarih bilgisini değiştirebilir.\n• Tarihî olaylar kendi döneminin koşullarıyla değerlendirilir.",
+            "• Tarihte deney yapılabildiğini sanmak.\n• Bugünün değer yargılarıyla geçmişi yorumlamak.",
+            "Birincil kaynağa iki örnek veriniz.", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Yazıyı icat ederek tarihî çağları başlatan uygarlık hangisidir?", "Lidyalılar", "Sümerler", "Mısırlılar", "İyonlar", "B", "Sümerler MÖ 3200 civarında çivi yazısını bulmuştur."),
+                Q("Aşağıdakilerden hangisi tarih biliminin özelliklerinden biri değildir?", "Neden-sonuç ilişkisi kurar", "Yer ve zaman belirtir", "Deney ve gözleme dayanır", "Belgelere dayanır", "C", "Geçmiş tekrar edilemediği için deney ve gözlem yapılamaz."),
+                Q("Parayı icat ederek takas ekonomisini sonlandıran Anadolu uygarlığı hangisidir?", "Urartular", "Frigler", "Lidyalılar", "Hititler", "C", "Lidyalılar ilk madeni parayı basmıştır.")
+            ],
+            [
+                E("Tarih öncesi çağları tarihî çağlardan ayıran temel buluş nedir?", "Okuma/yazma.", "Yazının icadı", "Yazıyla birlikte yazılı belge dönemi başlar."),
+                E("Orhun Kitabeleri kaçıncı el kaynaktır?", "Olay döneminden kalma.", "Birincil kaynak", "Döneminden doğrudan günümüze ulaşmıştır.")
+            ]),
+
+        Topic("tyt-tar-02", "tyt-tarih", "İslam Tarihi ve Türk-İslam Devletleri",
+            "Karahanlılar, Gazneliler, Büyük Selçuklu ve kültür-medeniyet.",
+            "Türk-İslam sentezinin yönetim, hukuk ve bilim alanındaki etkilerini özetlersin.",
+            "Tarih bilimi ve ilk uygarlıklar.",
+            "Türklerin İslamiyet'i kabulüyle Karahanlılar ilk Müslüman Türk devletlerinden biri olmuş, Türkçe resmî dil kalmıştır. Büyük Selçuklu döneminde Nizamiye Medreseleri ve İkta sistemi gelişmiştir.",
+            "Örnek: Kutadgu Bilig (Yusuf Has Hacib) ve Divânu Lugâti't-Türk (Kaşgarlı Mahmud) Karahanlı dönemindendir.",
+            "• İkta sistemi hem üretimi sürdürmüş hem maaş yükünü azaltıp asker yetiştirmiştir.\n• Medreseler yükseköğretim kurumlarıdır.",
+            "• İkta sistemini yalnızca vergi toplama sanmak.",
+            "İkta sisteminin devlete sağladığı iki faydayı yazınız.", 2, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Türkçe sözlük niteliğindeki Divânu Lugâti't-Türk kimin eseridir?", "Nizamülmülk", "Kaşgarlı Mahmud", "Farabi", "Edip Ahmet", "B", "Kaşgarlı Mahmud Türkçenin zenginliğini göstermek için yazmıştır."),
+                Q("Büyük Selçuklu'da toprak gelirine karşılık asker beslenen sistem hangisidir?", "İkta", "İltizam", "Malikâne", "Lonca", "A", "İkta sistemi tımar sisteminin öncüsüdür."),
+                Q("Nizamiye Medreseleri hangi devlet döneminde kurulmuştur?", "Karahanlılar", "Gazneliler", "Büyük Selçuklu", "Uygurlar", "C", "Vezir Nizamülmülk tarafından Büyük Selçuklu'da kurulmuştur.")
+            ],
+            [
+                E("Kutadgu Bilig'in anlamı nedir?", "Mutluluk veren bilgi.", "Mutluluk veren bilgi (Siyasetname)", "Yusuf Has Hacib tarafından yazılmıştır."),
+                E("Sultan unvanını kullanan ilk Türk hükümdarı kimdir?", "Gazneli dönemi.", "Gazneli Mahmud", "Tarihte 'Sultan' unvanını kullanan ilk Türk hükümdarıdır.")
+            ]),
+
+        // ---------------- TYT COĞRAFYA ----------------
+        Topic("tyt-cog-01", "tyt-cografya", "Doğa, İnsan ve Coğrafi Konum",
+            "Coğrafyanın bölümleri, paralel-meridyen, Türkiye'nin mutlak ve göreceli konumu.",
+            "Enlem ve boylam etkilerini ayırırsın; Türkiye'nin matematik konumunu yazarsın.",
+            "Temel harita okuma.",
+            "Mutlak (matematik) konum ekvator ve başlangıç meridyenine göre belirlenir: Türkiye 36°–42° Kuzey paralelleri, 26°–45° Doğu meridyenleri arasındadır. İki meridyen arası zaman farkı her yerde 4 dakikadır.",
+            "Örnek: Türkiye'nin en doğusu (45° D) ile en batısı (26° D) arasında 19 × 4 = 76 dakika yerel saat farkı vardır.",
+            "• Enleme bağlı değişimler (sıcaklık, gece-gündüz süresi) matematik konumdur.\n• Yükselti, denizellik ve dağların uzanışı göreceli (özel) konumdur.",
+            "• Yükseltiye bağlı soğumayı enlem (matematik konum) sanmak.",
+            "Türkiye'nin doğusu ile batısı arasındaki 76 dakikalık saat farkını hesaplayınız.", 1, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Ardışık iki meridyen arasındaki yerel saat farkı kaç dakikadır?", "2", "4", "15", "60", "B", "Dünya 360°'yi 24 saatte (1440 dk) döndüğü için 1° = 4 dk."),
+                Q("Hangisi Türkiye'nin göreceli (özel) konumunun sonucudur?", "Dört mevsimin yaşanması", "Doğuya doğru yükseltinin ve karasallığın artması", "Kuzey yarım kürede bulunması", "Yerel saatin doğuda ileri olması", "B", "Yükselti ve yer şekilleri özel konum sonucudur."),
+                Q("Türkiye hangi paraleller arasında yer alır?", "36°-42° Güney", "36°-42° Kuzey", "26°-45° Kuzey", "0°-15° Kuzey", "B", "Türkiye 36°-42° Kuzey paralellerindedir.")
+            ],
+            [
+                E("15° boylam farkı kaç saat yerel saat farkına karşılık gelir?", "15 × 4 dakika.", "1 saat (60 dakika)", "Her 15° = 1 saat."),
+                E("Antalya'nın aynı enlemdeki başka yerlere göre daha ılıman olmasının sebebi nedir?", "Denizellik ve Toroslar.", "Göreceli (özel) konum", "Denize kıyısı ve dağların konumu özel konumdur.")
+            ]),
+
+        Topic("tyt-cog-02", "tyt-cografya", "Harita Bilgisi ve İklim Elemanları",
+            "Ölçek, izohipsler, sıcaklık, basınç ve rüzgâr.",
+            "Harita ölçeğiyle gerçek uzunluk hesaplarsın; izohipslerde vadi, sırt ve eğimi okursun.",
+            "Doğa, insan ve coğrafi konum.",
+            "Harita ölçeği küçültme oranıdır: payda büyüdükçe harita küçülür, ayrıntı azalır. İzohips (eş yükselti) eğrilerinin sıklaştığı yerde eğim fazladır. Yükseldikçe sıcaklık her 200 metrede yaklaşık 1°C azalır.",
+            "Örnek: 1/500.000 ölçekli haritada 4 cm gelen yol gerçekte 4 × 5 km = 20 km'dir.",
+            "• Rüzgâr yüksek basınçtan alçak basınca doğru eser.\n• Kıyı çizgisi her zaman 0 metre izohipsidir.",
+            "• Paydası büyük ölçeği 'büyük ölçekli harita' sanmak (tam tersi, 1/1.000.000 küçüktür).",
+            "1/200.000 ölçekli haritada 6 cm gösterilen yol gerçekte kaç km'dir?", 2, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("İzohips eğrilerinin birbirine çok yaklaştığı bir yerde aşağıdakilerden hangisi artar?", "Yükselti azalır", "Eğim ve akarsu akış hızı artar", "Harita büyür", "Sıcaklık her zaman artar", "B", "Eş yükselti eğrileri sıklaştıkça yamaç dikleşir."),
+                Q("Aşağıdaki ölçeklerden hangisi en ayrıntılı (en büyük ölçekli) haritayı verir?", "1/1.000.000", "1/500.000", "1/100.000", "1/2.000.000", "C", "Paydası en küçük olan 1/100.000 en az küçültme yaptığı için en büyük ölçeklidir."),
+                Q("Yüksekten alçak basınca doğru oluşan yatay hava hareketine ne denir?", "Nem", "Rüzgâr", "Bulut", "Yağış", "B", "Basınç farkı rüzgâr oluşturur.")
+            ],
+            [
+                E("Deniz seviyesinde 20°C olan hava 1000 m yükseklikte yaklaşık kaç °C olur?", "Her 200 m'de 1°C düşer.", "15°C", "1000 / 200 = 5°C azalır; 20 - 5 = 15°C."),
+                E("1/300.000 ölçeğinde 1 cm gerçekte kaç km'dir?", "5 sıfır silinir.", "3 km", "300.000 cm = 3 km.")
+            ]),
+
+        // ---------------- AYT MATEMATİK ----------------
+        Topic("ayt-mat-01", "ayt-matematik", "Polinomlar ve İkinci Dereceden Denklemler",
+            "Polinom bölmesi, kalan teoremi, diskriminant (Δ) ve kök-katsayı ilişkisi.",
+            "P(a) ile kalanı hızlıca bulursun; Δ = b² - 4ac ile kök varlığını incelersin.",
+            "Cebirsel ifadeler ve denklemler.",
+            "P(x) polinomunun (x - a) ile bölümünden kalan P(a)'dır. ax² + bx + c = 0 denkleminde Δ = b² - 4ac > 0 ise iki farklı reel kök, Δ = 0 ise çakışık iki kök, Δ < 0 ise reel kök yoktur. Kökler toplamı x₁+x₂ = -b/a, çarpımı x₁·x₂ = c/a'dır.",
+            "Örnek: x² - 5x + 6 = 0 denkleminde x₁+x₂ = 5, x₁·x₂ = 6 (kökler 2 ve 3).",
+            "• Polinomda üsler mutlaka doğal sayı (0, 1, 2, ...) olmalıdır.\n• Çift katlı kökte Δ = 0'dır.",
+            "• x⁻¹ veya √x içeren ifadeyi polinom sanmak.\n• Kökler toplamındaki eksi işaretini (-b/a) unutmak.",
+            "P(x) = x³ - 2x + 4 polinomunun (x - 2) ile bölümünden kalanı bulunuz.", 1, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("P(x) = x² + 3x - 5 polinomunun (x - 1) ile bölümünden kalan kaçtır?", "-1", "1", "3", "9", "A", "P(1) = 1 + 3 - 5 = -1."),
+                Q("x² - 7x + 10 = 0 denkleminin kökler toplamı kaçtır?", "-7", "7", "10", "-10", "B", "x₁ + x₂ = -(-7)/1 = 7."),
+                Q("ax² + bx + c = 0 denkleminin reel kökü olmaması için koşul nedir?", "Δ > 0", "Δ = 0", "Δ < 0", "a = 0", "C", "Diskriminant sıfırdan küçükse reel kök yoktur.")
+            ],
+            [
+                E("2x² - 8x + 6 = 0 denkleminin kökler çarpımını bulunuz.", "c / a.", "3", "6 / 2 = 3."),
+                E("x² - 4x + k = 0 denkleminin çakışık kökü varsa k kaçtır?", "Δ = 0.", "4", "16 - 4k = 0 → k = 4.")
+            ]),
+
+        Topic("ayt-mat-02", "ayt-matematik", "Parabol ve Fonksiyon Uygulamaları",
+            "Tepe noktası T(r, k), simetri ekseni ve parabolün en büyük/en küçük değeri.",
+            "r = -b/(2a) ile tepe noktasını bulursun; grafik yönünü ve eksen kesimlerini yorumlarsın.",
+            "Polinomlar ve ikinci dereceden denklemler.",
+            "f(x) = ax² + bx + c parabolünde a > 0 ise kollar yukarı (en küçük değer k), a < 0 ise kollar aşağıdır (en büyük değer k). Simetri ekseni x = r = -b/(2a) doğrusudur ve tepe noktası T(r, f(r))'dir.",
+            "Örnek: f(x) = x² - 6x + 11 için r = 6/2 = 3, k = f(3) = 9 - 18 + 11 = 2; en küçük değer 2'dir.",
+            "• f(0) = c her zaman y eksenini kestiği noktadır.\n• Simetri eksenine eşit uzaklıktaki değerlerin görüntüleri eşittir.",
+            "• r = -b/a ile -b/(2a)'yı karıştırmak.\n• a < 0 iken tepe noktasını minimum sanmak.",
+            "f(x) = -x² + 4x + 5 parabolünün alabileceği en büyük değeri bulunuz.", 2, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("f(x) = x² - 4x + 7 parabolünün tepe noktasının apsisi (r) kaçtır?", "-2", "2", "4", "7", "B", "r = -(-4)/(2·1) = 2."),
+                Q("f(x) = x² - 4x + 7 fonksiyonunun alabileceği en küçük değer kaçtır?", "2", "3", "5", "7", "B", "f(2) = 4 - 8 + 7 = 3."),
+                Q("y = -2x² + 5x + 1 parabolünün kolları ne yöndedir?", "Yukarı", "Aşağı", "Sağa", "Sola", "B", "Baş katsayı a = -2 < 0 olduğu için kollar aşağıdır.")
+            ],
+            [
+                E("f(x) = x² + 2x - 8 parabolünün y eksenini kestiği noktayı bulunuz.", "x = 0 yaz.", "(0, -8)", "f(0) = -8."),
+                E("Tepe noktası T(1, 4) olan f(x) = a(x-1)² + 4 için f(1) kaçtır?", "x = 1 yerine koy.", "4", "Tepe noktasının ordinatı f(1)=4.")
+            ]),
+
+        Topic("ayt-mat-03", "ayt-matematik", "Logaritma ve Üstel Fonksiyonlar",
+            "Üstel-logaritma dönüşümü, tanım aralığı ve temel logaritma kuralları.",
+            "a^x = b ⇔ log_a(b) = x dönüşümünü yaparsın; logaritma özellikleriyle sadeleştirirsin.",
+            "Üslü sayılar ve parabol.",
+            "a > 0, a ≠ 1 ve b > 0 olmak üzere y = log_a(b) tanımlıdır. Temel kurallar: log_a(x·y) = log_a(x) + log_a(y), log_a(x/y) = log_a(x) - log_a(y), log_a(x^n) = n·log_a(x), log_a(1) = 0 ve log_a(a) = 1.",
+            "Örnek: log₂(8) = log₂(2³) = 3. log₃(27) + log₃(3) = 3 + 1 = 4.",
+            "• Taban 1 olamaz ve 0'dan büyük olmalıdır.\n• Logaritması alınan ifade daima pozitif (> 0) olmalıdır.",
+            "• log(a + b) = log(a) + log(b) sanmak.\n• Tanım aralığını kontrol etmeden kök kabul etmek.",
+            "log₂(x - 3) = 4 denklemini sağlayan x değerini bulunuz.", 3, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("log₂(32) ifadesinin değeri kaçtır?", "4", "5", "6", "16", "B", "32 = 2⁵ olduğu için log₂(32) = 5."),
+                Q("log₅(1) + log₅(5) toplamı kaçtır?", "0", "1", "2", "5", "B", "0 + 1 = 1."),
+                Q("log₃(x - 2) ifadesinin en geniş tanım kümesi nedir?", "x > 0", "x ≥ 2", "x > 2", "Tüm reel sayılar", "C", "Logaritma içi sıfırdan büyük olmalıdır: x - 2 > 0 → x > 2.")
+            ],
+            [
+                E("log₁₀(1000) değerini bulunuz.", "1000 = 10³.", "3", "log₁₀(10³) = 3."),
+                E("2^x = 16 ise logaritma biçiminde yazınız.", "a^x = b → x = log_a(b).", "x = log₂(16) = 4", "Üs 4'tür.")
+            ]),
+
+        Topic("ayt-mat-04", "ayt-matematik", "Diziler ve Limit Temelleri",
+            "Aritmetik/geometrik diziler, genel terim ve bir noktada limitin anlamı.",
+            "Aritmetik/geometrik dizi terimlerini bulursun; sağdan-soldan limit eşitliğini kontrol edersin.",
+            "Fonksiyonlar ve logaritma.",
+            "Dizi tanım kümesi pozitif tam sayılar (Z⁺) olan fonksiyondur. Aritmetik dizide ardışık fark d sabittir: a_n = a₁ + (n-1)d. Limitte x bir a değerine sağdan ve soldan yaklaşırken fonksiyon aynı L değerine yaklaşıyorsa lim(x→a) f(x) = L olur.",
+            "Örnek: a_n = 3n + 1 dizisinin 5. terimi a₅ = 3·5 + 1 = 16'dır. lim(x→2) (x² + 1) = 5.",
+            "• Dizi indisi n ≥ 1 doğal sayıdır.\n• Bir noktada limitin varlığı için sağdan ve soldan limit eşit olmalıdır.",
+            "• Sağdan limit ile soldan limit farklıyken limit var sanmak.\n• 0/0 belirsizliğinde çarpanlara ayırıp sadeleştirmeyi unutmak.",
+            "İlk terimi 4, ortak farkı 3 olan aritmetik dizinin 10. terimini bulunuz.", 4, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("a_n = 2n + 5 dizisinin 4. terimi kaçtır?", "9", "11", "13", "15", "C", "a₄ = 2·4 + 5 = 13."),
+                Q("lim(x→3) (x² - 9) / (x - 3) değeri kaçtır?", "0", "3", "6", "Tanımsız", "C", "(x-3)(x+3)/(x-3) sadeleşir; x+3 → 3+3 = 6."),
+                Q("Bir noktada limitin var olması için temel şart nedir?", "Fonksiyon o noktada tanımlı olmalı", "Sağdan ve soldan limit değerleri eşit olmalı", "Değer sıfır olmalı", "Grafik doğrusal olmalı", "B", "Sağ limit = Sol limit ise limit vardır.")
+            ],
+            [
+                E("İlk terimi 2, ortak çarpanı 3 olan geometrik dizinin 3. terimi kaçtır?", "a₃ = a₁ · r².", "18", "2 × 3² = 18."),
+                E("lim(x→4) (3x - 2) değerini bulunuz.", "Polinomda doğrudan yerine yaz.", "10", "3·4 - 2 = 10.")
             ])
 
     ];

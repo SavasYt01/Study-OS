@@ -88,7 +88,8 @@ public sealed class AlgorithmLabTests
         var beforeCount = Convert.ToInt32(stepsBefore[0].Number("n"));
 
         var codingModule = new ModuleViewModel(ModuleCatalog.All["coding"], repository);
-        var viewModel = new SoftwareLabViewModel(new SoftwareLabService(repository), codingModule);
+        var viewModel = new SoftwareLabViewModel(
+            new SoftwareLabService(repository), codingModule, new SoftwareProjectService(repository));
         await viewModel.LoadAsync();
 
         Assert.Null(viewModel.ErrorMessage);

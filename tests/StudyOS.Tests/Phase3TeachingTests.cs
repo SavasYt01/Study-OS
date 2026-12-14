@@ -234,7 +234,7 @@ public class Phase3TeachingTests : IDisposable
             "Açıklama metni", "Örnek metni", "Kural metni", "Sık hata metni", "",
             "ready", 10,
             [
-                new QuizQuestionItem(1, "Soru?", "a", "b", "c", "d", "çünkü")
+                new QuizQuestionItem(1, "Soru?", "a", "b", "c", "d", "çünkü", "a")
             ],
             [
                 new LessonExerciseItem(1, "ex-1", "Alıştırma?", "ipucu", "cevap", "çözüm", false)
