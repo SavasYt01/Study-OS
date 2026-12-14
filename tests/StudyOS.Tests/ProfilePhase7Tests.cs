@@ -26,7 +26,7 @@ public class ProfilePhase7Tests : IDisposable
     [Fact]
     public async Task Achievements_LoadAsync_PopulatesRecentDays_FromRealRecords()
     {
-        new EducationContentSeedService(_repository).SeedAsync().GetAwaiter().GetResult();
+        await new EducationContentSeedService(_repository).SeedAsync();
         // Gerçek kayıt: bugünün ders oturumu (GetRecentDaysAsync study_sessions + question_attempts kullanır)
         var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
         await _repository.ExecuteAsync(

@@ -29,15 +29,17 @@ public sealed record StudentContext(
 /// nedenleri ve tekrar kuyruğunu tek yapıda toplar. Hatalı sorgular arayüzü
 /// düşürmez; o bölüm boş geçilir.
 /// </summary>
-public sealed class StudentContextService
+public sealed class StudentContextService : IStudentContextService
 {
     private readonly EntityRepository _repository;
     private readonly EducationContentService _content;
+    private readonly IErrorReporter _errors;
 
-    public StudentContextService(EntityRepository repository)
+    public StudentContextService(EntityRepository repository, IErrorReporter? errors = null)
     {
         _repository = repository;
         _content = new EducationContentService(repository);
+        _errors = errors ?? new AppErrorReporter(repository);
     }
 
     public async Task<StudentContext> BuildAsync()
@@ -69,7 +71,13 @@ public sealed class StudentContextService
                 return $"{title} ({label})";
             }));
         }
-        catch { /* tablo boş veya şema farklı: bağlam bu bölüm olmadan kurulur */ }
+        catch (Exception ex)
+        {
+            // Tablo boş veya şema farklı olabilir; bağlam bu bölüm olmadan kurulur
+            // ama hata sessizce yutulmaz, kayıt defterine yazılır.
+            await _errors.ReportAsync(ex, "student-context.weak-topics",
+                "Zayıf konular okunamadı; bağlam diğer verilerle kuruldu.");
+        }
 
         var reasons = new List<string>();
         try
@@ -82,14 +90,18 @@ public sealed class StudentContextService
                 """);
             reasons.AddRange(rows.Select(r => $"{r.Text("reason")} ({r.Text("n")})"));
         }
-        catch { /* yukarıdaki gibi */ }
+        catch (Exception ex)
+        {
+            await _errors.ReportAsync(ex, "student-context.mistakes",
+                "Hata nedenleri okunamadı; bağlam diğer verilerle kuruldu.");
+        }
 
         var plans = new StudyPlanService(_repository);
         var weekSummary = await SafeAsync(async () =>
         {
             var summary = await plans.GetWeekSummaryAsync(PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Now)));
             return (summary.PlannedMinutes, summary.RecordedMinutes, summary.TotalBlocks, summary.DoneBlocks);
-        }, (0, 0, 0, 0));
+        }, (0, 0, 0, 0), "student-context.plan");
 
         // Faz 5: Yetkin+ ama doğrulanmamış konu sayısı (14 günlük pencere, mastery_evidence).
         var verificationReady = await SafeCountAsync("""
@@ -109,17 +121,18 @@ public sealed class StudentContextService
             (int)verificationReady);
     }
 
-    private static async Task<T> SafeAsync<T>(Func<Task<T>> action, T fallback)
+    private async Task<T> SafeAsync<T>(Func<Task<T>> action, T fallback, string source)
     {
         try { return await action(); }
-        catch { return fallback; }
+        catch (Exception ex)
+        {
+            await _errors.ReportAsync(ex, source, "Bağlamın bir bölümü okunamadı.");
+            return fallback;
+        }
     }
 
-    private static async Task<long> SafeAsync(Func<Task<long>> action)
-    {
-        try { return await action(); }
-        catch { return 0; }
-    }
+    private async Task<long> SafeAsync(Func<Task<long>> action) =>
+        await SafeAsync(action, 0L, "student-context.reviews");
 
     private async Task<long> SafeCountAsync(string sql)
     {
@@ -132,8 +145,10 @@ public sealed class StudentContextService
             }
             return Convert.ToInt64(value);
         }
-        catch
+        catch (Exception ex)
         {
+            await _errors.ReportAsync(ex, "student-context.count",
+                "Bağlam sayılarından biri okunamadı.");
             return 0;
         }
     }

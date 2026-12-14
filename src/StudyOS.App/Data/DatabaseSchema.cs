@@ -32,7 +32,11 @@ public static class DatabaseSchema
     public const int Version23 = 23;
     public const int Version24 = 24;
     public const int Version25 = 25;
-    public const int CurrentVersion = Version25;
+    public const int Version26 = 26;
+    public const int Version27 = 27;
+    public const int Version28 = 28;
+    public const int Version29 = 29;
+    public const int CurrentVersion = Version29;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1180,6 +1184,171 @@ public static class DatabaseSchema
 
     public static readonly string[] Version25Tables = [];
 
+    // v26: Faz 2 — Birleşik Öğrenme Çekirdeği. Tüm akademilerin (ders, İngilizce,
+    // yazılım, soru, AI, okuma, materyal) yazdığı tek etkinlik akışı. Tamamen
+    // eklemeli: mevcut tablolar ve satırlar korunur; yeni tablo boş başlar.
+    // activity_key benzersizdir; tekrar yazım INSERT OR IGNORE ile engellenir.
+    public const string Version26Script = """
+        CREATE TABLE IF NOT EXISTS learning_activities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            activity_key TEXT NOT NULL UNIQUE,
+            source TEXT NOT NULL CHECK (source IN
+                ('content','english','software','exam','ai','reading','material','review','planner','manual')),
+            activity_type TEXT NOT NULL,
+            topic_key TEXT NULL,
+            subject_key TEXT NULL,
+            is_correct INTEGER NULL CHECK (is_correct IN (0,1)),
+            score REAL NULL,
+            duration_seconds INTEGER NOT NULL DEFAULT 0 CHECK (duration_seconds >= 0),
+            detail TEXT NOT NULL DEFAULT '',
+            occurred_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_learning_activities_occurred
+            ON learning_activities(occurred_at);
+        CREATE INDEX IF NOT EXISTS ix_learning_activities_source
+            ON learning_activities(source, occurred_at);
+        CREATE INDEX IF NOT EXISTS ix_learning_activities_topic
+            ON learning_activities(topic_key, occurred_at);
+        """;
+
+    public static readonly string[] Version26Tables = ["learning_activities"];
+
+    // v27: Faz 3 — AI Öğretmen çekirdeği. Rehberli ders oturumları, öğretmen/öğrenci
+    // turları ve deterministik değerlendirme. Tamamen eklemeli; içerik tabloları
+    // değişmez, AI yanıtı öğrenme kaydına bu oturumlar üzerinden bağlanır.
+    public const string Version27Script = """
+        CREATE TABLE IF NOT EXISTS teaching_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_key TEXT NOT NULL UNIQUE,
+            topic_key TEXT NULL,
+            mode TEXT NOT NULL DEFAULT 'guided' CHECK (mode IN ('guided','practice','review')),
+            difficulty TEXT NOT NULL DEFAULT 'standard' CHECK (difficulty IN ('easy','standard','hard')),
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed','abandoned')),
+            step INTEGER NOT NULL DEFAULT 0 CHECK (step >= 0),
+            total_steps INTEGER NOT NULL DEFAULT 0 CHECK (total_steps >= 0),
+            report TEXT NOT NULL DEFAULT '',
+            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            completed_at TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_teaching_sessions_status
+            ON teaching_sessions(status, started_at);
+
+        CREATE TABLE IF NOT EXISTS teaching_turns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id INTEGER NOT NULL REFERENCES teaching_sessions(id) ON DELETE CASCADE,
+            turn_index INTEGER NOT NULL CHECK (turn_index >= 0),
+            role TEXT NOT NULL CHECK (role IN ('teacher','student')),
+            content TEXT NOT NULL,
+            step_kind TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_teaching_turns_session
+            ON teaching_turns(session_id, turn_index, id);
+
+        CREATE TABLE IF NOT EXISTS teaching_evaluations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            turn_id INTEGER NOT NULL REFERENCES teaching_turns(id) ON DELETE CASCADE,
+            is_correct INTEGER NULL CHECK (is_correct IN (0,1)),
+            score REAL NULL,
+            feedback TEXT NOT NULL DEFAULT '',
+            misconception TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_teaching_evaluations_turn
+            ON teaching_evaluations(turn_id);
+        """;
+
+    public static readonly string[] Version27Tables =
+        ["teaching_sessions", "teaching_turns", "teaching_evaluations"];
+
+    // v28: Faz 5-6 — İngilizce günlük ders. Gün başına tek çalışma kaydı ve
+    // adım durumları tutulur. Tamamen eklemeli; mevcut kelime/okuma tabloları
+    // değişmez, yalnızca onlara referans veren metinler saklanır.
+    public const string Version28Script = """
+        CREATE TABLE IF NOT EXISTS english_lesson_runs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_date TEXT NOT NULL UNIQUE,
+            level TEXT NOT NULL DEFAULT 'A1',
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','completed')),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            completed_at TEXT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS english_lesson_steps (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            run_id INTEGER NOT NULL REFERENCES english_lesson_runs(id) ON DELETE CASCADE,
+            step_key TEXT NOT NULL,
+            step_type TEXT NOT NULL CHECK (step_type IN
+                ('vocabulary','reading','conversation','writing','listening')),
+            title TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','done')),
+            score REAL NULL,
+            attempts INTEGER NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+            completed_at TEXT NULL,
+            UNIQUE(run_id, step_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_english_lesson_steps_run
+            ON english_lesson_steps(run_id, id);
+        """;
+
+    public static readonly string[] Version28Tables =
+        ["english_lesson_runs", "english_lesson_steps"];
+
+    // v29: Faz 7-8 — yazılım pratiği ve proje laboratuvarı. Kod denemeleri,
+    // proje adım ilerlemesi ve proje çalıştırmaları tutulur. Eklemeli.
+    public const string Version29Script = """
+        CREATE TABLE IF NOT EXISTS code_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_key TEXT NOT NULL,
+            mode TEXT NOT NULL CHECK (mode IN ('check','run')),
+            code TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('passed','failed','error','timeout','blocked')),
+            output TEXT NOT NULL DEFAULT '',
+            error TEXT NOT NULL DEFAULT '',
+            duration_ms INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_code_attempts_task
+            ON code_attempts(task_key, id DESC);
+
+        CREATE TABLE IF NOT EXISTS project_step_progress (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_key TEXT NOT NULL,
+            step_key TEXT NOT NULL,
+            done INTEGER NOT NULL DEFAULT 0 CHECK (done IN (0,1)),
+            notes TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(project_key, step_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_project_step_progress_project
+            ON project_step_progress(project_key, id);
+
+        CREATE TABLE IF NOT EXISTS project_submissions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_key TEXT NOT NULL,
+            step_key TEXT NOT NULL,
+            code TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('passed','failed','error','timeout','blocked')),
+            output TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_project_submissions_project
+            ON project_submissions(project_key, id DESC);
+        """;
+
+    public static readonly string[] Version29Tables =
+        ["code_attempts", "project_step_progress", "project_submissions"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1215,7 +1384,8 @@ public static class DatabaseSchema
         .. Version1Tables, "schema_version", .. Version2Tables, .. Version3Tables,
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
-        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables
+        .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
+        .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables
     ];
 
     public static readonly string[] RequiredIndexes =

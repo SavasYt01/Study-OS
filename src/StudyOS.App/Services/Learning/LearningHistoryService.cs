@@ -44,7 +44,7 @@ public sealed record TopicProgressReport(
 /// Saat standartları: study_sessions YEREL, question_attempts/mastery_evidence
 /// UTC (CURRENT_TIMESTAMP), daily_missions.mission_date tarih anahtarı.
 /// </summary>
-public sealed class LearningHistoryService(EntityRepository repository)
+public sealed class LearningHistoryService(EntityRepository repository) : ILearningHistoryService
 {
     /// <summary>Son N günün gerçek etkinlik özeti; etkinlik olmayan günler listeye girmez.</summary>
     public async Task<IReadOnlyList<DayHistoryRow>> GetRecentDaysAsync(int days = 30)

@@ -72,7 +72,7 @@ public sealed class LessonSessionService(EntityRepository entities)
         var open = await GetActiveSessionAsync(topicKey);
         if (open is not null) return open.Value;
 
-        return await entities.InsertAsync("learning_sessions", new Dictionary<string, object?>
+        var sessionId = await entities.InsertAsync("learning_sessions", new Dictionary<string, object?>
         {
             ["topic_key"] = topicKey,
             ["style"] = normalizedStyle,
@@ -81,6 +81,13 @@ public sealed class LessonSessionService(EntityRepository entities)
             ["started_at"] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             ["completed_at"] = DBNull.Value
         });
+
+        // Faz 2: ders başlangıcı birleşik etkinlik akışına yazılır.
+        await new LearningActivityService(entities).RecordAsync(new LearningActivityRecord(
+            $"lesson-start:{sessionId}", "content", "lesson_started", topicKey,
+            Detail: normalizedStyle));
+
+        return sessionId;
     }
 
     public async Task<long?> GetActiveSessionAsync(string topicKey)
@@ -100,10 +107,19 @@ public sealed class LessonSessionService(EntityRepository entities)
 
     public async Task CompleteSessionAsync(long sessionId)
     {
-        await entities.ExecuteAsync(
+        var affected = await entities.ExecuteAsync(
             "UPDATE learning_sessions SET status = 'completed', completed_at = $now WHERE id = $id AND status = 'active';",
             ("$now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
             ("$id", sessionId));
+
+        if (affected > 0)
+        {
+            var topicRows = await entities.QueryAsync(
+                "SELECT topic_key FROM learning_sessions WHERE id = $id;", ("$id", sessionId));
+            var topicKey = topicRows.Count > 0 ? topicRows[0].Text("topic_key") : null;
+            await new LearningActivityService(entities).RecordAsync(new LearningActivityRecord(
+                $"lesson-complete:{sessionId}", "content", "lesson_completed", topicKey));
+        }
     }
 
     public async Task AbandonSessionAsync(long sessionId)
@@ -137,6 +153,18 @@ public sealed class LessonSessionService(EntityRepository entities)
             ["session_id"] = sessionId ?? (object)DBNull.Value,
             ["recorded_at"] = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
         });
+
+        // Faz 2: kanıt olayı birleşik etkinlik akışına da yazılır. Kanıt satırı
+        // her zaman yeni olduğu için anahtar zaman damgasıyla benzersizleştirilir.
+        var activitySource = source == "review" ? "review" : "content";
+        await new LearningActivityService(entities).RecordAsync(new LearningActivityRecord(
+            $"evidence:{topicKey}:{DateTime.UtcNow.Ticks}",
+            activitySource,
+            "evidence_" + eventType,
+            topicKey,
+            IsCorrect: eventType is "correct" or "recall" or "verify" ? true
+                : eventType == "wrong" ? false : null,
+            Detail: source));
     }
 
     // --- Mastery ---

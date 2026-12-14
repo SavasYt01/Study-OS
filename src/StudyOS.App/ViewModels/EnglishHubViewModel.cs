@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -35,6 +36,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     private readonly EnglishConversationService _conversation;
     private readonly EnglishSkillService? _skills;
     private readonly TtsService? _tts;
+    private readonly DailyEnglishLessonService? _daily;
+    private readonly EnglishListeningService? _listening;
     private bool _suppressFilters;
     private bool _initialized;
 
@@ -43,20 +46,24 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         IDeleteConfirmation? confirmation = null,
         EnglishConversationService? conversation = null,
         EnglishSkillService? skills = null,
-        TtsService? tts = null)
+        TtsService? tts = null,
+        DailyEnglishLessonService? dailyLesson = null,
+        EnglishListeningService? listening = null)
     {
         _service = service;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
         _conversation = conversation ?? new EnglishConversationService();
         _skills = skills;
         _tts = tts;
+        _daily = dailyLesson;
+        _listening = listening;
     }
 
     public string Title => "İngilizce Öğrenme";
     public string Description =>
         "A1–A2 kelimeler, V1–V2–V3 düzensiz fiiller, okuma parçaları ve aralıklı tekrar çalışma modları.";
 
-    [ObservableProperty] private string activeTab = "words";
+    [ObservableProperty] private string activeTab = "daily";
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string? statusMessage;
@@ -201,6 +208,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         await LoadVerbsCoreAsync();
         await LoadReadingsCoreAsync();
         await LoadWordStatsCoreAsync();
+        await LoadDailyCoreAsync();
+        await LoadListeningCoreAsync();
         if (!_initialized)
         {
             _initialized = true;
@@ -788,6 +797,212 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             CurrentCard = null;
             PracticeFeedback = $"Oturum tamamlandı! {SessionCompletedCount} kart çalışıldı.";
         }
+    }
+
+    // -------------------------------------------------- Günlük ders (Faz 5)
+    public ObservableCollection<DailyEnglishStep> DailySteps { get; } = [];
+    public ObservableCollection<VocabularyEntry> DailyWords { get; } = [];
+    [ObservableProperty] private DailyEnglishLesson? dailyLesson;
+    [ObservableProperty] private ReadingText? dailyReading;
+    [ObservableProperty] private string dailyProgress = "Günlük ders yüklenmedi.";
+    [ObservableProperty] private string? dailyStatus;
+    [ObservableProperty] private string? dailyConversationPrompt;
+    [ObservableProperty] private string? dailyConversationHint;
+    [ObservableProperty] private string dailyConversationAnswer = "";
+    [ObservableProperty] private string? dailyConversationFeedback;
+    [ObservableProperty] private string dailyWritingInput = "";
+    [ObservableProperty] private string? dailyWritingFeedback;
+    [ObservableProperty] private bool dailyCompleted;
+    [ObservableProperty] private bool dailyVocabularyDone;
+    [ObservableProperty] private bool dailyReadingDone;
+    [ObservableProperty] private bool dailyConversationDone;
+    [ObservableProperty] private bool dailyWritingDone;
+    public bool HasDailyLesson => DailyLesson is not null;
+
+    partial void OnDailyLessonChanged(DailyEnglishLesson? value) =>
+        OnPropertyChanged(nameof(HasDailyLesson));
+
+    [RelayCommand]
+    private Task RefreshDailyLessonAsync() =>
+        RunGuardedAsync(LoadDailyCoreAsync, "Günlük ders yüklenemedi");
+
+    [RelayCommand]
+    private Task CompleteDailyStepAsync(string? stepKey) =>
+        RunGuardedAsync(() => CompleteDailyStepCoreAsync(stepKey), "Ders adımı tamamlanamadı");
+
+    private async Task LoadDailyCoreAsync()
+    {
+        if (_daily is null)
+        {
+            DailyProgress = "Günlük ders bu kurulumda etkin değil.";
+            return;
+        }
+
+        var lesson = await _daily.EnsureTodayAsync();
+        RefreshDaily(lesson);
+
+        DailyWords.Clear();
+        foreach (var word in await _daily.GetTodayWordsAsync()) DailyWords.Add(word);
+        DailyReading = await _daily.GetTodayReadingAsync();
+        var prompt = _daily.GetConversationPrompt();
+        DailyConversationPrompt = prompt.TeacherLine + " — " + prompt.TeacherLineTr;
+        DailyConversationHint = prompt.HintTr;
+    }
+
+    private async Task CompleteDailyStepCoreAsync(string? stepKey)
+    {
+        if (_daily is null || DailyLesson is null || string.IsNullOrWhiteSpace(stepKey)) return;
+        var updated = await _daily.CompleteStepAsync(DailyLesson, stepKey);
+        RefreshDaily(updated);
+        DailyStatus = stepKey switch
+        {
+            "vocabulary" => "Kelime tekrarı tamamlandı ve beceri kaydına yazıldı.",
+            "reading" => "Okuma adımı tamamlandı.",
+            _ => "Adım tamamlandı."
+        };
+    }
+
+    [RelayCommand]
+    private Task SubmitDailyConversationAsync() =>
+        RunGuardedAsync(SubmitDailyConversationCoreAsync, "Konuşma cevabı değerlendirilemedi");
+
+    private async Task SubmitDailyConversationCoreAsync()
+    {
+        if (_daily is null || DailyLesson is null) return;
+        var answer = DailyConversationAnswer.Trim();
+        if (answer.Length == 0)
+        {
+            DailyConversationFeedback = "Önce İngilizce cevabını yaz.";
+            return;
+        }
+
+        var (result, lesson) = await _daily.SubmitConversationAsync(DailyLesson, answer);
+        DailyConversationFeedback = result.Feedback;
+        RefreshDaily(lesson);
+        if (result.IsAcceptable)
+        {
+            DailyConversationAnswer = "";
+            DailyStatus = "Konuşma adımı tamamlandı (metin tabanlı değerlendirme).";
+        }
+    }
+
+    [RelayCommand]
+    private Task CheckDailyWritingAsync() =>
+        RunGuardedAsync(CheckDailyWritingCoreAsync, "Yazma adımı değerlendirilemedi");
+
+    private async Task CheckDailyWritingCoreAsync()
+    {
+        if (_daily is null || DailyLesson is null) return;
+        var text = DailyWritingInput.Trim();
+        if (text.Length == 0)
+        {
+            DailyWritingFeedback = "Önce İngilizce cümlelerini yaz.";
+            return;
+        }
+
+        var sentenceCount = text
+            .Split(['.', '!', '?'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Count(part => part.Length > 0);
+        if (sentenceCount < 3)
+        {
+            DailyWritingFeedback = $"En az 3 cümle gerekli; şu an {sentenceCount} cümle var.";
+            return;
+        }
+
+        var report = WritingFeedbackService.Analyze(text);
+        DailyWritingFeedback = report.Findings.Count == 0
+            ? "Kural tabanlı kontrol: büyük harf/noktalama açısından bulgu yok. Anlam değerlendirilmedi."
+            : "Kural tabanlı bulgular: " +
+              string.Join(" · ", report.Findings.Take(3).Select(f => f.Rule + ": " + f.Message)) +
+              " (anlam değerlendirilmedi)";
+
+        var updated = await _daily.CompleteStepAsync(
+            DailyLesson, "writing", report.Findings.Count == 0 ? 1 : 0.5);
+        RefreshDaily(updated);
+        DailyStatus = "Yazma adımı kaydedildi.";
+    }
+
+    private void RefreshDaily(DailyEnglishLesson lesson)
+    {
+        DailyLesson = lesson;
+        DailySteps.Clear();
+        foreach (var step in lesson.Steps) DailySteps.Add(step);
+        DailyProgress = lesson.ProgressLabel;
+        DailyCompleted = lesson.IsCompleted;
+        DailyVocabularyDone = lesson.Steps.Any(s => s.Key == "vocabulary" && s.IsDone);
+        DailyReadingDone = lesson.Steps.Any(s => s.Key == "reading" && s.IsDone);
+        DailyConversationDone = lesson.Steps.Any(s => s.Key == "conversation" && s.IsDone);
+        DailyWritingDone = lesson.Steps.Any(s => s.Key == "writing" && s.IsDone);
+        if (lesson.IsCompleted)
+        {
+            DailyStatus = "Günlük ders tamamlandı. Tüm adımlar beceri geçmişine ve birleşik öğrenme akışına işlendi.";
+        }
+    }
+
+    // -------------------------------------------------- Dinleme (Faz 6)
+    public ObservableCollection<ListeningExercise> ListeningExercises { get; } = [];
+    [ObservableProperty] private ListeningExercise? selectedListeningExercise;
+    [ObservableProperty] private string listeningAnswer = "";
+    [ObservableProperty] private string? listeningFeedback;
+    [ObservableProperty] private string? listeningStatus;
+    public string ListeningLimitsNotice => EnglishListeningService.LimitsNotice;
+
+    [RelayCommand]
+    private Task LoadListeningAsync() =>
+        RunGuardedAsync(LoadListeningCoreAsync, "Dinleme alıştırmaları yüklenemedi");
+
+    private async Task LoadListeningCoreAsync()
+    {
+        if (_listening is null)
+        {
+            ListeningStatus = "Dinleme alıştırmaları bu kurulumda etkin değil.";
+            return;
+        }
+
+        var exercises = await _listening.GetExercisesAsync();
+        ListeningExercises.Clear();
+        foreach (var exercise in exercises) ListeningExercises.Add(exercise);
+        SelectedListeningExercise = ListeningExercises.FirstOrDefault();
+        ListeningFeedback = null;
+        ListeningStatus = ListeningExercises.Count == 0
+            ? "Bu seviyede dinleme cümlesi bulunamadı."
+            : $"{ListeningExercises.Count} dinleme cümlesi hazır.";
+    }
+
+    [RelayCommand]
+    private void SpeakListening()
+    {
+        if (_listening is null || SelectedListeningExercise is null)
+        {
+            ListeningStatus = "Önce bir dinleme cümlesi seç.";
+            return;
+        }
+        _listening.Speak(SelectedListeningExercise, out var message);
+        ListeningStatus = message;
+    }
+
+    [RelayCommand]
+    private Task CheckListeningAsync() =>
+        RunGuardedAsync(CheckListeningCoreAsync, "Dinleme cevabı değerlendirilemedi");
+
+    private async Task CheckListeningCoreAsync()
+    {
+        if (_listening is null || SelectedListeningExercise is null) return;
+        var evaluation = EnglishListeningService.Evaluate(SelectedListeningExercise, ListeningAnswer);
+        ListeningFeedback = evaluation.Feedback;
+        await _listening.RecordAttemptAsync(SelectedListeningExercise, ListeningAnswer, evaluation);
+    }
+
+    [RelayCommand]
+    private void NextListeningExercise()
+    {
+        if (ListeningExercises.Count == 0) return;
+        var index = SelectedListeningExercise is null
+            ? -1
+            : ListeningExercises.IndexOf(SelectedListeningExercise);
+        SelectedListeningExercise = ListeningExercises[(index + 1) % ListeningExercises.Count];
+        ListeningAnswer = "";
+        ListeningFeedback = null;
     }
 
     private async Task RunGuardedAsync(Func<Task> action, string context)

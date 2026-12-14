@@ -20,6 +20,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private readonly EducationContentService _content;
     private readonly StudentContextService _studentContext;
     private readonly AiProviderManager _manager;
+    private readonly TeachingSessionService _teaching;
+    private TeachingSessionState? _teachingState;
     private CancellationTokenSource? _askCts;
 
     public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null, IDeleteConfirmation? confirmation = null)
@@ -28,8 +30,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
         _content = content ?? new EducationContentService(repository);
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
         _studentContext = new StudentContextService(repository);
+        _teaching = new TeachingSessionService(repository);
         _manager = new AiProviderManager(CreateProviderAsync);
         ProviderOptions = [ProviderOffline, ProviderOllama, ProviderExternal];
+        TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }
 
     private readonly IDeleteConfirmation _confirmation;
@@ -47,6 +51,53 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private const string ProviderOffline = "Çevrimdışı öğretmen";
     private const string ProviderOllama = "Yerel AI (Ollama)";
     private const string ProviderExternal = "Harici sağlayıcı";
+
+    private const string DifficultyEasy = "Kolay";
+    private const string DifficultyStandard = "Standart";
+    private const string DifficultyHard = "Zor";
+
+    public IReadOnlyList<string> TeachingDifficultyOptions { get; }
+
+    /// <summary>Faz 3: rehberli ders için konu listesi (gerçek içerik kayıtları).</summary>
+    public ObservableCollection<TeachingTopicOption> TeachingTopics { get; } = [];
+
+    [ObservableProperty] private TeachingTopicOption? selectedTeachingTopic;
+    [ObservableProperty] private string selectedTeachingDifficulty = DifficultyStandard;
+    [ObservableProperty] private bool isTeachingActive;
+    [ObservableProperty] private bool teachingExpectsAnswer;
+    [ObservableProperty] private string teachingStepLabel = string.Empty;
+    [ObservableProperty] private string teachingStepContent = string.Empty;
+    [ObservableProperty] private string teachingProgress = string.Empty;
+    [ObservableProperty] private string? teachingFeedback;
+    [ObservableProperty] private string? teachingReport;
+    [ObservableProperty] private string? teachingRecommendation;
+    [ObservableProperty] private bool isTeachingBusy;
+
+    public bool CanStartTeaching => !IsTeachingBusy && !IsTeachingActive && SelectedTeachingTopic is not null;
+    public bool CanContinueTeaching => !IsTeachingBusy && IsTeachingActive;
+    public bool CanSubmitTeachingAnswer => !IsTeachingBusy && IsTeachingActive && TeachingExpectsAnswer
+                                           && !string.IsNullOrWhiteSpace(Prompt);
+
+    partial void OnSelectedTeachingTopicChanged(TeachingTopicOption? value) =>
+        StartTeachingCommand.NotifyCanExecuteChanged();
+
+    partial void OnIsTeachingBusyChanged(bool value)
+    {
+        StartTeachingCommand.NotifyCanExecuteChanged();
+        ContinueTeachingCommand.NotifyCanExecuteChanged();
+        SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
+        StopTeachingCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsTeachingActiveChanged(bool value)
+    {
+        StartTeachingCommand.NotifyCanExecuteChanged();
+        ContinueTeachingCommand.NotifyCanExecuteChanged();
+        SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnTeachingExpectsAnswerChanged(bool value) =>
+        SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
 
     [ObservableProperty] private string selectedProvider = ProviderOffline;
 
@@ -67,7 +118,11 @@ public sealed partial class AiTutorViewModel : ObservableObject
         CancelAskCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnPromptChanged(string value) => AskCommand.NotifyCanExecuteChanged();
+    partial void OnPromptChanged(string value)
+    {
+        AskCommand.NotifyCanExecuteChanged();
+        SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
+    }
 
     /// <summary>Yapılandırılmış öğrenme bağlamı; hatalı bölümler boş geçilir.</summary>
     public async Task LoadHistoryAsync(int take = 20)
@@ -92,6 +147,14 @@ public sealed partial class AiTutorViewModel : ObservableObject
             ProviderStatusMessage = context.HasData
                 ? $"Bağlam hazır: {context.PendingReviews} tekrar, {context.OpenTasks} açık görev, {context.UnmasteredCards} kart ustalaşmadı."
                 : "Bağlam: henüz yeterli çalışma verisi yok; ilk dersini başlat.";
+
+            // Faz 3: rehberli ders konuları gerçek içerik tablosundan yüklenir.
+            if (TeachingTopics.Count == 0)
+            {
+                var topics = await _teaching.GetTopicsAsync();
+                foreach (var topic in topics) TeachingTopics.Add(topic);
+                SelectedTeachingTopic ??= TeachingTopics.FirstOrDefault();
+            }
         }
         catch (Exception ex)
         {
@@ -150,6 +213,162 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(IsBusy))]
     private void CancelAsk() => _askCts?.Cancel();
 
+    /// <summary>Faz 3: seçili konudan rehberli ders başlatır.</summary>
+    [RelayCommand(CanExecute = nameof(CanStartTeaching))]
+    private async Task StartTeachingAsync()
+    {
+        if (SelectedTeachingTopic is not { } topic) return;
+        ErrorMessage = null;
+        IsTeachingBusy = true;
+        try
+        {
+            if (_teachingState is { IsActive: true })
+            {
+                await _teaching.AbandonAsync(_teachingState.Id);
+            }
+
+            var (state, step) = await _teaching.StartAsync(
+                topic.Key,
+                TeachingSessionService.ModeGuided,
+                MapDifficulty(SelectedTeachingDifficulty));
+            TeachingFeedback = null;
+            TeachingReport = null;
+            var recommended = await _teaching.GetRecommendedDifficultyAsync(topic.Key);
+            TeachingRecommendation = "Bu konu için önerilen zorluk: " +
+                                     TeachingSessionService.DifficultyLabel(recommended) + ".";
+            ApplyStep(state, step);
+            History.Insert(0, $"Ders başladı: {state.TopicTitle} · {state.TotalSteps} adım");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Ders başlatılamadı: " + ex.Message;
+            await TryLogAsync(ex, "ai.teaching.start");
+        }
+        finally
+        {
+            IsTeachingBusy = false;
+        }
+    }
+
+    /// <summary>Faz 3: cevap beklemeyen adımı ilerletir.</summary>
+    [RelayCommand(CanExecute = nameof(CanContinueTeaching))]
+    private async Task ContinueTeachingAsync()
+    {
+        if (_teachingState is not { IsActive: true } state) return;
+        ErrorMessage = null;
+        IsTeachingBusy = true;
+        try
+        {
+            var result = await _teaching.AdvanceAsync(state.Id);
+            TeachingFeedback = result.Feedback;
+            ApplyStep(result.State, result.NextStep);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Ders ilerletilemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.teaching.advance");
+        }
+        finally
+        {
+            IsTeachingBusy = false;
+        }
+    }
+
+    /// <summary>Faz 3: öğrenci cevabını değerlendirir ve dersi ilerletir.</summary>
+    [RelayCommand(CanExecute = nameof(CanSubmitTeachingAnswer))]
+    private async Task SubmitTeachingAnswerAsync()
+    {
+        if (_teachingState is not { IsActive: true } state) return;
+        var answer = Prompt.Trim();
+        if (answer.Length == 0)
+        {
+            ErrorMessage = "Önce cevabını yaz.";
+            return;
+        }
+
+        ErrorMessage = null;
+        IsTeachingBusy = true;
+        try
+        {
+            var result = await _teaching.SubmitAnswerAsync(state.Id, answer);
+            TeachingFeedback = result.Feedback;
+            Prompt = string.Empty;
+            History.Insert(0, $"Sen: {answer}\nÖğretmen: {result.Feedback}");
+            ApplyStep(result.State, result.NextStep);
+            if (result.State.IsCompleted)
+            {
+                TeachingReport = result.State.Report;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Cevap değerlendirilemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.teaching.answer");
+        }
+        finally
+        {
+            IsTeachingBusy = false;
+        }
+    }
+
+    /// <summary>Faz 3: açık dersi kullanıcı isteğiyle kapatır ve raporu gösterir.</summary>
+    [RelayCommand(CanExecute = nameof(CanContinueTeaching))]
+    private async Task StopTeachingAsync()
+    {
+        if (_teachingState is not { IsActive: true } state) return;
+        ErrorMessage = null;
+        IsTeachingBusy = true;
+        try
+        {
+            var stopped = await _teaching.AbandonAsync(state.Id);
+            _teachingState = stopped;
+            TeachingReport = stopped.Report;
+            TeachingFeedback = "Ders durduruldu.";
+            TeachingStepLabel = "Ders durduruldu";
+            TeachingStepContent = string.Empty;
+            TeachingExpectsAnswer = false;
+            IsTeachingActive = false;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Ders durdurulamadı: " + ex.Message;
+            await TryLogAsync(ex, "ai.teaching.stop");
+        }
+        finally
+        {
+            IsTeachingBusy = false;
+        }
+    }
+
+    private void ApplyStep(TeachingSessionState state, TeachingStep? step)
+    {
+        _teachingState = state;
+        IsTeachingActive = state.IsActive;
+        TeachingProgress = state.TotalSteps == 0
+            ? string.Empty
+            : $"Adım {state.DisplayStep}/{state.TotalSteps}";
+        if (step is null)
+        {
+            TeachingStepLabel = state.IsCompleted ? "Ders tamamlandı" : "Adım yok";
+            TeachingStepContent = string.Empty;
+            TeachingExpectsAnswer = false;
+            return;
+        }
+
+        TeachingStepLabel = step.KindLabel;
+        TeachingStepContent = string.IsNullOrWhiteSpace(step.TeacherContent)
+            ? step.Prompt
+            : step.TeacherContent + "\n\n" + step.Prompt;
+        TeachingExpectsAnswer = step.ExpectsAnswer;
+    }
+
+    private static string MapDifficulty(string label) => label switch
+    {
+        DifficultyEasy => "easy",
+        DifficultyHard => "hard",
+        _ => "standard"
+    };
+
     [RelayCommand(CanExecute = nameof(CanAsk))]
     public async Task AskAsync()
     {
@@ -200,12 +419,17 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 _ => "[Çevrimdışı]"
             };
 
-            await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
+            var interactionId = await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
             {
                 ["prompt"] = question,
                 ["response"] = answer.Answer,
                 ["context_key"] = answer.ProviderKind
             });
+
+            // Faz 2: AI etkileşimi birleşik öğrenme akışına da yazılır.
+            await new LearningActivityService(_repository).RecordAsync(new LearningActivityRecord(
+                $"ai:{interactionId}", "ai", "ai_answer",
+                Detail: answer.ProviderKind));
             Response = answer.Answer;
             History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {answer.Answer}");
             Prompt = string.Empty;

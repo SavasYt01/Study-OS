@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.Services;
 
@@ -490,6 +491,17 @@ public sealed class EducationContentService(EntityRepository repository)
         var links = await db.QueryAsync(
             "SELECT topic_key FROM lesson_quiz_map WHERE question_id = $id;", ("$id", questionId));
         var topicKey = links.Count > 0 ? links[0].Text("topic_key") ?? "" : "";
+
+        // Faz 2: aynı olay birleşik çekirdeğe de yazılır. Deneme kimliği
+        // benzersizdir; aynı quiz cevabı iki kez kaydedilmez.
+        await new LearningActivityService(db).RecordAsync(new LearningActivityRecord(
+            "quiz:" + questionId + ":" + DateTime.UtcNow.Ticks,
+            "content",
+            "quiz_answered",
+            string.IsNullOrWhiteSpace(topicKey) ? null : topicKey,
+            IsCorrect: isCorrect,
+            DurationSeconds: clampedDuration ?? 0,
+            Detail: prompt));
         if (!string.IsNullOrEmpty(topicKey))
         {
             await EnsureProgressAsync(db, topicKey);

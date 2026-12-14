@@ -45,12 +45,21 @@ public sealed class EnglishSkillService(EntityRepository repository)
         if (string.IsNullOrWhiteSpace(eventType))
             throw new InvalidOperationException("Olay türü boş olamaz.");
 
-        return await repository.InsertAsync("english_skill_events", new Dictionary<string, object?>
+        var id = await repository.InsertAsync("english_skill_events", new Dictionary<string, object?>
         {
             ["skill"] = skill,
             ["event_type"] = eventType.Trim(),
             ["detail"] = detail.Length > 500 ? detail[..500] : detail
         });
+
+        // Faz 2: İngilizce beceri olayı birleşik öğrenme akışına da yazılır.
+        await new Learning.LearningActivityService(repository).RecordAsync(
+            new Learning.LearningActivityRecord(
+                $"english-skill:{id}", "english", "skill_" + skill,
+                SubjectKey: skill,
+                Detail: eventType.Trim() + (string.IsNullOrWhiteSpace(detail) ? "" : ": " + detail)));
+
+        return id;
     }
 
     /// <summary>Beceri bazında olay özeti. Hiç kayıt yoksa boş liste döner.</summary>

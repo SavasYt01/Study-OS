@@ -15,6 +15,8 @@ public partial class MainViewModel : ObservableObject
     private readonly DashboardViewModel _dashboard;
     private readonly IStudentProfileRepository _repository;
     private readonly EntityRepository _entities;
+    private readonly AppServices? _services;
+    private readonly IErrorReporter _errors;
     private readonly Dictionary<string, ModuleViewModel> _modules = new(StringComparer.OrdinalIgnoreCase);
     private readonly AnalyticsViewModel _analytics;
     private readonly AiTutorViewModel _aiTutor;
@@ -72,9 +74,20 @@ public partial class MainViewModel : ObservableObject
         IStudentProfileRepository repository,
         DatabaseContext databaseContext,
         BackupService backupService)
+        : this(repository, databaseContext, backupService, null)
+    {
+    }
+
+    public MainViewModel(
+        IStudentProfileRepository repository,
+        DatabaseContext databaseContext,
+        BackupService backupService,
+        AppServices? services)
     {
         _repository = repository;
-        _entities = new EntityRepository(databaseContext);
+        _services = services;
+        _entities = services?.Entities ?? new EntityRepository(databaseContext);
+        _errors = services?.Errors ?? new AppErrorReporter(_entities);
         var entities = _entities;
         var coachService = new AcademicCoachService(entities);
         _dashboard = new DashboardViewModel(entities, coachService);
@@ -108,7 +121,9 @@ public partial class MainViewModel : ObservableObject
         _englishHub = new EnglishHubViewModel(
             new VocabularyService(entities),
             skills: new EnglishSkillService(entities),
-            tts: _tts);
+            tts: _tts,
+            dailyLesson: new DailyEnglishLessonService(entities),
+            listening: new EnglishListeningService(entities, _tts));
         _softwareLab = new SoftwareLabViewModel(new SoftwareLabService(entities), _modules["coding"]);
         _pdfWorkspace = new PdfWorkspaceViewModel(
             new PdfDocumentService(),
@@ -129,6 +144,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private object currentPage;
     [ObservableProperty] private string currentPageTitle = "Genel Bakış";
     public string AppVersion => AppVersionInfo.Current;
+    public AppServices? Services => _services;
     [ObservableProperty] private string examCountdownLabel = "";
     [ObservableProperty] private bool needsSetup;
     [ObservableProperty] private string currentPageKey = "dashboard";
@@ -406,10 +422,13 @@ public partial class MainViewModel : ObservableObject
             _learning.PendingTopicKey = recommendation?.TopicKey;
             CurrentRecommendation = recommendation;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
             // Öneri üretimi başarısızsa ders deneyimi engellenmemeli; merkez
             // olduğu gibi açılır (hata gösterilmez, öğrenme akışı önceliklidir).
+            // Yine de hata sessizce kaybolmaz; merkezi raporlayıcıya yazılır.
+            await _errors.ReportAsync(ex, "main.recommendation",
+                "Öneri üretilemedi; ders merkezi açıldı.");
             _learning.PendingTopicKey = null;
         }
         await NavigateAsync("learning-hub");
@@ -422,8 +441,10 @@ public partial class MainViewModel : ObservableObject
         {
             CurrentRecommendation = await _recommendationService.GetRecommendationAsync();
         }
-        catch
+        catch (Exception ex)
         {
+            await _errors.ReportAsync(ex, "main.recommendation-refresh",
+                "Günün önerisi yenilenemedi.");
             CurrentRecommendation = null;
         }
     }

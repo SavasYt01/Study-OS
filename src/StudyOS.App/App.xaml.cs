@@ -10,6 +10,7 @@ public partial class App : Application
 {
     private IStudentProfileRepository? _repository;
     private IOnboardingService? _onboardingService;
+    private AppServices? _services;
     private DatabaseContext? _databaseContext;
     private BackupService? _backupService;
     private WindowPreferencesService? _windowPreferences;
@@ -93,15 +94,16 @@ public partial class App : Application
             throw;
         }
 
-        _repository = new StudentProfileRepository(_databaseContext);
-        _onboardingService = new OnboardingService(_repository);
-        _backupService = new BackupService(_databaseContext);
-        _windowPreferences = new WindowPreferencesService(_databaseContext);
+        _services = new AppServices(_databaseContext);
+        _repository = _services.Profiles;
+        _onboardingService = _services.Onboarding;
+        _backupService = _services.Backup;
+        _windowPreferences = _services.WindowPreferences;
 
         try
         {
             _startupStage = "başlangıç içeriği";
-            var entities = new EntityRepository(_databaseContext);
+            var entities = _services!.Entities;
             await new SeedDataService(entities).SeedAsync();
             var contentSeed = new EducationContentSeedService(entities);
             await contentSeed.SeedAsync();
@@ -120,7 +122,7 @@ public partial class App : Application
             // Gerçek başlatma hataları FailStartupAsync'te hâlâ MessageBox ile gösterilir.
             try
             {
-                var entities = new EntityRepository(_databaseContext);
+                var entities = _services!.Entities;
                 await entities.LogErrorAsync(string.Join("\n", warnings), "startup.warnings");
             }
             catch
@@ -171,7 +173,7 @@ public partial class App : Application
 
     private async Task ShowMainWindowAsync()
     {
-        var mainViewModel = new MainViewModel(_repository!, _databaseContext!, _backupService!);
+        var mainViewModel = new MainViewModel(_repository!, _databaseContext!, _backupService!, _services);
         await mainViewModel.InitializeAsync();
         var preferences = await _windowPreferences!.LoadAsync();
         var mainWindow = new MainWindow(preferences) { DataContext = mainViewModel };

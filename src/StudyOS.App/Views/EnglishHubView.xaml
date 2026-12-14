@@ -7,6 +7,7 @@
              Background="Transparent">
     <UserControl.Resources>
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:InverseBoolConverter x:Key="InverseBool" />
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
         <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
     </UserControl.Resources>
@@ -38,6 +39,11 @@
                     <controls:Toolbar Label="İngilizce sekmeleri">
                         <controls:Toolbar.InnerContent>
                             <WrapPanel Orientation="Horizontal">
+                                <Button Content="Günlük Ders"
+                                        Command="{Binding SwitchTabCommand}" CommandParameter="daily"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="EnglishTabDaily" />
                                 <Button Content="Kelimeler"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="words"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
@@ -68,6 +74,11 @@
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
                                         Margin="{StaticResource SpacingRight8}"
                                         AutomationProperties.AutomationId="EnglishTabSpeaking" />
+                                <Button Content="Dinleme"
+                                        Command="{Binding SwitchTabCommand}" CommandParameter="listening"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
+                                        Margin="{StaticResource SpacingRight8}"
+                                        AutomationProperties.AutomationId="EnglishTabListening" />
                                 <Button Content="Yazma kontrolü"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="writing"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
@@ -89,6 +100,135 @@
                        TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
                        Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
         </StackPanel>
+
+        <!-- Sekme 0: Günlük ders (Faz 5) -->
+        <Grid Grid.Row="1"
+              Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=daily}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,6,24">
+                    <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="BUGÜNÜN İNGİLİZCE DERSİ" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBlock Text="{Binding DailyProgress}" FontWeight="SemiBold"
+                                               FontSize="{StaticResource FontSizeH2}" Foreground="{StaticResource TextPrimaryBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Yenile" Command="{Binding RefreshDailyLessonCommand}"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" />
+                            </Grid>
+                            <TextBlock Text="{Binding DailyStatus}" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource SuccessBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                       Visibility="{Binding DailyStatus, Converter={StaticResource StringToVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding DailySteps}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,8">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding StatusLabel}" Margin="10,0,0,0"
+                                                               FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextMutedBrush}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Detail}" FontSize="{StaticResource FontSizeSmall}"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           TextWrapping="Wrap" Margin="0,4,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                        <StackPanel>
+                            <TextBlock Text="1 · KELİME TEKRARI" Style="{StaticResource FieldLabelStyle}" />
+                            <ItemsControl ItemsSource="{Binding DailyWords}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Front}" FontSize="{StaticResource FontSizeSmall}"
+                                                       FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            <TextBlock Text=" — " FontSize="{StaticResource FontSizeSmall}"
+                                                       Foreground="{StaticResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding Back}" FontSize="{StaticResource FontSizeSmall}"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button Content="Kelimeleri tekrar ettim" Margin="0,10,0,0"
+                                    Command="{Binding CompleteDailyStepCommand}" CommandParameter="vocabulary"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                    IsEnabled="{Binding DailyVocabularyDone, Converter={StaticResource InverseBool}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                        <StackPanel>
+                            <TextBlock Text="2 · OKUMA" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{Binding DailyReading.Title}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DailyReading.Body}" FontSize="{StaticResource FontSizeSmall}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                       MaxHeight="160" Margin="0,6,0,0" />
+                            <Button Content="Metni okudum" Margin="0,10,0,0"
+                                    Command="{Binding CompleteDailyStepCommand}" CommandParameter="reading"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                    IsEnabled="{Binding DailyReadingDone, Converter={StaticResource InverseBool}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                        <StackPanel>
+                            <TextBlock Text="3 · KONUŞMA (METİN TABANLI)" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{Binding DailyConversationPrompt}" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DailyConversationHint}" FontSize="{StaticResource FontSizeSmall}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBox Text="{Binding DailyConversationAnswer, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" Margin="0,8,0,0"
+                                     AutomationProperties.Name="Günlük ders konuşma cevabı" />
+                            <TextBlock Text="{Binding DailyConversationFeedback}" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <Button Content="Cevabı değerlendir" Margin="0,8,0,0"
+                                    Command="{Binding SubmitDailyConversationCommand}"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                    IsEnabled="{Binding DailyConversationDone, Converter={StaticResource InverseBool}}" />
+                            <TextBlock Text="Mikrofon kullanılmaz; telaffuz puanı üretilmez. Değerlendirme yalnızca yazılı kalıp ve yazım kontrolüdür."
+                                       FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="4 · YAZMA" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="En az 3 İngilizce cümle yaz. Kural tabanlı kontrol offline çalışır; anlam değerlendirmez."
+                                       FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                            <TextBox Text="{Binding DailyWritingInput, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="96"
+                                     TextWrapping="Wrap" VerticalContentAlignment="Top" Margin="0,8,0,0"
+                                     AutomationProperties.Name="Günlük ders yazma metni" />
+                            <TextBlock Text="{Binding DailyWritingFeedback}" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <Button Content="Kontrol et ve tamamla" Margin="0,8,0,0"
+                                    Command="{Binding CheckDailyWritingCommand}"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                    IsEnabled="{Binding DailyWritingDone, Converter={StaticResource InverseBool}}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
 
         <!-- Sekme 1: Kelimeler -->
         <Grid Grid.Row="1"
@@ -749,6 +889,57 @@
                         </StackPanel>
                     </controls:SectionCard.InnerContent>
                 </controls:SectionCard>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Sekme 8: Dinleme (diktasyon; yerel TTS) -->
+        <ScrollViewer Grid.Row="1"
+                      Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=listening}"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch">
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                    <StackPanel>
+                        <TextBlock Text="DİNLEME · DİKTASYON" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="{Binding ListeningLimitsNotice}"
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource WarningBrush}"
+                                   TextWrapping="Wrap" Margin="0,4,0,10" />
+                        <ComboBox ItemsSource="{Binding ListeningExercises}"
+                                  SelectedItem="{Binding SelectedListeningExercise}"
+                                  DisplayMemberPath="SourceTitle" Margin="{StaticResource SpacingBottom8}"
+                                  AutomationProperties.Name="Dinleme cümlesi seçimi" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                            <Button Content="Cümleyi dinlet" Command="{Binding SpeakListeningCommand}"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                    Margin="{StaticResource SpacingRight8}" />
+                            <Button Content="Sonraki cümle" Command="{Binding NextListeningExerciseCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6"
+                                    Margin="{StaticResource SpacingRight8}" />
+                            <Button Content="Listeyi yenile" Command="{Binding LoadListeningCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding ListeningStatus}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="{StaticResource SpacingBottom8}" />
+                        <TextBox Text="{Binding ListeningAnswer, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="76"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top"
+                                 AutomationProperties.Name="Dinleme cevabı" />
+                        <Button Content="Cevabı kontrol et" Command="{Binding CheckListeningCommand}"
+                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6"
+                                HorizontalAlignment="Left" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding ListeningFeedback}" FontSize="{StaticResource FontSizeBody}"
+                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Visibility="{Binding ListeningFeedback, Converter={StaticResource StringToVisibility}}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="SINIRLAR AÇIKÇA" Style="{StaticResource FieldLabelStyle}" />
+                        <TextBlock Text="Bu modül dinlediğini yazma (diktasyon) becerisini çalıştırır. Ses, Windows yerel TTS ile üretilir; internet gerekmez. Konuşma ve telaffuz değerlendirmesi yapılmaz, mikrofon kullanılmaz ve akıcılık puanı üretilmez. Konuşma sekmesi de yalnızca yazılı kalıp kontrolü yapar."
+                                   FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

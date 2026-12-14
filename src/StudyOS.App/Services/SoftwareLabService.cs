@@ -57,7 +57,7 @@ public sealed class SoftwareLabService(EntityRepository repository)
     {
         await repository.ExecuteInTransactionAsync(async db =>
         {
-            await db.InsertAsync("lab_attempts", new Dictionary<string, object?>
+            var attemptId = await db.InsertAsync("lab_attempts", new Dictionary<string, object?>
             {
                 ["module_key"] = moduleKey,
                 ["is_correct"] = isCorrect ? 1 : 0
@@ -74,6 +74,13 @@ public sealed class SoftwareLabService(EntityRepository repository)
                 ("$key", moduleKey),
                 ("$step", Math.Max(0, currentStep)),
                 ("$done", isCorrect ? 1 : 0));
+
+            // Faz 2: laboratuvar denemesi birleşik öğrenme akışına yazılır.
+            await new Learning.LearningActivityService(db).RecordAsync(
+                new Learning.LearningActivityRecord(
+                    $"lab-attempt:{attemptId}", "software", "lab_quiz_answered",
+                    SubjectKey: moduleKey, IsCorrect: isCorrect,
+                    Detail: "adım " + Math.Max(0, currentStep)));
         }, cancellationToken);
     }
 }

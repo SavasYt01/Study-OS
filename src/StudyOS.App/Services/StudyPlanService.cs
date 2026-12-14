@@ -8,7 +8,7 @@ namespace StudyOS.App.Services;
 /// tamamen özelleştirilebilir; Planner görevlerinden bağımsızdır. Hafta anahtarı
 /// pazartesinin "yyyy-MM-dd" tarihidir (PlannerService.StartOfWeek ile aynı kural).
 /// </summary>
-public sealed class StudyPlanService(EntityRepository entities)
+public sealed class StudyPlanService(EntityRepository entities) : IPlanSummaryService
 {
     public static readonly string[] Categories =
     [
