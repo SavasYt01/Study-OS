@@ -1,6 +1,6 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `7843232`
+- **HEAD:** `463f421`
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)

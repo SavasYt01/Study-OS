@@ -1,7 +1,8 @@
 # Remaining Work Audit — Study OS
 
 - **Tarih:** 2026-12-14
-- **HEAD:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
+- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
+- **Önceki:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
 - **Branch:** `main` (origin/main ile senkron)
 - **Şema:** v29
 - **Test:** 610/610 (Release, 0 hata, 0 uyarı)
@@ -136,7 +137,7 @@
 | Özellik | Durum | Kanıt | Not |
 |---------|-------|-------|-----|
 | README/CHANGELOG güncelleme | PARTIALLY_COMPLETED | v0.9.0 başlığı var, test 610, şema v29 | Faz 7-9 raporu eklendi |
-| MASTER_ROADMAP / PHASE_STATUS | PARTIALLY_COMPLETED | HEAD `b3e2397`, Faz 7-9 COMPLETED | Faz 10+ NOT_STARTED |
+| MASTER_ROADMAP / PHASE_STATUS | PARTIALLY_COMPLETED | HEAD `463f421`, Faz 7-9 COMPLETED | Faz 10+ NOT_STARTED |
 | ACCEPTANCE_CRITERIA | NOT_IMPLEMENTED | Faz 7-9 kriterleri yok | — |
 | KNOWN_LIMITATIONS | PARTIALLY_COMPLETED | TYT/AYT 8 rota eklendi | Yazılım akademisi sınırı güncellendi |
 | İçerik doğrulama (matematik/İngilizce) | NOT_IMPLEMENTED | Cevap doğrulaması yapılmadı | Faz 16 hedefi |

@@ -23,6 +23,18 @@ appsettings.*.local.json
 *.pfx
 *.snk
 
+# Patch / merge artifacts
+*.orig
+*.rej
+*.patch
+*.new
+*.fixed
+
+# Ad-hoc run outputs
+build*.txt
+test_output.txt
+patch.txt
+
 # OS / temp
 .DS_Store
 Thumbs.db

@@ -1,6 +1,7 @@
 # Architecture Review — Study OS
 
 - **HEAD:** `7843232`
+- **Güncel HEAD:** `463f421` — Faz 1–9 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
 - **Kapsam:** Katmanlar, bağımlılıklar, veri modeli, hata yönetimi, test edilebilirlik
 - **Amaç:** Faz 1 (Architecture Hardening) için somut hedefler çıkarmak
 

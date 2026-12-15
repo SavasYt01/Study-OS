@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** 0.9.0 (mevcut)
-- **HEAD:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
+- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 

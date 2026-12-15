@@ -1,6 +1,7 @@
 # DECISIONS
 
 - **HEAD:** `7843232`
+- **Güncel HEAD:** `463f421` — Faz 1–9 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
 
 Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.
 

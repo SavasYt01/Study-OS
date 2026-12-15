@@ -1,7 +1,7 @@
 # Technical Debt Register
 
-- **HEAD:** `7843232`
-- **Tarih:** 2026-12-14
+- **HEAD:** `463f421`
+- **Tarih:** 2026-12-15
 - **Sıralama:** P0 (kritik) → P4 (iyileştirme)
 
 | ID | Borç | Öncelik | Kanıt | Etki | Öneri |

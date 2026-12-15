@@ -2,7 +2,8 @@
 
 - **Tarih:** 2026-12-14
 - **Branch:** `main`
-- **Başlangıç HEAD:** `7843232` (commit atılmadı)
+- **Başlangıç HEAD:** `7843232` (14 Aralık'ta `aeba8c9` ile commit'lendi)
+- **Kapanış HEAD:** `463f421`
 - **Sonuç:** Build 0 uyarı / 0 hata, tam test paketi **605/605**, şema **v28**.
 
 Bu rapor Faz 1–6'nın gerçekte ne yaptığını, hangi sınırların bilinçli olarak

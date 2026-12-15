@@ -1,7 +1,8 @@
 # PHASE STATUS
 
-- **Son güncelleme:** 2026-12-14
-- **HEAD:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
+- **Son güncelleme:** 2026-12-15
+- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
+- **Önceki:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
 - **Şema:** v29
 - **Test:** 610/610 (Release, 0 hata, 0 uyarı)
 

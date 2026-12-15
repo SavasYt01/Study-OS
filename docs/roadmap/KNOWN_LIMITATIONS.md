@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** `7843232`
+- **HEAD:** `463f421`
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI

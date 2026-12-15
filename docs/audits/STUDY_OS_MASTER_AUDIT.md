@@ -3,6 +3,7 @@
 - **Tarih:** 2026-12-14
 - **Branch:** `main`
 - **HEAD:** `7843232` — "Faz 8: Polisaj — Release doğrulama ve changelog"
+- **Güncel HEAD:** `463f421` — Faz 1–9 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
 - **Origin durumu:** `main == origin/main` (0 önde / 0 geride)
 - **Çalışma ağacı:** Temiz, commit edilmemiş değişiklik yok
 - **Proje sürümü (csproj):** `0.9.0`
