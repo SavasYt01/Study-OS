@@ -15,6 +15,7 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     private readonly IPdfDocumentRenderer _renderer;
     private readonly PdfAnnotationService _annotations;
     private readonly WrongQuestionService _wrongQuestions;
+    private readonly MaterialReviewService? _materialReview;
     private readonly PdfTextExtractionService _pdfText = new();
     private readonly PdfMaterialAnalyzer _materialAnalyzer = new();
     private byte[]? _currentPagePngBytes;
@@ -24,13 +25,18 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         IPdfDocumentRenderer renderer,
         PdfAnnotationService annotations,
         WrongQuestionService wrongQuestions,
-        ModuleViewModel libraryModule)
+        ModuleViewModel libraryModule,
+        MaterialReviewService? materialReview = null)
     {
         _renderer = renderer;
         _annotations = annotations;
         _wrongQuestions = wrongQuestions;
+        _materialReview = materialReview;
         LibraryModule = libraryModule;
     }
+
+    /// <summary>Faz 10: PDF'den üretilen materyal onaya kadar taslakta kalır.</summary>
+    public bool HasReviewFeature => _materialReview is not null;
 
     public ModuleViewModel LibraryModule { get; }
     public string Title => "Kütüphane ve PDF Çalışma Alanı";
@@ -506,6 +512,28 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         catch (Exception ex)
         {
             ErrorMessage = "Panoya kopyalanamadı: " + ex.Message;
+        }
+    }
+
+    /// <summary>Faz 10: PDF'den üretilen materyali onay bekleyen taslak olarak kaydeder.</summary>
+    [RelayCommand(CanExecute = nameof(HasReviewFeature))]
+    private async Task SaveMaterialDraftAsync()
+    {
+        if (_materialReview is null) return;
+        if (string.IsNullOrWhiteSpace(MaterialAnalysisMarkdown))
+        {
+            MaterialAnalysisMessage = "Önce 'Materyal üret' ile içerik oluştur; son üretilen içerik taslak olarak kaydedilir.";
+            return;
+        }
+        try
+        {
+            var title = SelectedDocument?.Title ?? "PDF materyali";
+            var id = await _materialReview.SaveDraftAsync("pdf", title, "PDF: " + title, MaterialAnalysisMarkdown);
+            StatusMessage = $"Taslak kaydedildi (#{id}). İçerik Analiz sekmesindeki onay akışına kadar kalıcı müfredat kaydı değildir.";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Taslak kaydedilemedi: " + ex.Message;
         }
     }
 

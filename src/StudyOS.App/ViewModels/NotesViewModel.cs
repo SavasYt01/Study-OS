@@ -185,7 +185,16 @@ public partial class NotesViewModel : ObservableObject
                 FilteredItems.Add(note);
             }
         }
+        OnPropertyChanged(nameof(HasFilteredItems));
+        OnPropertyChanged(nameof(EmptyStateMessage));
     }
+
+    /// <summary>Faz 13: liste boşken dürüst boş durum mesajı gösterilir.</summary>
+    public bool HasFilteredItems => FilteredItems.Count > 0;
+
+    public string EmptyStateMessage => Items.Count == 0
+        ? "Henüz notun yok. 'Yeni not' ile ilk notunu oluştur; notlarından materyal de üretebilirsin."
+        : "Bu aramayla eşleşen not yok. Aramayı temizle veya yeni bir not oluştur.";
 
     [RelayCommand]
     private async Task NewNoteAsync()

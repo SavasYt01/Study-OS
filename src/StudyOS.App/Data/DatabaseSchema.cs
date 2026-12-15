@@ -36,7 +36,8 @@ public static class DatabaseSchema
     public const int Version27 = 27;
     public const int Version28 = 28;
     public const int Version29 = 29;
-    public const int CurrentVersion = Version29;
+    public const int Version30 = 30;
+    public const int CurrentVersion = Version30;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1349,6 +1350,29 @@ public static class DatabaseSchema
     public static readonly string[] Version29Tables =
         ["code_attempts", "project_step_progress", "project_submissions"];
 
+    // v30: Faz 10 — içerik merkezi materyal taslakları. Üretilen materyaller
+    // doğrudan kalıcı olmaz; kullanıcı onaylayınca (isteğe bağlı bir konuya
+    // bağlanarak) kaydedilir. Eklemeli.
+    public const string Version30Script = """
+        CREATE TABLE IF NOT EXISTS material_drafts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind TEXT NOT NULL CHECK (kind IN ('text','pdf')),
+            title TEXT NOT NULL,
+            source_label TEXT NOT NULL DEFAULT '',
+            body TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+            topic_key TEXT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            reviewed_at TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_material_drafts_status
+            ON material_drafts(status, id DESC);
+        """;
+
+    public static readonly string[] Version30Tables =
+        ["material_drafts"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1385,7 +1409,8 @@ public static class DatabaseSchema
         .. Version4Tables, .. Version5Tables, .. Version6Tables, .. Version7Tables, .. Version8Tables,
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
-        .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables
+        .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
+        .. Version30Tables
     ];
 
     public static readonly string[] RequiredIndexes =

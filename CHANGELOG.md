@@ -1,8 +1,28 @@
 # Study OS - Sürüm Geçmişi
 
-## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-9)
+## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-17)
 
-### Yeni Özellikler
+### Yeni özellikler (Faz 10-17)
+- **İçerik Merkezi onay akışı** - Üretilen materyaller önce taslak olarak saklanır; öğrenci onaylayınca (isteğe bağlı bir konuya bağlanarak) içerik merkezi konu notuna işlenir. Reddedilen taslaklar iz bırakır. Şema v30 (`material_drafts`)
+- **Dürüst sınırlar** - OCR yok (taranmış PDF metni çıkarılamaz), video altyazı işlenemez; bu sınırlar arayüzde açıkça belirtilir (`MaterialReviewService.LimitsNotice`)
+- **YouTube arama mock testleri** - Anahtar yokluğu/kota/offline/bozuk JSON durumları canlı API olmadan doğrulanır; offline asla sahte boş sonuç olarak sunulmaz
+- **Deterministik uygulanabilirlik kontrolü (Faz 11)** - Aynı gün çakışma, 45 dk tek blok sınırı, gün kapasitesi (müsaitlik verisi yoksa 180 dk) kuralları; engellenen bloklar plana eklenmez, AI önerisi metni ile kural sonucu ayrı tutulur
+- **Birleşik etkinlik içgörüsü (Faz 12)** - Son 7 gün vs önceki 7 gün karşılaştırması, doğruluk oranı (yalnızca sonuç taşıyan kayıtlardan), günlük seri; tahmin yok
+- **UI kalite doğrulaması (Faz 13)** - Uzun listelerde virtualization (Analytics/ResourceCatalog), Notes boş durum ekranı, ikon düğmelerde erişilebilir ad denetimi
+- **Bozuk yedek davranış testleri (Faz 14)** - Bozuk/kesik/DB'siz paket restore'u reddeder; hedef veritabanı her senaryoda değişmez; bozuk ek sağlama raporlanır
+- **Hassas veri temizliği (Faz 15)** - `SensitiveDataRedactor`: API anahtarı, Bearer token, `key=value` parolaları ve bağlantı metinleri `app_errors`'a yazılmadan maskelenir
+- **İçerik kalitesi doğrulaması (Faz 16)** - Tüm quiz soruları yapısal olarak doğrulanır (4 seçenek, doğru cevap aralıkta, açıklama dolu); konu özet/hedef alanları ve CEFR seviye tutarlılığı denetlenir
+- **Uçtan uca senaryolar A-E (Faz 17)** - İçerik akışı, günlük İngilizce dersi, materyal onay akışı, planlayıcı akışı, yedek geri turu
+
+### Veritabanı
+- Şema v30'a yükseldi; migration'lar eklemeli ve veri koruyucu
+
+### Testler
+- 670 xUnit testi başarılı (Debug ve Release)
+
+### Faz 1–9 teslimi (2026-12-14)
+
+#### Yeni Özellikler
 - **Öğrenme geçmişi** - Gün bazlı etkinlik özeti, aylık trend, konu gelişim raporu
 - **Dashboard Tekrar Merkezi** - Yanlış defteri + bekleyen tekrarlar + vadesi gelen kelimeler tek kuyrukta
 - **İçerik derinliği** - TYT Matematik 15 konu, İngilizce A2 rotası, Web Temelleri rotası
@@ -15,10 +35,10 @@
 - **Yazılım Proje Laboratuvarı** - `SoftwareProjectService` (proje gönderimi, başlangıç kodu/örnek çözüm/manuel tamamlama), `SoftwareProjectCatalog`, `CodeEvaluationService` (regex tabanlı kod desen değerlendirmesi); `SoftwareLabViewModel` hataları düzeltildi
 - **TYT/AYT Akademi** - 8 yeni rotası (TYT Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya; AYT Matematik) + 24 özgün konu/soru/alıştırma; `SubjectStrategy` eşlemeleri genişletildi; `QuizQuestionItem.CorrectOption` eklendi; `Phase9TytAytTests` entegrasyon testleri
 
-### Veritabanı
+#### Veritabanı
 - Şema v29'a yükseldi; tüm migration'lar eklemeli ve veri koruyucu
 
-### Testler
+#### Testler
 - 610 xUnit testi başarılı (Debug ve Release)
 
 ## v0.8.0 - Ders Merkezi (Faz 1, Course Learning Center)

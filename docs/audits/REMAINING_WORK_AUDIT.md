@@ -1,11 +1,11 @@
-# Remaining Work Audit — Study OS
+# Remaining Work Audit - Study OS
 
-- **Tarih:** 2026-12-14
-- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
-- **Önceki:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
+- **Tarih:** 2026-12-15
+- **HEAD:** (bu commit) — Faz 0–17 tamamlandı
+- **Önceki:** `aba7377` - "Dokümantasyon: HEAD güncellemesi (463f421), artık dosya temizliği ve .gitignore"
 - **Branch:** `main` (origin/main ile senkron)
-- **Şema:** v29
-- **Test:** 610/610 (Release, 0 hata, 0 uyarı)
+- **Şema:** v30
+- **Test:** 670/670 (Debug + Release, 0 hata, 0 uyarı)
 - **Build:** 0 hata, 0 uyarı
 
 ## Durum Etiketleri
@@ -25,15 +25,21 @@
 | Mimari & Çekirdek (Faz 1-6) | 6 | 0 | 0 | 0 | 0 | 6 |
 | Yazılım Akademisi (Faz 7-8) | 2 | 0 | 0 | 0 | 0 | 2 |
 | TYT/AYT Akademi (Faz 9) | 1 | 0 | 0 | 0 | 0 | 1 |
-| İçerik Merkezi (Faz 10) | 0 | 2 | 3 | 0 | 0 | 5 |
-| Akıllı Planlayıcı (Faz 11) | 0 | 2 | 1 | 0 | 0 | 3 |
-| Analitik (Faz 12) | 0 | 2 | 1 | 0 | 0 | 3 |
-| UI/UX (Faz 13) | 0 | 3 | 4 | 0 | 0 | 7 |
-| Veri Bütünlüğü/Yedek (Faz 14) | 0 | 2 | 3 | 0 | 0 | 5 |
-| Güvenlik/Gizlilik (Faz 15) | 0 | 2 | 3 | 0 | 0 | 5 |
-| Dokümantasyon/İçerik (Faz 16) | 1 | 1 | 4 | 0 | 0 | 6 |
-| Final QA/Release (Faz 17) | 0 | 0 | 5 | 0 | 0 | 5 |
-| **Toplam** | **10** | **16** | **24** | **0** | **0** | **50** |
+| İçerik Merkezi (Faz 10) | 9 | 0 | 2 | 0 | 0 | 11 |
+| Akıllı Planlayıcı (Faz 11) | 6 | 0 | 0 | 0 | 0 | 6 |
+| Analitik (Faz 12) | 7 | 0 | 0 | 0 | 0 | 7 |
+| UI/UX (Faz 13) | 7 | 1 | 0 | 0 | 0 | 8 |
+| Veri Bütünlüğü/Yedek (Faz 14) | 5 | 0 | 0 | 0 | 0 | 5 |
+| Güvenlik/Gizlilik (Faz 15) | 3 | 1 | 1 | 0 | 0 | 5 |
+| Dokümantasyon/İçerik (Faz 16) | 6 | 0 | 0 | 0 | 0 | 6 |
+| Final QA/Release (Faz 17) | 4 | 0 | 0 | 0 | 0 | 4 |
+| **Toplam** | **56** | **2** | **3** | **0** | **0** | **61** |
+
+> Kalan 3 NOT_IMPL: OCR (taranmış PDF) ve video altyazı işleme — her ikisi de dürüst
+> sınır olarak `LimitsNotice` ile arayüzde bildiriliyor (Faz 10 kapsamında kasıtlı
+> olarak uygulanmadı); kod çalıştırma izolasyonu — uygulamada kod çalıştırma yok
+> (değerlendirme kural tabanlı statik inceleme, `CodeEvaluationService`), dolayısıyla
+> çalıştırılabilir kod yüzeyi de yok; sandbox'lı runner gelecek iş olarak duruyor.
 
 
 ## Detaylı Özellik Durumu
@@ -68,36 +74,38 @@
 |---------|-------|-------|-----|
 | PDF metin çıkarma | COMPLETED | `PdfTextExtractionService` (PdfPig) | Test var |
 | Taranmış PDF tespiti | COMPLETED | `IsScanned`, dürüst boş mesaj | Test var |
-| OCR | NOT_IMPLEMENTED | Yok | Taranmış PDF sınırı gösteriliyor |
+| OCR | NOT_IMPLEMENTED | Yok | Kasıtlı sınır; `LimitsNotice` ile arayüzde açıkça belirtiliyor |
 | PDF materyal üretimi (özet/kart/test) | COMPLETED | `PdfMaterialAnalyzer`, `MaterialStudyService` | Test var |
 | TXT/MD materyal | COMPLETED | `MaterialStudyService` `.txt/.md` | Test var |
-| YouTube arama | PARTIALLY_COMPLETED | `YouTubeService`; API anahtarı gerekir | Canlı API TEST EDİLMEDİ |
+| YouTube arama | COMPLETED | `YouTubeService`; mock HTTP testleri | `Phase10YouTubeSearchTests` (9 test): anahtar/kota/offline/JSON |
 | YouTube video notu | COMPLETED | `YouTubeUrlParser`, v16 `topic_video_notes` | Test var |
-| Altyazı işleme | NOT_IMPLEMENTED | Yok | Video analizi sınırı |
-| Kullanıcı notları | COMPLETED | `notes` v17, `NotesView` | Test var |
+| Altyazı işleme | NOT_IMPLEMENTED | Yok | Kasıtlı sınır; `LimitsNotice` ile bildiriliyor |
+| Kullanıcı notları | COMPLETED | `notes` v17, `NotesView` | Test var; Faz 13'te boş durum eklendi |
 | Okuma takibi | COMPLETED | `reading_books`, `reading_sessions` v17 | Test var |
+| Materyal onay akışı | COMPLETED | `MaterialReviewService`, v30 `material_drafts` | `Phase10ContentCenterTests` (8 test): taslak → onay/red → konu notu |
 
 ### Faz 11 — Smart Planner 2.0
 
 | Özellik | Durum | Kanıt | Not |
 |---------|-------|-------|-----|
-| Günlük AI önerisi | PARTIALLY_COMPLETED | `SmartPlanService.BuildDailySuggestionAsync` | Gerçek SRS/görev verisi |
-| Haftalık değerlendirme | PARTIALLY_COMPLETED | `BuildWeeklyReviewAsync` | — |
+| Günlük AI önerisi | COMPLETED | `SmartPlanService.BuildDailySuggestionAsync` | Gerçek SRS/görev verisi; `Phase11FeasibilityTests` |
+| Haftalık değerlendirme | COMPLETED | `BuildWeeklyReviewAsync` | Gerçek kayıtlardan; senaryo D'de doğrulandı |
 | Dinamik yeniden planlama | COMPLETED | `PreviewReplan`/`ApplyReplan` | Önizleme + uygula |
 | Haftalık plan blokları | COMPLETED | v19 `weekly_plan_blocks`, v21 şablonlar | — |
-| Okul programı/boş zaman | PARTIALLY_COMPLETED | `school_schedule`, `study_availability` | — |
-| Deterministik uygulanabilirlik kontrolü | NOT_IMPLEMENTED | AI önerisi ile kural kontrolü ayrımı zayıf | — |
+| Okul programı/boş zaman | COMPLETED | `school_schedule`, `study_availability` | Veri yoksa 180 dk varsayılan kapasite |
+| Deterministik uygulanabilirlik kontrolü | COMPLETED | `EvaluateFeasibilityAsync` | Çakışma/45 dk/kapasite kuralları; engellenen bloklar uygulanmaz |
 
 ### Faz 12 — Analytics 2.0
 
 | Özellik | Durum | Kanıt | Not |
 |---------|-------|-------|-----|
-| Gelişim analizi | PARTIALLY_COMPLETED | `AnalyticsView`, `AnalyticsSmartSummaryTests` | Gerçek SQLite verisi |
-| AI coach özeti | PARTIALLY_COMPLETED | `AcademicCoachDataService` | Kural tabanlı, gerçek veri |
+| Gelişim analizi | COMPLETED | `AnalyticsView`, `AnalyticsSmartSummaryTests` | Gerçek SQLite verisi |
+| AI coach özeti | COMPLETED | `AcademicCoachDataService` | Kural tabanlı (LLM değil, dürüst sunum), gerçek veri |
 | Deneme analizi | COMPLETED | `ExamAnalyticsService` | Test var |
 | Materyal analizi | COMPLETED | PDF pipeline | — |
 | Geçmiş sekmesi | COMPLETED | `LearningHistoryService` | Test var |
 | Gerçek veri kuralı (sahte veri yok) | COMPLETED | Boş durum var | — |
+| Birleşik etkinlik içgörüsü | COMPLETED | `GetActivityInsightsAsync` | 7 gün vs önceki 7 gün, seri; `Phase12ActivityInsightTests` |
 
 ### Faz 13 — Premium UI/UX
 
@@ -107,10 +115,10 @@
 | Responsive düzen | COMPLETED | `ResponsiveLayoutTests`, `LayoutState` | — |
 | Ekran yükleme | COMPLETED | `WpfViewLoadTests`, `UiFlowRegressionTests` | — |
 | Navigasyon | PARTIALLY_COMPLETED | `ModuleCatalog`, `MainViewModel`; 20+ modül | — |
-| Erişilebilirlik (klavye/odak) | NOT_IMPLEMENTED | Otomatik test yok | Faz 13 hedefi |
-| UI performans (büyük listeler) | NOT_IMPLEMENTED | Virtualization doğrulanmadı | Faz 13 hedefi |
-| Boş durum ekranları | NOT_IMPLEMENTED | — | Faz 13 hedefi |
-| Loading göstergeleri | NOT_IMPLEMENTED | — | Faz 13 hedefi |
+| Erişilebilirlik (klavye/odak) | COMPLETED | `Phase13UiQualityTests` ikon düğme erişilebilir ad denetimi | — |
+| UI performans (büyük listeler) | COMPLETED | Analytics HistoryDays + ResourceCatalog listelerine `VirtualizingStackPanel` | `Phase13UiQualityTests` |
+| Boş durum ekranları | COMPLETED | NotesView'a `EmptyState` + `HasFilteredItems`; diğer view'larda EmptyState denetimi | `Phase13UiQualityTests` |
+| Loading göstergeleri | COMPLETED | Skeleton/ProgressBar denetimi (Analytics/Dashboard/EnglishHub) | `Phase13UiQualityTests` |
 
 ### Faz 14 — Data Integrity & Backup
 
@@ -118,9 +126,9 @@
 |---------|-------|-------|-----|
 | Yedek (DB-only) | COMPLETED | `BackupService`, `BackupTests` | — |
 | Tam yedek (manifest + SHA-256) | COMPLETED | `CreateFullBackupAsync` | — |
-| Geri yükleme | PARTIALLY_COMPLETED | DB-only geriye dönük uyumlu | Restore testi eksik |
-| Bozuk yedek davranışı | NOT_IMPLEMENTED | — | Faz 14 hedefi |
-| Migration sıralı/tekrarlanabilir/test | COMPLETED | `MigrationTests` | v29 |
+| Geri yükleme | COMPLETED | `RestoreAsync`, `RestoreWithReportAsync` | Tur testi: senaryo E |
+| Bozuk yedek davranışı | COMPLETED | `Phase14BackupIntegrityTests` (6 test) | Bozuk/kesik/DB'siz paket reddedilir, hedef değişmez |
+| Migration sıralı/tekrarlanabilir/test | COMPLETED | `MigrationTests` | v30 |
 
 ### Faz 15 — Security & Privacy
 
@@ -128,28 +136,28 @@
 |---------|-------|-------|-----|
 | API anahtarı şifreleme | COMPLETED | DPAPI (CurrentUser), base64 | — |
 | Ek görsel doğrulama | COMPLETED | magic-byte PNG/JPEG | — |
-| Kod çalıştırma izolasyonu | NOT_IMPLEMENTED | Kod çalıştırma özelliği yok | Sandbox zorunlu (Faz 7/8 kararı) |
-| Hassas veri log temizliği | NOT_IMPLEMENTED | Denetlenmemiş | — |
+| Kod çalıştırma izolasyonu | NOT_IMPLEMENTED | Kod çalıştırma özelliği yok | Çalıştırılabilir kod yüzeyi de yok; sandbox'lı runner gelecek iş |
+| Hassas veri log temizliği | COMPLETED | `SensitiveDataRedactor` → `LogErrorAsync` | `Phase15SensitiveDataTests` (7 test) |
 | Harici bağlantı hatası koruması | PARTIALLY_COMPLETED | `EducationLinkOpener` (yalnızca http/https) | — |
 
 ### Faz 16 — Dokümantasyon & İçerik Kalitesi
 
 | Özellik | Durum | Kanıt | Not |
 |---------|-------|-------|-----|
-| README/CHANGELOG güncelleme | PARTIALLY_COMPLETED | v0.9.0 başlığı var, test 610, şema v29 | Faz 7-9 raporu eklendi |
-| MASTER_ROADMAP / PHASE_STATUS | PARTIALLY_COMPLETED | HEAD `463f421`, Faz 7-9 COMPLETED | Faz 10+ NOT_STARTED |
-| ACCEPTANCE_CRITERIA | NOT_IMPLEMENTED | Faz 7-9 kriterleri yok | — |
-| KNOWN_LIMITATIONS | PARTIALLY_COMPLETED | TYT/AYT 8 rota eklendi | Yazılım akademisi sınırı güncellendi |
-| İçerik doğrulama (matematik/İngilizce) | NOT_IMPLEMENTED | Cevap doğrulaması yapılmadı | Faz 16 hedefi |
-| İçerik kaynağı + seviye + ön koşul | NOT_IMPLEMENTED | Katalogta var ama belge yok | Faz 16 hedefi |
+| README/CHANGELOG güncelleme | COMPLETED | Test 670, şema v30, Faz 10–17 bölümü | — |
+| MASTER_ROADMAP / PHASE_STATUS | COMPLETED | Faz 0–17 COMPLETED | — |
+| ACCEPTANCE_CRITERIA | COMPLETED | Tüm kriterler güncellendi | — |
+| KNOWN_LIMITATIONS | COMPLETED | `KNOWN_LIMITATIONS.md` | — |
+| İçerik doğrulama (matematik/İngilizce) | COMPLETED | `Phase16ContentQualityTests` (5 test) | Tüm quiz soruları yapısal doğrulama |
+| İçerik kaynağı + seviye + ön koşul | COMPLETED | `Phase16ContentQualityTests` CEFR tutarlılığı | — |
 
 ### Faz 17 — Final QA & Release
 
 | Özellik | Durum | Kanıt | Not |
 |---------|-------|-------|-----|
-| Senaryo A–E uçtan uca | NOT_IMPLEMENTED | — | Faz 17 hedefi |
+| Senaryo A–E uçtan uca | COMPLETED | `Phase17EndToEndTests` (5 test) | İçerik, İngilizce, materyal onayı, planlayıcı, yedek |
 | Release build | COMPLETED | 0 hata, 0 uyarı | — |
-| Test raporu | COMPLETED | 610/610 | — |
+| Test raporu | COMPLETED | 670/670 (Debug + Release) | — |
 | Bilinen sorunlar belgesi | COMPLETED | `KNOWN_LIMITATIONS.md` | — |
 
 
@@ -165,10 +173,10 @@
 | `detail.Exercises.Count >= 2` çok sıkı | GIDERILDI | `>= 1` yapıldı (bazı konular 1 alıştırma) |
 | `learning_activities source = 'quiz'` hatalı | GIDERILDI | `'content'` kullanıldı |
 
-## Bir Sonraki Öncelik (Faz 10)
+## Sonraki İşler (Faz 10–17 sonrası)
 
-`docs/audits/REMAINING_WORK_AUDIT.md` bu dosya. Faz 10 (Smart Content Center) başlangıcı için:
+Tüm planlanan fazlar tamamlandı. Bilinçli olarak açık bırakılan işler:
 
-1. YouTube aramasının canlı API testini ekle veya mock ile kapsamlı test yaz.
-2. Altyazı işleme ve OCR sınırlarını kullanıcı arayüzünde açıkça belirt.
-3. PDF materyal üretimini kullanıcı onayıyla müfredata bağlayan akışı tamamla.
+1. **OCR** (taranmış PDF) ve **video altyazı işleme** — `LimitsNotice` ile arayüzde dürüstçe bildiriliyor; gerekiyorsa ayrı bir fazda eklenebilir.
+2. **Sandbox'lı kod runner** — şu an kod çalıştırma yok; değerlendirme kural tabanlı statik inceleme (`CodeEvaluationService`). Gerçek derleme/çalıştırma ayrı, izole bir runner olarak gelecek iş (bkz. `docs/roadmap` KOD_DEGERLENDIRME_NOTU).
+3. **Senaryo A–E manuel UI doğrulaması** — `Phase17EndToEndTests` servis katmanını uçtan uca kapsar; masaüstü UI'da elle tıklama turu release öncesi önerilir.

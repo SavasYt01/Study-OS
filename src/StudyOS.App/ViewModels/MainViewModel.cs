@@ -132,7 +132,8 @@ public partial class MainViewModel : ObservableObject
             new PdfDocumentService(),
             new PdfAnnotationService(entities, wrongService),
             wrongService,
-            _modules["library"]);
+            _modules["library"],
+            new MaterialReviewService(entities));
         _settings = new SettingsViewModel(repository, backupService, exportService: new ExportService(entities), repository: entities);
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
         _notes = new NotesViewModel(entities);

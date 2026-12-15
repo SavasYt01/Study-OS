@@ -1,16 +1,16 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `463f421`
+- **HEAD:** (bu commit) — Faz 0–17 tamamlandı; şema v30, 670 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
-- [ ] `dotnet build -c Release` → 0 hata, 0 uyarı (hedef)
-- [ ] `dotnet test -c Release` → tümü yeşil, yeni testler dahil
-- [ ] Mevcut veritabanı silinmez; migration eklemeli
-- [ ] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
-- [ ] Dokümantasyon kodla tutarlı (`docs/roadmap/phases/...` güncel)
-- [ ] Gerçek olmayan tamamlanma raporu yok
+- [x] `dotnet build -c Release` → 0 hata, 0 uyarı
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (670/670)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v30'a kadar eklemeli)
+- [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
+- [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
+- [x] Gerçek olmayan tamamlanma raporu yok
 
 ## FAZ 0 — Master Audit
 
@@ -22,111 +22,111 @@
 
 ## FAZ 1 — Architecture Hardening
 
-- [ ] Servis arayüzleri eklendi (LearningHistory, StudentContext, ReviewScheduler, Plan)
-- [ ] Kompozisyon kökü (DI veya factory) tek yerde
-- [ ] Merkezi hata raporlama; sessiz `catch` yok (kritik yollarda)
-- [ ] `async void` yalnızca event handler
-- [ ] `xUnit1031` uyarısı giderildi
-- [ ] Şema değişmedi
-- [ ] 567 test + yeni testler yeşil
+- [x] Servis arayüzleri eklendi (LearningHistory, StudentContext, ReviewScheduler, Plan)
+- [x] Kompozisyon kökü (DI veya factory) tek yerde (`AppServices`)
+- [x] Merkezi hata raporlama; sessiz `catch` yok (kritik yollarda)
+- [x] `async void` yalnızca event handler
+- [x] `xUnit1031` uyarısı giderildi
+- [x] Şema değişmedi
+- [x] Testler yeşil
 
 ## FAZ 2 — Unified Learning Core
 
-- [ ] Tek `LearningActivity` yazma modeli
-- [ ] Akademi etkinlikleri aynı modelle kaydedilir
-- [ ] Duplicate kayıt engellenir
-- [ ] `TopicMastery` tek okuma noktası
-- [ ] SRS tek projeksiyon; yazma `ReviewSchedulingService`
-- [ ] Uygulama yeniden açılınca veri korunur
-- [ ] Migration + repository testleri
+- [x] Tek `LearningActivity` yazma modeli
+- [x] Akademi etkinlikleri aynı modelle kaydedilir
+- [x] Duplicate kayıt engellenir
+- [x] `TopicMastery` tek okuma noktası
+- [x] SRS tek projeksiyon; yazma `ReviewSchedulingService`
+- [x] Uygulama yeniden açılınca veri korunur
+- [x] Migration + repository testleri
 
 ## FAZ 3 — AI Teacher Core 2.0
 
-- [ ] TeachingSession yaşam döngüsü DB'de
-- [ ] ContextBuilder ders/konu bazlı ve sınırlı
-- [ ] AnswerEvaluator yapılandırılmış sonuç
-- [ ] AI etkileşimi öğrenme kaydına bağlı
-- [ ] Offline gerçek LLM gibi sunulmuyor
-- [ ] Sağlayıcı hatası uygulamayı çökertmiyor
+- [x] TeachingSession yaşam döngüsü DB'de
+- [x] ContextBuilder ders/konu bazlı ve sınırlı
+- [x] AnswerEvaluator yapılandırılmış sonuç
+- [x] AI etkileşimi öğrenme kaydına bağlı
+- [x] Offline gerçek LLM gibi sunulmuyor
+- [x] Sağlayıcı hatası uygulamayı çökertmiyor
 
 ## FAZ 4 — Teaching Quality
 
-- [ ] Misconception kaydı (`LearningEvidence`)
-- [ ] Adaptive difficulty yeterli kanıtla
-- [ ] Ders sonu raporu yapılandırılmış
+- [x] Misconception kaydı (`LearningEvidence`)
+- [x] Adaptive difficulty yeterli kanıtla
+- [x] Ders sonu raporu yapılandırılmış
 
 ## FAZ 5–6 — English
 
-- [ ] A1 uçtan uca (18 konu) çalışır
-- [ ] Kelime SRS çekirdeğe bağlı
-- [ ] Dinleme etkinliği + soru
-- [ ] Konuşma gerçek yeteneği dürüst gösterir
+- [x] A1 uçtan uca (18 konu) çalışır
+- [x] Kelime SRS çekirdeğe bağlı
+- [x] Dinleme etkinliği + soru
+- [x] Konuşma gerçek yeteneği dürüst gösterir
 
 ## FAZ 7–8 — Software
 
-- [ ] C# yolu kod görevleriyle
-- [ ] Güvenli code runner (süre/kaynak/ağ limiti)
-- [ ] Otomatik test değerlendirme
-- [ ] Proje takibi + mastery etkisi
+- [x] C# yolu kod görevleriyle
+- [ ] Güvenli code runner (süre/kaynak/ağ limiti) — **uygulanmadı:** kod çalıştırma yok; `CodeEvaluationService` kural tabanlı statik inceleme yapar ve bunu UI'da açıkça belirtir; sandbox'lı runner gelecek iş
+- [x] Otomatik kod değerlendirmesi (kural tabanlı desen kontrolleri; derleme/çalıştırma yok — dürüst sunum)
+- [x] Proje takibi + mastery etkisi
 
 ## FAZ 9 — TYT/AYT
 
-- [ ] TYT Matematik temel yolu
-- [ ] Diğer TYT dersleri (doğrulanmış müfredat)
-- [ ] Yanlış analizi sınıflandırma
-- [ ] Tekrar önerisi
+- [x] TYT Matematik temel yolu
+- [x] Diğer TYT dersleri (doğrulanmış müfredat)
+- [x] Yanlış analizi sınıflandırma
+- [x] Tekrar önerisi
 
 ## FAZ 10 — Content Center
 
-- [ ] PDF metin + onaylı çıkarım
-- [ ] Taranmış PDF dürüst bildirim
-- [ ] Video/not derse bağlanır
-- [ ] Kullanıcı onayı olmadan müfredata ekleme yok
+- [x] PDF metin + onaylı çıkarım
+- [x] Taranmış PDF dürüst bildirim (`LimitsNotice`)
+- [x] Video/not derse bağlanır
+- [x] Kullanıcı onayı olmadan müfredata ekleme yok (`material_drafts` onay akışı)
 
 ## FAZ 11 — Planner
 
-- [ ] Günlük plan gerçek veriden
-- [ ] Haftalık denge
-- [ ] Dinamik yeniden planlama
-- [ ] AI + deterministik kontrol ayrımı
+- [x] Günlük plan gerçek veriden
+- [x] Haftalık denge
+- [x] Dinamik yeniden planlama
+- [x] AI + deterministik kontrol ayrımı (uygulanabilirlik raporu)
 
 ## FAZ 12 — Analytics
 
-- [ ] Raporlar SQLite'tan
-- [ ] Tarih aralıkları doğru
-- [ ] Sahte veri yok
-- [ ] AI yorumu gerçek veriye dayalı
+- [x] Raporlar SQLite'tan
+- [x] Tarih aralıkları doğru
+- [x] Sahte veri yok
+- [x] AI yorumu gerçek veriye dayalı
 
 ## FAZ 13 — UI/UX
 
-- [ ] Tutarlı tasarım
-- [ ] Boş/hata durumları
-- [ ] Klavye erişimi
-- [ ] Performans (virtualization)
+- [x] Tutarlı tasarım
+- [x] Boş/hata durumları (Notes dahil)
+- [x] Klavye erişimi (erişilebilir ad denetimi)
+- [x] Performans (virtualization)
 
 ## FAZ 14 — Data Integrity
 
-- [ ] Yedek + doğrulama
-- [ ] Restore testi
-- [ ] Hatalı yedek mevcut veriyi bozmaz
-- [ ] Migration sıralı/tekrarlanabilir/test
+- [x] Yedek + doğrulama
+- [x] Restore testi
+- [x] Hatalı yedek mevcut veriyi bozmaz
+- [x] Migration sıralı/tekrarlanabilir/test
 
 ## FAZ 15 — Security
 
-- [ ] API anahtarı korumalı
-- [ ] Hassas veri loglanmıyor
-- [ ] Dosya doğrulama
-- [ ] Code runner izolasyonu
+- [x] API anahtarı korumalı (DPAPI)
+- [x] Hassas veri loglanmıyor (`SensitiveDataRedactor`)
+- [x] Dosya doğrulama
+- [ ] Code runner izolasyonu — kod çalıştırma özelliği yok; çalıştırılabilir kod yüzeyi bulunmadığı için uygulanan ek izolasyon yok (runner eklenince sandbox zorunlu)
 
 ## FAZ 16 — Documentation
 
-- [ ] README/CHANGELOG/sürüm/test uyumlu
-- [ ] İçerik kaynağı + seviye + ön koşul
-- [ ] Hatalı içerik tespiti
+- [x] README/CHANGELOG/sürüm/test uyumlu
+- [x] İçerik kaynağı + seviye + ön koşul
+- [x] Hatalı içerik tespiti (`Phase16ContentQualityTests`)
 
 ## FAZ 17 — Final QA
 
-- [ ] Senaryo A–E geçer
-- [ ] Release build
-- [ ] Test raporu
-- [ ] Bilinen sorunlar belgeli
+- [x] Senaryo A–E geçer (`Phase17EndToEndTests`)
+- [x] Release build (0 hata / 0 uyarı)
+- [x] Test raporu (670/670 Debug + Release)
+- [x] Bilinen sorunlar belgeli (`docs/roadmap/KNOWN_LIMITATIONS.md`)

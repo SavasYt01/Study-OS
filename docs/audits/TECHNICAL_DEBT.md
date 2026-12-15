@@ -1,15 +1,15 @@
 # Technical Debt Register
 
-- **HEAD:** `463f421`
+- **HEAD:** (bu commit) — Faz 0–17 tamamlandı; şema v30, 670 test
 - **Tarih:** 2026-12-15
 - **Sıralama:** P0 (kritik) → P4 (iyileştirme)
 
 | ID | Borç | Öncelik | Kanıt | Etki | Öneri |
 |---|---|---|---|---|---|
-| TD-01 | Dokümantasyon kodla çelişiyor | P0 | README v0.7.0 / 360 test / v15; csproj 0.9.0; test 605; şema v28 | Güven kaybı, yanlış planlama | Faz 16 + sürekli güncelleme |
+| TD-01 | Dokümantasyon kodla çelişiyor | P0 | README/CHANGELOG 670 test / şema v30; PHASE_STATUS Faz 0–17 | Güven kaybı, yanlış planlama | **Kapandı (Faz 16)**; sürekli güncelleme sürer |
 | TD-02 | Birleşik öğrenme modeli yok | P0 | v26 `learning_activities` eklendi; eski tablolar hâlâ birincil | AI/planner eksik veri görür | Faz 2 tamamlandı; projeksiyon genişletilmeli |
 | TD-03 | AI öğretmen ders yönetmiyor | P0 | v27 teaching tabloları + `TeachingSessionService` + rehberli UI | Ürün vaadi karşılanmıyor | Faz 3/4 tamamlandı |
-| TD-04 | Kod çalıştırma/derleme yok | P0 | `SoftwareLabService` Process yok | Yazılım akademisi eksik | Faz 7/8 + sandbox |
+| TD-04 | Kod çalıştırma/derleme yok | P0 | `CodeEvaluationService` kural tabanlı statik inceleme; Process yok | Yazılım akademisi kodu çalıştırmıyor (dürüstçe bildiriliyor) | Sandbox'lı runner gelecek iş |
 | TD-05 | DI konteyneri yok | P1 | `AppServices` manuel kompozisyon kökü var; paket yok | Test/mock zor | Faz 1 kısmen; tam DI konteyneri opsiyonel |
 | TD-06 | Sessiz `catch { }` (14) | P1 | Kritik yollar merkezi raporlamaya taşındı; kalanlar temizlik | Hata gizleme | Faz 1 kısmen; kalanlar temizlenmeli |
 | TD-07 | SRS durumu 4 tabloda | P1 | `learning_review_items`, `flashcards`, `question_errors`, `legacy_review_schedule` | Çelişkili ilerleme | Faz 2 tek projeksiyon |
@@ -17,11 +17,11 @@
 | TD-09 | God class'lar | P2 | `LearningHubViewModel` 51KB, `EducationContentService` 54KB | Bakım zorluğu | Faz 1 (riskli olanlar) |
 | TD-10 | StudentContext global | P2 | Toplam sayılar | Kişiselleştirme zayıf | Faz 2/3 |
 | TD-11 | Tekrar deneme (retry) yok | P2 | AI/ağ servisleri | Geçici hata kalıcı görünür | Faz 1 |
-| TD-12 | Erişilebilirlik testi yok | P3 | Test yok | Klavye/odak riski | Faz 13 |
-| TD-13 | Virtualization doğrulanmadı | P3 | Test yok | Büyük liste performansı | Faz 13 |
-| TD-14 | OCR yok | P3 | PdfPig | Taranmış PDF sınırı | Faz 10 (opsiyonel) |
-| TD-15 | Altyazı işleme yok | P3 | YouTube servisi | Video analizi sınırı | Faz 10 |
-| TD-16 | Kök dizinde 10 dağınık MD rapor | P3 | Kök liste | Bakım/kafa karışıklığı | Faz 16 |
+| TD-12 | Erişilebilirlik testi yok | P3 | `Phase13UiQualityTests` ikon düğme erişilebilir ad denetimi | Klavye/odak riski | **Kapandı (Faz 13)** |
+| TD-13 | Virtualization doğrulanmadı | P3 | `Phase13UiQualityTests` + Analytics/ResourceCatalog `VirtualizingStackPanel` | Büyük liste performansı | **Kapandı (Faz 13)** |
+| TD-14 | OCR yok | P3 | PdfPig; `LimitsNotice` ile arayüzde açıkça bildiriliyor | Taranmış PDF sınırı (bilinen sınır) | Opsiyonel; ayrı faz |
+| TD-15 | Altyazı işleme yok | P3 | YouTube servisi; `LimitsNotice` ile bildiriliyor | Video analizi sınırı (bilinen sınır) | Opsiyonel; ayrı faz |
+| TD-16 | Kök dizinde 10 dağınık MD rapor | P3 | 7 tarihi rapor `docs/archive/` taşındı (README/CHANGELOG/CONTRIBUTING kökte kaldı) | Bakım/kafa karışıklığı | **Kapandı (Faz 16)** |
 | TD-17 | Test uyarısı `xUnit1031` | P4 | Düzeltildi; build 0 uyarı | 0 uyarı hedefi | **Kapandı (Faz 1)** |
 | TD-18 | `fix/pr4-review` eski branch | P4 | remote/local | Karışıklık | Temizlik (kullanıcı onayıyla) |
 
@@ -43,6 +43,14 @@
 - **Yeni eklenen yüzey:** v26 `learning_activities`, v27 teaching tabloları, v28 `english_lesson_runs/steps`; tümü eklemeli, mevcut veri korunur.
 - **Yeni testler:** `Phase1ArchitectureTests`, `Phase2UnifiedCoreTests`, `Phase3TeachingTests`, `Phase4AdaptiveTests`, `Phase5DailyEnglishTests`, `Phase6ListeningTests` (toplam 605 test).
 - **Bilinen yeni sınır:** Dinleme yalnızca diktasyondur; telaffuz/mikrofon değerlendirmesi yoktur. Günlük İngilizce dersi dört adımla sınırlıdır.
+
+## Faz 10–17 kapanış notu (2026-12-15)
+
+- **Kapanan:** TD-01 (dokümantasyon tutarlılığı), TD-12 (erişilebilirlik denetimi), TD-13 (virtualization doğrulaması), TD-16 (kök rapor dağınıklığı → `docs/archive/`).
+- **Açık kaldı, dürüstçe sınıflandırıldı:** TD-04 (kod çalıştırmıyor — kural tabanlı statik inceleme; sandbox'lı runner gelecek iş), TD-14/TD-15 (OCR/altyazı — `LimitsNotice` ile arayüzde bildiriliyor), TD-18 (`fix/pr4-review` branch temizliği kullanıcı onayıyla).
+- **Kısmen açık:** TD-05 (tam DI konteyneri opsiyonel), TD-06 (kalan sessiz catch'ler temizlik), TD-08 (yalnızca olay işleyicileri), TD-09 (god class'lar), TD-10, TD-11.
+- **Yeni eklenen yüzey:** v30 `material_drafts`; `MaterialReviewService`, `SensitiveDataRedactor`, `EvaluateFeasibilityAsync`, `GetActivityInsightsAsync`.
+- **Yeni testler:** `Phase10ContentCenterTests`, `Phase10YouTubeSearchTests`, `Phase11FeasibilityTests`, `Phase12ActivityInsightTests`, `Phase13UiQualityTests`, `Phase14BackupIntegrityTests`, `Phase15SensitiveDataTests`, `Phase16ContentQualityTests`, `Phase17EndToEndTests` (toplam 670 test).
 
 ## Ölçüm notları
 

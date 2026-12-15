@@ -188,9 +188,10 @@ public sealed class EntityRepository
 
     public async Task LogErrorAsync(string message, string source)
     {
+        // Faz 15: hassas veri temizliği — anahtar/token/parola asla kayıt defterine yazılmaz.
         await InsertAsync("app_errors", new Dictionary<string, object?>
         {
-            ["message"] = message,
+            ["message"] = SensitiveDataRedactor.Redact(message),
             ["source"] = source
         });
     }

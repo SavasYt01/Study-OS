@@ -459,7 +459,15 @@
                                     Command="{Binding LoadFileCommand}" Margin="{StaticResource SpacingRight8}" />
                             <Button Content="İçerik üret" Style="{StaticResource SecondaryActionButtonStyle}"
                                     Command="{Binding GenerateCommand}" AutomationProperties.AutomationId="MaterialGenerate" />
+                            <Button Content="İçeriği taslak olarak kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Command="{Binding SaveDraftCommand}"
+                                    Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}"
+                                    Margin="{StaticResource SpacingRight8}" />
                         </WrapPanel>
+                        <TextBlock Text="{Binding LimitsNotice}" FontSize="{StaticResource FontSizeSmall}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="{StaticResource SpacingBottom8}"
+                                   Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}" />
                         <TextBox Text="{Binding MaterialText, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="320"
                                  VerticalScrollBarVisibility="Auto" Tag="Metni buraya yapıştır…"
@@ -548,6 +556,76 @@
                     
 </StackPanel></controls:SectionCard.InnerContent>
                 </controls:SectionCard>
+
+                <!-- Faz 10: taslak onay akışı — üretilen içerik onaya kadar kalıcı müfredat kaydı değildir -->
+                <controls:SectionCard Overline="ONAY AKIŞI" Header="Materyal taslakları" Glyph="&#xE7B8;"
+                                      Margin="{StaticResource SpacingBottom12}"
+                                      Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <controls:InlineError Text="{Binding DraftStatusMessage}" Margin="{StaticResource SpacingBottom8}" />
+                            <WrapPanel Margin="{StaticResource SpacingBottom8}">
+                                <Button Content="Taslakları yükle" Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Command="{Binding LoadDraftsCommand}" Margin="{StaticResource SpacingRight8}" />
+                                <Button Content="Onayla" Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Command="{Binding ApproveDraftCommand}" AutomationProperties.AutomationId="MaterialDraftApprove"
+                                        Margin="{StaticResource SpacingRight8}" />
+                                <Button Content="Reddet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                        Command="{Binding RejectDraftCommand}"
+                                        Margin="{StaticResource SpacingRight8}" />
+                            </WrapPanel>
+                            <WrapPanel Margin="{StaticResource SpacingBottom8}">
+                                <ComboBox Width="220" Margin="{StaticResource SpacingRight8}"
+                                          ItemsSource="{Binding DraftTracks}"
+                                          SelectedItem="{Binding SelectedDraftTrack}"
+                                          DisplayMemberPath="Title" Tag="İçerik merkezi dersi"
+                                          AutomationProperties.AutomationId="MaterialDraftTrack" />
+                                <ComboBox Width="220" Margin="{StaticResource SpacingRight8}"
+                                          ItemsSource="{Binding DraftTopics}"
+                                          SelectedItem="{Binding SelectedDraftTopic}"
+                                          DisplayMemberPath="Title" Tag="Bağlanacak konu (isteğe bağlı)"
+                                          AutomationProperties.AutomationId="MaterialDraftTopic" />
+                                <TextBlock Text="Konu seçimi onaylanan içeriği içerik merkezi konu notuna işler."
+                                           FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </WrapPanel>
+
+                            <controls:EmptyState Text="Henüz taslak yok. Üretilen bir çalışma setini 'İçeriği taslak olarak kaydet' ile buraya gönder."
+                                                 Glyph="&#xE7B8;" Margin="{StaticResource SpacingBottom8}">
+                                <controls:EmptyState.Visibility>
+                                    <Binding Path="HasDrafts" Converter="{StaticResource InverseBoolToVisibility}" />
+                                </controls:EmptyState.Visibility>
+                            </controls:EmptyState>
+
+                            <ItemsControl ItemsSource="{Binding Drafts}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1"
+                                                Padding="0,0,0,10" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeBody}"
+                                                               FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                                                               TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding StatusLabel}" HorizontalAlignment="Right"
+                                                               FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource AccentBrush}" />
+                                                </Grid>
+                                                <TextBlock FontSize="{StaticResource FontSizeSmall}"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                                           Margin="0,4,0,0">
+                                                    <Run Text="Tür: " /><Run Text="{Binding Kind, Mode=OneWay}" />
+                                                    <Run Text=" · Kaynak: " /><Run Text="{Binding SourceLabel, Mode=OneWay}" />
+                                                    <Run Text=" · Bağlı konu: " /><Run Text="{Binding TopicKey, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
             </StackPanel>
         </ScrollViewer>
 
@@ -570,6 +648,36 @@
                            Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
                            Visibility="{Binding MonthComparisonLine, Converter={StaticResource StringToVisibility}}" />
 
+                <!-- Faz 12: birleşik etkinlik içgörüsü (learning_activities; tahmin yok) -->
+                <controls:SectionCard Overline="SON 7 GÜN" Header="Birleşik etkinlik içgörüsü" Glyph="&#xE9D9;"
+                                      Margin="0,0,0,14">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <TextBlock Text="{Binding ActivityHeadline}" FontSize="{StaticResource FontSizeBody}"
+                                       FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock Text="{Binding ActivityDetail}" FontSize="{StaticResource FontSizeSmall}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                       Margin="0,0,0,8" />
+                            <ItemsControl ItemsSource="{Binding ActivitySubjects}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
+                                            <Grid>
+                                                <TextBlock Text="{Binding Subject}" FontSize="{StaticResource FontSizeLabel}"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding Count}" HorizontalAlignment="Right"
+                                                           FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
+                                                           Foreground="{StaticResource AccentBrush}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
+
                 <controls:SectionCard Overline="SON 3 AY" Header="Aylık trend" Glyph="&#xE9D2;" Margin="0,0,0,14">
                     <controls:SectionCard.InnerContent>
                         <ItemsControl ItemsSource="{Binding MonthTrend}">
@@ -588,6 +696,11 @@
                 <controls:SectionCard Overline="SON 30 GÜN" Header="Gün gün öğrenme geçmişi" Glyph="&#xE787;">
                     <controls:SectionCard.InnerContent>
                         <ItemsControl ItemsSource="{Binding HistoryDays}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">

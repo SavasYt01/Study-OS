@@ -31,7 +31,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         _content = content ?? new EducationContentService(repository);
         Coach = new AcademicCoachViewModel(coach ?? new AcademicCoachService(repository));
         Exams = new ExamAnalyticsViewModel(examAnalytics ?? new ExamAnalyticsService(repository));
-        Material = new MaterialStudyViewModel(material ?? new MaterialStudyService());
+        Material = new MaterialStudyViewModel(
+            material ?? new MaterialStudyService(),
+            new MaterialReviewService(repository),
+            _content);
     }
 
     [ObservableProperty] private string activeTab = "analysis";
@@ -60,6 +63,9 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             case "exams":
                 Exams.LoadCommand.Execute(null);
                 break;
+            case "material":
+                Material.LoadDraftsCommand.Execute(null);
+                break;
             case "history":
                 await LoadHistoryAsync();
                 break;
@@ -69,9 +75,12 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     // Faz 2: gün bazlı öğrenme geçmişi + aylık trend (gerçek kayıtlardan).
     public ObservableCollection<DayHistoryRow> HistoryDays { get; } = [];
     public ObservableCollection<MonthTrendRow> MonthTrend { get; } = [];
+    public ObservableCollection<ActivitySubjectCount> ActivitySubjects { get; } = [];
 
     [ObservableProperty] private bool hasHistory;
     [ObservableProperty] private string historyEmptyMessage = "";
+    [ObservableProperty] private string activityHeadline = "";
+    [ObservableProperty] private string activityDetail = "";
 
     public string? MonthComparisonLine
     {
@@ -106,6 +115,15 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 ? ""
                 : "Son 30 günde kayıtlı çalışma yok. Ders veya odak oturumu başlattığında geçmiş burada görünür.";
             OnPropertyChanged(nameof(MonthComparisonLine));
+
+            // Faz 12: birleşik etkinlik içgörüsü (learning_activities, gerçek veri).
+            var insight = await new LearningProjectionService(_repository).GetActivityInsightsAsync();
+            ActivityHeadline = insight.Headline;
+            ActivityDetail = insight.Total == 0
+                ? "İçgörü yalnızca kayıtlı etkinliklerden üretilir; tahmin veya örnek veri kullanılmaz."
+                : $"Dağılım: {string.Join(" · ", insight.BySubject.Select(s => $"{s.Subject}: {s.Count}"))}.";
+            ActivitySubjects.Clear();
+            foreach (var subject in insight.BySubject) ActivitySubjects.Add(subject);
         }
         catch (Exception exception)
         {

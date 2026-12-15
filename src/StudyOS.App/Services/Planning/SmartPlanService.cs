@@ -6,12 +6,48 @@ namespace StudyOS.App.Services.Planning;
 /// <summary>Tek bir AI plan önerisi. Reason alanı neden önerildiğini açıklar.</summary>
 public sealed record SuggestedBlock(string Kind, string Title, int Minutes, string Reason);
 
+/// <summary>Faz 11 — deterministik uygulanabilirlik bulgusu. Status: ok / adjusted / blocked.</summary>
+public sealed record FeasibilityFinding(string Title, string Status, string Reason)
+{
+    public bool IsBlocked => Status == "blocked";
+    public string StatusLabel => Status switch
+    {
+        "ok" => "Uygun",
+        "adjusted" => "Düzenlenmeli",
+        "blocked" => "Uygulanamaz",
+        _ => Status
+    };
+}
+
+/// <summary>
+/// Faz 11 — kural tabanlı uygulanabilirlik raporu. Kullanılabilirlik verisi yoksa
+/// bu dürüstçe yazılır; kapasite kuralı yine de (180 dk varsayılanıyla) uygulanır.
+/// </summary>
+public sealed record FeasibilityReport(
+    int LimitMinutes,
+    int ExistingMinutes,
+    int ProposedMinutes,
+    int AvailableMinutes,
+    bool HasAvailabilityData,
+    IReadOnlyList<FeasibilityFinding> Findings)
+{
+    public bool HasBlocked => Findings.Any(f => f.IsBlocked);
+    public int BlockedCount => Findings.Count(f => f.IsBlocked);
+    public string Summary =>
+        HasAvailabilityData
+            ? $"Günlük kapasite {LimitMinutes} dk (müsaitlik verisine göre); mevcut {ExistingMinutes} dk + öneri {ProposedMinutes} dk. " +
+              (HasBlocked ? $"{BlockedCount} öneri uygulanamaz." : "Tüm öneriler uygulanabilir.")
+            : $"Müsaitlik verisi yok; varsayılan günlük sınır {LimitMinutes} dk. Mevcut {ExistingMinutes} dk + öneri {ProposedMinutes} dk. " +
+              (HasBlocked ? $"{BlockedCount} öneri sınırı aşıyor." : "Tüm öneriler sınır içinde.");
+}
+
 /// <summary>Günlük plan önerisi. Yeterli veri yoksa Blocks boştur ve açıkça söylenir.</summary>
 public sealed record DailyPlanSuggestion(
     DateOnly Date,
     IReadOnlyList<SuggestedBlock> Blocks,
     string ReasonSummary,
-    bool HasData);
+    bool HasData,
+    FeasibilityReport? Feasibility = null);
 
 /// <summary>Haftalık değerlendirme raporu; tüm satırlar gerçek kayıtlardan üretilir.</summary>
 public sealed record WeeklyReview(
@@ -103,22 +139,127 @@ public sealed class SmartPlanService
         }
 
         var total = blocks.Sum(b => b.Minutes);
+        var feasibility = await EvaluateFeasibilityAsync(date, blocks);
         var reason = $"Bu öneri gerçek kayıtlarından üretildi: {pendingReviews} bekleyen tekrar, {dueWords} vadesi gelen kelime" +
                      (weakTopics.Count > 0 ? $", {weakTopics.Count} tekrar gerektiren konu" : string.Empty) +
                      $". Toplam {total} dakika" +
-                     (existingBlocks > 0 ? $" (mevcut {existingBlocks} planlı blok korunur)." : ".");
-        return new DailyPlanSuggestion(date, blocks, reason, true);
+                     (existingBlocks > 0 ? $" (mevcut {existingBlocks} planlı blok korunur)." : ".") +
+                     " " + feasibility.Summary;
+        return new DailyPlanSuggestion(date, blocks, reason, true, feasibility);
     }
 
-    /// <summary>Onaylanan günlük öneriyi haftalık plana blok olarak ekler.</summary>
+    /// <summary>
+    /// Faz 11 — deterministik uygulanabilirlik kontrolü. Üç kural:
+    /// 1) Aynı gün aynı başlıklı blok zaten varsa (tekrar), 2) tek blok 45 dakikayı
+    /// aşarsa (bölünmeli), 3) gün toplamı müsaitlik kapasitesini (yoksa 180 dk)
+    /// aşarsa. AI/öneri metni ile kural sonucu ayrı tutulur.
+    /// </summary>
+    public async Task<FeasibilityReport> EvaluateFeasibilityAsync(
+        DateOnly date, IReadOnlyList<SuggestedBlock> blocks)
+    {
+        var weekStart = PlannerService.StartOfWeek(date);
+        var dayOffset = date.DayNumber - weekStart.DayNumber;
+
+        var existingMinutes = (int)await CountAsync(
+            "SELECT COALESCE(SUM(duration_minutes), 0) AS n FROM weekly_plan_blocks " +
+            "WHERE week_start = $week AND day_offset = $day AND is_done = 0;",
+            ("$week", StudyPlanService.WeekKey(weekStart)), ("$day", dayOffset));
+        var existingTitles = (await QueryListAsync(
+            "SELECT title FROM weekly_plan_blocks WHERE week_start = $week AND day_offset = $day;",
+            ("$week", StudyPlanService.WeekKey(weekStart)), ("$day", dayOffset)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var (availableMinutes, hasAvailability) = await GetAvailableMinutesAsync(date);
+        var limit = hasAvailability ? availableMinutes : DefaultDailyLimitMinutes;
+
+        var findings = new List<FeasibilityFinding>();
+        var running = existingMinutes;
+        foreach (var block in blocks)
+        {
+            if (existingTitles.Contains(block.Title))
+            {
+                findings.Add(new FeasibilityFinding(block.Title, "blocked",
+                    "Bu görev bugün zaten planlı; tekrar eklenmesi programı şişirir."));
+                continue;
+            }
+
+            running += block.Minutes;
+            if (block.Minutes > MaxSingleBlockMinutes)
+            {
+                findings.Add(new FeasibilityFinding(block.Title, "adjusted",
+                    $"Tek blok {block.Minutes} dk; {MaxSingleBlockMinutes} dk sınırını aşıyor. 15-25 dk'ya bölerek ekle."));
+                continue;
+            }
+
+            if (running > limit)
+            {
+                findings.Add(new FeasibilityFinding(block.Title, "blocked",
+                    $"Gün toplamı {running} dk oluyor; kapasite {limit} dk. Bloğu başka güne ertelemek gerekir."));
+                continue;
+            }
+
+            findings.Add(new FeasibilityFinding(block.Title, "ok", "Sınır ve çakışma kurallarına uygun."));
+        }
+
+        var proposed = blocks.Sum(b => b.Minutes);
+        return new FeasibilityReport(limit, existingMinutes, proposed, availableMinutes, hasAvailability, findings);
+    }
+
+    private const int DefaultDailyLimitMinutes = 180;
+    private const int MaxSingleBlockMinutes = 45;
+
+    private async Task<(int Minutes, bool HasData)> GetAvailableMinutesAsync(DateOnly date)
+    {
+        var isoDay = date.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek;
+        var rows = await QueryListAsync(
+            "SELECT start_time || '-' || end_time AS span FROM study_availability WHERE day_of_week = $day;",
+            ("$day", isoDay));
+        if (rows.Count == 0) return (0, false);
+
+        var total = 0;
+        foreach (var span in rows)
+        {
+            var parts = span.Split('-');
+            if (parts.Length != 2) continue;
+            var start = ParseTime(parts[0]);
+            var end = ParseTime(parts[1]);
+            if (start is not null && end is not null && end > start)
+            {
+                total += (int)(end.Value - start.Value).TotalMinutes;
+            }
+        }
+        return (total, total > 0);
+    }
+
+    private static TimeSpan? ParseTime(string value)
+    {
+        var parts = value.Split(':');
+        if (parts.Length != 2) return null;
+        if (!int.TryParse(parts[0], out var hour) || !int.TryParse(parts[1], out var minute)) return null;
+        if (hour is < 0 or > 23 || minute is < 0 or > 59) return null;
+        return new TimeSpan(hour, minute, 0);
+    }
+
+    /// <summary>
+    /// Onaylanan günlük öneriyi haftalık plana blok olarak ekler. Faz 11:
+    /// uygulanabilirlik raporunda "blocked" olan bloklar eklenmez; nedeni
+    /// raporla birlikte çağırana döner.
+    /// </summary>
     public async Task<int> ApplySuggestionAsync(
         DateOnly date, IReadOnlyList<SuggestedBlock> blocks, CancellationToken cancellationToken = default)
     {
+        var feasibility = await EvaluateFeasibilityAsync(date, blocks);
+        var blocked = feasibility.Findings
+            .Where(f => f.IsBlocked)
+            .Select(f => f.Title)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         var weekStart = PlannerService.StartOfWeek(date);
         var dayOffset = date.DayNumber - weekStart.DayNumber;
         var added = 0;
         foreach (var block in blocks)
         {
+            if (blocked.Contains(block.Title)) continue;
             await _plans.AddBlockAsync(
                 weekStart, dayOffset, block.Title, "AI önerisi",
                 null, block.Minutes, $"AI önerisi: {block.Reason}", cancellationToken, block.Kind);
@@ -194,12 +335,13 @@ public sealed class SmartPlanService
         }
     }
 
-    private async Task<List<string>> QueryListAsync(string sql)
+    private async Task<List<string>> QueryListAsync(
+        string sql, params (string Name, object? Value)[] parameters)
     {
         try
         {
-            var rows = await _entities.QueryAsync(sql);
-            return rows.Select(r => r.Text("title") ?? "").Where(t => t.Length > 0).ToList();
+            var rows = await _entities.QueryAsync(sql, parameters);
+            return rows.Select(r => r.Text("title") ?? r.Text("span") ?? "").Where(t => t.Length > 0).ToList();
         }
         catch
         {

@@ -132,6 +132,12 @@
                                             Command="{Binding CopyGeneratedMaterialCommand}"
                                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
                                             Margin="8,0,0,0" />
+                                    <Button Content="Taslak olarak kaydet"
+                                            Command="{Binding SaveMaterialDraftCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="8,0,0,0"
+                                            Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}"
+                                            AutomationProperties.AutomationId="PdfSaveMaterialDraft" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding MaterialAnalysisMessage}"
                                            Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"

@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-15
-- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
-- **Önceki:** `b3e2397` — "Faz 7-9: Yazılım Proje Laboratuvarı ve TYT/AYT içeriği"
-- **Şema:** v29
-- **Test:** 610/610 (Release, 0 hata, 0 uyarı)
+- **HEAD:** (bu commit) — Faz 10–17 tamamlandı; şema v30, 670 test
+- **Önceki:** `aba7377` — "Dokümantasyon: HEAD güncellemesi (463f421), artık dosya temizliği ve .gitignore"
+- **Şema:** v30
+- **Test:** 670/670 (Release, 0 hata, 0 uyarı)
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -18,14 +18,32 @@
 | 7 | Software Foundation | **COMPLETED** | 0 uyarı / 0 hata | 610/610 | `SoftwareLabService`, `AlgorithmLabCatalog`; `Phase7SoftwareTests` |
 | 8 | Software Project Lab | **COMPLETED** | 0 uyarı / 0 hata | 610/610 | `SoftwareProjectService`, `SoftwareProjectCatalog`, `CodeEvaluationService`; proje gönderimi/aderste-kod tamamlama |
 | 9 | TYT/AYT Academy | **COMPLETED** | 0 uyarı / 0 hata | 610/610 | 8 rota (TYT Türkçe/Geometri/Fizik/Kimya/Biyoloji/Tarih/Coğrafya, AYT Matematik), 24 konu/soru/alıştırma; `Phase9TytAytTests` |
-| 10 | Smart Content Center | NOT_STARTED | — | — | Faz 2/3'e bağlı |
-| 11 | Smart Planner 2.0 | NOT_STARTED | — | — | Faz 2'ye bağlı |
-| 12 | Analytics 2.0 | NOT_STARTED | — | — | Faz 2'ye bağlı |
-| 13 | Premium UI/UX | NOT_STARTED | — | — | Sürekli |
-| 14 | Data Integrity & Backup | NOT_STARTED | — | — | Sürekli |
-| 15 | Security & Privacy | NOT_STARTED | — | — | Sürekli |
-| 16 | Documentation & Content | PARTIALLY_COMPLETED | — | — | Faz 7-9 raporu eklendi; geri kalan docs güncelleniyor |
-| 17 | Final QA & Release | NOT_STARTED | — | — | Sonda |
+| 10 | Smart Content Center | **COMPLETED** | 0 uyarı / 0 hata | +30 | Onay akışı (`material_drafts` v30), dürüst OCR/altyazı sınırları, YouTube mock testleri; `Phase10ContentCenterTests`, `Phase10YouTubeSearchTests` |
+| 11 | Smart Planner 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +8 | Deterministik uygulanabilirlik (çakışma/45 dk/kapasite); engellenen bloklar uygulanmaz; `Phase11FeasibilityTests` |
+| 12 | Analytics 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +5 | Birleşik etkinlik içgörüsü (7 gün vs önceki 7 gün, seri); `Phase12ActivityInsightTests` |
+| 13 | Premium UI/UX | **COMPLETED** | 0 uyarı / 0 hata | +5 | Virtualization (Analytics/ResourceCatalog), Notes boş durum, ikon düğme erişilebilir ad denetimi; `Phase13UiQualityTests` |
+| 14 | Data Integrity & Backup | **COMPLETED** | 0 uyarı / 0 hata | +6 | Bozuk/kesik/DB'siz paket restore'u reddeder, hedef değişmez; `Phase14BackupIntegrityTests` |
+| 15 | Security & Privacy | **COMPLETED** | 0 uyarı / 0 hata | +8 | `SensitiveDataRedactor` (app_errors maskelenir); `Phase15SensitiveDataTests` |
+| 16 | Documentation & Content | **COMPLETED** | 0 uyarı / 0 hata | +5 | İçerik kalitesi doğrulaması; README/CHANGELOG/ACCEPTANCE_CRITERIA güncellendi; `Phase16ContentQualityTests` |
+| 17 | Final QA & Release | **COMPLETED** | 0 uyarı / 0 hata | +5 | Senaryo A–E uçtan uca; Release 0/0; `Phase17EndToEndTests` |
+
+### Faz 10–17 kanıtı (2026-12-15)
+
+| Kontrol | Sonuç |
+|---|---|
+| Release build | 0 hata, 0 uyarı |
+| Tam test paketi | **670/670** (Debug + Release) |
+| Şema | v30 (`material_drafts`, eklemeli) |
+| Yeni test dosyaları | `Phase10ContentCenterTests`, `Phase10YouTubeSearchTests`, `Phase11FeasibilityTests`, `Phase12ActivityInsightTests`, `Phase13UiQualityTests`, `Phase14BackupIntegrityTests`, `Phase15SensitiveDataTests`, `Phase16ContentQualityTests`, `Phase17EndToEndTests` |
+
+- **Faz 10:** `MaterialReviewService` (taslak → onay/red; onaylanan içerik konu notuna işlenir, reddedilen iz bırakır), şema v30, PDF çalışma alanında "Taslak olarak kaydet", materyal sekmesinde onay akışı UI, `LimitsNotice` (OCR/altyazı/kural tabanlı sınırlar), YouTube arama mock testleri (anahtar/kota/offline/JSON).
+- **Faz 11:** `SmartPlanService.EvaluateFeasibilityAsync` — çakışma (blocked), 45 dk tek blok sınırı (adjusted), gün kapasitesi (müsaitlik verisi yoksa 180 dk); `ApplySuggestionAsync` engellenen blokları atlar; öneri metni ile kural sonucu ayrı.
+- **Faz 12:** `LearningProjectionService.GetActivityInsightsAsync` — son 7 gün vs önceki 7 gün, doğruluk oranı yalnızca `is_correct` taşıyan kayıtlardan, günlük seri; Analytics Geçmiş sekmesinde gösterilir.
+- **Faz 13:** Analytics "Gün gün geçmişi" ve ResourceCatalog listelerine `VirtualizingStackPanel`; NotesView'a EmptyState + `HasFilteredItems`; `Phase13UiQualityTests` tüm view'larda virtualization/boş durum/yükleniyor/erişilebilir ad denetimi.
+- **Faz 14:** `Phase14BackupIntegrityTests` — bozuk, kesik ve `database.db` içermeyen paket restore'u hedefe dokunmadan reddeder; bozuk ek sağlama raporlanır.
+- **Faz 15:** `SensitiveDataRedactor` `EntityRepository.LogErrorAsync` tek geçiş noktasında; anahtar/token/parola/bağlantı metni maskelenir, maskelenmiş metin yeniden eşleşmez.
+- **Faz 16:** `Phase16ContentQualityTests` — tüm quiz soruları yapısal doğrulama (4 seçenek, `correct_option` A–D, açıklama dolu), konu özet/hedef doluluğu, CEFR tutarlılığı; README/CHANGELOG test sayısı 670, şema v30.
+- **Faz 17:** `Phase17EndToEndTests` senaryoları A–E: içerik akışı (yanlış → tekrar kuyruğu → doğru → ilerleme), günlük İngilizce dersi (gün tek kayıt, adım kalıcı), materyal onay akışı (onaya kadar müfredata giriş yok), planlayıcı (öneri → uygulanabilirlik → uygulama → haftalık değerlendirme), yedek geri turu (al → değiştir → geri yükle → veri geri gelir).
 
 ## Durum sözlüğü
 

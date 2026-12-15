@@ -16,6 +16,30 @@ public sealed record ReviewProjection(int DueCount, IReadOnlyList<ReviewProjecti
     public bool HasDue => DueCount > 0;
 }
 
+/// <summary>Birleşik etkinlik içgörüsü (Faz 12): son 7 gün gerçek kayıtlardan.</summary>
+public sealed record ActivityInsight(
+    int Total,
+    int Correct,
+    int WithResult,
+    double CorrectRatio,
+    int PreviousTotal,
+    int Delta,
+    int StreakDays,
+    IReadOnlyList<ActivitySubjectCount> BySubject)
+{
+    public string Headline => Total == 0
+        ? "Son 7 günde kayıtlı etkinlik yok."
+        : $"Son 7 günde {Total} etkinlik" +
+          (WithResult > 0 ? $"; sonuç verenlerde doğruluk %{Math.Round(CorrectRatio)}" : "; sonuçlu kayıt yok") +
+          (StreakDays > 0 ? $"; kesintisiz {StreakDays} günlük seri" : "") +
+          (Delta != 0
+              ? $"; geçen haftaya göre {Math.Abs(Delta)} adet { (Delta > 0 ? "arttı" : "azaldı") }."
+              : "; geçen haftayla aynı.");
+}
+
+/// <summary>Etkinlik türü/başlık bazında adet.</summary>
+public sealed record ActivitySubjectCount(string Subject, int Count);
+
 /// <summary>
 /// Faz 2 — Birleşik öğrenme çekirdeği okuma tarafı.
 ///
@@ -67,6 +91,83 @@ public sealed class LearningProjectionService
     /// <summary>Son N günün birleşik etkinlik özeti (yeni çekirdekten).</summary>
     public Task<IReadOnlyList<LearningActivitySourceSummary>> GetActivitySummaryAsync(int days = 30) =>
         new LearningActivityService(_repository).GetSourceSummaryAsync(days);
+
+    /// <summary>
+    /// Faz 12 — birleşik etkinlik içgörüsü. Son 7 gün ile bir önceki 7 gün
+    /// karşılaştırılır; oran yalnızca sonuç (is_correct) taşıyan kayıtlardan
+    /// hesaplanır. Veri yoksa sayılar 0'dır ve headline bunu açıkça söyler.
+    /// </summary>
+    public async Task<ActivityInsight> GetActivityInsightsAsync(int days = 7)
+    {
+        var window = Math.Clamp(days, 1, 90);
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT subject_key, source, activity_type, is_correct, occurred_at
+            FROM learning_activities
+            WHERE occurred_at >= datetime('now', $mod);
+            """,
+            ("$mod", $"-{window} days"));
+
+        var previousRows = await _repository.QueryAsync(
+            """
+            SELECT COUNT(*) AS n FROM learning_activities
+            WHERE occurred_at >= datetime('now', $end)
+              AND occurred_at <  datetime('now', $start);
+            """,
+            ("$end", $"-{window * 2} days"), ("$start", $"-{window} days"));
+
+        var total = rows.Count;
+        var withResult = rows.Count(r =>
+            r.Values.TryGetValue("is_correct", out var c) && c is not null and not DBNull);
+        var correct = rows.Count(r =>
+            r.Values.TryGetValue("is_correct", out var c) && c is not null and not DBNull && Convert.ToInt64(c) != 0);
+        var ratio = withResult == 0 ? 0 : correct * 100.0 / withResult;
+        var previous = previousRows.Count == 0
+            ? 0
+            : Convert.ToInt32(previousRows[0].Number("n"));
+
+        var bySubject = rows
+            .GroupBy(r =>
+            {
+                var subject = r.Text("subject_key");
+                if (!string.IsNullOrWhiteSpace(subject)) return subject!;
+                var source = r.Text("source");
+                return string.IsNullOrWhiteSpace(source) ? "diğer" : source!;
+            })
+            .Select(g => new ActivitySubjectCount(g.Key, g.Count()))
+            .OrderByDescending(x => x.Count)
+            .ThenBy(x => x.Subject, StringComparer.OrdinalIgnoreCase)
+            .Take(6)
+            .ToList();
+
+        var streak = ComputeStreak(rows
+            .Select(r => r.Text("occurred_at") ?? "")
+            .Where(v => v.Length >= 10)
+            .Select(v => v[..10])
+            .ToHashSet(StringComparer.Ordinal));
+
+        return new ActivityInsight(total, correct, withResult, ratio, previous, total - previous, streak, bySubject);
+    }
+
+    private static int ComputeStreak(HashSet<string> dates)
+    {
+        if (dates.Count == 0) return 0;
+        var day = DateTime.UtcNow.Date;
+        if (!dates.Contains(day.ToString("yyyy-MM-dd")))
+        {
+            // Bugün kayıt yoksa seri dün bitebilir; bugünden değil dünden say.
+            day = day.AddDays(-1);
+            if (!dates.Contains(day.ToString("yyyy-MM-dd"))) return 0;
+        }
+
+        var streak = 0;
+        while (dates.Contains(day.ToString("yyyy-MM-dd")))
+        {
+            streak++;
+            day = day.AddDays(-1);
+        }
+        return streak;
+    }
 
     /// <summary>Faz 4: konu bazında hata örüntüleri (ders kayıtlarından).</summary>
     public Task<IReadOnlyList<MisconceptionSummary>> GetMisconceptionsAsync(

@@ -1,17 +1,20 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** `463f421`
+- **HEAD:** (bu commit) — Faz 0–17 tamamlandı; şema v30, 670 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI
 
 - **Offline öğretmen LLM değildir.** Anahtar kelime + gerçek veri sayılarıyla kısa yanıt üretir.
-  Ders anlatmaz, cevap değerlendirmez.
+  Rehberli ders adımları (`TeachingSessionService`) ve cevap değerlendirmesi
+  (`TeachingAnswerEvaluator`) kural tabanlıdır; LLM gibi serbest ders anlatmaz.
 - **Ollama** yalnızca yerel model çalışıyorsa ve model yüklüyse çalışır. Model yoksa yanıt gelmez.
 - **Harici sağlayıcı** API anahtarı ve ücret/kota gerektirir. Ücretsiz garanti yoktur.
-- **AI sohbeti öğrenme kaydına bağlı değildir.** `ai_interactions`'a yazılır; mastery/history ile ilişkisi yoktur.
+- **AI sohbeti** `ai_interactions`'a yazılır ve birleşik öğrenme akışına da kaydedilir
+  (`learning_activities`, `ai_answer`); ancak doğrudan mastery hesabına katkı vermez.
 - **Streaming yok** (`stream=false`).
-- **Bağlam globaldir.** Ders/konu bazlı filtreleme yoktur.
+- **Sohbet bağlamı geneldir.** Ders/konu bazlı ayrıntılı filtreleme yalnızca rehberli
+  öğretim oturumlarında vardır; normal sohbet ders/konu seçmez.
 
 ## Öğrenme
 
@@ -32,11 +35,13 @@
 
 ## Yazılım
 
-- **Kod editörü yok.**
-- **Kod derleme/çalıştırma yok.**
-- **Otomatik kod testi yok.**
+- **Kod derlenmez ve çalıştırılmaz.** `CodeEvaluationService` yalnızca kaynak kod üzerinde
+  kural tabanlı desen değerlendirmesi yapar; bu sınır arayüzde açıkça belirtilir.
+  Sandbox'lı gerçek bir runner gelecek iş olarak duruyor.
+- **Sözdizimi renklendirmeli kod editörü yok.** Düz metin kutusuyla kod girilir.
+- **Otomatik birim testi çalıştırma yok.** Görev kontrolleri desen tabanlıdır.
 - **Python ve oyun geliştirme yolu yok.**
-- **Proje laboratuvarı yok.**
+- **Proje laboratuvarı** (Faz 8) adım tamamlamayı kural tabanlı değerlendirir; kodu çalışmaz.
 
 ## TYT/AYT
 
@@ -46,21 +51,25 @@
 
 ## İçerik
 
-- **OCR yok.** Taranmış PDF'lerde metin çıkarılamaz; sistem bunu dürüstçe bildirir.
-- **YouTube altyazı işleme yok.**
-- **YouTube araması API anahtarı gerektirir.**
+- **OCR yok.** Taranmış PDF'lerde metin çıkarılamaz; sistem bunu dürüstçe bildirir (`LimitsNotice`).
+- **YouTube altyazı işleme yok**; aynı bildirimle arayüzde belirtilir.
+- **YouTube araması API anahtarı gerektirir.** Anahtar yoksa/kota doluysa/offline'ken
+  durum ayrı ayrı bildirilir; sahte boş sonuç döndürülmez.
 - Materyal üretimi (özet/kart/test) çıkarılan metne dayanır; kaynak yoksa üretmez.
+- Üretilen materyaller doğrudan müfredata girmez; kullanıcı onayından geçer (`material_drafts`).
 
 ## Teknik
 
 - **DI konteyneri yerine manuel kompozisyon kökü** (`AppServices`) kullanılıyor; tam DI konteyneri yok.
-- **Sessiz `catch` (14)** hataları gizleyebilir; kritik yollar merkezi raporlamaya taşındı, kalanlar temizlik borcu.
-- **`async void` (5)** yakalanmamış istisna riski; kalanlar olay işleyicileri.
-- **Erişilebilirlik ve virtualization** otomatik test edilmiyor.
-- **Kök dizinde 10 dağınık MD rapor**; bazıları güncel değil.
-- **`fix/pr4-review`** eski branch olarak duruyor.
+- **Sessiz `catch`** hataları gizleyebilir; kritik yollar merkezi raporlamaya taşındı, kalanlar temizlik borcu.
+- **`async void`** yakalanmamış istisna riski; kalanlar olay işleyicileri.
+- **`fix/pr4-review`** eski branch olarak duruyor (kullanıcı onayıyla temizlenmeli).
+- Hassas veri maskeleme (`SensitiveDataRedactor`) yalnızca merkezi hata kaydı yolunda uygulanır;
+  başka bir yere bilinçli olarak yazılmamalıdır.
 
 ## Dokümantasyon
 
-- README `v0.7.0` ve "360 test" diyor; gerçek `0.9.0` / 610 test / şema v29.
-- CHANGELOG en üst `v0.8.0`; 0.9.0 girişi yok.
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.9.0, 670 test, şema v30).
+- `docs/archive/` altındaki tarihi raporlar (PHASE_0_REPORT vb.) **güncel değildir**; bilinçli olarak arşivlendi.
+- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–17 kanıtı
+  test dosyaları ve `PHASE_STATUS.md` üzerinden izlenir.

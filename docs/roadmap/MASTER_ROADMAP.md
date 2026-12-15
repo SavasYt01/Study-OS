@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** 0.9.0 (mevcut)
-- **HEAD:** `463f421` — "Faz 0: Dokümantasyon güncellemesi (b3e2397, şema v29, 610 test)"
+- **HEAD:** (bu commit) — Faz 0–17 tamamlandı; şema v30, 670 test; önceki: `aba7377`
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
@@ -50,12 +50,19 @@
 5. `TEST_RESULTS.md` ve `ISSUES.md` güncel.
 6. Kullanıcıya kısa rapor verildi.
 
-## Güncel durum
+## Güncel durum (2026-12-15)
 
 - **FAZ 0:** TAMAMLANDI (denetim)
-- **FAZ 1–6:** TAMAMLANDI (2026-12-14; build 0 uyarı/0 hata, 610/610 test, şema v29)
-- **FAZ 7:** TAMAMLANDI — Yazılım Vakfı (`SoftwareLabService`, `Phase7SoftwareTests`)
-- **FAZ 8:** TAMAMLANDI — Yazılım Proje Laboratuvarı (`SoftwareProjectService`, `SoftwareProjectCatalog`, `CodeEvaluationService`)
-- **FAZ 9:** TAMAMLANDI — TYT/AYT Akademi (8 rota, 24 konu, `Phase9TytAytTests`)
-- **FAZ 7–9:** TAMAMLANDI (2026-12-14; build 0 uyarı/0 hata, 610/610 test, şema v29)
-- **FAZ 10+:** NOT_STARTED
+- **FAZ 1–6:** TAMAMLANDI (build 0 uyarı/0 hata)
+- **FAZ 7:** TAMAMLANDI - Yazılım Vakfı (`SoftwareLabService`, `Phase7SoftwareTests`)
+- **FAZ 8:** TAMAMLANDI - Yazılım Proje Laboratuvarı (`SoftwareProjectService`, `SoftwareProjectCatalog`, `CodeEvaluationService`)
+- **FAZ 9:** TAMAMLANDI - TYT/AYT Akademi (8 rota, 24 konu, `Phase9TytAytTests`)
+- **FAZ 10:** TAMAMLANDI - Smart Content Center (`MaterialReviewService`, v30 `material_drafts`, YouTube mock testleri)
+- **FAZ 11:** TAMAMLANDI - Deterministik uygulanabilirlik kontrolü (`EvaluateFeasibilityAsync`)
+- **FAZ 12:** TAMAMLANDI - Birleşik etkinlik içgörüsü (`GetActivityInsightsAsync`)
+- **FAZ 13:** TAMAMLANDI - UI kalitesi (virtualization, boş durum, erişilebilir ad denetimi)
+- **FAZ 14:** TAMAMLANDI - Bozuk yedek davranış testleri
+- **FAZ 15:** TAMAMLANDI - `SensitiveDataRedactor`
+- **FAZ 16:** TAMAMLANDI - İçerik kalitesi doğrulaması + doküman güncellemeleri
+- **FAZ 17:** TAMAMLANDI - Senaryo A–E uçtan uca (`Phase17EndToEndTests`)
+- **Sonuç:** 2026-12-15; build 0 uyarı/0 hata, **670/670 test**, şema v30
