@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** (bu commit) — Faz 0–17 tamamlandı; şema v30, 670 test
+- **HEAD:** (bu commit) — Faz 0–18 tamamlandı; şema v33, 702 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (670/670)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v30'a kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (702/702)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v33'a kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -130,3 +130,15 @@
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (670/670 Debug + Release)
 - [x] Bilinen sorunlar belgeli (`docs/roadmap/KNOWN_LIMITATIONS.md`)
+
+## FAZ 18 — Gerçek AI Öğretmen
+
+- [x] Öğretmen iş mantığı servis katmanında (`ITutorOrchestrator`, ViewModel yalnızca UI)
+- [x] Bağlam bütçeli ve beyaz alanlı (`TutorContextBuilder`, 8k deterministik kırpma)
+- [x] Çok turlu sohbet + oturum kalıcılığı (`ai_chat_sessions`, `turn_index`, `model`)
+- [x] Çevrimdışı fallback dürüst (`FallbackReason`, `[Çevrimdışı kural tabanlı]` etiketi)
+- [x] Quiz deterministik kalır (`ReviewAnswerAsync` quiz'de sağlayıcıyı çağırmaz)
+- [x] Hafıza notları kaynaklı (`StudentMemoryService`, kaynaksız not üretilemez)
+- [x] Migration eklemeli v31–v33 (eski satırlar korunur, `Phase18AiTutorTests`)
+- [x] Release build (0 hata / 0 uyarı)
+- [x] Test raporu (702/702 Debug + Release)

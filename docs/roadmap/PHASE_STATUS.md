@@ -1,10 +1,10 @@
 # PHASE STATUS
 
-- **Son güncelleme:** 2026-12-15
-- **HEAD:** (bu commit) — Faz 10–17 tamamlandı; şema v30, 670 test
-- **Önceki:** `aba7377` — "Dokümantasyon: HEAD güncellemesi (463f421), artık dosya temizliği ve .gitignore"
-- **Şema:** v30
-- **Test:** 670/670 (Release, 0 hata, 0 uyarı)
+- **Son güncelleme:** 2026-12-16
+- **HEAD:** (bu commit) — Faz 10–18 tamamlandı; şema v33, 702 test
+- **Önceki:** `fd9354f` — "Faz 17 teslimi: uçtan uca senaryolar A–E"
+- **Şema:** v33
+- **Test:** 702/702 (Debug + Release, 0 hata, 0 uyarı)
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -26,6 +26,27 @@
 | 15 | Security & Privacy | **COMPLETED** | 0 uyarı / 0 hata | +8 | `SensitiveDataRedactor` (app_errors maskelenir); `Phase15SensitiveDataTests` |
 | 16 | Documentation & Content | **COMPLETED** | 0 uyarı / 0 hata | +5 | İçerik kalitesi doğrulaması; README/CHANGELOG/ACCEPTANCE_CRITERIA güncellendi; `Phase16ContentQualityTests` |
 | 17 | Final QA & Release | **COMPLETED** | 0 uyarı / 0 hata | +5 | Senaryo A–E uçtan uca; Release 0/0; `Phase17EndToEndTests` |
+| 18 | Real AI Tutor | **COMPLETED** | 0 uyarı / 0 hata | +32 | Öğretmen orkestratörü, çok turlu sohbet, oturum kalıcılığı, hafıza, v31–v33; `Phase18AiTutorTests` |
+
+### Faz 18 kanıtı (2026-12-16)
+
+| Kontrol | Sonuç |
+|---|---|
+| Debug build | 0 hata, 0 uyarı |
+| Release build | 0 hata, 0 uyarı |
+| Tam test paketi | **702/702** (Debug + Release) |
+| Şema | v33 (`ai_chat_sessions`, `student_memory_notes`; eklemeli kolonlar) |
+| Yeni test dosyası | `Phase18AiTutorTests` (32 test) |
+
+- **18-A:** `Services/Learning/Tutor/` — `ITutorOrchestrator`/`TutorOrchestrator` (oturum, bağlam, prompt, sağlayıcı seçimi, kalıcı kayıt); `AiTutorViewModel` yalnızca UI durumuna indirildi.
+- **18-B:** `TutorContextBuilder` (konu + adım + yanlış-anlama + son turlar, 8k karakter bütçesi, deterministik kırpma, beyaz alan) + `TutorPromptBuilder` (Türkçe öğretmen kuralları; quiz kararının modelde olduğu yazılı).
+- **18-C:** `StudentMemoryService` — her notun kaynağı vardır (`evaluation`/`activity`/`user`); kaynaksız not üretilemez; UI'da listeleme/silme.
+- **18-D:** `ITutorChatProvider` + Ollama `/api/chat` messages (çok turlu), `AiProviderManager.AskChatAsync` (sınırlı retry, kullanıcı iptali asla yutulmaz, dürüst `FallbackReason`), "Yeni sohbet" oturum kapatma.
+- **18-E:** Hibrit ders — quiz deterministik (`ReviewAnswerAsync` quiz'e girmez, sağlayıcı çağrılmaz); alıştırmada açıklayıcı AI koçluğu (`explanation/followUp/nextAction/confidence`), karar ve mastery kanıtı değişmez; anlatım adımları LLM ile zenginleştirilir (yoksa deterministik metin kalır).
+- **18-F:** v33 `content_topics.teacher_intro/acceptable_answers/mastery_goal`; `teaching_evaluations` v32 kolonları (`evaluation_source` her zaman `rule*`).
+- **18-G:** UI — 3 mod etiketi, sağlayıcı seçimi/bağlantı testi, "Yeni sohbet", bağlam özeti, AI anlatım/koçluk etiketi, hafıza notu ekle/sil.
+- **18-H:** `Phase18AiTutorTests` — bağlam bütçesi/gizli alan, ayrıştırma, fallback zinciri + iptal, oturum kalıcılığı ve tur sırası, hibrit quiz dokunulmazlığı, hafıza kaynak kuralları, v30→v33 eklemeli migration (eski satırlar korunur), golden senaryolar (sağlayıcı kopması, 110+ tur bütçesi).
+- **Dürüstlük:** Çevrimdışı yanıt `[Çevrimdışı kural tabanlı]` etiketiyle sunulur; LLM kullanılamadığında `FallbackReason` görünürdür; mastery/quiz kararı asla modele verilmez.
 
 ### Faz 10–17 kanıtı (2026-12-15)
 

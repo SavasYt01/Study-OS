@@ -5,6 +5,7 @@ using StudyOS.App.Data;
 using StudyOS.App.Services;
 using StudyOS.App.Services.Integration;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
 
 namespace StudyOS.App.ViewModels;
 
@@ -13,6 +14,10 @@ namespace StudyOS.App.ViewModels;
 /// çalışır; Mod 2 (yerel Ollama) ve Mod 3 (OpenAI-uyumlu harici sağlayıcı)
 /// isteğe bağlıdır ve kullanılamazsa çevrimdışı moda geri döner. Yanıtın hangi
 /// moddan geldiği etiketle bildirilir.
+///
+/// Faz 18-A: öğretmen iş mantığı (oturum, bağlam, sağlayıcı, kayıt) servis
+/// katmanındaki <see cref="ITutorOrchestrator"/>'a taşındı; bu sınıf yalnızca
+/// UI durumu, komutlar ve kullanıcıya gösterimle ilgilenir.
 /// </summary>
 public sealed partial class AiTutorViewModel : ObservableObject
 {
@@ -21,17 +26,28 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private readonly StudentContextService _studentContext;
     private readonly AiProviderManager _manager;
     private readonly TeachingSessionService _teaching;
+    private readonly ITutorOrchestrator _tutor;
+    private readonly StudentMemoryService _memory;
     private TeachingSessionState? _teachingState;
+    private TeachingStep? _currentStep;
+    private long? _sessionId;
     private CancellationTokenSource? _askCts;
 
-    public AiTutorViewModel(EntityRepository repository, EducationContentService? content = null, IDeleteConfirmation? confirmation = null)
+    public AiTutorViewModel(
+        EntityRepository repository,
+        EducationContentService? content = null,
+        IDeleteConfirmation? confirmation = null,
+        AiProviderManager? manager = null,
+        ITutorOrchestrator? tutor = null)
     {
         _repository = repository;
         _content = content ?? new EducationContentService(repository);
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
         _studentContext = new StudentContextService(repository);
         _teaching = new TeachingSessionService(repository);
-        _manager = new AiProviderManager(CreateProviderAsync);
+        _manager = manager ?? new AiProviderManager(CreateProviderAsync);
+        _tutor = tutor ?? new TutorOrchestrator(repository, _manager, _studentContext, _content, _teaching);
+        _memory = new StudentMemoryService(repository);
         ProviderOptions = [ProviderOffline, ProviderOllama, ProviderExternal];
         TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }
@@ -46,6 +62,16 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string providerStatusMessage = "Çevrimdışı kural tabanlı öğretmen hazır.";
     [ObservableProperty] private string? fallbackNotice;
+
+    // Faz 18-G: şeffaflık — öğretmenin hangi bilgilere göre yönlendiği,
+    // oturum durumu ve isteğe bağlı AI anlatım etiketi.
+    [ObservableProperty] private string? contextSummary;
+    [ObservableProperty] private string sessionLabel = "Yeni sohbet";
+    [ObservableProperty] private string? teachingEnrichmentNotice;
+    [ObservableProperty] private string memoryNoteInput = string.Empty;
+
+    /// <summary>Faz 18-C: öğretmen hafızası (kaynaklı notlar).</summary>
+    public ObservableCollection<MemoryNote> MemoryNotes { get; } = [];
 
     public IReadOnlyList<string> ProviderOptions { get; }
     private const string ProviderOffline = "Çevrimdışı öğretmen";
@@ -155,6 +181,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 foreach (var topic in topics) TeachingTopics.Add(topic);
                 SelectedTeachingTopic ??= TeachingTopics.FirstOrDefault();
             }
+
+            // Faz 18-C: öğretmen hafızası görünür ve denetlenebilir olmalı.
+            await LoadMemoryNotesAsync();
         }
         catch (Exception ex)
         {
@@ -165,6 +194,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    private async Task LoadMemoryNotesAsync()
+    {
+        var notes = await _memory.GetAsync(take: 50);
+        MemoryNotes.Clear();
+        foreach (var note in notes) MemoryNotes.Add(note);
     }
 
     /// <summary>Kullanıcı onayıyla sohbet geçmişini temizler: koleksiyon ve ai_interactions kayıtları.</summary>
@@ -195,6 +231,81 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
     }
 
+    /// <summary>Faz 18-D: "Yeni sohbet" — açık oturumu kapatır; sonraki soru yeni oturumda başlar.</summary>
+    [RelayCommand]
+    private async Task NewChatAsync()
+    {
+        ErrorMessage = null;
+        try
+        {
+            if (_sessionId is long sessionId)
+            {
+                await _tutor.EndSessionAsync(sessionId);
+            }
+            _sessionId = null;
+            Response = "Yeni sohbet başladı. Konu veya soru yazabilirsin.";
+            SessionLabel = "Yeni sohbet";
+            ContextSummary = null;
+            StatusOrError("Yeni sohbet oturumu hazır.");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Yeni sohbet başlatılamadı: " + ex.Message;
+            await TryLogAsync(ex, "ai.new-chat");
+        }
+    }
+
+    /// <summary>Faz 18-C: kullanıcı hafızasına kaynaklı not ekler.</summary>
+    [RelayCommand(CanExecute = nameof(CanAddMemoryNote))]
+    private async Task AddMemoryNoteAsync()
+    {
+        var text = MemoryNoteInput.Trim();
+        if (text.Length == 0) return;
+        ErrorMessage = null;
+        try
+        {
+            var topicKey = ActiveTopicKey;
+            await _memory.AddAsync(text, "fact", topicKey, StudentMemoryService.SourceUser);
+            MemoryNoteInput = string.Empty;
+            await LoadMemoryNotesAsync();
+            StatusOrError("Not öğretmen hafızasına eklendi.");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Not eklenemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.memory.add");
+        }
+    }
+
+    public bool CanAddMemoryNote => !IsBusy && !string.IsNullOrWhiteSpace(MemoryNoteInput);
+
+    partial void OnMemoryNoteInputChanged(string value) =>
+        AddMemoryNoteCommand.NotifyCanExecuteChanged();
+
+    /// <summary>Faz 18-C: kullanıcı onayıyla hafıza notunu siler.</summary>
+    [RelayCommand]
+    private async Task DeleteMemoryNoteAsync(MemoryNote? note)
+    {
+        if (note is null) return;
+        if (!_confirmation.Confirm("Bu öğretmen notu silinsin mi?", "Not ve kaynağı hafızadan kaldırılacak."))
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        try
+        {
+            await _memory.DeleteAsync(note.Id);
+            await LoadMemoryNotesAsync();
+            StatusOrError("Not silindi.");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Not silinemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.memory.delete");
+        }
+    }
+
     private void StatusOrError(string? message) => ProviderStatusMessage = message ?? ProviderStatusMessage;
 
     [RelayCommand]
@@ -215,7 +326,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
     /// <summary>Faz 3: seçili konudan rehberli ders başlatır.</summary>
     [RelayCommand(CanExecute = nameof(CanStartTeaching))]
-    private async Task StartTeachingAsync()
+    private Task StartTeachingAsync() => StartTeachingCoreAsync(TeachingSessionService.ModeGuided);
+
+    /// <summary>Faz 18-G: aynı konuyu tekrar modunda (hızlı tekrar) başlatır.</summary>
+    [RelayCommand(CanExecute = nameof(CanStartTeaching))]
+    private Task StartQuickReviewAsync() => StartTeachingCoreAsync(TeachingSessionService.ModeReview);
+
+    private async Task StartTeachingCoreAsync(string mode)
     {
         if (SelectedTeachingTopic is not { } topic) return;
         ErrorMessage = null;
@@ -229,7 +346,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
             var (state, step) = await _teaching.StartAsync(
                 topic.Key,
-                TeachingSessionService.ModeGuided,
+                mode,
                 MapDifficulty(SelectedTeachingDifficulty));
             TeachingFeedback = null;
             TeachingReport = null;
@@ -237,7 +354,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
             TeachingRecommendation = "Bu konu için önerilen zorluk: " +
                                      TeachingSessionService.DifficultyLabel(recommended) + ".";
             ApplyStep(state, step);
-            History.Insert(0, $"Ders başladı: {state.TopicTitle} · {state.TotalSteps} adım");
+            await EnrichStepAsync(state.TopicKey, step);
+            History.Insert(0, (mode == TeachingSessionService.ModeReview ? "Hızlı tekrar başladı: " : "Ders başladı: ") +
+                              $"{state.TopicTitle} · {state.TotalSteps} adım");
         }
         catch (Exception ex)
         {
@@ -247,6 +366,37 @@ public sealed partial class AiTutorViewModel : ObservableObject
         finally
         {
             IsTeachingBusy = false;
+        }
+    }
+
+    /// <summary>
+    /// Faz 18-E: anlatım adımlarını (kavram/örnek/kural/özet) kullanılabilir
+    /// LLM ile zenginleştirir. Sağlayıcı yoksa/düşerse deterministik adım
+    /// metni korunur ve sahte "AI anlatımı" gösterilmez.
+    /// </summary>
+    private async Task EnrichStepAsync(string topicKey, TeachingStep step)
+    {
+        TeachingEnrichmentNotice = null;
+        try
+        {
+            var preferred = await ResolvePreferredKindAsync();
+            if (preferred == OfflineTutorProvider.KindName) return;
+
+            var enrichment = await _tutor.EnrichStepAsync(topicKey, step, preferred);
+            if (enrichment is null) return;
+
+            TeachingStepContent = enrichment.Text;
+            TeachingEnrichmentNotice =
+                (enrichment.ProviderKind == OllamaTutorProvider.KindName ? "[Yerel AI anlatımı]" : "[Harici AI anlatımı]") +
+                " · Öğretmen anlatımı; adımın deterministik metni yerine gösteriliyor.";
+        }
+        catch (OperationCanceledException)
+        {
+            // İptal edildi; deterministik metin kalır.
+        }
+        catch (Exception ex)
+        {
+            await TryLogAsync(ex, "ai.teaching.enrich");
         }
     }
 
@@ -262,6 +412,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
             var result = await _teaching.AdvanceAsync(state.Id);
             TeachingFeedback = result.Feedback;
             ApplyStep(result.State, result.NextStep);
+            if (result.NextStep is { } nextStep)
+            {
+                await EnrichStepAsync(result.State.TopicKey, nextStep);
+            }
         }
         catch (Exception ex)
         {
@@ -290,11 +444,44 @@ public sealed partial class AiTutorViewModel : ObservableObject
         IsTeachingBusy = true;
         try
         {
+            // Deterministik değerlendirme + kanıt kaydı (değişmez çekirdek).
             var result = await _teaching.SubmitAnswerAsync(state.Id, answer);
-            TeachingFeedback = result.Feedback;
+            var feedback = result.Feedback;
+
+            // Faz 18-E: serbest cevap için açıklayıcı AI koçluğu. Kesin karar
+            // zaten verildi; koçluk yalnızca "neden / doğru yaklaşım / sonraki
+            // adım" ekler, kayıt ve mastery etkilemez. Quiz yoluna hiç girilmez.
+            if (_currentStep is { ExpectsAnswer: true } step &&
+                step.Kind == TeachingContextBuilder.KindExercise)
+            {
+                var preferred = await ResolvePreferredKindAsync();
+                var evaluation = new TeachingEvaluation(
+                    result.IsCorrect,
+                    result.IsCorrect is null ? null : result.IsCorrect.Value ? 1 : 0,
+                    result.Feedback,
+                    result.Misconception);
+                var review = await _tutor.ReviewAnswerAsync(
+                    state.TopicKey, step, answer, evaluation, preferred, CancellationToken.None);
+                if (review is not null)
+                {
+                    feedback += "\n\n[AI koçluğu · " + (review.ProviderKind == OllamaTutorProvider.KindName
+                        ? "yerel model"
+                        : "harici model") + "] " + review.Explanation;
+                    if (!string.IsNullOrWhiteSpace(review.FollowUp))
+                    {
+                        feedback += "\nTakip sorusu: " + review.FollowUp;
+                    }
+                }
+            }
+
+            TeachingFeedback = feedback;
             Prompt = string.Empty;
-            History.Insert(0, $"Sen: {answer}\nÖğretmen: {result.Feedback}");
+            History.Insert(0, $"Sen: {answer}\nÖğretmen: {feedback}");
             ApplyStep(result.State, result.NextStep);
+            if (result.NextStep is { } nextStep)
+            {
+                await EnrichStepAsync(result.State.TopicKey, nextStep);
+            }
             if (result.State.IsCompleted)
             {
                 TeachingReport = result.State.Report;
@@ -343,7 +530,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private void ApplyStep(TeachingSessionState state, TeachingStep? step)
     {
         _teachingState = state;
+        _currentStep = step;
         IsTeachingActive = state.IsActive;
+        TeachingEnrichmentNotice = null;
         TeachingProgress = state.TotalSteps == 0
             ? string.Empty
             : $"Adım {state.DisplayStep}/{state.TotalSteps}";
@@ -361,6 +550,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
             : step.TeacherContent + "\n\n" + step.Prompt;
         TeachingExpectsAnswer = step.ExpectsAnswer;
     }
+
+    /// <summary>Aktif ders varsa onun konusu; yoksa seçili konu (bağlam için).</summary>
+    private string? ActiveTopicKey =>
+        _teachingState is { IsActive: true } active ? active.TopicKey : SelectedTeachingTopic?.Key;
 
     private static string MapDifficulty(string label) => label switch
     {
@@ -398,9 +591,20 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 searchNotice = FallbackNotice;
             }
 
+            // Faz 18-A/D: bağlam, oturum, sağlayıcı seçimi, fallback ve
+            // kalıcı kayıt orkestratörde; burada yalnızca UI'a yansıtılır.
             var context = await _studentContext.BuildAsync();
             var preferredKind = await ResolvePreferredKindAsync();
-            var answer = await _manager.AskAsync(preferredKind, question, context, askToken);
+            var request = new TutorRequest(
+                question,
+                TutorRequest.ModeChat,
+                preferredKind,
+                context,
+                TopicKey: ActiveTopicKey,
+                SessionId: _sessionId,
+                ActiveStep: _currentStep);
+            var answer = await _tutor.AskAsync(request, askToken);
+            _sessionId = answer.SessionId;
 
             if (answer.FallbackReason is not null)
             {
@@ -412,26 +616,17 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 FallbackNotice = searchNotice;
             }
 
-            var label = answer.ProviderKind switch
+            var label = answer.ProviderLabel;
+            var shown = answer.Text;
+            if (!string.IsNullOrWhiteSpace(answer.FollowUp))
             {
-                OllamaTutorProvider.KindName => "[Yerel AI]",
-                ExternalTutorProvider.KindName => "[Harici AI]",
-                _ => "[Çevrimdışı]"
-            };
+                shown += "\n\nTakip sorusu: " + answer.FollowUp;
+            }
 
-            var interactionId = await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
-            {
-                ["prompt"] = question,
-                ["response"] = answer.Answer,
-                ["context_key"] = answer.ProviderKind
-            });
-
-            // Faz 2: AI etkileşimi birleşik öğrenme akışına da yazılır.
-            await new LearningActivityService(_repository).RecordAsync(new LearningActivityRecord(
-                $"ai:{interactionId}", "ai", "ai_answer",
-                Detail: answer.ProviderKind));
-            Response = answer.Answer;
-            History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {answer.Answer}");
+            Response = shown;
+            ContextSummary = answer.ContextSummary;
+            SessionLabel = _sessionId is null ? "Yeni sohbet" : "Sohbet oturumu · " + label;
+            History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {shown}");
             Prompt = string.Empty;
         }
         catch (OperationCanceledException)

@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using StudyOS.App.Data;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
 
 namespace StudyOS.App.Services.Integration;
 
@@ -16,8 +17,26 @@ public interface IAiTutorProvider
     Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Ağ isteği yapmayan kural tabanlı öğretmen (Mod 1). Her zaman kullanılabilir.</summary>
-public sealed class OfflineTutorProvider : IAiTutorProvider
+/// <summary>
+/// Faz 18-D — Çok turlu sohbet destekleyen sağlayıcılar. Sistem prompt'u +
+/// önceki turlar modele birlikte aktarılır; böylece öğretmen konuşmayı hatırlar.
+/// Bu arayüzü uygulamayan sağlayıcılar tek soru/yanıt modunda uyumlulukla çalışır.
+/// </summary>
+public interface ITutorChatProvider : IAiTutorProvider
+{
+    Task<(string Text, string Model)> ChatAsync(
+        string systemPrompt,
+        IReadOnlyList<ChatTurn> turns,
+        StudentContext context,
+        CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Ağ isteği yapmayan kural tabanlı öğretmen (Mod 1). Her zaman kullanılabilir.
+/// Faz 18-D: çok turlu sözleşmeyi de karşılar; son öğrencinin sorusunu kural
+/// motoruna yönlendirir (konuşma hafızası uydurmaz, yalnızca son mesajı işler).
+/// </summary>
+public sealed class OfflineTutorProvider : ITutorChatProvider
 {
     public const string KindName = "offline";
     private readonly OfflineTutorService _service = new();
@@ -25,10 +44,19 @@ public sealed class OfflineTutorProvider : IAiTutorProvider
     public string Kind => KindName;
 
     public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult((true, "Çevrimdışı kural tabanlı öğretmen hazır."));
+        Task.FromResult((true, "Çevrimdışı kural tabanlı öğretmen her zaman hazır (LLM değildir)."));
 
     public Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default) =>
         _service.AnswerAsync(question, context);
+
+    public async Task<(string Text, string Model)> ChatAsync(
+        string systemPrompt, IReadOnlyList<ChatTurn> turns, StudentContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var lastUser = turns.LastOrDefault(t => t.Role == "user")?.Content ?? string.Empty;
+        var text = await _service.AnswerAsync(lastUser, context);
+        return (text, string.Empty);
+    }
 }
 
 /// <summary>
@@ -36,7 +64,7 @@ public sealed class OfflineTutorProvider : IAiTutorProvider
 /// http://localhost:11434'dür; model bilgisayarın RAM'ine göre kullanıcı
 /// tarafından seçilir. Uygulama Ollama olmadan da tam çalışır.
 /// </summary>
-public sealed class OllamaTutorProvider : IAiTutorProvider
+public sealed class OllamaTutorProvider : ITutorChatProvider
 {
     public const string KindName = "ollama";
     private readonly HttpClient _http;
@@ -109,6 +137,42 @@ public sealed class OllamaTutorProvider : IAiTutorProvider
             ? "Yerel model boş yanıt döndürdü."
             : text.Trim();
     }
+
+    /// <summary>
+    /// Faz 18-D: /api/chat üzerinden çok turlu konuşma. Önceki turlar
+    /// messages listesi olarak gönderilir; thus sohbet hafızası istemcidedir.
+    /// </summary>
+    public async Task<(string Text, string Model)> ChatAsync(
+        string systemPrompt, IReadOnlyList<ChatTurn> turns, StudentContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var messages = new List<object> { new { role = "system", content = systemPrompt } };
+        foreach (var turn in turns)
+        {
+            messages.Add(new { role = turn.Role, content = turn.Content });
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(60));
+
+        var payload = new
+        {
+            model = _model,
+            messages,
+            stream = false,
+            options = new { temperature = 0.3, num_predict = 600 }
+        };
+
+        using var response = await _http.PostAsJsonAsync($"{_endpoint}/api/chat", payload, timeout.Token);
+        response.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        var text = doc.RootElement.TryGetProperty("message", out var message) &&
+                   message.TryGetProperty("content", out var content)
+            ? content.GetString()
+            : null;
+        return (string.IsNullOrWhiteSpace(text) ? "Yerel model boş yanıt döndürdü." : text.Trim(), _model);
+    }
 }
 
 /// <summary>
@@ -117,7 +181,7 @@ public sealed class OllamaTutorProvider : IAiTutorProvider
 /// günlüklere yazılmaz. Kota/bitmeyen ücretsiz erişim durumunda öğretmen
 /// çevrimdışı moda döner.
 /// </summary>
-public sealed class ExternalTutorProvider : IAiTutorProvider
+public sealed class ExternalTutorProvider : ITutorChatProvider
 {
     public const string KindName = "external";
     private readonly HttpClient _http;
@@ -204,6 +268,61 @@ public sealed class ExternalTutorProvider : IAiTutorProvider
             ? "Harici model boş yanıt döndürdü."
             : text.Trim();
     }
+
+    /// <summary>Faz 18-D: çok turlu sohbet — önceki turlar messages olarak gönderilir.</summary>
+    public async Task<(string Text, string Model)> ChatAsync(
+        string systemPrompt, IReadOnlyList<ChatTurn> turns, StudentContext context,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            throw new InvalidOperationException("API anahtarı yok.");
+        }
+
+        var messages = new List<object> { new { role = "system", content = systemPrompt } };
+        foreach (var turn in turns)
+        {
+            messages.Add(new { role = turn.Role, content = turn.Content });
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(45));
+
+        var payload = new
+        {
+            model = _model,
+            messages,
+            temperature = 0.3,
+            max_tokens = 600
+        };
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{_endpoint}/chat/completions")
+        {
+            Content = JsonContent.Create(payload)
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _apiKey);
+
+        using var response = await _http.SendAsync(request, timeout.Token);
+        if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
+            response.StatusCode == System.Net.HttpStatusCode.Forbidden)
+        {
+            throw new InvalidOperationException("API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+        }
+        if ((int)response.StatusCode == 429)
+        {
+            throw new InvalidOperationException("Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+        }
+        response.EnsureSuccessStatusCode();
+
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        var text = doc.RootElement.TryGetProperty("choices", out var choices) &&
+                   choices.GetArrayLength() > 0 &&
+                   choices[0].TryGetProperty("message", out var message) &&
+                   message.TryGetProperty("content", out var content)
+            ? content.GetString()
+            : null;
+        return (string.IsNullOrWhiteSpace(text) ? "Harici model boş yanıt döndürdü." : text.Trim(), _model);
+    }
 }
 
 /// <summary>
@@ -260,6 +379,89 @@ public sealed class AiProviderManager
                 OfflineTutorProvider.KindName,
                 $"Sağlayıcı hatası: {ex.Message}");
         }
+    }
+
+    /// <summary>Faz 18-D — Çok turlu öğretmen sohbeti sonucu.</summary>
+    public sealed record ChatAnswer(string Answer, string ProviderKind, string? FallbackReason, string? Model);
+
+    /// <summary>
+    /// Çok turlu sohbet: sistem prompt'u + önceki turlar birlikte gönderilir.
+    /// Kullanıcı iptali dışındaki zaman aşımında sınırlı retry (2 deneme)
+    /// yapılır; başarısızsa dürüst fallback_reason ile çevrimdışı kural
+    /// tabanlı öğretmene dönülür. Kullanıcı iptali (cancellationToken)
+    /// asla yutulmaz, yeniden fırlatılır.
+    /// </summary>
+    public async Task<ChatAnswer> AskChatAsync(
+        string preferredKind,
+        string systemPrompt,
+        IReadOnlyList<ChatTurn> turns,
+        StudentContext context,
+        CancellationToken cancellationToken = default)
+    {
+        var offline = new OfflineTutorProvider();
+        if (preferredKind == OfflineTutorProvider.KindName)
+        {
+            var (text, _) = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            return new ChatAnswer(text, OfflineTutorProvider.KindName, null, null);
+        }
+
+        var provider = await _providerFactory(preferredKind);
+        try
+        {
+            var (available, message) = await provider.CheckAvailabilityAsync(cancellationToken);
+            if (!available)
+            {
+                var fallback = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                return new ChatAnswer(fallback.Text, OfflineTutorProvider.KindName, message, null);
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
+                $"Sağlayıcı denetlenemedi: {ex.Message}", null);
+        }
+
+        string? lastError = null;
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            try
+            {
+                if (provider is ITutorChatProvider chat)
+                {
+                    var (text, model) = await chat.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                    return new ChatAnswer(text, provider.Kind,
+                        attempt > 0 ? "İlk deneme zaman aşımına uğradı; ikinci deneme başarılı." : null,
+                        string.IsNullOrWhiteSpace(model) ? null : model);
+                }
+
+                // Uyumluluk yolu: sohbet sözleşmesini uygulamayan sağlayıcı
+                // yalnızca son kullanıcı mesajıyla çalışır.
+                var lastUser = turns.LastOrDefault(t => t.Role == "user")?.Content ?? string.Empty;
+                var answer = await provider.AnswerAsync(lastUser, context, cancellationToken);
+                return new ChatAnswer(answer, provider.Kind, null, null);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                lastError = "Sağlayıcı yanıt vermedi (zaman aşımı).";
+            }
+            catch (Exception ex)
+            {
+                lastError = $"Sağlayıcı hatası: {ex.Message}";
+                break; // Yapısal/kota hatalarında yeniden deneme anlamsız.
+            }
+        }
+
+        var offlineAnswer = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+        return new ChatAnswer(offlineAnswer.Text, OfflineTutorProvider.KindName, lastError, null);
     }
 }
 

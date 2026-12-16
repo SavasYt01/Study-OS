@@ -54,8 +54,14 @@
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding TeachingDifficultyOptions}"
                                           SelectedItem="{Binding SelectedTeachingDifficulty}" Width="120" Margin="8,0,0,0"
                                           AutomationProperties.Name="Ders zorluğu" />
-                                <Button Grid.Column="2" Content="Dersi başlat" Command="{Binding StartTeachingCommand}"
-                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,0" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                    <Button Content="Dersi başlat" Command="{Binding StartTeachingCommand}"
+                                            Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6" />
+                                    <Button Content="Hızlı tekrar" Command="{Binding StartQuickReviewCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,0"
+                                            ToolTip="Aynı konuyu tekrar modunda başlatır (önceki hatalarına odaklanır)"
+                                            AutomationProperties.Name="Hızlı tekrar dersi başlat" />
+                                </StackPanel>
                             </Grid>
                         </StackPanel>
 
@@ -74,6 +80,9 @@
                                 <TextBlock Text="{Binding TeachingStepContent}" TextWrapping="Wrap" LineHeight="22"
                                            FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextPrimaryBrush}" />
                             </ScrollViewer>
+                            <TextBlock Text="{Binding TeachingEnrichmentNotice}" FontSize="{StaticResource FontSizeMeta}"
+                                       Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Visibility="{Binding TeachingEnrichmentNotice, Converter={StaticResource StringToVisibility}}" />
                             <TextBlock Text="Cevabını aşağıdaki SORUN kutusuna yazıp 'Cevabı gönder' düğmesini kullan."
                                        FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
                                        TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -103,16 +112,29 @@
                                       Width="200" AutomationProperties.Name="Öğretmen modu seçimi" />
                             <Button Content="Bağlantıyı test et" Command="{Binding CheckProviderCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0" />
+                            <Button Content="Yeni sohbet" Command="{Binding NewChatCommand}"
+                                    Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0"
+                                    ToolTip="Açık sohbet oturumunu kapatır; sonraki soru yeni oturumda başlar"
+                                    AutomationProperties.Name="Yeni sohbet başlat" />
                             <Button Content="Geçmişi temizle" Command="{Binding ClearHistoryCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0"
                                     ToolTip="Tüm öğretmen konuşma geçmişini (ai_interactions) onayınızla siler" />
                         </StackPanel>
+                        <TextBlock Text="{Binding SessionLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
+                                   TextWrapping="Wrap" Margin="{StaticResource SpacingBottom4}" />
                         <TextBlock Text="{Binding ProviderStatusMessage}" FontSize="{StaticResource FontSizeLabel}"
                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="{StaticResource SpacingBottom8}" />
                         <TextBlock Text="{Binding FallbackNotice}" FontSize="{StaticResource FontSizeLabel}"
                                    Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap"
                                    Visibility="{Binding FallbackNotice, Converter={StaticResource StringToVisibility}}" />
+                        <!-- Faz 18-G: şeffaflık — öğretmen hangi bilgilere göre yönlendiriyor. -->
+                        <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                                   TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
+                                   Visibility="{Binding ContextSummary, Converter={StaticResource StringToVisibility}}">
+                            <Run Text="Bağlam: " FontWeight="SemiBold" /><Run Text="{Binding ContextSummary, Mode=OneWay}" />
+                        </TextBlock>
                         <TextBlock Text="SORUN" Style="{StaticResource FieldLabelStyle}" />
                         <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource FieldTextBoxStyle}" AcceptsReturn="True" Height="84" TextWrapping="Wrap"
@@ -173,6 +195,8 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom12}">
                     <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
@@ -198,6 +222,63 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+
+                <!-- Faz 18-C/G: öğretmen hafızası — kaynaklı notlar görünür ve silinebilir. -->
+                <Border Grid.Row="2" Height="1" Background="{StaticResource BorderBrushSoft}" Margin="{StaticResource SpacingTop8}" />
+                <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                        <TextBlock Text="&#xE83E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                   Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                        <TextBlock Text="Öğretmen hafızası" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Öğretmenin seni hatırladığı notlar. Her notun kaynağı vardır; kendin ekleyebilir ve silebilirsin."
+                               FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}"
+                               TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}" />
+                    <Grid Margin="{StaticResource SpacingBottom8}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding MemoryNoteInput, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Öğretmene not (örn: C# sınıfında takılıyorum)"
+                                 AutomationProperties.Name="Öğretmene eklenecek not"
+                                 MinHeight="34" />
+                        <Button Grid.Column="1" Content="Ekle" Command="{Binding AddMemoryNoteCommand}"
+                                Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0"
+                                AutomationProperties.Name="Notu öğretmen hafızasına ekle" />
+                    </Grid>
+                    <ListBox ItemsSource="{Binding MemoryNotes}" MaxHeight="150"
+                             BorderThickness="0" Background="Transparent" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             VirtualizingPanel.IsVirtualizing="True"
+                             VirtualizingPanel.VirtualizationMode="Recycling"
+                             Focusable="False"
+                             ItemContainerStyle="{StaticResource VirtualizedListItemStyle}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeSmall}"
+                                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                        <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextMutedBrush}">
+                                            <Run Text="{Binding NoteType, Mode=OneWay}" /><Run Text=" · kaynak: " /><Run Text="{Binding SourceType, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Content="&#xE74D;" FontFamily="{StaticResource IconFont}"
+                                            ToolTip="Notu sil" AutomationProperties.Name="Notu sil"
+                                            Command="{Binding DataContext.DeleteMemoryNoteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="6,4" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

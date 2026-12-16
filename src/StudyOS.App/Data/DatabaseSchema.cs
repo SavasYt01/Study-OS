@@ -37,7 +37,10 @@ public static class DatabaseSchema
     public const int Version28 = 28;
     public const int Version29 = 29;
     public const int Version30 = 30;
-    public const int CurrentVersion = Version30;
+    public const int Version31 = 31;
+    public const int Version32 = 32;
+    public const int Version33 = 33;
+    public const int CurrentVersion = Version33;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1373,6 +1376,77 @@ public static class DatabaseSchema
     public static readonly string[] Version30Tables =
         ["material_drafts"];
 
+    // v31: Faz 18 — öğretmen sohbeti. Serbest sohbetin de oturumu olur ve
+    // modele verilecek turlar tek gerçek kaynaktan okunur. ai_interactions
+    // mevcut yapısı korunur; yalnızca eklemeli sütunlarla genişletilir
+    // (aynı sohbet verisi iki tabloda tutulmaz).
+    public const string Version31Script = """
+        CREATE TABLE IF NOT EXISTS ai_chat_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_key TEXT NOT NULL UNIQUE,
+            topic_key TEXT NULL,
+            mode TEXT NOT NULL DEFAULT 'chat' CHECK (mode IN ('chat','review')),
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','ended')),
+            provider_preference TEXT NOT NULL DEFAULT 'offline',
+            started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            ended_at TEXT NULL,
+            summary_text TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_ai_chat_sessions_status
+            ON ai_chat_sessions(status, id DESC);
+
+        ALTER TABLE ai_interactions ADD COLUMN session_id INTEGER NULL;
+        ALTER TABLE ai_interactions ADD COLUMN turn_index INTEGER NULL;
+        ALTER TABLE ai_interactions ADD COLUMN model TEXT NULL;
+
+        CREATE INDEX IF NOT EXISTS ix_ai_interactions_session
+            ON ai_interactions(session_id, id);
+        """;
+
+    public static readonly string[] Version31Tables =
+        ["ai_chat_sessions"];
+
+    // v32: Faz 18 — değerlendirme zenginliği ve öğrenci hafızası.
+    // teaching_evaluations mevcut satırları bozulmadan genişletilir; hafıza
+    // notları gerçek olaya (kaynağa) bağlıdır, kaynaksız not üretilemez.
+    public const string Version32Script = """
+        ALTER TABLE teaching_evaluations ADD COLUMN answer_text TEXT NULL;
+        ALTER TABLE teaching_evaluations ADD COLUMN expected_text TEXT NULL;
+        ALTER TABLE teaching_evaluations ADD COLUMN evaluation_source TEXT NULL;
+        ALTER TABLE teaching_evaluations ADD COLUMN next_action TEXT NULL;
+        ALTER TABLE teaching_evaluations ADD COLUMN confidence_label TEXT NULL;
+
+        CREATE TABLE IF NOT EXISTS student_memory_notes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            note_type TEXT NOT NULL CHECK (note_type IN ('mistake','preference','goal','fact')),
+            topic_key TEXT NULL,
+            note_text TEXT NOT NULL,
+            source_type TEXT NOT NULL CHECK (source_type IN ('evaluation','activity','user')),
+            source_ref TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            expires_at TEXT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_student_memory_notes_topic
+            ON student_memory_notes(topic_key, id DESC);
+        """;
+
+    public static readonly string[] Version32Tables =
+        ["student_memory_notes"];
+
+    // v33: Faz 18 — konu öğretim paketi. Mevcut content_topics alanları
+    // (explanation/examples/rules/common_mistakes/prerequisites) korunur;
+    // yalnızca gerçekten eksik olan öğretmen alanları eklemeli eklenir.
+    public const string Version33Script = """
+        ALTER TABLE content_topics ADD COLUMN teacher_intro TEXT NOT NULL DEFAULT '';
+        ALTER TABLE content_topics ADD COLUMN acceptable_answers TEXT NOT NULL DEFAULT '';
+        ALTER TABLE content_topics ADD COLUMN mastery_goal TEXT NOT NULL DEFAULT '';
+        """;
+
+    public static readonly string[] Version33Tables =
+        [];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1410,7 +1484,7 @@ public static class DatabaseSchema
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
-        .. Version30Tables
+        .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1433,6 +1507,7 @@ public static class DatabaseSchema
         "ix_notes_updated", "ix_reading_sessions_book_date", "ix_reading_sessions_date",
         "ix_brain_training_date",
         "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date",
-        "ix_question_attempts_attempted_at", "ix_english_skill_events_skill"
+        "ix_question_attempts_attempted_at", "ix_english_skill_events_skill",
+        "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic"
     ];
 }

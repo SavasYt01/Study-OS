@@ -1,5 +1,22 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.10.0 - Gerçek AI Öğretmen (Faz 18)
+
+### Yeni özellikler
+- **Öğretmen orkestratörü (18-A)** - `ITutorOrchestrator`/`TutorOrchestrator`: oturum, bağlam, prompt, sağlayıcı seçimi, kalıcı kayıt ve şeffaf bağlam özeti servis katmanında; `AiTutorViewModel` yalnızca UI durumu
+- **Bağlam Builder 2.0 (18-B)** - Aktif konu + ders adımı + gözlenen yanlış anlamalar + son turlar; 8.000 karakter sert bütçe, bölüm öncelikli deterministik kırpma; yalnızca beyaz alanlar (anahtar/PII yok)
+- **Öğrenci hafızası (18-C)** - `StudentMemoryService`: her notun kaynağı (`evaluation`/`activity`/`user`) zorunlu; kaynaksız not üretilemez; arayüzden listeleme/silme
+- **Çok turlu sohbet (18-D)** - `ITutorChatProvider`; Ollama `/api/chat` messages ile geçmiş turlar modele aktarılır; sınırlı retry (2 deneme), kullanıcı iptali asla yutulmaz; "Yeni sohbet" açık oturumu kapatır
+- **Hibrit ders (18-E)** - Quiz kararına LLM karışmaz (`ReviewAnswerAsync` quiz adımında sağlayıcıyı hiç çağırmaz); alıştırmada açıklayıcı AI koçluğu (`explanation/followUp/nextAction/confidence`) karar ve mastery kanıtını değiştirmez; anlatım adımları LLM ile zenginleştirilir, yoksa deterministik metin kalır
+- **İçerik öğretmen paketi (18-F)** - `content_topics.teacher_intro/acceptable_answers/mastery_goal` (v33); `teaching_evaluations` zengin değerlendirme kolonları (v32, `evaluation_source` her zaman `rule*`)
+- **UI (18-G)** - 3 mod etiketi, sağlayıcı seçimi/bağlantı testi, oturum etiketi, "Bağlam: …" şeffaflık satırı, `[Yerel AI anlatımı]`/`[AI koçluğu]` etiketleri, öğretmen hafızası not ekle/sil
+
+### Veritabanı
+- Şema v33'e yükseldi; migration'lar eklemeli ve veri koruyucu (v31 `ai_chat_sessions` + `ai_interactions` kolonları, v32 `student_memory_notes` + değerlendirme kolonları, v33 konu paketi kolonları)
+
+### Testler
+- 702 xUnit testi başarılı (Debug ve Release); yeni `Phase18AiTutorTests` (32 test) gerçek ağ çağrısı yapmaz, izole TempDatabase kullanır
+
 ## v0.9.0 - Kişisel Öğrenme Sistemi Dönüşümü (Faz 1-17)
 
 ### Yeni özellikler (Faz 10-17)

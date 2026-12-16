@@ -59,6 +59,7 @@ public class AiTutorPhase6Tests : IDisposable
         await vm.AskAsync();
 
         Assert.Null(vm.FallbackNotice);
-        Assert.Contains("[Çevrimdışı]", vm.History[0]);
+        // Faz 18: etiket artık modun kural tabanlı olduğunu da açıkça söyler.
+        Assert.Contains("[Çevrimdışı kural tabanlı]", vm.History[0]);
     }
 }

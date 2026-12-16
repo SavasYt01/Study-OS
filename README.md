@@ -43,7 +43,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 | **Yanlış Defteri** | Fotoğraf ekleme, hata nedeni, aralıklı tekrar |
 | **Denemeler** | Ders bazında doğru/yanlış/boş/net, kırılım |
 | **Gelişim Analizi** | İlerleme, ustalık, tekrar, deneme trendi |
-| **AI Öğretmen** | Yerel kural tabanlı, çevrimdışı |
+| **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, yerel Ollama, harici API; çok turlu sohbet, bağlam ve hafıza |
 | **İngilizce** | Kelime kartları, düzensiz fiiller, okuma metinleri |
 | **Yazılım Öğrenimi** | C# ve algoritmalar, adım adım görsel ilerleme |
 | **PDF Çalışma** | Windows.Data.Pdf ile render, işaretleme, yer imi |
@@ -57,9 +57,9 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 ### Teknik Özellikler
 
 - **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v25)
+- **Sürüm yönetimi** - Eklemeli migration (v1→v33)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 670 xUnit testi, izole TempDatabase
+- **Testler** - 702 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -159,10 +159,11 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 670/670 test geçti
+**Sonuç:** 702/702 test geçti
 
 ### Test Kategorileri
-- MigrationTests (v1→v15)
+- MigrationTests (v1→v33)
+- Phase18AiTutorTests (öğretmen orkestratörü, fallback, hafıza)
 - WrongQuestionTests, SrsConsistencyTests
 - ExamAnalyticsTests, AcademicCoachTests, MaterialStudyTests
 - HabitTests, ReminderTests, FocusRoomTests

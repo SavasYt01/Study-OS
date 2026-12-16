@@ -323,6 +323,24 @@ public sealed class TeachingSessionService
             ["score"] = evaluation.Score,
             ["feedback"] = evaluation.Feedback,
             ["misconception"] = evaluation.Misconception,
+            // Faz 18-E: değerlendirme zenginliği (v32). Kaynak her zaman
+            // deterministiktir; LLM yalnızca açıklayıcı koçluk üretir ve bu
+            // alanlara girmez. Confidence bilgidir, karar değiştirmez.
+            ["answer_text"] = answer.Trim(),
+            ["expected_text"] = step.Expected,
+            ["evaluation_source"] = step.Kind == TeachingContextBuilder.KindQuiz ? "rule:quiz" : "rule",
+            ["next_action"] = evaluation.IsCorrect switch
+            {
+                true => "advance",
+                false => "retry",
+                null => "hint"
+            },
+            ["confidence_label"] = evaluation.IsCorrect switch
+            {
+                true => "high",
+                false => "medium",
+                null => "low"
+            },
             ["created_at"] = Now()
         });
 
