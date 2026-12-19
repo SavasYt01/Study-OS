@@ -5,7 +5,9 @@ using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
 
 namespace StudyOS.App.ViewModels;
 
@@ -201,10 +203,13 @@ public sealed class WpfClipboardWriter : IClipboardWriter
 
 public sealed partial class ExerciseViewModel(
     LessonExerciseItem exercise, IClipboardWriter? clipboard = null,
-    Func<bool, Task>? onEvaluated = null) : ObservableObject
+    Func<bool, Task>? onEvaluated = null,
+    Func<LessonExerciseItem, int, Task<string>>? coach = null) : ObservableObject
 {
     private readonly IClipboardWriter _clipboard = clipboard ?? new WpfClipboardWriter();
     private readonly Func<bool, Task>? _onEvaluated = onEvaluated;
+    private readonly Func<LessonExerciseItem, int, Task<string>>? _coach = coach;
+    private int coachRevealLevel;
 
     public LessonExerciseItem Exercise { get; } = exercise;
 
@@ -216,9 +221,16 @@ public sealed partial class ExerciseViewModel(
     [ObservableProperty] private string userAnswer = "";
     [ObservableProperty] private string? answerStateLabel;
     [ObservableProperty] private bool answerStateIsError;
+    // Faz 21 (P21-03): adım adım çözüm koçu — ilk istekte çözüm açılmaz.
+    [ObservableProperty] private string coachMessage = "";
+    [ObservableProperty] private bool isCoachBusy;
     private int wrongAttemptCount;
 
     public bool HasHint => !string.IsNullOrWhiteSpace(Exercise.Hint);
+
+    public bool HasCoachMessage => !string.IsNullOrWhiteSpace(CoachMessage);
+
+    partial void OnCoachMessageChanged(string value) => OnPropertyChanged(nameof(HasCoachMessage));
 
     [RelayCommand]
     private void ToggleAnswer() => IsAnswerVisible = !IsAnswerVisible;
@@ -288,6 +300,38 @@ public sealed partial class ExerciseViewModel(
             // Beklenen cevap boşsa değerlendirme reddedilir — sahte kesinlik yok.
             AnswerStateIsError = true;
             AnswerStateLabel = "Bu alıştırmanın kayıtlı cevabı boş; otomatik değerlendirilemedi. Çözümü kendin karşılaştır.";
+        }
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-03) — adım adım çözüm koçu. İlk istekte çözümün hiçbir
+    /// adımı açılmaz, yalnızca ilk ara adım istenir; sonraki isteklerde birer
+    /// adım açılır. LLM varsa yalnızca sıradaki adım ipucu eklenir (çözüm
+    /// baştan verilmez); servis null dönerse deterministik mesaj kalır.
+    /// </summary>
+    [RelayCommand]
+    private async Task RequestCoachAsync()
+    {
+        if (IsCoachBusy) return;
+        if (_coach is null)
+        {
+            CoachMessage = "Çözüm koçu bu görünümde kullanılamıyor.";
+            return;
+        }
+
+        IsCoachBusy = true;
+        try
+        {
+            coachRevealLevel++;
+            CoachMessage = await _coach(Exercise, coachRevealLevel);
+        }
+        catch (Exception exception)
+        {
+            CoachMessage = "Çözüm koçu üretilemedi: " + exception.Message;
+        }
+        finally
+        {
+            IsCoachBusy = false;
         }
     }
 
@@ -487,6 +531,104 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
     }
 }
 
+/// <summary>
+/// Faz 21 (P21-02) — ölçme sorusu kartı. Seçenekler gerçek quiz sorusundan gelir;
+/// yanıt PlacementService üzerinden deterministik değerlendirilir. Sorusu olmayan
+/// veya kapsam dışı konularda yalnız dürüst durum notu gösterilir.
+/// </summary>
+public sealed partial class PlacementQuestionViewModel(
+    PlacementItem item, PlacementService service, EducationContentService content, Func<Task> onAnswered)
+    : ObservableObject
+{
+    public PlacementItem Item { get; } = item;
+
+    public string TopicTitle => Item.TopicTitle;
+
+    public string Prompt => Item.Question?.Prompt ?? "";
+
+    public string Note => Item.Note;
+
+    public string StateLabel => Item.StateLabel;
+
+    public bool IsAnswerable => Item.IsAnswerable;
+
+    public IReadOnlyList<QuizChoiceViewModel> Choices { get; } = BuildChoices(item);
+
+    [ObservableProperty] private QuizChoiceViewModel? selectedChoice;
+    [ObservableProperty] private bool isAnswered;
+    [ObservableProperty] private bool isCorrect;
+    [ObservableProperty] private string feedback = "";
+    [ObservableProperty] private bool feedbackIsError;
+    [ObservableProperty] private bool isBusy;
+
+    public bool CanSubmit => IsAnswerable && !IsBusy && !IsAnswered && SelectedChoice is not null;
+
+    partial void OnSelectedChoiceChanged(QuizChoiceViewModel? value) => SubmitCommand.NotifyCanExecuteChanged();
+    partial void OnIsAnsweredChanged(bool value) => SubmitCommand.NotifyCanExecuteChanged();
+    partial void OnIsBusyChanged(bool value) => SubmitCommand.NotifyCanExecuteChanged();
+
+    private static IReadOnlyList<QuizChoiceViewModel> BuildChoices(PlacementItem item) =>
+        item.Question is null
+            ? []
+            :
+            [
+                new("A", item.Question.OptionA),
+                new("B", item.Question.OptionB),
+                new("C", item.Question.OptionC),
+                new("D", item.Question.OptionD)
+            ];
+
+    /// <summary>Ölçme cevabı: doğru → konu learned (rota değişir); yanlış → tekrar akışı.</summary>
+    [RelayCommand(CanExecute = nameof(CanSubmit))]
+    private async Task SubmitAsync()
+    {
+        if (IsBusy || IsAnswered || Item.Question is null || SelectedChoice is null) return;
+        IsBusy = true;
+        try
+        {
+            var result = await service.AnswerAsync(Item.TopicKey, Item.Question.Id, SelectedChoice.Letter);
+            IsAnswered = true;
+            IsCorrect = result.IsCorrect;
+            FeedbackIsError = !result.IsCorrect;
+            Feedback = result.Message;
+            ApplyChoiceFeedback(result);
+            await onAnswered();
+        }
+        catch (Exception ex)
+        {
+            FeedbackIsError = true;
+            Feedback = "Ölçme kaydedilemedi: " + ex.Message;
+            await content.LogErrorAsync(ex, "placement.answer");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void ApplyChoiceFeedback(PlacementAnswerResult result)
+    {
+        var chosen = SelectedChoice?.Letter ?? "";
+        var correctChoice = Choices.FirstOrDefault(choice =>
+            string.Equals(choice.Letter, result.CorrectOption, StringComparison.OrdinalIgnoreCase));
+        foreach (var choice in Choices)
+        {
+            choice.IsCorrect = string.Equals(choice.Letter, result.CorrectOption, StringComparison.OrdinalIgnoreCase);
+            choice.IsSelected = string.Equals(choice.Letter, chosen, StringComparison.OrdinalIgnoreCase);
+            choice.IsWrongSelection = choice.IsSelected && !result.IsCorrect;
+            choice.StateLabel = choice.IsCorrect
+                ? choice.IsSelected ? "✓ Doğru • senin seçimin" : "✓ Doğru cevap"
+                : choice.IsWrongSelection ? "✗ Senin seçimin" : "";
+            choice.Feedback = choice.IsCorrect
+                ? string.IsNullOrWhiteSpace(result.Explanation) ? "Doğru cevap." : result.Explanation
+                : choice.IsWrongSelection
+                    ? Services.Learning.TeachingFeedbackService.BuildQuizWrongFeedback(
+                        chosen, SelectedChoice?.Text, result.CorrectOption, correctChoice?.Text, result.Explanation)
+                    : "";
+        }
+    }
+}
+
 public sealed partial class LearningHubViewModel : ObservableObject
 {
     private static readonly string[] StepKeys =
@@ -500,6 +642,13 @@ public sealed partial class LearningHubViewModel : ObservableObject
     private readonly LessonSessionService? _lessonSessions;
     private readonly RecommendationService? _recommendations;
     private readonly LearningHistoryService? _history;
+    // Faz 21 (P21-01): önkoşul çözümleyici — öneri ve rozetler buradan gelir.
+    private readonly PrerequisiteService? _prerequisites;
+    // Faz 21 (P21-02): ölçme-first başlangıç seviyesi — deterministik placement.
+    private readonly PlacementService? _placement;
+    // Faz 21 (P21-03): adım adım çözüm koçu — deterministik çekirdek + isteğe bağlı LLM ipucu.
+    private readonly SolutionCoachService _solutionCoach = new();
+    private ITutorOrchestrator? _tutor;
     private long? _activeLearningSessionId;
     private readonly HashSet<string> _visitedSteps = new(StringComparer.Ordinal);
     private long _generation;
@@ -513,6 +662,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
             _lessonSessions = new LessonSessionService(entities);
             _recommendations = new RecommendationService(entities);
             _history = new LearningHistoryService(entities);
+            _prerequisites = new PrerequisiteService(entities);
+            _placement = new PlacementService(entities, service);
         }
     }
 
@@ -545,10 +696,20 @@ public sealed partial class LearningHubViewModel : ObservableObject
     [ObservableProperty] private string reviewButtonLabel = "Tekrar listesi (0)";
     [ObservableProperty] private string note = "";
     [ObservableProperty] private string statusMessage = "Bir konu seçerek başlayın.";
+    // Faz 21 (P21-01): seçili konunun önkoşul uyarısı (boşsa banner gizlenir).
+    [ObservableProperty] private string prerequisiteWarning = "";
+    // Faz 21 (P21-02): ölçme-first başlangıç seviyesi paneli.
+    [ObservableProperty] private IReadOnlyList<PlacementQuestionViewModel> placementQuestions = [];
+    [ObservableProperty] private string placementSummaryLabel = "";
     [ObservableProperty] private bool showReviewPanel;
     [ObservableProperty] private bool isBusy;
 
     public bool CanInteract => !IsBusy;
+
+    public bool HasPlacementQuestions => PlacementQuestions.Count > 0;
+
+    partial void OnPlacementQuestionsChanged(IReadOnlyList<PlacementQuestionViewModel> value) =>
+        OnPropertyChanged(nameof(HasPlacementQuestions));
 
     public LearningSessionStep? CurrentStep =>
         SessionSteps.FirstOrDefault(step => step.IsCurrent);
@@ -712,8 +873,10 @@ public sealed partial class LearningHubViewModel : ObservableObject
     /// <summary>
     /// Alıştırma cevabından öğrenme kanıtı (Faz 3): doğru/yanlış her ikisi de
     /// mastery_evidence'a yazılır; tamamlanan tekrar görevi ilerletilir.
+    /// Faz 21 (P21-04): yanlış cevap ayrıca yanlış defterine ve tekrar planına
+    /// işlenir — "her yanlış kayıtlı, tekrara girer".
     /// </summary>
-    private async Task OnExerciseEvaluatedAsync(bool correct)
+    private async Task OnExerciseEvaluatedAsync(LessonExerciseItem exercise, bool correct)
     {
         if (_lessonSessions is null || SelectedTopic is null) return;
         try
@@ -721,6 +884,11 @@ public sealed partial class LearningHubViewModel : ObservableObject
             await _lessonSessions.AddEvidenceAsync(
                 SelectedTopic.Key, correct ? "correct" : "wrong", "exercise",
                 _activeLearningSessionId);
+            if (!correct)
+            {
+                await _service.RecordExerciseWrongAsync(
+                    SelectedTopic.Key, exercise.ExerciseKey, exercise.Prompt, exercise.Solution);
+            }
         }
         catch (Exception exception)
         {
@@ -732,9 +900,59 @@ public sealed partial class LearningHubViewModel : ObservableObject
         }
     }
 
-    /// <summary>Mini test cevabından öğrenme kanıtı (Faz 3).</summary>
-    private async Task OnQuizResultAsync(QuizResult result)
+    /// <summary>
+    /// Faz 21 (P21-03) — adım adım çözüm koçu akışı. Deterministik çekirdek
+    /// her zaman çalışır (ilk istekte çözüm açılmaz); tercih edilen sağlayıcı
+    /// LLM ise ve kullanılabilirse yalnızca sıradaki adım ipucu eklenir.
+    /// Çevrimdışıysa/LLM yoksa deterministik mesaj aynen kalır — sahte AI yok.
+    /// </summary>
+    private async Task<string> CoachExerciseAsync(LessonExerciseItem exercise, int revealLevel)
     {
+        var cue = _solutionCoach.BuildCue(exercise, revealLevel);
+        if (_entities is null)
+        {
+            return cue.BuildText();
+        }
+
+        try
+        {
+            var provider = await ResolveCoachProviderAsync();
+            if (provider == OfflineTutorProvider.KindName)
+            {
+                return cue.BuildText();
+            }
+
+            _tutor ??= new TutorOrchestrator(
+                _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+            var coach = await _tutor.CoachExerciseAsync(
+                SelectedTopic?.Key ?? "", exercise, revealLevel, provider);
+            if (coach is null)
+            {
+                return cue.BuildText();
+            }
+
+            var label = coach.ProviderKind == OllamaTutorProvider.KindName ? "Yerel AI" : "Harici AI";
+            var enriched = cue with { AiHint = coach.Hint, AiProviderLabel = label };
+            return enriched.BuildText();
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "learning.solution_coach");
+            return cue.BuildText();
+        }
+    }
+
+    /// <summary>Koç için kayıtlı sağlayıcı tercihi; offline/boş ise çevrimdışı.</summary>
+    private async Task<string> ResolveCoachProviderAsync()
+    {
+        var stored = await AiSettingsStore.GetAsync(_entities!, AiSettingsStore.ProviderKey);
+        return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
+            ? stored
+            : OfflineTutorProvider.KindName;
+    }
+
+    /// <summary>Mini test cevabından öğrenme kanıtı (Faz 3).</summary>
+    private async Task OnQuizResultAsync(QuizResult result)    {
         if (_lessonSessions is null || SelectedTopic is null) return;
         try
         {
@@ -1008,6 +1226,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
     {
         SelectedTopic = topic;
         ShowReviewPanel = false;
+        RefreshPrerequisiteWarning();
         return LoadDetailAsync(topic.Key, generation);
     }
 
@@ -1139,17 +1358,117 @@ public sealed partial class LearningHubViewModel : ObservableObject
         await LoadDueReviewsAsync(generation);
     }
 
+    /// <summary>
+    /// Faz 21 (P21-02) — ölçme-first başlangıç seviyesi. Seçili rotanın konuları
+    /// sırayla ölçme listesine alınır; kapsam dışı konular (öğrenilmiş, tekrar
+    /// listesinde, sorusuz) dürüst notlarıyla birlikte gösterilir.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private Task StartPlacementAsync() =>
+        RunGuardedAsync(StartPlacementCoreAsync, "Ölçme testi hazırlanamadı");
+
+    private async Task StartPlacementCoreAsync(long generation)
+    {
+        if (_placement is null)
+        {
+            PlacementSummaryLabel = "Ölçme testi bu görünümde kullanılamıyor.";
+            return;
+        }
+
+        if (SelectedTrack is null)
+        {
+            PlacementSummaryLabel = "Ölçme testi için önce bir öğrenme yolu seçin.";
+            return;
+        }
+
+        var test = await _placement.GetPlacementAsync(SelectedTrack.Key);
+        if (!IsCurrent(generation)) return;
+        PlacementQuestions = test.Items
+            .Select(item => new PlacementQuestionViewModel(
+                item, _placement, _service, OnPlacementAnsweredAsync))
+            .ToList();
+        PlacementSummaryLabel = BuildPlacementSummary(test);
+        StatusMessage = test.ReadyCount == 0
+            ? "Ölçme testi: bu rotada ölçülecek konu yok. Öğrenilmiş, tekrar listesindeki ve " +
+              "sorusuz konular ölçme dışı bırakıldı."
+            : "Ölçme testi hazır. Sırayla cevaplayın: doğru cevap konuyu öğrenildi sayar ve " +
+              "rota atlar; yanlış cevap konuyu tekrar listesine geçirir.";
+    }
+
+    private static string BuildPlacementSummary(PlacementTest test)
+    {
+        if (test.Items.Count == 0)
+        {
+            return "Bu rotada konu yok.";
+        }
+
+        var parts = new List<string> { $"{test.ReadyCount} konu ölçülecek" };
+        if (test.LearnedSkipCount > 0) parts.Add($"{test.LearnedSkipCount} öğrenildi (atlandı)");
+        if (test.ReviewSkipCount > 0) parts.Add($"{test.ReviewSkipCount} tekrar listesinde");
+        if (test.NoQuestionCount > 0) parts.Add($"{test.NoQuestionCount} soru yok");
+        return string.Join(" · ", parts) + ".";
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-02): ölçme cevabından sonra rota değiştiği için konu listesi,
+    /// özet, tekrar geçmişi ve tekrar bekleyen kayıt sayısı yenilenir.
+    /// </summary>
+    private async Task OnPlacementAnsweredAsync()
+    {
+        await LoadTopicsAsync(_generation);
+        if (!IsCurrent(_generation)) return;
+        ReviewHistory = await _service.GetReviewHistoryAsync();
+        await LoadDueReviewsAsync(_generation);
+    }
+
     private async Task LoadTopicsAsync(long generation)
     {
         var trackKey = SelectedTrack?.Key;
         var topics = trackKey is null ? [] : await _service.GetTopicsAsync(trackKey);
         if (!IsCurrent(generation)) return;
-        Topics = topics;
+        Topics = await AnnotatePrerequisitesAsync(topics, trackKey);
         RefreshTrackSummary();
         if (SelectedTopic is null && Topics.Count > 0)
         {
             SelectedTopic = Topics[0];
         }
+        RefreshPrerequisiteWarning();
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-01): konu listesine önkoşul durumunu ekler. Konu inceleme
+    /// hakkı korunur; yalnızca rozet ve öneri davranışı değişir.
+    /// </summary>
+    private async Task<IReadOnlyList<TopicListItem>> AnnotatePrerequisitesAsync(
+        IReadOnlyList<TopicListItem> topics, string? trackKey)
+    {
+        if (_prerequisites is null || string.IsNullOrWhiteSpace(trackKey) || topics.Count == 0)
+        {
+            return topics;
+        }
+
+        var states = await _prerequisites.ResolveTrackAsync(trackKey);
+        return topics.Select(topic => states.TryGetValue(topic.Key, out var state) && state.IsLocked
+            ? topic with { PrerequisiteLocked = true, PrerequisiteLabel = state.LockLabel }
+            : topic).ToList();
+    }
+
+    /// <summary>Seçili konunun önkoşul uyarısını üretir; önkoşul tamamsa metni temizler.</summary>
+    private void RefreshPrerequisiteWarning()
+    {
+        var selectedKey = SelectedTopic?.Key;
+        var current = string.IsNullOrEmpty(selectedKey)
+            ? null
+            : Topics.FirstOrDefault(topic => topic.Key == selectedKey);
+        if (current is null || !current.PrerequisiteLocked)
+        {
+            PrerequisiteWarning = "";
+            return;
+        }
+
+        PrerequisiteWarning =
+            $"Önkoşul tamamlanmadı: {current.PrerequisiteLabel}. " +
+            "Sıradaki adımın bu konu olmaması daha sağlıklı; yine de inceleyebilirsin.";
     }
 
     /// <summary>
@@ -1260,7 +1579,12 @@ public sealed partial class LearningHubViewModel : ObservableObject
             .ToList();
         Exercises = detail.Exercises.Select(exercise => new ExerciseViewModel(
             exercise,
-            onEvaluated: _entities is null ? null : correct => OnExerciseEvaluatedAsync(correct))).ToList();
+            onEvaluated: _entities is null
+                ? null
+                : correct => OnExerciseEvaluatedAsync(exercise, correct),
+            coach: _entities is null
+                ? null
+                : (item, revealLevel) => CoachExerciseAsync(item, revealLevel))).ToList();
         LinkedPersonalTopics = await _service.GetLinkedPersonalTopicsAsync(topicKey);
         if (!IsCurrent(generation)) return;
         await RefreshMasteryAsync(generation);

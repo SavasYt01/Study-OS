@@ -1,10 +1,10 @@
 # PHASE STATUS
 
-- **Son güncelleme:** 2026-12-16
-- **HEAD:** (bu commit) — Faz 10–18 tamamlandı; şema v33, 702 test
-- **Önceki:** `fd9354f` — "Faz 17 teslimi: uçtan uca senaryolar A–E"
-- **Şema:** v33
-- **Test:** 702/702 (Debug + Release, 0 hata, 0 uyarı)
+- **Son güncelleme:** 2026-12-19
+- **HEAD:** (bu commit) — Faz 10–18 ve Faz 21 tamamlandı; şema v34, 739 test
+- **Önceki:** `f2277ec` — "Faz 18 teslimi: gerçek AI öğretmen"
+- **Şema:** v34
+- **Test:** 739/739 (Debug + Release, 0 hata, 0 uyarı)
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -27,6 +27,23 @@
 | 16 | Documentation & Content | **COMPLETED** | 0 uyarı / 0 hata | +5 | İçerik kalitesi doğrulaması; README/CHANGELOG/ACCEPTANCE_CRITERIA güncellendi; `Phase16ContentQualityTests` |
 | 17 | Final QA & Release | **COMPLETED** | 0 uyarı / 0 hata | +5 | Senaryo A–E uçtan uca; Release 0/0; `Phase17EndToEndTests` |
 | 18 | Real AI Tutor | **COMPLETED** | 0 uyarı / 0 hata | +32 | Öğretmen orkestratörü, çok turlu sohbet, oturum kalıcılığı, hafıza, v31–v33; `Phase18AiTutorTests` |
+| 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
+
+### Faz 21 kanıtı (2026-12-19)
+
+| Kontrol | Sonuç |
+|---|---|
+| Debug build | 0 hata, 0 uyarı |
+| Release build | 0 hata, 0 uyarı |
+| Tam test paketi | **739/739** (Debug + Release) |
+| Şema | v34 (`question_errors.content_topic_key`, `question_error_details.question_type`; eklemeli kolonlar) |
+| Yeni test dosyaları | `Phase21PrerequisiteTests`, `Phase21WrongBookTests`, `Phase21SolutionCoachTests`, `Phase21PlacementTests` (toplam 37 test) |
+
+- **P21-01:** `PrerequisiteService` — `content_topics.prerequisites` metni kural üretir (boş/"yok" → kural yok; önceki konu başlığı geçiyorsa `RuleText`; yoksa sıralı `RuleSequential`); karşılanma `topic_progress.status='learned'`. Kilit yalnız öneri/rozet/uyarı içindir; konu incelemesi engellenmez. Öneri 4. madde kilitli konuyu atlar.
+- **P21-02:** `PlacementService` — rotanın konuları sırayla ölçülür (Ready/AlreadyLearned/InReview/NoQuestion). Doğru cevap `SetTopicStatusAsync('learned')` + `review_history(action='placement')` yazar ve rota sıradaki (artık kilidi kalkan) konuya döner; yanlış cevap mevcut quiz akışını (`needs_review` + tekrar + yanlış defter + `quiz_wrong`) işletir ve öneri tekrar tarafına döner. Sorusuz konu dürüst notla gösterilir, otomatik işaretlenmez; kapsam dışı konuya cevap kaydı reddedilir. `LearningHubView` "Başlangıç seviyesi ölçümü" kartı (`StartPlacement`/`CheckPlacement` automation id'leri).
+- **P21-03:** `SolutionCoachService` deterministik çekirdek (1. istekte çözüm hiç açılmaz; sonraki isteklerde birer adım; `LooksLikeFullSolution` sızıntı reddi) + `ITutorOrchestrator.CoachExerciseAsync` (offline → deterministik mesaj; LLM yalnızca sıradaki adım ipucu ekler, çözümü baştan vermez); `ExerciseViewModel.RequestCoachCommand` + LearningHub "Çözüm Koçu" butonu.
+- **P21-04:** v34 migration — quiz yanlışı `TypeMultipleChoice`/"Mini test", alıştırma yanlışı `TypeOpenEnded`/"Alıştırma"; `ResolveLegacyScopeAsync` eski kayıtları `topic_content_links` üzerinden eşler; konu grubu filtresi `topic_id OR content_topic_key`; `WrongQuestionService` tür/konu gruplu analiz; `LearningHubViewModel.OnExerciseEvaluatedAsync` yanlışları kaydeder.
+- **Dürüstlük:** Ölçme deterministiktir (doğru cevap veritabanındaki `correct_option` ile karşılaştırılır); LLM ölçme kararına karışmaz; koç çözümü baştan vermez; sahte soru/boş buton yoktur.
 
 ### Faz 18 kanıtı (2026-12-16)
 

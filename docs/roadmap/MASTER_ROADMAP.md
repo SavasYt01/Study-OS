@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
-- **Sürüm:** 0.9.0 (mevcut)
-- **HEAD:** (bu commit) — Faz 0–18 tamamlandı; şema v33, 702 test; önceki: `fd9354f`
+- **Sürüm:** 0.11.0 (mevcut)
+- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test; önceki: `f2277ec`
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 

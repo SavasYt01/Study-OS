@@ -685,23 +685,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
         return true;
     }
 
-    private async Task<IAiTutorProvider> CreateProviderAsync(string kind)
-    {
-        switch (kind)
-        {
-            case OllamaTutorProvider.KindName:
-                return new OllamaTutorProvider(
-                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaEndpointKey)),
-                    model: NullIfEmpty(await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaModelKey)));
-            case ExternalTutorProvider.KindName:
-                return new ExternalTutorProvider(
-                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalEndpointKey)),
-                    model: NullIfEmpty(await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalModelKey)),
-                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalKeyEncKey)));
-            default:
-                return new OfflineTutorProvider();
-        }
-    }
+    private async Task<IAiTutorProvider> CreateProviderAsync(string kind) =>
+        await AiTutorProviderFactory.CreateAsync(_repository, kind);
 
     /// <summary>
     /// Kayıtlı sağlayıcı tercihi app_settings'ten okunur; kayıt yoksa UI
@@ -718,9 +703,6 @@ public sealed partial class AiTutorViewModel : ObservableObject
             _ => SelectedKind
         };
     }
-
-    private static string? NullIfEmpty(string value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
 
     private async Task TryLogAsync(Exception exception, string source)
     {

@@ -54,6 +54,13 @@ public sealed record TutorResponse(
 public sealed record TutorStepEnrichment(string Text, string ProviderKind, string? Model);
 
 /// <summary>
+/// Faz 21 (P21-03) — çözüm koçu için LLM yönlendirmesi. Yalnızca sıradaki
+/// ara adımın ipucunu taşır; çözüm metni veya cevap içermez (içeriyorsa
+/// servis katmanında reddedilir).
+/// </summary>
+public sealed record TutorExerciseCoach(string Hint, string ProviderKind, string? Model);
+
+/// <summary>
 /// Serbest cevap için koçluk geri bildirimi. Kesin doğruluk kararı VERMEZ;
 /// deterministik değerlendirme korunur, bu sınıf yalnızca açıklama/ipucu taşır.
 /// </summary>

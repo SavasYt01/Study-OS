@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** (bu commit) — Faz 0–18 tamamlandı; şema v33, 702 test
+- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (702/702)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v33'a kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (739/739)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v34'a kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -142,3 +142,14 @@
 - [x] Migration eklemeli v31–v33 (eski satırlar korunur, `Phase18AiTutorTests`)
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (702/702 Debug + Release)
+
+## FAZ 21 — TYT/AYT 2.0
+
+- [x] Önkoşulu karşılanmamış ileri konu önerilmez (`PrerequisiteService`, öneri 4. madde filtresi; konu incelemesi engellenmez)
+- [x] Performansa göre rota değişir (`PlacementService`: doğru → `learned` + `review_history(action='placement')` + sıradaki önerilen konu; yanlış → `needs_review` + tekrar + yanlış defter + tekrar önerisi)
+- [x] Ara adım istenir; çözüm baştan verilmez (`SolutionCoachService`: 1. istekte çözüm açılmaz, sonraki isteklerde birer adım; LLM ipucu yalnızca sıradaki adım)
+- [x] Her yanlış kayıtlı, tekrara girer (v34 `question_errors.content_topic_key` + `question_error_details.question_type`; ders/konu/tür filtresi `WrongQuestionService`)
+- [x] Ölçme dürüsttür: sorusuz konu otomatik öğrenildi işaretlenmez; kapsam dışı (öğrenilmiş/tekrar listesinde) konuya cevap kaydı reddedilir; LLM kullanılmaz
+- [x] Migration eklemeli v34 (eski satırlar korunur, `Phase21WrongBookTests`)
+- [x] Release build (0 hata / 0 uyarı)
+- [x] Test raporu (739/739 Debug + Release; `Phase21*` 37 test)

@@ -28,8 +28,16 @@ public sealed record TopicListItem(
     int TotalExerciseCount = 0,
     bool ResourceOpened = false,
     bool VideoWatched = false,
-    bool QuizSolved = false)
+    bool QuizSolved = false,
+    // Faz 21 (P21-01): önkoşulu karşılanmamış konu. Yalnızca öneri/kilit
+    // göstergesi için kullanılır; konu incelemesi engellenmez.
+    bool PrerequisiteLocked = false,
+    string PrerequisiteLabel = "")
 {
+    /// <summary>Liste rozeti: karşılanmamış önkoşul başlıkları; kilit yoksa boş.</summary>
+    public string PrerequisiteBadge =>
+        string.IsNullOrWhiteSpace(PrerequisiteLabel) ? "" : "Önkoşul: " + PrerequisiteLabel;
+
     public LearningStage LearningStage => LearningProgressPolicy.Derive(
         Status,
         ResourceOpened || VideoWatched || QuizSolved || SolvedExerciseCount > 0,

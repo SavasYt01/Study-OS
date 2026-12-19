@@ -44,10 +44,13 @@ public sealed class WrongQuestionService
             conditions.Add("e.subject_id = $subjectId");
             parameters.Add(("$subjectId", filter.SubjectId));
         }
-        if (filter.TopicId is > 0)
+        if (filter.TopicId is > 0 || !string.IsNullOrWhiteSpace(filter.ContentTopicKey))
         {
-            conditions.Add("e.topic_id = $topicId");
+            // Konu grubu seçimi ya kişisel (legacy) konuya ya içerik konusuna
+            // aittir; ikisi birlikte AND ile boş sonuç üretmemeli.
+            conditions.Add("(e.topic_id = $topicId OR e.content_topic_key = $contentTopicKey)");
             parameters.Add(("$topicId", filter.TopicId));
+            parameters.Add(("$contentTopicKey", filter.ContentTopicKey ?? ""));
         }
         if (!string.IsNullOrWhiteSpace(filter.MistakeReason) && filter.MistakeReason != "Tümü")
         {
@@ -58,6 +61,11 @@ public sealed class WrongQuestionService
         {
             conditions.Add("COALESCE(d.difficulty, 'normal') = $difficulty");
             parameters.Add(("$difficulty", WrongQuestionMetadata.DifficultyValue(filter.Difficulty)));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.QuestionType) && filter.QuestionType != "Tümü")
+        {
+            conditions.Add("COALESCE(d.question_type, '') = $questionType");
+            parameters.Add(("$questionType", filter.QuestionType));
         }
         if (filter.Mastery == "Açık")
         {
@@ -82,6 +90,7 @@ public sealed class WrongQuestionService
                     COALESCE(t.name, '') AS topic_name,
                     COALESCE(d.difficulty, 'normal') AS difficulty,
                     d.solution_image_path, d.source,
+                    COALESCE(d.question_type, '') AS question_type,
                     (SELECT COUNT(*) FROM question_error_reviews r WHERE r.error_id = e.id) AS review_count,
                     (SELECT r2.result FROM question_error_reviews r2 WHERE r2.error_id = e.id
                      ORDER BY r2.reviewed_at DESC, r2.id DESC LIMIT 1) AS last_result
@@ -117,6 +126,7 @@ public sealed class WrongQuestionService
                 SolutionImagePath = solutionImage,
                 Difficulty = row.Text("difficulty") ?? WrongQuestionMetadata.Normal,
                 Source = row.Text("source"),
+                QuestionType = row.Text("question_type") ?? "",
                 NextReviewAt = row.Text("next_review_at") ?? "",
                 ReviewIntervalDays = interval,
                 IsMastered = row.Text("is_mastered") == "1",
@@ -158,12 +168,15 @@ public sealed class WrongQuestionService
     public async Task<IReadOnlyList<WrongQuestionTopicGroup>> GetTopicGroupsAsync()    {
         var rows = await _repository.QueryAsync(
             """
-            SELECT e.topic_id, COALESCE(t.name, 'Konu atanmamış') AS topic_name,
-                   COALESCE(s.name, '') AS subject_name, COUNT(*) AS n
+            SELECT e.topic_id, e.content_topic_key,
+                   COALESCE(t.name, ct.title, 'Konu atanmamış') AS topic_name,
+                   COALESCE(s.name, tr.title, '') AS subject_name, COUNT(*) AS n
             FROM question_errors e
             LEFT JOIN topics t ON t.id = e.topic_id
             LEFT JOIN subjects s ON s.id = e.subject_id
-            GROUP BY e.topic_id, t.name, s.name
+            LEFT JOIN content_topics ct ON ct.stable_key = e.content_topic_key
+            LEFT JOIN content_tracks tr ON tr.stable_key = ct.track_key
+            GROUP BY e.topic_id, e.content_topic_key, t.name, ct.title, s.name, tr.title
             ORDER BY subject_name, topic_name;
             """);
         return rows
@@ -171,6 +184,31 @@ public sealed class WrongQuestionService
                 PositiveId(row.Text("topic_id")),
                 row.Text("topic_name") ?? "Konu atanmamış",
                 row.Text("subject_name") ?? "",
+                Convert.ToInt32(row.Number("n")),
+                row.Text("content_topic_key")))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-04): soru türü dağılımı. Açık kayıtların
+    /// <c>question_error_details.question_type</c> değerine göre adedi; türü
+    /// olmayan kayıtlar "Belirtilmedi" altında toplanır.
+    /// </summary>
+    public async Task<IReadOnlyList<WrongQuestionTypeGroup>> GetTypeGroupsAsync()
+    {
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT COALESCE(NULLIF(TRIM(d.question_type), ''), 'Belirtilmedi') AS type,
+                   COUNT(*) AS n
+            FROM question_errors e
+            LEFT JOIN question_error_details d ON d.error_id = e.id
+            WHERE COALESCE(e.is_mastered, 0) = 0
+            GROUP BY type
+            ORDER BY n DESC, type;
+            """);
+        return rows
+            .Select(row => new WrongQuestionTypeGroup(
+                row.Text("type") ?? WrongQuestionMetadata.TypeUnspecified,
                 Convert.ToInt32(row.Number("n"))))
             .ToList();
     }
@@ -455,19 +493,27 @@ public sealed class WrongQuestionService
         await db.ExecuteAsync(
             """
             INSERT INTO question_error_details
-                (error_id, difficulty, solution_image_path, source, updated_at)
-            VALUES ($id, $difficulty, $solution, $source, CURRENT_TIMESTAMP)
+                (error_id, difficulty, solution_image_path, source, question_type, updated_at)
+            VALUES ($id, $difficulty, $solution, $source, $type, CURRENT_TIMESTAMP)
             ON CONFLICT(error_id) DO UPDATE SET
                 difficulty = excluded.difficulty,
                 solution_image_path = excluded.solution_image_path,
                 source = excluded.source,
+                question_type = CASE
+                    WHEN excluded.question_type = '' THEN question_error_details.question_type
+                    ELSE excluded.question_type END,
                 updated_at = CURRENT_TIMESTAMP;
             """,
             ("$id", id),
             ("$difficulty", NormalizeDifficulty(draft.Difficulty)),
             ("$solution", solutionImage is null ? DBNull.Value : solutionImage),
-            ("$source", NullIfBlank(draft.Source)));
+            ("$source", NullIfBlank(draft.Source)),
+            ("$type", NormalizeQuestionType(draft.QuestionType)));
     }
+
+    /// <summary>Tür alanı boş bırakıldığında mevcut değer korunur; yalnızca dolu yazılır.</summary>
+    private static string NormalizeQuestionType(string? questionType) =>
+        string.IsNullOrWhiteSpace(questionType) ? "" : questionType.Trim();
 
     private static async Task SyncLegacyScheduleAsync(
         EntityRepository db, long id, bool mastered, string due, int interval)

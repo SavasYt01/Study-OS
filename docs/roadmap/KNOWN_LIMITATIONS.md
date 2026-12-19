@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** (bu commit) — Faz 0–18 tamamlandı; şema v33, 702 test
+- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI
@@ -69,7 +69,7 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.10.0, 702 test, şema v33).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.11.0, 739 test, şema v34).
 - `docs/archive/` altındaki tarihi raporlar (PHASE_0_REPORT vb.) **güncel değildir**; bilinçli olarak arşivlendi.
-- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–18 kanıtı
+- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–18 ve faz 21 kanıtı
   test dosyaları ve `PHASE_STATUS.md` üzerinden izlenir.

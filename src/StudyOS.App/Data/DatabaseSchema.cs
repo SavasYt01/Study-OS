@@ -40,7 +40,9 @@ public static class DatabaseSchema
     public const int Version31 = 31;
     public const int Version32 = 32;
     public const int Version33 = 33;
-    public const int CurrentVersion = Version33;
+    /// <summary>Faz 21: yanlış defteri ders/konu/tür kırılımı (eklemeli ALTER).</summary>
+    public const int Version34 = 34;
+    public const int CurrentVersion = Version34;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1447,6 +1449,20 @@ public static class DatabaseSchema
     public static readonly string[] Version33Tables =
         [];
 
+    /// <summary>
+    /// Faz 21 (P21-04) — yanlış defteri analizi. İçerik kaynaklı yanlışlar için
+    /// konu anahtarı ve her yanlış için soru türü eklenir. Yalnızca eklemeli
+    /// ALTER/CREATE içerir; mevcut satırlar ve sütunlar değişmez.
+    /// </summary>
+    public const string Version34Script = """
+        ALTER TABLE question_errors ADD COLUMN content_topic_key TEXT NULL;
+        ALTER TABLE question_error_details ADD COLUMN question_type TEXT NOT NULL DEFAULT '';
+        CREATE INDEX IF NOT EXISTS ix_errors_content_topic ON question_errors(content_topic_key);
+        """;
+
+    public static readonly string[] Version34Tables =
+        [];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1499,6 +1515,7 @@ public static class DatabaseSchema
         "ux_topic_content_links_pair", "ix_topic_content_links_content",
         "ix_session_task_links_task", "ix_task_plan_details_priority",
         "ix_error_reviews_error_date", "ix_error_reviews_next_date", "ix_error_details_difficulty",
+        "ix_errors_content_topic",
         "ix_irregular_verbs_base", "ix_reading_texts_level", "ix_reading_questions_text",
         "ix_lab_attempts_module", "ix_pdf_bookmarks_item", "ix_pdf_annotations_item_page",
         "ix_habit_completions_habit", "ix_reminders_active",

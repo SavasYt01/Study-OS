@@ -533,7 +533,9 @@ public sealed class EducationContentService(EntityRepository repository)
         if (!isCorrect && !string.IsNullOrEmpty(topicKey))
         {
             await UpsertReviewItemAsync(db, itemKey, "quiz_question", topicKey, questionId, prompt, reason);
-            await UpsertWrongBookAsync(db, questionId, prompt, reason, explanation);
+            await UpsertWrongBookAsync(
+                db, questionId, itemKey, prompt, reason, explanation,
+                topicKey, WrongQuestionMetadata.TypeMultipleChoice, "Mini test");
             await db.InsertAsync("review_history", new Dictionary<string, object?>
             {
                 ["topic_key"] = topicKey,
@@ -947,7 +949,7 @@ public sealed class EducationContentService(EntityRepository repository)
 
     private async Task UpsertReviewItemAsync(
         EntityRepository db,
-        string itemKey, string itemType, string topicKey, long questionId, string prompt, string reason)
+        string itemKey, string itemType, string topicKey, long? questionId, string prompt, string reason)
     {
         var guidance = ReviewSchedulingService.Guidance(reason);
         await db.ExecuteAsync(
@@ -1036,13 +1038,20 @@ public sealed class EducationContentService(EntityRepository repository)
         }
     }
 
+    /// <summary>
+    /// Faz 21 (P21-04): yanlış kaydını yanlış defterine işler. İçerik kaynağına
+    /// göre ders/konu (<c>topic_content_links</c> üzerinden kişisel eşleşme) ve
+    /// soru türü birlikte yazılır; böylece her yanlış ders/konu/tür kırılımına girer.
+    /// </summary>
     private async Task UpsertWrongBookAsync(
-        EntityRepository db, long questionId, string prompt, string reason, string explanation)
+        EntityRepository db, long? questionId, string itemKey, string prompt, string reason,
+        string explanation, string contentTopicKey, string questionType, string source)
     {
-        var itemKey = $"quiz:{questionId}";
         var ids = await FindQuestionErrorIdsAsync(db, questionId, itemKey, prompt);
         var guidance = ReviewSchedulingService.Guidance(reason);
         var generated = BuildGeneratedSolutionNote(explanation, guidance);
+        var (subjectId, topicId) = await ResolveLegacyScopeAsync(db, contentTopicKey);
+
         if (ids.Count > 0)
         {
             var (placeholders, parameters) = BuildInClause(ids);
@@ -1050,15 +1059,22 @@ public sealed class EducationContentService(EntityRepository repository)
             all.Add(("$reason", reason));
             all.Add(("$generated", generated));
             all.Add(("$guidance", guidance));
+            all.Add(("$contentKey", NullIfBlank(contentTopicKey)));
+            all.Add(("$subjectId", subjectId));
+            all.Add(("$topicId", topicId));
             await db.ExecuteAsync(
                 $"""
                 UPDATE question_errors SET mistake_reason = $reason,
                     solution_note = {SolutionNoteCaseSql},
+                    content_topic_key = COALESCE(content_topic_key, $contentKey),
+                    subject_id = COALESCE(subject_id, $subjectId),
+                    topic_id = COALESCE(topic_id, $topicId),
                     next_review_at = datetime('now', '+1 day'),
                     review_interval_days = 1, is_mastered = 0
                 WHERE id IN ({placeholders});
                 """,
                 all.ToArray());
+            await EnsureQuestionTypeAsync(db, ids, questionType, source);
             await EnsureLinksAsync(db, ids, questionId, itemKey);
             return;
         }
@@ -1068,15 +1084,121 @@ public sealed class EducationContentService(EntityRepository repository)
             ["question_text"] = prompt,
             ["mistake_reason"] = reason,
             ["solution_note"] = generated,
+            ["content_topic_key"] = NullIfBlank(contentTopicKey),
+            ["subject_id"] = subjectId is long resolvedSubject ? resolvedSubject : DBNull.Value,
+            ["topic_id"] = topicId is long resolvedTopic ? resolvedTopic : DBNull.Value,
             ["next_review_at"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss"),
             ["review_interval_days"] = 1,
             ["is_mastered"] = 0
         });
+        await EnsureQuestionTypeAsync(db, [newId], questionType, source);
         await EnsureLinksAsync(db, [newId], questionId, itemKey);
+    }
+
+    /// <summary>
+    /// İçerik konusunu kişisel (legacy) konu/ders kimliğine eşler. Eşleşme yoksa
+    /// (kullanıcı hiç bağlamamışsa) kimlikler null kalır; zorla eşleştirme yapılmaz.
+    /// </summary>
+    private static async Task<(long? SubjectId, long? TopicId)> ResolveLegacyScopeAsync(
+        EntityRepository db, string contentTopicKey)
+    {
+        if (string.IsNullOrWhiteSpace(contentTopicKey))
+        {
+            return (null, null);
+        }
+
+        var rows = await db.QueryAsync(
+            """
+            SELECT t.subject_id AS subject_id, l.topic_id AS topic_id
+            FROM topic_content_links l
+            LEFT JOIN topics t ON t.id = l.topic_id
+            WHERE l.content_topic_key = $key
+            ORDER BY l.sort_order, l.topic_id
+            LIMIT 1;
+            """,
+            ("$key", contentTopicKey));
+        if (rows.Count == 0)
+        {
+            return (null, null);
+        }
+
+        var subject = rows[0].Number("subject_id");
+        var topic = rows[0].Number("topic_id");
+        return (subject == 0 ? null : Convert.ToInt64(subject),
+            topic == 0 ? null : Convert.ToInt64(topic));
+    }
+
+    /// <summary>Soru türü ve kaynağı yanlış defteri yan tablosuna yazar (idempotent).</summary>
+    private static async Task EnsureQuestionTypeAsync(
+        EntityRepository db, IReadOnlyList<long> ids, string questionType, string source)
+    {
+        var type = string.IsNullOrWhiteSpace(questionType) ? "" : questionType.Trim();
+        foreach (var id in ids)
+        {
+            await db.ExecuteAsync(
+                """
+                INSERT INTO question_error_details
+                    (error_id, question_type, source, updated_at)
+                VALUES ($id, $type, $source, CURRENT_TIMESTAMP)
+                ON CONFLICT(error_id) DO UPDATE SET
+                    question_type = CASE
+                        WHEN excluded.question_type = '' THEN question_error_details.question_type
+                        ELSE excluded.question_type END,
+                    source = COALESCE(excluded.source, question_error_details.source),
+                    updated_at = CURRENT_TIMESTAMP;
+                """,
+                ("$id", id), ("$type", type), ("$source", NullIfBlank(source)));
+        }
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-04): alıştırma yanlışını yanlış defterine VE tekrar planına işler.
+    /// "Her yanlış kayıtlı, tekrara girer" kuralı mini test dışında alıştırmalar
+    /// için de geçerlidir; kayıt konu anahtarı ve "Açık uçlu" türüyle tutulur.
+    /// </summary>
+    public async Task RecordExerciseWrongAsync(
+        string topicKey, string exerciseKey, string prompt, string? solution)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey))
+        {
+            throw new ArgumentException("Konu anahtarı boş olamaz.", nameof(topicKey));
+        }
+
+        if (string.IsNullOrWhiteSpace(exerciseKey))
+        {
+            throw new ArgumentException("Alıştırma anahtarı boş olamaz.", nameof(exerciseKey));
+        }
+
+        var itemKey = $"exercise:{exerciseKey}";
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                """
+                UPDATE topic_progress SET status = 'needs_review', updated_at = CURRENT_TIMESTAMP
+                WHERE topic_key = $key;
+                """,
+                ("$key", topicKey));
+            await UpsertReviewItemAsync(
+                db, itemKey, "topic", topicKey, null, prompt, "Bilinmiyor");
+            await UpsertWrongBookAsync(
+                db, null, itemKey, prompt, "Bilinmiyor", solution ?? "",
+                topicKey, WrongQuestionMetadata.TypeOpenEnded, "Alıştırma");
+            await db.InsertAsync("review_history", new Dictionary<string, object?>
+            {
+                ["topic_key"] = topicKey,
+                ["action"] = "exercise_wrong",
+                ["note"] = prompt
+            });
+        });
     }
 
     private static string BuildGeneratedSolutionNote(string? explanation, string guidance) =>
         string.IsNullOrWhiteSpace(explanation) ? guidance : explanation + Environment.NewLine + guidance;
+
+    /// <summary>Boş metin SQL'e NULL yazılır; yalnızca dolu değer saklanır.</summary>
+    private static object? NullIfBlank(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
 
     private async Task MasterReviewItemAsync(EntityRepository db, string itemKey)
     {

@@ -42,6 +42,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
     [ObservableProperty] private string selectedReason = "Tümü";
     [ObservableProperty] private string selectedDifficulty = "Tümü";
     [ObservableProperty] private string selectedMastery = "Tümü";
+    // Faz 21 (P21-04): soru türü filtresi ve içerik konusu filtresi.
+    [ObservableProperty] private string selectedQuestionType = "Tümü";
+    [ObservableProperty] private string? selectedContentTopicKey;
     [ObservableProperty] private IReadOnlyList<WrongQuestionLookupOption> subjects = [];
     [ObservableProperty] private IReadOnlyList<WrongQuestionLookupOption> topics = [];
     [ObservableProperty] private IReadOnlyList<WrongQuestionTopicGroup> topicGroups = [];
@@ -50,8 +53,10 @@ public sealed partial class WrongBookViewModel : ObservableObject
     public ObservableCollection<WrongQuestionItem> Items { get; } = [];
     [ObservableProperty] private WrongQuestionItem? selectedItem;
     [ObservableProperty] private IReadOnlyList<WrongReasonSummaryRow> reasonSummary = [];
+    [ObservableProperty] private IReadOnlyList<WrongQuestionTypeGroup> typeSummary = [];
 
     public bool HasReasonSummary => ReasonSummary.Count > 0;
+    public bool HasTypeSummary => TypeSummary.Count > 0;
 
     [ObservableProperty] private bool isNew = true;
     [ObservableProperty] private long editingId;
@@ -61,6 +66,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
     [ObservableProperty] private string questionText = "";
     [ObservableProperty] private string mistakeReason = "Bilinmiyor";
     [ObservableProperty] private string difficulty = "Orta";
+    [ObservableProperty] private string editQuestionType = WrongQuestionMetadata.TypeUnspecified;
     [ObservableProperty] private string source = "";
     [ObservableProperty] private string solutionNote = "";
     [ObservableProperty] private DateTime? editNextReviewDate = DateTime.Today.AddDays(1);
@@ -97,6 +103,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
     public IReadOnlyList<string> DifficultyOptions =>
         ["Tümü", .. WrongQuestionMetadata.DifficultyOptions];
     public IReadOnlyList<string> EditDifficultyOptions => WrongQuestionMetadata.DifficultyOptions;
+    public IReadOnlyList<string> QuestionTypeOptions =>
+        ["Tümü", .. WrongQuestionMetadata.QuestionTypeOptions];
+    public IReadOnlyList<string> EditQuestionTypeOptions => WrongQuestionMetadata.QuestionTypeOptions;
     public IReadOnlyList<string> MasteryOptions => WrongQuestionMetadata.MasteryOptions;
     public IReadOnlyList<string> ReviewResultOptions => WrongQuestionMetadata.ResultOptions;
 
@@ -136,8 +145,14 @@ public sealed partial class WrongBookViewModel : ObservableObject
     partial void OnSelectedReasonChanged(string value) => TriggerFilterLoad();
     partial void OnSelectedDifficultyChanged(string value) => TriggerFilterLoad();
     partial void OnSelectedMasteryChanged(string value) => TriggerFilterLoad();
+    partial void OnSelectedQuestionTypeChanged(string value) => TriggerFilterLoad();
     partial void OnSelectedSubjectChanged(WrongQuestionLookupOption? value) => TriggerFilterLoad();
-    partial void OnSelectedTopicChanged(WrongQuestionLookupOption? value) => TriggerFilterLoad();
+    partial void OnSelectedTopicChanged(WrongQuestionLookupOption? value)
+    {
+        // Elle seçilen kişisel konu, içerik konusu filtresini geçersiz kılar.
+        SelectedContentTopicKey = null;
+        TriggerFilterLoad();
+    }
 
     partial void OnEditSubjectChanged(WrongQuestionLookupOption? value)
     {
@@ -212,7 +227,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
                 SelectedTopic?.Value,
                 SelectedReason,
                 SelectedDifficulty,
-                SelectedMastery);
+                SelectedMastery,
+                SelectedQuestionType,
+                SelectedContentTopicKey);
             var items = await _service.ListAsync(filter);
 
             foreach (var item in Items) item.PropertyChanged -= OnItemPropertyChanged;
@@ -229,6 +246,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
             // adetleri. Filtreden bağımsızdır; genel tabloyu gösterir.
             ReasonSummary = await _service.GetReasonSummaryAsync();
             OnPropertyChanged(nameof(HasReasonSummary));
+            // Faz 21 (P21-04): soru türü dağılımı (ders/konu/tür analizinin üçüncü ayağı).
+            TypeSummary = await _service.GetTypeGroupsAsync();
+            OnPropertyChanged(nameof(HasTypeSummary));
             OnPropertyChanged(nameof(IsEmpty));
             OnPropertyChanged(nameof(ItemCountLabel));
             OnPropertyChanged(nameof(SelectedForPrintCount));
@@ -334,6 +354,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         QuestionText = item.QuestionText;
         MistakeReason = string.IsNullOrWhiteSpace(item.MistakeReason) ? "Bilinmiyor" : item.MistakeReason;
         Difficulty = item.DifficultyLabel;
+        EditQuestionType = item.TypeLabel;
         Source = item.Source ?? "";
         SolutionNote = item.SolutionNote;
         EditNextReviewDate = DateTime.TryParse(item.NextReviewAt, out var due)
@@ -367,6 +388,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         QuestionText = "";
         MistakeReason = "Bilinmiyor";
         Difficulty = "Orta";
+        EditQuestionType = WrongQuestionMetadata.TypeUnspecified;
         Source = "";
         SolutionNote = "";
         EditNextReviewDate = DateTime.Today.AddDays(1);
@@ -407,6 +429,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
             SelectedReason = "Tümü";
             SelectedDifficulty = "Tümü";
             SelectedMastery = "Tümü";
+            SelectedQuestionType = "Tümü";
+            SelectedContentTopicKey = null;
+            SelectedTopicGroup = null;
         }
         finally
         {
@@ -422,7 +447,12 @@ public sealed partial class WrongBookViewModel : ObservableObject
         _suppressFilters = true;
         try
         {
-            SelectedTopic = new WrongQuestionLookupOption(group.TopicId, group.TopicName);
+            // Kişisel konu grubu KONU listesine; içerik konu grubu yalnızca
+            // içerik anahtarına bağlanır (iki filtre birlikte AND üretmez).
+            SelectedTopic = group.TopicId is not null
+                ? new WrongQuestionLookupOption(group.TopicId, group.TopicName)
+                : Topics.FirstOrDefault();
+            SelectedContentTopicKey = group.ContentTopicKey;
             SelectedTopicGroup = group;
         }
         finally
@@ -492,7 +522,8 @@ public sealed partial class WrongBookViewModel : ObservableObject
             (EditNextReviewDate ?? DateTime.Today.AddDays(1))
                 .ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
             interval,
-            EditIsMastered);
+            EditIsMastered,
+            string.IsNullOrWhiteSpace(EditQuestionType) ? null : EditQuestionType.Trim());
 
         long savedId;
         if (EditingId == 0)

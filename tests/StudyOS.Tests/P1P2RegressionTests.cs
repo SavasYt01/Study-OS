@@ -257,7 +257,7 @@ public class P1P2RegressionTests
             ["Views/DashboardView.xaml"] = ["ToggleSession", "ResetRecoveredSession", "ToggleTask", "StartTaskSession"],
             ["Views/PlannerView.xaml"] = ["PreviousWeek", "ThisWeek", "NextWeek", "PreviewReplan", "ReplanMessage", "ReplanSuggestion", "ApplyReplan", "RejectReplan"],
             ["Views/ModuleView.xaml"] = ["ArchiveItem", "RestoreItem", "DeleteItem", "SaveModuleItem", "CancelModuleEdit", "RefreshModule"],
-            ["Views/LearningHubView.xaml"] = ["QuizChoices", "CheckQuiz", "SaveErrorReason", "TopicNote", "SaveTopicNote", "ExerciseCopyCode"],
+            ["Views/LearningHubView.xaml"] = ["QuizChoices", "CheckQuiz", "SaveErrorReason", "TopicNote", "SaveTopicNote", "ExerciseCopyCode", "StartPlacement", "CheckPlacement"],
             ["Views/ResourceCatalogView.xaml"] = ["ResourceSearch", "ResourceSubjectFilter", "FavoritesOnly", "ApplyResourceFilters", "ClearResourceFilters", "OpenResource", "ToggleResourceFavorite"],
             ["Views/SettingsView.xaml"] = ["ProfileEdit", "CreateBackup", "RestoreBackup"],
             ["Views/OnboardingWindow.xaml"] = ["SetupDefer", "SetupBack", "SetupNext", "SetupSave"]

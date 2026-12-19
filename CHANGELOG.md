@@ -1,5 +1,19 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.11.0 - TYT/AYT 2.0 (Faz 21)
+
+### Yeni özellikler
+- **Kazanım/önkoşul modeli (P21-01)** - `PrerequisiteService`: `content_topics.prerequisites` metni kural üretir (boş/"yok" → kural yok; metinde önceki konu başlığı → metin kuralı; yoksa sıralı kural). Kilit yalnızca öneri/rozet/uyarıyı etkiler; konu incelemesi engellenmez. "Şimdi ne çalışmalıyım?" önerisi önkoşulu karşılanmamış ileri konuyu atlar
+- **Ölçme-first başlangıç seviyesi (P21-02)** - `PlacementService`: rotanın konuları sırayla ölçülür. Doğru cevap konuyu öğrenildi sayar (`topic_progress.status='learned'` + `review_history(action='placement')`) ve rota sıradaki konuya döner; yanlış cevap mevcut tekrar/yanlış defteri akışına girer ve öneri tekrar tarafına döner. Sorusuz konu dürüst notla gösterilir, otomatik işaretlenemez; öğrenilmiş/tekrar listesindeki konuya cevap kaydı reddedilir. `LearningHubView` "Başlangıç seviyesi ölçümü" kartı
+- **Adım adım çözüm koçu (P21-03)** - `SolutionCoachService` deterministik çekirdek: ilk istekte çözümün hiçbir adımı açılmaz, sonraki isteklerde birer adım açılır; `ITutorOrchestrator.CoachExerciseAsync` LLM varsa yalnızca sıradaki adım ipucu ekler (çözüm baştan verilmez), yoksa deterministik mesaj kalır. `ExerciseViewModel` "Çözüm Koçu" + LearningHub butonu
+- **Soru/wrong-book analizi (P21-04)** - Her yanlış kayıtlı: quiz yanlışı çoktan seçme/"Mini test", alıştırma yanlışı açık uçlu/"Alıştırma" türüyle `question_errors`'a işlenir; eski kayıtlar `topic_content_links` üzerinden eşlenir; ders/konu/tür filtreli analiz `WrongQuestionService` ile Yanlışlar ekranında
+
+### Veritabanı
+- Şema v34'e yükseldi; migration eklemeli ve veri koruyucu (`question_errors.content_topic_key` + `ix_errors_content_topic`, `question_error_details.question_type` DEFAULT '')
+
+### Testler
+- 739 xUnit testi başarılı (Debug ve Release); yeni `Phase21PrerequisiteTests`, `Phase21WrongBookTests`, `Phase21SolutionCoachTests`, `Phase21PlacementTests` (toplam 37 Phase21 testi) izole TempDatabase kullanır, gerçek ağ çağrısı yapmaz
+
 ## v0.10.0 - Gerçek AI Öğretmen (Faz 18)
 
 ### Yeni özellikler

@@ -57,9 +57,9 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 ### Teknik Özellikler
 
 - **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v33)
+- **Sürüm yönetimi** - Eklemeli migration (v1→v34)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 702 xUnit testi, izole TempDatabase
+- **Testler** - 739 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -159,11 +159,12 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 702/702 test geçti
+**Sonuç:** 739/739 test geçti
 
 ### Test Kategorileri
-- MigrationTests (v1→v33)
+- MigrationTests (v1→v34)
 - Phase18AiTutorTests (öğretmen orkestratörü, fallback, hafıza)
+- Phase21PrerequisiteTests, Phase21PlacementTests, Phase21SolutionCoachTests, Phase21WrongBookTests
 - WrongQuestionTests, SrsConsistencyTests
 - ExamAnalyticsTests, AcademicCoachTests, MaterialStudyTests
 - HabitTests, ReminderTests, FocusRoomTests

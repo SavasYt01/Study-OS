@@ -1,3 +1,5 @@
+using StudyOS.App.Models;
+
 namespace StudyOS.App.Services.Learning.Tutor;
 
 /// <summary>
@@ -30,6 +32,17 @@ public interface ITutorOrchestrator
         string topicKey, TeachingStep step, string studentAnswer,
         TeachingEvaluation evaluation, string preferredProvider,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Faz 21 (P21-03) — adım adım çözüm koçu için isteğe bağlı LLM yönlendirmesi.
+    /// Yalnızca sıradaki ara adımın ipucunu üretir; çözümü baştan vermesi
+    /// prompt'ta yasaklanır ve <see cref="SolutionCoachService.LooksLikeFullSolution"/>
+    /// ile deterministik olarak reddedilir. Çevrimdışı sağlayıcıda null döner —
+    /// bu durumda deterministik SolutionCoachService ipucu kullanılır.
+    /// </summary>
+    Task<TutorExerciseCoach?> CoachExerciseAsync(
+        string topicKey, LessonExerciseItem exercise, int revealLevel,
+        string preferredProvider, CancellationToken cancellationToken = default);
 
     /// <summary>Açık (veya en son açık) sohbet oturumunu bulur; yoksa yeni oluşturur.</summary>
     Task<TutorChatSession> GetOrCreateActiveSessionAsync(

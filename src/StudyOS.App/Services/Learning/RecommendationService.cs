@@ -24,11 +24,12 @@ public sealed record LearningRecommendation(
 ///  1. Vadesi gelen tekrarı olan konu (learning_review_items, en eski due).
 ///  2. Needs_review durumundaki konu (topic_progress).
 ///  3. Yarım kalmış konu (in_progress; learning_sessions açık oturum önceliklidir).
-///  4. Hiç başlanmamış konu (sıralamada ilk).
+///  4. Hiç başlanmamış konu (sıralamada ilk; önkoşulu karşılanmamış konu atlanır — Faz 21).
 /// Öneri bulunamazsa null döner — uydurma öneri yapılmaz.
 /// </summary>
 public sealed class RecommendationService(EntityRepository entities)
 {
+    private readonly PrerequisiteService _prerequisites = new(entities);
     public async Task<LearningRecommendation?> GetRecommendationAsync(
         CancellationToken cancellationToken = default, DateTime? nowUtc = null)
     {
@@ -92,21 +93,38 @@ public sealed class RecommendationService(EntityRepository entities)
                 "standard", inProgressRows[0].Text("track_key"));
         }
 
-        // 4) Hiç başlanmamış ilk konu (takip sırasına göre).
+        // 4) Hiç başlanmamış ilk konu (takip sırasına göre). Faz 21 (P21-01):
+        // önkoşulu karşılanmamış ileri konu önerilmez; sıra ilk uygun konuda durur.
         var freshRows = await entities.QueryAsync(
             """
             SELECT c.stable_key, c.title, c.track_key
             FROM content_topics c
             LEFT JOIN topic_progress p ON p.topic_key = c.stable_key
             WHERE p.topic_key IS NULL
-            ORDER BY c.track_key, c.id LIMIT 1;
+            ORDER BY c.track_key, c.id
+            LIMIT 200;
             """);
-        if (freshRows.Count > 0)
+        var statesByTrack = new Dictionary<string, IReadOnlyDictionary<string, TopicPrerequisiteState>>(
+            StringComparer.Ordinal);
+        foreach (var row in freshRows)
         {
+            var trackKey = row.Text("track_key") ?? "";
+            if (!statesByTrack.TryGetValue(trackKey, out var states))
+            {
+                states = await _prerequisites.ResolveTrackAsync(trackKey);
+                statesByTrack[trackKey] = states;
+            }
+
+            var topicKey = row.Text("stable_key") ?? "";
+            if (states.TryGetValue(topicKey, out var state) && state.IsLocked)
+            {
+                continue;
+            }
+
             return new LearningRecommendation(
-                freshRows[0].Text("stable_key"), freshRows[0].Text("title") ?? "",
+                topicKey, row.Text("title") ?? "",
                 "Yeni konu; standart bir dersle başlamak uygun.",
-                "standard", freshRows[0].Text("track_key"));
+                "standard", trackKey);
         }
 
         return null;

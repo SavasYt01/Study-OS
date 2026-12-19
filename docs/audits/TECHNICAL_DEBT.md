@@ -1,6 +1,6 @@
 # Technical Debt Register
 
-- **HEAD:** (bu commit) — Faz 0–18 tamamlandı; şema v33, 702 test
+- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test
 - **Tarih:** 2026-12-15
 - **Sıralama:** P0 (kritik) → P4 (iyileştirme)
 

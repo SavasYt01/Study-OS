@@ -21,6 +21,8 @@ public sealed partial class WrongQuestionItem : ObservableObject
     public string? SolutionImagePath { get; init; }
     public string Difficulty { get; init; } = WrongQuestionMetadata.Normal;
     public string? Source { get; init; }
+    /// <summary>Faz 21 (P21-04): soru türü (ör. "Çoktan seçmeli", "Açık uçlu").</summary>
+    public string QuestionType { get; init; } = WrongQuestionMetadata.TypeUnspecified;
     public string NextReviewAt { get; init; } = "";
     public int ReviewIntervalDays { get; init; } = 1;
     public bool IsMastered { get; init; }
@@ -35,6 +37,9 @@ public sealed partial class WrongQuestionItem : ObservableObject
     public bool HasQuestionImage => !string.IsNullOrWhiteSpace(QuestionImageAbsolutePath);
     public bool HasSolutionImage => !string.IsNullOrWhiteSpace(SolutionImageAbsolutePath);
     public string DifficultyLabel => WrongQuestionMetadata.DifficultyLabel(Difficulty);
+    public string TypeLabel => string.IsNullOrWhiteSpace(QuestionType)
+        ? WrongQuestionMetadata.TypeUnspecified
+        : QuestionType;
     public string MasteryLabel => IsMastered ? "Ustalaşıldı" : "Açık";
     public string LastResultLabel => WrongQuestionMetadata.ResultLabel(LastResult);
     public string ReviewStatusLabel => IsMastered
@@ -43,7 +48,7 @@ public sealed partial class WrongQuestionItem : ObservableObject
     public string SummaryLine =>
         $"{(string.IsNullOrWhiteSpace(SubjectName) ? "Ders yok" : SubjectName)} · " +
         $"{(string.IsNullOrWhiteSpace(TopicName) ? "Konu yok" : TopicName)} · " +
-        $"{DifficultyLabel} · {MasteryLabel}";
+        $"{DifficultyLabel} · {TypeLabel} · {MasteryLabel}";
     public string DetailLine =>
         $"{MistakeReason} · {ReviewCount} tekrar · {ReviewStatusLabel}";
 
@@ -79,7 +84,8 @@ public sealed record WrongQuestionTopicGroup(
     long? TopicId,
     string TopicName,
     string SubjectName,
-    int Count)
+    int Count,
+    string? ContentTopicKey = null)
 {
     public string Display => $"{TopicName} ({Count})";
     public string Detail => string.IsNullOrWhiteSpace(SubjectName)
@@ -95,13 +101,21 @@ public sealed record WrongReasonSummaryRow(string Reason, int Count)
     public string Display => $"{Reason} ({Count})";
 }
 
+/// <summary>Faz 21 (P21-04): açık yanlışların soru türüne göre adeti.</summary>
+public sealed record WrongQuestionTypeGroup(string Type, int Count)
+{
+    public string Display => $"{Type} ({Count})";
+}
+
 public sealed record WrongQuestionFilter(
     string SearchText = "",
     long? SubjectId = null,
     long? TopicId = null,
     string MistakeReason = "",
     string Difficulty = "",
-    string Mastery = "");
+    string Mastery = "",
+    string QuestionType = "",
+    string? ContentTopicKey = null);
 
 public sealed record WrongQuestionDraft(
     string? QuestionText,
@@ -113,7 +127,8 @@ public sealed record WrongQuestionDraft(
     string? Source,
     string NextReviewAt,
     int ReviewIntervalDays,
-    bool IsMastered);
+    bool IsMastered,
+    string? QuestionType = null);
 
 public static class WrongQuestionMetadata
 {
@@ -124,6 +139,12 @@ public static class WrongQuestionMetadata
     public const string Success = "success";
     public const string Partial = "partial";
     public const string Fail = "fail";
+
+    // Faz 21 (P21-04): soru türleri. Değerler doğrudan Türkçe etikettir
+    // (mistake_reason ile aynı desen); analiz gruplaması bu değeri kullanır.
+    public const string TypeMultipleChoice = "Çoktan seçmeli";
+    public const string TypeOpenEnded = "Açık uçlu";
+    public const string TypeUnspecified = "Belirtilmedi";
 
     public static string DifficultyLabel(string? difficulty) => difficulty switch
     {
@@ -157,6 +178,8 @@ public static class WrongQuestionMetadata
     }
 
     public static readonly string[] DifficultyOptions = ["Kolay", "Orta", "Zor"];
+    public static readonly string[] QuestionTypeOptions =
+        [TypeMultipleChoice, TypeOpenEnded, TypeUnspecified];
     public static readonly string[] ResultOptions = ["Başarılı", "Kısmi", "Başarısız"];
     public static readonly string[] MasteryOptions = ["Tümü", "Açık", "Ustalaşıldı", "Bugün tekrar"];
 }

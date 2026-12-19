@@ -179,8 +179,60 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         }
     }
 
-    public async Task<TutorChatSession> GetOrCreateActiveSessionAsync(
-        string? topicKey, string mode, string providerPreference)
+    /// <summary>
+    /// Faz 21 (P21-03) — çözüm koçu ipucu. Çevrimdışı sağlayıcıda null döner
+    /// (deterministik SolutionCoachService ipucu kullanılır; sahte AI üretilmez).
+    /// Model çözümü baştan verirse yanıt <see cref="SolutionCoachService.LooksLikeFullSolution"/>
+    /// ile reddedilir ve null dönülür.
+    /// </summary>
+    public async Task<TutorExerciseCoach?> CoachExerciseAsync(
+        string topicKey, LessonExerciseItem exercise, int revealLevel,
+        string preferredProvider, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        if (preferredProvider == OfflineTutorProvider.KindName)
+        {
+            return null; // Kural tabanlı modda sahte "AI ipucu" üretilmez.
+        }
+
+        var steps = SolutionCoachService.SplitSteps(exercise.Solution);
+        var detail = string.IsNullOrWhiteSpace(topicKey) ? null : await _content.GetTopicAsync(topicKey);
+        var system = TutorPromptBuilder.BuildSystemPrompt(
+            detail is null ? string.Empty : Truncate(TeachingContextBuilder.BuildContextText(detail), 2500),
+            TutorRequest.ModeGuided);
+        var user = TutorPromptBuilder.BuildSolutionCoachPrompt(
+            detail?.Title ?? topicKey, exercise, revealLevel, steps.Count);
+
+        try
+        {
+            var answer = await _providers.AskChatAsync(
+                preferredProvider, system, [ChatTurn.User(user)], await _studentContext.BuildAsync(),
+                cancellationToken);
+            if (answer.ProviderKind == OfflineTutorProvider.KindName ||
+                string.IsNullOrWhiteSpace(answer.Answer))
+            {
+                return null;
+            }
+
+            var hint = answer.Answer.Trim();
+            if (SolutionCoachService.LooksLikeFullSolution(hint, exercise.Solution))
+            {
+                return null; // Çözüm baştan verildi: deterministik koç akışı korunur.
+            }
+
+            return new TutorExerciseCoach(hint, answer.ProviderKind, answer.Model);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null; // Koçluk isteğe bağlıdır; hata ders akışını bozmaz.
+        }
+    }
+
+    public async Task<TutorChatSession> GetOrCreateActiveSessionAsync(        string? topicKey, string mode, string providerPreference)
     {
         var rows = await _repository.QueryAsync(
             """

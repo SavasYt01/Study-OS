@@ -109,6 +109,15 @@
                                           Style="{StaticResource FieldComboBoxStyle}" Margin="0"
                                           AutomationProperties.AutomationId="WrongBookFilterMastery" />
                             </StackPanel>
+                            <!-- Faz 21 (P21-04): soru türü filtresi (ders/konu/tür analizi) -->
+                            <StackPanel Margin="0,0,0,6">
+                                <TextBlock Text="TÜR" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox ItemsSource="{Binding QuestionTypeOptions}"
+                                          SelectedItem="{Binding SelectedQuestionType}"
+                                          Style="{StaticResource FieldComboBoxStyle}" Margin="0"
+                                          ToolTip="Soru türüne göre filtrele (çoktan seçmeli, açık uçlu)"
+                                          AutomationProperties.AutomationId="WrongBookFilterQuestionType" />
+                            </StackPanel>
                         </UniformGrid>
 
                         <ItemsControl ItemsSource="{Binding ReasonSummary}" Margin="{StaticResource SpacingTop8}"
@@ -122,6 +131,28 @@
                                 <DataTemplate>
                                     <Border Style="{StaticResource PillStyle}" Margin="0,0,6,6"
                                             ToolTip="Açık yanlışların hata nedeni dağılımı">
+                                        <TextBlock Text="{Binding Display}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Faz 21 (P21-04): soru türü dağılımı (açık kayıtlar) -->
+                        <TextBlock Text="SORU TÜRÜ DAĞILIMI" Style="{StaticResource FieldLabelStyle}"
+                                   Margin="0,12,0,6"
+                                   Visibility="{Binding HasTypeSummary, Converter={StaticResource BoolToVisibility}}" />
+                        <ItemsControl ItemsSource="{Binding TypeSummary}"
+                                      Visibility="{Binding HasTypeSummary, Converter={StaticResource BoolToVisibility}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel Orientation="Horizontal" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource PillStyle}" Margin="0,0,6,6"
+                                            ToolTip="Açık yanlışların soru türüne göre adedi">
                                         <TextBlock Text="{Binding Display}" FontSize="{StaticResource FontSizeMeta}"
                                                    Foreground="{StaticResource TextSecondaryBrush}" />
                                     </Border>
@@ -311,6 +342,16 @@
                                                   AutomationProperties.AutomationId="WrongBookEditDifficulty" />
                                     </StackPanel>
                                 </Grid>
+
+                                <!-- Faz 21 (P21-04): soru türü (analiz kırılımı) -->
+                                <StackPanel Margin="0,0,8,10">
+                                    <TextBlock Text="SORU TÜRÜ" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding EditQuestionTypeOptions}"
+                                              SelectedItem="{Binding EditQuestionType}"
+                                              Style="{StaticResource FieldComboBoxStyle}" Margin="0"
+                                              ToolTip="Yanlışın soru türünü seç; analiz bu değere göre gruplanır."
+                                              AutomationProperties.AutomationId="WrongBookEditQuestionType" />
+                                </StackPanel>
 
                                 <TextBlock Text="SORU METNİ / HATIRLATMA" Style="{StaticResource FieldLabelStyle}" />
                                 <TextBox Text="{Binding QuestionText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"

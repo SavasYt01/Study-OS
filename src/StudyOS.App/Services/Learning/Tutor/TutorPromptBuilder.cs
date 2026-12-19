@@ -1,4 +1,5 @@
 using System.Text;
+using StudyOS.App.Models;
 
 namespace StudyOS.App.Services.Learning.Tutor;
 
@@ -68,6 +69,34 @@ public static class TutorPromptBuilder
         sb.AppendLine("SİSTEM DEĞERLENDİRMESİ: " + evaluation.Feedback +
                       (evaluation.Misconception is { Length: > 0 } m ? $" (yanılgı: {m})" : ""));
         sb.AppendLine("ÖĞRENCİ CEVABI: " + studentAnswer);
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Faz 21 (P21-03) — çözüm koçu ipucu prompt'u. Model yalnızca sıradaki
+    /// ara adım için yönlendirme üretir; çözümün tamamını veya cevabı yazması
+    /// açıkça yasaklanır (servis katmanı ayrıca deterministik reddetme uygular).
+    /// </summary>
+    public static string BuildSolutionCoachPrompt(
+        string topicTitle, LessonExerciseItem exercise, int revealLevel, int totalSteps)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Öğrenci bir alıştırmada adım adım çözüm koçu istedi (istek " + revealLevel + ").");
+        sb.AppendLine("Görevin yalnızca SIRADAKİ ara adım için kısa bir yönlendirme üretmek.");
+        sb.AppendLine("Kurallar:");
+        sb.AppendLine("1) Çözümün tamamını, cevabı veya tüm adımları YAZMA.");
+        sb.AppendLine("2) En fazla 2 cümle; öğrencinin kendi adımını yazmasını isteyen bir soruyla bitir.");
+        sb.AppendLine("3) Kaynak metinde olmayan kesin bilgi uydurma.");
+        sb.AppendLine("Yanıt yalnızca kısa ipucu metni olsun.");
+        sb.AppendLine();
+        sb.AppendLine("KONU: " + topicTitle);
+        sb.AppendLine("ALIŞTIRMA: " + exercise.Prompt);
+        if (!string.IsNullOrWhiteSpace(exercise.Hint))
+        {
+            sb.AppendLine("VARSA İPUCU: " + exercise.Hint);
+        }
+
+        sb.AppendLine($"Açılan adım sayısı: {revealLevel - 1}/{totalSteps} (0 = çözüm henüz açılmadı).");
         return sb.ToString().TrimEnd();
     }
 

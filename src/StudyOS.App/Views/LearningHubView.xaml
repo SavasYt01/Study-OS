@@ -6,6 +6,7 @@
              Background="Transparent">
     <UserControl.Resources>
         <converters:EmptyStateVisibilityConverter x:Key="EmptyStateVisibility" />
+        <converters:InverseBoolConverter x:Key="InverseBoolConverter" />
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
         <converters:BoolToFocusLabelConverter x:Key="BoolToFocusLabel" />
@@ -86,6 +87,10 @@
                                             <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" />
                                         </StackPanel>
+                                        <!-- Faz 21 (P21-01): önkoşulu karşılanmamış konu rozeti -->
+                                        <TextBlock Text="{Binding PrerequisiteBadge}" FontSize="{StaticResource FontSizeCaption}"
+                                                   Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
+                                                   Visibility="{Binding PrerequisiteBadge, Converter={StaticResource StringToVisibility}}" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -210,6 +215,125 @@
                                            Visibility="{Binding TrackSummaryLabel, Converter={StaticResource StringToVisibility}}" />
                             </StackPanel>
                         </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Faz 21 (P21-01): önkoşul uyarısı — konu incelemesi engellenmez, yalnızca sıralama hatırlatılır -->
+                <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,12" Padding="12,9"
+                        Visibility="{Binding PrerequisiteWarning, Converter={StaticResource StringToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                   Foreground="{StaticResource WarningBrush}" VerticalAlignment="Top" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding PrerequisiteWarning}" FontSize="{StaticResource FontSizeBodyCompact}"
+                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Faz 21 (P21-02): ölçme-first başlangıç seviyesi —
+                     doğru cevap konuyu öğrenildi sayar (rota değişir), yanlış cevap tekrar listesine geçirir. -->
+                <Border Style="{StaticResource CardStyle}" Margin="{StaticResource SpacingBottom12}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Ölçme testini başlat"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,7"
+                                    VerticalAlignment="Center" Margin="10,0,0,0"
+                                    Command="{Binding StartPlacementCommand}"
+                                    AutomationProperties.AutomationId="StartPlacement" />
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D5;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
+                                           Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
+                                <TextBlock Text="Başlangıç seviyesi ölçümü" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="Konular sırayla ölçülür. Doğru cevap konuyu öğrenildi sayılır ve rota o konuyu atlar; yanlış cevap konuyu tekrar listesine geçirir. Ölçümler yalnız kayıtlı sorularla, kayıtlı doğru cevapla değerlendirilir."
+                                   FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding PlacementSummaryLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                   Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                                   Visibility="{Binding PlacementSummaryLabel, Converter={StaticResource StringToVisibility}}" />
+                        <ItemsControl ItemsSource="{Binding PlacementQuestions}" Margin="0,10,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Right" Style="{StaticResource PillStyle}" Margin="8,0,0,0">
+                                                    <TextBlock Text="{Binding StateLabel}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding TopicTitle}" FontSize="{StaticResource FontSizeBodyCompact}"
+                                                           FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </DockPanel>
+                                            <TextBlock Text="{Binding Prompt}" FontSize="{StaticResource FontSizeLabel}"
+                                                       Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,7,0,0"
+                                                       Visibility="{Binding IsAnswerable, Converter={StaticResource BoolToVisibility}}" />
+                                            <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                                     Background="Transparent" BorderThickness="0" MaxHeight="200" Margin="0,7,0,6"
+                                                     Foreground="{StaticResource TextPrimaryBrush}"
+                                                     Visibility="{Binding IsAnswerable, Converter={StaticResource BoolToVisibility}}"
+                                                     AutomationProperties.AutomationId="PlacementChoices">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,1,0,3">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Letter}" Width="20" FontSize="{StaticResource FontSizeLabel}"
+                                                                           FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                                                                <TextBlock Text="{Binding Text}" FontSize="{StaticResource FontSizeLabel}"
+                                                                           Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                                                <TextBlock Text="{Binding StateLabel}" FontSize="{StaticResource FontSizeCaption}"
+                                                                           FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsCorrect}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                                </DataTrigger>
+                                                                                <DataTrigger Binding="{Binding IsWrongSelection}" Value="True">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding Feedback}" FontSize="{StaticResource FontSizeSmall}"
+                                                                       TextWrapping="Wrap" Margin="20,3,0,0"
+                                                                       Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsCorrect}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+                                                                            </DataTrigger>
+                                                                            <DataTrigger Binding="{Binding IsWrongSelection}" Value="True">
+                                                                                <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <Button Content="Cevapla" Style="{StaticResource PrimaryActionButtonStyle}"
+                                                    Padding="10,6" HorizontalAlignment="Left"
+                                                    Command="{Binding SubmitCommand}"
+                                                    Visibility="{Binding IsAnswerable, Converter={StaticResource BoolToVisibility}}"
+                                                    AutomationProperties.AutomationId="CheckPlacement" />
+                                            <TextBlock Text="{Binding Feedback}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       AutomationProperties.Name="Ölçme sonucu"
+                                                       AutomationProperties.HelpText="{Binding Feedback}"
+                                                       AutomationProperties.LiveSetting="Polite" />
+                                            <TextBlock Text="{Binding Note}" FontSize="{StaticResource FontSizeMeta}"
+                                                       Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                       Visibility="{Binding IsAnswerable, Converter={StaticResource InverseBoolToVisibility}}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </StackPanel>
                 </Border>
 
@@ -398,7 +522,18 @@
                                                         Padding="10,6" Margin="8,0,0,0" Command="{Binding ToggleHintCommand}"
                                                         Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}"
                                                         AutomationProperties.AutomationId="ExerciseHint" />
+                                                <!-- Faz 21 (P21-03): adım adım çözüm koçu — ilk istekte çözüm açılmaz -->
+                                                <Button Content="Çözüm Koçu" Style="{StaticResource SecondaryActionButtonStyle}"
+                                                        Padding="10,6" Margin="8,0,0,0" Command="{Binding RequestCoachCommand}"
+                                                        IsEnabled="{Binding IsCoachBusy, Converter={StaticResource InverseBoolConverter}}"
+                                                        ToolTip="Adım adım çözüm: önce ara adımını sen yaz, sonra birer adım açılır."
+                                                        AutomationProperties.AutomationId="ExerciseSolutionCoach" />
                                             </StackPanel>
+                                            <TextBlock Text="{Binding CoachMessage}" Style="{StaticResource FeedbackTextBlockStyle}"
+                                                       TextWrapping="Wrap" Margin="0,8,0,0"
+                                                       Visibility="{Binding HasCoachMessage, Converter={StaticResource BoolToVisibility}}"
+                                                       AutomationProperties.Name="Çözüm koçu mesajı"
+                                                       AutomationProperties.LiveSetting="Polite" />
                                             <TextBlock Text="{Binding AnswerStateLabel}" Style="{StaticResource FeedbackTextBlockStyle}"
                                                        AutomationProperties.Name="Değerlendirme sonucu"
                                                        AutomationProperties.LiveSetting="Polite"

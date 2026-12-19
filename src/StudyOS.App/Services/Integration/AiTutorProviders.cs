@@ -326,6 +326,35 @@ public sealed class ExternalTutorProvider : ITutorChatProvider
 }
 
 /// <summary>
+/// Sağlayıcı üretim fabrikası. Faz 21 (P21-03): AI öğretmeni ve adım adım
+/// çözüm koçu aynı fabrikayı paylaşır — app_settings'teki uç nokta/model/anahtar
+/// (DPAPI korumalı) tek yerde okunur, iki özellik arasında tutarlılık bozulmaz.
+/// </summary>
+public static class AiTutorProviderFactory
+{
+    public static async Task<IAiTutorProvider> CreateAsync(EntityRepository repository, string kind)
+    {
+        switch (kind)
+        {
+            case OllamaTutorProvider.KindName:
+                return new OllamaTutorProvider(
+                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.OllamaEndpointKey)),
+                    model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.OllamaModelKey)));
+            case ExternalTutorProvider.KindName:
+                return new ExternalTutorProvider(
+                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalEndpointKey)),
+                    model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalModelKey)),
+                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalKeyEncKey)));
+            default:
+                return new OfflineTutorProvider();
+        }
+    }
+
+    private static string? NullIfEmpty(string value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value;
+}
+
+/// <summary>
 /// Sağlayıcı seçimi ve geri dönüş (fallback) yönetimi. Kullanıcının seçtiği
 /// sağlayıcı kullanılamazsa hatayı açıkça bildirir ve çevrimdışı öğretmene
 /// döner; yanıtın hangi moddan geldiği etiketle bildirilir.
