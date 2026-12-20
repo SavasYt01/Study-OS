@@ -44,7 +44,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 | **Denemeler** | Ders bazında doğru/yanlış/boş/net, kırılım |
 | **Gelişim Analizi** | İlerleme, ustalık, tekrar, deneme trendi |
 | **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, yerel Ollama, harici API; çok turlu sohbet, bağlam ve hafıza |
-| **İngilizce** | Kelime kartları, düzensiz fiiller, okuma metinleri |
+| **İngilizce** | Kelime kartları, düzensiz fiiller, okuma metinleri, A1 müfredat sırası, beceri panosu, yanlış kelime tekrarı |
 | **Yazılım Öğrenimi** | C# ve algoritmalar, adım adım görsel ilerleme |
 | **PDF Çalışma** | Windows.Data.Pdf ile render, işaretleme, yer imi |
 | **Alışkanlıklar** | Günlük/haftalık, seri takibi, Planner entegrasyonu |
@@ -57,9 +57,9 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 ### Teknik Özellikler
 
 - **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v34)
+- **Sürüm yönetimi** - Eklemeli migration (v1→v35)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 739 xUnit testi, izole TempDatabase
+- **Testler** - 756 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -159,10 +159,11 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 739/739 test geçti
+**Sonuç:** 756/756 test geçti
 
 ### Test Kategorileri
-- MigrationTests (v1→v34)
+- MigrationTests (v1→v35)
+- Phase19EnglishTests (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog)
 - Phase18AiTutorTests (öğretmen orkestratörü, fallback, hafıza)
 - Phase21PrerequisiteTests, Phase21PlacementTests, Phase21SolutionCoachTests, Phase21WrongBookTests
 - WrongQuestionTests, SrsConsistencyTests

@@ -42,7 +42,12 @@ public static class DatabaseSchema
     public const int Version33 = 33;
     /// <summary>Faz 21: yanlış defteri ders/konu/tür kırılımı (eklemeli ALTER).</summary>
     public const int Version34 = 34;
-    public const int CurrentVersion = Version34;
+    /// <summary>
+    /// Faz 19 (P19-02/04/05): günlük dersin A1 konu çapası, yanlış kelime
+    /// birikimi ve kalıcı diyalog ilerlemesi — tamamen eklemeli.
+    /// </summary>
+    public const int Version35 = 35;
+    public const int CurrentVersion = Version35;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1463,6 +1468,47 @@ public static class DatabaseSchema
     public static readonly string[] Version34Tables =
         [];
 
+    /// <summary>
+    /// Faz 19 — İngilizce 2.0. Yalnızca eklemeli değişiklikler:
+    ///  • <c>english_lesson_runs.topic_key</c> — günlük dersin A1 müfredat
+    ///    sırasındaki konu çapası (eski satırlar NULL kalır).
+    ///  • <c>english_wrong_words</c> — yanlış kelimelerin birikimi ve tekrar
+    ///    planına girişi (kelime kartı olmayan yanlışlar kuyruğa buradan girer).
+    ///  • <c>english_dialogue_state</c> — tek kullanıcılı rol yapma diyalogunun
+    ///    kaldığı adımı kalıcı tutar (yeniden başlatmada sıfırdan başlanmaz).
+    /// Mevcut ders/kart/tablo satırları değişmez.
+    /// </summary>
+    public const string Version35Script = """
+        ALTER TABLE english_lesson_runs ADD COLUMN topic_key TEXT NULL;
+
+        CREATE TABLE IF NOT EXISTS english_wrong_words (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            word TEXT NOT NULL,
+            meaning TEXT NOT NULL DEFAULT '',
+            source TEXT NOT NULL DEFAULT 'practice',
+            skill TEXT NOT NULL DEFAULT 'vocabulary',
+            wrong_count INTEGER NOT NULL DEFAULT 1 CHECK (wrong_count >= 1),
+            resolved INTEGER NOT NULL DEFAULT 0 CHECK (resolved IN (0,1)),
+            last_wrong_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            next_review_at TEXT NOT NULL DEFAULT '',
+            UNIQUE(word)
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_english_wrong_words_open
+            ON english_wrong_words(resolved, next_review_at);
+
+        CREATE TABLE IF NOT EXISTS english_dialogue_state (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            step_index INTEGER NOT NULL DEFAULT 1 CHECK (step_index >= 1),
+            round_count INTEGER NOT NULL DEFAULT 0 CHECK (round_count >= 0),
+            level TEXT NOT NULL DEFAULT 'A1',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        """;
+
+    public static readonly string[] Version35Tables =
+        ["english_wrong_words", "english_dialogue_state"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1500,7 +1546,8 @@ public static class DatabaseSchema
         .. Version9Tables, .. Version10Tables, .. Version11Tables, .. Version12Tables, .. Version13Tables,
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
-        .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables
+        .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
+        .. Version34Tables, .. Version35Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1525,6 +1572,7 @@ public static class DatabaseSchema
         "ix_brain_training_date",
         "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date",
         "ix_question_attempts_attempted_at", "ix_english_skill_events_skill",
-        "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic"
+        "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic",
+        "ix_english_wrong_words_open"
     ];
 }

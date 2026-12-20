@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-19
-- **HEAD:** (bu commit) — Faz 10–18 ve Faz 21 tamamlandı; şema v34, 739 test
-- **Önceki:** `f2277ec` — "Faz 18 teslimi: gerçek AI öğretmen"
-- **Şema:** v34
-- **Test:** 739/739 (Debug + Release, 0 hata, 0 uyarı)
+- **HEAD:** (bu commit) — Faz 10–19 ve Faz 21 tamamlandı; şema v35, 756 test
+- **Önceki:** `e2bd038` — "Faz 21 teslimi: TYT/AYT 2.0"
+- **Şema:** v35
+- **Test:** 756/756 (Debug + Release, 0 hata, 0 uyarı)
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -28,6 +28,24 @@
 | 17 | Final QA & Release | **COMPLETED** | 0 uyarı / 0 hata | +5 | Senaryo A–E uçtan uca; Release 0/0; `Phase17EndToEndTests` |
 | 18 | Real AI Tutor | **COMPLETED** | 0 uyarı / 0 hata | +32 | Öğretmen orkestratörü, çok turlu sohbet, oturum kalıcılığı, hafıza, v31–v33; `Phase18AiTutorTests` |
 | 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
+| 19 | English 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +17 | A1 müfredat çapası, beceri panosu/ayrımı, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog, v35; `Phase19EnglishTests` |
+
+### Faz 19 kanıtı (2026-12-19)
+
+| Kontrol | Sonuç |
+|---|---|
+| Debug build | 0 hata, 0 uyarı |
+| Release build | 0 hata, 0 uyarı |
+| Tam test paketi | **756/756** (Debug + Release) |
+| Şema | v35 (`english_lesson_runs.topic_key`, `english_wrong_words`, `english_dialogue_state`, `ix_english_wrong_words_open`; eklemeli) |
+| Yeni test dosyası | `Phase19EnglishTests` (17 test) |
+
+- **P19-01:** `EnglishSkillService.GetBoardAsync` altı becerinin tamamını sıfır dolu verir; `GradeChoiceCoreAsync` düzensiz fiil testini `grammar`, kelime kartlarını `vocabulary` becerisine yazar; `RateCardCoreAsync` `vocabulary` olayı yazar — bir beceri diğerine sayılmaz (test: grammar olayı vocabulary/speaking/writing sayacını 0 bırakır). EnglishHub "Beceri ve Yanlışlar" sekmesi (`EnglishTabSkills`, `SkillBoardList`, `WrongWordsList`, `RefreshSkills`).
+- **P19-02:** `DailyEnglishLessonService.ResolveCurriculumAnchorAsync` — `content_topics` `ingilizce-a1` rotası `sort_order` sırası, öğrenilmişlik `topic_progress.status='learned'`; ilk öğrenilmemiş konu `english_lesson_runs.topic_key`'e yazılır, ders etiketi "A1 sırası: adım n/18 · başlık" verir; yazı adımı konuya bağlanır. Müfredat yoksa null + "yüklü değil" dürüst notu; Phase5'in 4 adım testi korunur.
+- **P19-03:** `WritingFeedbackService.Analyze` deterministik çekirdek her zaman çalışır ve skoru tek verir; `AskCoachAsync` (lazy `TutorOrchestrator` + `AiSettingsStore` tercihi) yalnızca ek anlam bölümü üretir — `WritingAiLabel` "[Yerel AI]/[Harici AI] … öneri; kesin hüküm değil" ya da "yalnızca kural tabanlı kontrol — anlam değerlendirilmedi"; LLM bulguları değiştirmez.
+- **P19-04:** `EnglishDialogueService` + `english_dialogue_state` (tek satır id=1) adım/tur kalıcıdır; yeni ViewModel kayıtlı adımdan devam eder (`Dialogue_State_Persists_Across_ViewModels`). Seviye etiketi dürüst (`ConversationLevelLabel` "A1 seviyesi"); kabul edilen cevaptan sonra isteğe bağlı AI repliği (yoksa "AI öğretmen etkin değil … Telaffuz puanı üretilmez" sınırı); STT olmadığı için telaffuz puanı üretilmez (Phase6 testi kilitli).
+- **P19-05:** `EnglishWrongWordService` + `english_wrong_words`: yanlışlar kart/kart ayrımıyla kaydedilir (kart → vocabulary, fiil → grammar); kartsız yanlışlar `GetDueReviewsAsync` `wrongword:` dalıyla kuyruğa girer (kartlı yanlışlar `NOT EXISTS` ile dışlanır, çift kayıt yok); `RateReviewAsync` `wrongword:` dalı kalite yeterliyse `resolved=1`, değilse SRS merdiveniyle erteler; doğru cevap/kart değerlendirmesi açık kaydı kapatır.
+- **Dürüstlük:** Puan/bulgu deterministiktir; LLM karara karışmaz; offline AI "etkin değil" der; boş pano "kayıt yok" der; telaffuz puanı STT yoksa üretilmez.
 
 ### Faz 21 kanıtı (2026-12-19)
 

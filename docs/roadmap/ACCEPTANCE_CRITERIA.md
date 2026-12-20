@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test
+- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (739/739)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v34'a kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (756/756)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v35'e kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -142,6 +142,17 @@
 - [x] Migration eklemeli v31–v33 (eski satırlar korunur, `Phase18AiTutorTests`)
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (702/702 Debug + Release)
+
+## FAZ 19 — İngilizce 2.0
+
+- [x] Bir beceri diğerine otomatik uygulanmaz (`GradeChoiceCoreAsync` fiil→grammar, kart→vocabulary; `RateCardCoreAsync`→vocabulary; `GetBoardAsync` sıfır dolu pano, ayrım testi)
+- [x] A1 sıralaması doğrulanmış, adım adım (`ResolveCurriculumAnchorAsync`: `sort_order` + `topic_progress`; ders `topic_key` çapası ve "adım n/18" etiketi; müfredat yoksa dürüst not)
+- [x] Anlam odaklı yazma geri bildirimi Türkçe gerekçeli, alternatif doğru kabul edilir; AI yoksa sınır açık (`WritingAiLabel`; deterministik skor LLM'den bağımsız)
+- [x] Diyalog seviyeye uygun (A1 etiketi); telaffuz puanı yalnız gerçek STT varsa — STT yoksa üretilmez ve sınır yazılır (`ConversationAiLabel`, Phase6 testi kilitli)
+- [x] Yanlış kelimeler tekrar planına girer (`english_wrong_words` + `wrongword:` kuyruk dalı + `RateReviewAsync` dalı; kartlı yanlış çift kayıt üretmez)
+- [x] Migration eklemeli v35 (eski satırlar korunur, `Phase19EnglishTests`)
+- [x] Release build (0 hata / 0 uyarı)
+- [x] Test raporu (756/756 Debug + Release; `Phase19EnglishTests` 17 test)
 
 ## FAZ 21 — TYT/AYT 2.0
 

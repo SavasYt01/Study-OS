@@ -82,4 +82,21 @@ public sealed class EnglishSkillService(EntityRepository repository)
                 Convert.ToInt32(r.Number("recent"))))
             .ToList();
     }
+
+    /// <summary>
+    /// Faz 19 (P19-01) — altı becerinin tamamı, sabit sıra ve dürüst sayılarla.
+    /// Olay kaydı olmayan beceri 0 gösterilir; bir becerinin olayı diğerine
+    /// sayılmaz, toplamlar ayrıca uydurulmaz.
+    /// </summary>
+    public async Task<IReadOnlyList<EnglishSkillSummary>> GetBoardAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var summaries = await GetSummariesAsync(cancellationToken);
+        var bySkill = summaries.ToDictionary(s => s.Skill, StringComparer.Ordinal);
+        return EnglishSkills.All
+            .Select(skill => bySkill.TryGetValue(skill, out var summary)
+                ? summary
+                : new EnglishSkillSummary(skill, 0, 0))
+            .ToList();
+    }
 }

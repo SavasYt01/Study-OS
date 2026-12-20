@@ -100,6 +100,47 @@ public static class TutorPromptBuilder
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>
+    /// Faz 19 (P19-03) — anlam odaklı yazma geri bildirimi prompt'u. Model
+    /// kesin doğruluk/uygunluk kararı vermez; farklı ama doğru ifadeleri kabul
+    /// etmesi ve her madde için Türkçe gerekçe üretmesi istenir.
+    /// </summary>
+    public static string BuildWritingFeedbackPrompt(string text)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Öğrenci A1 düzeyinde İngilizce bir metin yazdı. Görevin ANLAM odaklı geri bildirimdir.");
+        sb.AppendLine("Kurallar:");
+        sb.AppendLine("1) Yanıtını Türkçe ver; en fazla 3 madde, her madde için tek cümlelik Türkçe gerekçe.");
+        sb.AppendLine("2) Anlamı bozan gerçek bir sorun varsa belirt; yoksa 'anlam sorunu yok' de.");
+        sb.AppendLine("3) Farklı ama doğru ifade biçimlerini kabul et; tek doğru biçim dayatma.");
+        sb.AppendLine("4) Kesin 'doğru/yanlış/uygun' kararı verme; öneri olarak sun, sistem ayrı kural kontrolü yapar.");
+        sb.AppendLine("Yanıt yalnızca geri bildirim maddeleri olsun.");
+        sb.AppendLine();
+        sb.AppendLine("ÖĞRENCİ METNİ:");
+        sb.AppendLine(text.Trim());
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Faz 19 (P19-04) — rol yapma diyalogunda öğretmen repliği. Öğrencinin
+    /// cevabı zaten deterministik kalıp kontrolünden geçmiştir; model yalnızca
+    /// A1 seviyesinde kısa bir İngilizce replik üretir, karar vermez.
+    /// </summary>
+    public static string BuildRoleplayReplyPrompt(
+        string teacherLine, string expectedPattern, string studentAnswer)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("Sen A1 seviyesinde İngilizce rol yapma diyalogunda öğretmensin.");
+        sb.AppendLine("Öğrencinin cevabı sistem tarafından değerlendirildi ve kabul edildi.");
+        sb.AppendLine("Görevin: öğrenciye A1 kelimeleriyle en fazla 2 kısa İngilizce cümleyle öğretmen rolünde yanıt verip doğal şekilde sıradaki adıma bağlamak.");
+        sb.AppendLine("Yanıt yalnızca İngilizce öğretmen repliği olsun; Türkçe açıklama, karar veya puan yazma.");
+        sb.AppendLine();
+        sb.AppendLine("ÖĞRETMENİN ÖNCEKİ SORUSU: " + teacherLine);
+        sb.AppendLine("BEKLENEN KALIP: " + expectedPattern);
+        sb.AppendLine("ÖĞRENCİNİN KABUL EDİLEN CEVABI: " + studentAnswer);
+        return sb.ToString().TrimEnd();
+    }
+
     /// <summary>Yapılandırılmış JSON yanıtı isteyen sohbet kuyruğu (kuyruğun sonunda).</summary>
     public static string BuildStructuredChatInstruction() =>
         "Yanıtını şu alanlı JSON ile ver: " +

@@ -21,12 +21,19 @@ public sealed record DailyEnglishStep(
 }
 
 /// <summary>Günlük ders: gün başına tek kayıt ve gerçek içerik referansları.</summary>
+/// <param name="TopicKey">
+/// Faz 19 (P19-02) — dersin oluşturulduğu andaki A1 müfredat sırasındaki konu
+/// çapası; müfredat yoksa veya tüm konular öğrenildiyse NULL.
+/// </param>
+/// <param name="TopicLabel">Dürüst sıra etiketi (ör. "A1 sırası: adım 2/18 · ...").</param>
 public sealed record DailyEnglishLesson(
     long RunId,
     string RunDate,
     string Level,
     string Status,
-    IReadOnlyList<DailyEnglishStep> Steps)
+    IReadOnlyList<DailyEnglishStep> Steps,
+    string? TopicKey = null,
+    string TopicLabel = "")
 {
     public int DoneCount => Steps.Count(s => s.IsDone);
     public int TotalCount => Steps.Count;
@@ -46,6 +53,9 @@ public sealed record DailyEnglishLesson(
 /// </summary>
 public sealed class DailyEnglishLessonService
 {
+    /// <summary>Faz 19 (P19-02) — İngilizce A1 müfredat rotasının anahtarı.</summary>
+    public const string A1TrackKey = "ingilizce-a1";
+
     private readonly EntityRepository _repository;
     private readonly VocabularyService _vocabulary;
     private readonly EnglishSkillService _skills;
@@ -70,6 +80,10 @@ public sealed class DailyEnglishLessonService
         if (existing is not null) return existing;
 
         await _vocabulary.EnsureSeededAsync();
+        // Faz 19 (P19-02): ders, A1 müfredat sırasındaki sıradaki (henüz
+        // "learned" olmayan) konuya çapalanır. Sıra topic_progress'den okunur;
+        // öğrenme kararı quiz akışında verilir, burada tahmin edilmez.
+        var anchor = await ResolveCurriculumAnchorAsync();
         var dueWords = await _vocabulary.ListVocabularyAsync("", level, "Bugün tekrar");
         if (dueWords.Count == 0)
         {
@@ -78,7 +92,13 @@ public sealed class DailyEnglishLessonService
         }
 
         var readings = await _vocabulary.ListReadingTextsAsync(level);
-        var reading = readings.FirstOrDefault();
+        // Okuma metni sırayla döner (her gün aynı metin tekrar etmez); sıra
+        // müfredat çapasına göre, çapa yoksa ilk metne sabitlenir.
+        var reading = readings.Count == 0
+            ? null
+            : anchor.Position > 0
+                ? readings[(anchor.Position - 1) % readings.Count]
+                : readings[0];
 
         var conversationStep = _conversation.GetStep(1);
 
@@ -90,6 +110,7 @@ public sealed class DailyEnglishLessonService
                 ["run_date"] = date,
                 ["level"] = level,
                 ["status"] = "active",
+                ["topic_key"] = anchor.TopicKey,
                 ["created_at"] = Now()
             });
 
@@ -103,8 +124,14 @@ public sealed class DailyEnglishLessonService
                 ("conversation", "conversation",
                     "Konuşma: " + conversationStep.TeacherLine,
                     conversationStep.HintTr + " | Beklenen kalıp: " + conversationStep.ExpectedPattern),
-                ("writing", "writing", "Yazma: Gününü anlat",
-                    "En az 3 İngilizce cümle yaz. Kural tabanlı kontrol büyük harf, noktalama ve am/is/are uyumunu denetler; anlam değerlendirmez.")
+                ("writing", "writing",
+                    anchor.TopicTitle is null
+                        ? "Yazma: Gününü anlat"
+                        : "Yazma: " + anchor.TopicTitle,
+                    anchor.TopicTitle is null
+                        ? "En az 3 İngilizce cümle yaz. Kural tabanlı kontrol büyük harf, noktalama ve am/is/are uyumunu denetler; anlam değerlendirmez."
+                        : $"A1 sırasındaki {anchor.Position}. konu ({anchor.TopicTitle}) hakkında en az 3 İngilizce cümle yaz. " +
+                          "Kural tabanlı kontrol büyük harf, noktalama ve am/is/are uyumunu denetler; anlam değerlendirmez.")
             };
 
             foreach (var step in steps)
@@ -140,12 +167,14 @@ public sealed class DailyEnglishLessonService
         return pool.Take(Math.Clamp(take, 1, 10)).ToList();
     }
 
-    /// <summary>Bugünün okuma metni; yoksa null.</summary>
+    /// <summary>Bugünün okuma metni; yoksa null. Sıra günlük ders çapasıyla aynı kuralı kullanır.</summary>
     public async Task<ReadingText?> GetTodayReadingAsync(string level = "A1")
     {
         await _vocabulary.EnsureSeededAsync();
         var readings = await _vocabulary.ListReadingTextsAsync(level);
-        return readings.FirstOrDefault();
+        if (readings.Count == 0) return null;
+        var position = await GetTodayTopicPositionAsync();
+        return position > 0 ? readings[(position - 1) % readings.Count] : readings[0];
     }
 
     /// <summary>Bugünün konuşma adımı.</summary>
@@ -238,7 +267,7 @@ public sealed class DailyEnglishLessonService
     private async Task<DailyEnglishLesson?> GetByIdAsync(long runId)
     {
         var runs = await _repository.QueryAsync(
-            "SELECT id, run_date, level, status FROM english_lesson_runs WHERE id = $id;",
+            "SELECT id, run_date, level, status, topic_key FROM english_lesson_runs WHERE id = $id;",
             ("$id", runId));
         if (runs.Count == 0) return null;
 
@@ -262,12 +291,117 @@ public sealed class DailyEnglishLessonService
                 : null,
             Convert.ToInt32(r.Number("attempts")))).ToList();
 
+        var topicKey = runs[0].Text("topic_key");
+        var label = (await BuildTopicLabelAsync(topicKey)).Label;
+
         return new DailyEnglishLesson(
             Convert.ToInt64(runs[0].Number("id")),
             runs[0].Text("run_date") ?? "",
             runs[0].Text("level") ?? "A1",
             runs[0].Text("status") ?? "active",
-            steps);
+            steps,
+            topicKey,
+            label);
+    }
+
+    /// <summary>
+    /// Faz 19 (P19-02) — A1 müfredat sırasındaki sıradaki öğrenilmemiş konu.
+    /// Sıra <c>content_topics.sort_order</c>; öğrenilmişlik <c>topic_progress</c>.
+    /// Müfredat yüklü değilse Total=0; tüm konular öğrenildiyse konu anahtarı NULL.
+    /// </summary>
+    private async Task<(string? TopicKey, string? TopicTitle, int Position, int Total)>
+        ResolveCurriculumAnchorAsync()
+    {
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT c.stable_key, c.title, COALESCE(p.status, 'not_started') AS status
+            FROM content_topics c
+            LEFT JOIN topic_progress p ON p.topic_key = c.stable_key
+            WHERE c.track_key = $track
+            ORDER BY c.sort_order, c.id;
+            """,
+            ("$track", A1TrackKey));
+        if (rows.Count == 0) return (null, null, 0, 0);
+
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (!string.Equals(rows[index].Text("status"), "learned", StringComparison.Ordinal))
+            {
+                return (rows[index].Text("stable_key"), rows[index].Text("title"),
+                    index + 1, rows.Count);
+            }
+        }
+
+        return (null, null, 0, rows.Count);
+    }
+
+    /// <summary>Kaydedilmiş çapa için sıra etiketi; çapasız eski kayıtlarda dürüst not.</summary>
+    private async Task<(string? Title, int Position, int Total, string Label)> BuildTopicLabelAsync(
+        string? topicKey)
+    {
+        var totalRows = await _repository.QueryAsync(
+            "SELECT COUNT(*) AS n FROM content_topics WHERE track_key = $track;",
+            ("$track", A1TrackKey));
+        var total = totalRows.Count == 0 ? 0 : Convert.ToInt32(totalRows[0].Number("n"));
+
+        if (!string.IsNullOrWhiteSpace(topicKey))
+        {
+            var rows = await _repository.QueryAsync(
+                """
+                SELECT c.title,
+                       (SELECT COUNT(*) FROM content_topics c2
+                         WHERE c2.track_key = c.track_key AND c2.sort_order < c.sort_order) + 1 AS position
+                FROM content_topics c WHERE c.stable_key = $key;
+                """,
+                ("$key", topicKey));
+            if (rows.Count > 0)
+            {
+                var position = Convert.ToInt32(rows[0].Number("position"));
+                var title = rows[0].Text("title") ?? topicKey;
+                return (title, position, total, $"A1 sırası: adım {position}/{total} · {title}");
+            }
+        }
+
+        if (total == 0)
+        {
+            return (null, 0, 0, "A1 müfredatı bu kurulumda yüklü değil; günlük ders genel içerikle ilerler.");
+        }
+
+        var unlearned = await _repository.QueryAsync(
+            """
+            SELECT COUNT(*) AS n FROM content_topics c
+            LEFT JOIN topic_progress p ON p.topic_key = c.stable_key
+            WHERE c.track_key = $track AND COALESCE(p.status, 'not_started') <> 'learned';
+            """,
+            ("$track", A1TrackKey));
+        var remaining = unlearned.Count == 0 ? 0 : Convert.ToInt32(unlearned[0].Number("n"));
+        if (remaining == 0)
+        {
+            return (null, 0, total, $"A1 müfredatı tamamlandı ({total} konu).");
+        }
+
+        return (null, 0, total,
+            "Bu ders kaydı müfredat çapası eklenmeden önce oluşturuldu; sıradaki konu öğrenilecek.");
+    }
+
+    /// <summary>Bugünkü dersin çapa sırası; çapa yoksa 0.</summary>
+    private async Task<int> GetTodayTopicPositionAsync()
+    {
+        var date = DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var rows = await _repository.QueryAsync(
+            "SELECT topic_key FROM english_lesson_runs WHERE run_date = $date;",
+            ("$date", date));
+        var topicKey = rows.Count == 0 ? null : rows[0].Text("topic_key");
+        if (string.IsNullOrWhiteSpace(topicKey)) return 0;
+
+        var position = await _repository.QueryAsync(
+            """
+            SELECT (SELECT COUNT(*) FROM content_topics c2
+                     WHERE c2.track_key = c.track_key AND c2.sort_order < c.sort_order) + 1 AS position
+            FROM content_topics c WHERE c.stable_key = $key;
+            """,
+            ("$key", topicKey));
+        return position.Count == 0 ? 0 : Convert.ToInt32(position[0].Number("position"));
     }
 
     private static string BuildVocabularyDetail(IReadOnlyList<VocabularyEntry> words)

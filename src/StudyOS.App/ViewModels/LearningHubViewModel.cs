@@ -514,7 +514,9 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
         {
             var interval = await service.RateReviewAsync(Item.ItemKey, quality);
             FeedbackIsError = false;
-            Feedback = $"Kaydedildi. Sonraki tekrar {interval} gün sonra.";
+            Feedback = interval <= 0
+                ? "Kaydedildi. Kayıt tekrar listesinden kapandı."
+                : $"Kaydedildi. Sonraki tekrar {interval} gün sonra.";
             IsDone = true;
             await onChanged();
         }

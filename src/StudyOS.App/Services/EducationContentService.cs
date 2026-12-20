@@ -713,6 +713,32 @@ public sealed class EducationContentService(EntityRepository repository)
             JOIN flashcards f ON f.id = s.source_id
             WHERE s.source_table = 'flashcards' AND s.due_at <= CURRENT_TIMESTAMP
 
+            UNION ALL
+
+            -- Faz 19 (P19-05): yanlış kelimeler tekrar planına girer. Kelime
+            -- kartı olan yanlışlar zaten flashcards kuyruğunda değerlendirilir;
+            -- burada kartı olmayan yanlışlar (ör. düzensiz fiiller) yer alır.
+            SELECT 'wrongword:' || w.id AS item_key,
+                   'wrong_word' AS item_type,
+                   'english' AS topic_key,
+                   'Yanlış kelimeler' AS topic_title,
+                   NULL AS question_id,
+                   w.word AS prompt,
+                   'Yanlış cevap (' || w.wrong_count || ' kez)' AS error_reason,
+                   CASE WHEN w.meaning = '' THEN NULL ELSE w.meaning END AS remediation,
+                   1 AS interval_days,
+                   w.wrong_count AS repetitions,
+                   w.next_review_at AS due_at,
+                   0 AS is_mastered,
+                   NULL AS last_quality,
+                   NULL AS last_reviewed_at,
+                   w.meaning AS answer
+            FROM english_wrong_words w
+            WHERE w.resolved = 0
+              AND w.next_review_at <= CURRENT_TIMESTAMP
+              AND NOT EXISTS (
+                  SELECT 1 FROM flashcards f2 WHERE lower(f2.front) = lower(w.word))
+
             ORDER BY due_at, item_key
             LIMIT $take;
             """,
@@ -754,6 +780,9 @@ public sealed class EducationContentService(EntityRepository repository)
     /// <summary>v5 ve eski SRS kayıtları için tek değerlendirme giriş noktası.</summary>
     public async Task<int> RateReviewAsync(string itemKey, int quality)
     {
+        if (itemKey.StartsWith(EnglishWrongWordService.ItemKeyPrefix, StringComparison.Ordinal))
+            return await RateWrongWordAsync(itemKey, quality);
+
         if (itemKey.StartsWith("legacy:", StringComparison.Ordinal))
             return await RateLegacyReviewAsync(itemKey, quality);
 
@@ -761,6 +790,43 @@ public sealed class EducationContentService(EntityRepository repository)
         var rows = await repository.QueryAsync(
             "SELECT interval_days FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
         return rows.Count == 0 ? 0 : Convert.ToInt32(rows[0].Number("interval_days"));
+    }
+
+    /// <summary>
+    /// Faz 19 (P19-05) — yanlış kelime tekrarı. Kalite yeterliyse kayıt kapanır
+    /// (0 = kuyruktan çıkar); değilse kanonik SRS merdiveniyle yeniden planlanır.
+    /// </summary>
+    private async Task<int> RateWrongWordAsync(string itemKey, int quality)
+    {
+        if (quality is < 0 or > 3)
+            throw new ArgumentOutOfRangeException(nameof(quality), "Tekrar kalitesi 0-3 arasında olmalıdır.");
+
+        var raw = itemKey[EnglishWrongWordService.ItemKeyPrefix.Length..];
+        if (!long.TryParse(raw, out var id))
+        {
+            throw new InvalidOperationException("Geçersiz yanlış kelime kaydı.");
+        }
+
+        var rows = await repository.QueryAsync(
+            "SELECT resolved FROM english_wrong_words WHERE id = $id;", ("$id", id));
+        if (rows.Count == 0)
+        {
+            throw new InvalidOperationException("Yanlış kelime kaydı bulunamadı.");
+        }
+
+        if (quality >= ReviewSchedulingService.CorrectAnswerQuality)
+        {
+            await repository.ExecuteAsync(
+                "UPDATE english_wrong_words SET resolved = 1 WHERE id = $id;", ("$id", id));
+            return 0;
+        }
+
+        var (interval, _) = ReviewSchedulingService.Schedule(quality, 0);
+        var due = DateTime.UtcNow.AddDays(interval).ToString("yyyy-MM-dd HH:mm:ss");
+        await repository.ExecuteAsync(
+            "UPDATE english_wrong_words SET next_review_at = $due WHERE id = $id;",
+            ("$due", due), ("$id", id));
+        return interval;
     }
 
     private async Task<int> RateLegacyReviewAsync(string itemKey, int quality)
@@ -796,6 +862,21 @@ public sealed class EducationContentService(EntityRepository repository)
                 $"UPDATE {parts[1]} SET next_review_at = $due, review_interval_days = $interval, " +
                 "is_mastered = CASE WHEN $quality = 0 THEN 0 ELSE 1 END WHERE id = $id;",
                 ("$id", id), ("$due", due), ("$interval", interval), ("$quality", quality));
+
+            // Faz 19 (P19-05): kelime kartı iyi puanlanınca o kelimenin açık
+            // yanlış kaydı da kapanır (tek doğruluk kaynağı korunur).
+            if (parts[1] == "flashcards" && quality >= ReviewSchedulingService.CorrectAnswerQuality)
+            {
+                var front = await db.QueryAsync(
+                    "SELECT front FROM flashcards WHERE id = $id;", ("$id", id));
+                var word = front.Count == 0 ? null : front[0].Text("front");
+                if (!string.IsNullOrWhiteSpace(word))
+                {
+                    await db.ExecuteAsync(
+                        "UPDATE english_wrong_words SET resolved = 1 WHERE word = $word AND resolved = 0;",
+                        ("$word", word));
+                }
+            }
         });
         return interval;
     }

@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test
+- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI
@@ -29,8 +29,14 @@
 - **Dinleme yalnızca diktasyondur.** Cümle yerel TTS ile okunur, öğrenci yazar; telaffuz/akıcılık ölçülmez.
 - **Telaffuz değerlendirmesi yok.** Mikrofon/STT yoktur.
 - **Konuşma metin tabanlıdır.** Ses kaydı/değerlendirme yoktur.
-- **Yazma kontrolü kural tabanlıdır**; anlam değerlendirmez.
+- **Yazma kontrolü kural tabanlıdır**; anlam değerlendirmez. AI öğretmen etkinse **ek** anlam
+  bölümü bir öneri olarak sunulur (kesin hüküm değil, skor bulgudan gelir); etkin değilse
+  "yalnızca kural tabanlı kontrol" sınırı yazılır.
 - **Günlük ders dört adımla sınırlıdır** (kelime, okuma, konuşma, yazma); dinleme ayrı sekmede çalışır.
+- **Diyalog A1 sabit senaryosudur**; kalıp kontrolü deterministiktir, AI yalnızca kabul edilen
+  cevaptan sonra isteğe bağlı öğretmen repliği üretir. Telaffuz puanı STT olmadığı için üretilmez.
+- **Yanlış kelime tekrarı** yalnız kayıtla çalışır: kartlı yanlışlar kart kuyruğundan,
+  kartsız yanlışlar `wrongword:` dalından değerlendirilir; ikisi birden işlemez.
 - Windows SAPI sesleri sınırlıdır; doğal konuşma değildir. TTS yoksa dinleme yerine yazarak çalışılır.
 
 ## Yazılım
@@ -69,7 +75,7 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.11.0, 739 test, şema v34).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.12.0, 756 test, şema v35).
 - `docs/archive/` altındaki tarihi raporlar (PHASE_0_REPORT vb.) **güncel değildir**; bilinçli olarak arşivlendi.
-- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–18 ve faz 21 kanıtı
+- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–19 ve faz 21 kanıtı
   test dosyaları ve `PHASE_STATUS.md` üzerinden izlenir.

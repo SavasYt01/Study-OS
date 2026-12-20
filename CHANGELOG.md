@@ -1,5 +1,20 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.12.0 - İngilizce 2.0 (Faz 19)
+
+### Yeni özellikler
+- **A1 müfredat çapası (P19-02)** - `DailyEnglishLessonService` günlük dersi `content_topics` sırasındaki ilk öğrenilmemiş A1 konusuna çapalar (`english_lesson_runs.topic_key`); sıra `sort_order`, öğrenilmişlik `topic_progress.status='learned'` ile okunur. Ders "A1 sırası: adım n/18 · başlık" etiketi ve konu odaklı yazma adımı üretir; müfredat yoksa dürüst "yüklü değil" notu. Okuma metni de çapa sırasına göre döner
+- **Beceri panosu ve ayrımı (P19-01)** - `EnglishSkillService.GetBoardAsync` altı becerinin tamamını sıfır dolu, sabit sırayla verir (kayıt yoksa "kayıt yok"). Pratik cevapları kendi becerisine yazılır: düzensiz fiil testi → grammar, kelime kartları → vocabulary; bir becerinin olayı diğerine sayılmaz. EnglishHub'da "Beceri ve Yanlışlar" sekmesi
+- **Yanlış kelime birikimi (P19-05)** - `EnglishWrongWordService` + `english_wrong_words`: pratikte yanlış cevaplanan kelime (kartlı/kartsız) kayıtlanır, sayaç gerçek olaylardan artar. Kartsız yanlışlar (ör. düzensiz fiiller) `GetDueReviewsAsync`'e `wrongword:` dalıyla tekrar kuyruğuna girer; `RateReviewAsync` kalite yeterliyse kaydı kapatır, değilse SRS merdiveniyle erteler. Doğru cevap ve kart değerlendirmesi açık yanlış kaydını kapatır (çift kayıt yok)
+- **Anlam odaklı yazma geri bildirimi (P19-03)** - Deterministik kural kontrolü her zaman çalışır ve skoru tek başına verir; AI öğretmen etkinse **ek** anlam bölümü (`[Yerel AI]`/`[Harici AI]` etiketi, öneri; kesin hüküm değil) eklenir, etkin değilse "yalnızca kural tabanlı kontrol — anlam değerlendirilmedi" sınırı yazılır. LLM bulguları veya kararı değiştirmez
+- **Kalıcı rol yapma diyalogu (P19-04)** - `english_dialogue_state` ile diyalog adımı/tur sayısı kalıcıdır; yeniden başlatmada kayıtlı adımdan devam eder. Seviye etiketi dürüst ("A1 seviyesi"); kabul edilen cevaptan sonra isteğe bağlı AI öğretmen repliği eklenir (değerlendirme deterministik `ExpectedPattern` ile kalır, offline → sabit replika yok, sınır metni). STT/mikrofon olmadığı için telaffuz puanı üretilmez
+
+### Veritabanı
+- Şema v35'e yükseldi; migration eklemeli ve veri koruyucu (`english_lesson_runs.topic_key` + `english_wrong_words` + `english_dialogue_state` + `ix_english_wrong_words_open`)
+
+### Testler
+- 756 xUnit testi başarılı (Debug ve Release); yeni `Phase19EnglishTests` (17 test) izole TempDatabase kullanır, gerçek ağ çağrısı yapmaz; AI yolu offline sınırla doğrulanır
+
 ## v0.11.0 - TYT/AYT 2.0 (Faz 21)
 
 ### Yeni özellikler

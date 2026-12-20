@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
-- **Sürüm:** 0.11.0 (mevcut)
-- **HEAD:** (bu commit) — Faz 0–18 ve Faz 21 tamamlandı; şema v34, 739 test; önceki: `f2277ec`
+- **Sürüm:** 0.12.0 (mevcut)
+- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test; önceki: `e2bd038`
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
@@ -50,7 +50,7 @@
 5. `TEST_RESULTS.md` ve `ISSUES.md` güncel.
 6. Kullanıcıya kısa rapor verildi.
 
-## Güncel durum (2026-12-15)
+## Güncel durum (2026-12-19)
 
 - **FAZ 0:** TAMAMLANDI (denetim)
 - **FAZ 1–6:** TAMAMLANDI (build 0 uyarı/0 hata)
@@ -65,4 +65,7 @@
 - **FAZ 15:** TAMAMLANDI - `SensitiveDataRedactor`
 - **FAZ 16:** TAMAMLANDI - İçerik kalitesi doğrulaması + doküman güncellemeleri
 - **FAZ 17:** TAMAMLANDI - Senaryo A–E uçtan uca (`Phase17EndToEndTests`)
-- **Sonuç:** 2026-12-15; build 0 uyarı/0 hata, **670/670 test**, şema v30
+- **FAZ 18:** TAMAMLANDI - Gerçek AI öğretmen (`ITutorOrchestrator`, v31–v33, `Phase18AiTutorTests`)
+- **FAZ 19:** TAMAMLANDI - İngilizce 2.0 (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog; v35, `Phase19EnglishTests`)
+- **FAZ 21:** TAMAMLANDI - TYT/AYT 2.0 (önkoşul, placement, çözüm koçu, wrong-book; v34, `Phase21*Tests`)
+- **Sonuç:** 2026-12-19; build 0 uyarı/0 hata, **756/756 test**, şema v35

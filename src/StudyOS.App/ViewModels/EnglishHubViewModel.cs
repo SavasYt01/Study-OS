@@ -2,9 +2,12 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
 
 namespace StudyOS.App.ViewModels;
 
@@ -38,6 +41,16 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     private readonly TtsService? _tts;
     private readonly DailyEnglishLessonService? _daily;
     private readonly EnglishListeningService? _listening;
+    // Faz 19: AI koç (P19-03/04) ve yanlış kelime/diyalog durumu için isteğe
+    // bağlı DB erişimi. Yoksa ilgili özellikler dürüstçe "etkin değil" der.
+    private readonly EntityRepository? _entities;
+    private readonly ITutorOrchestrator? _tutorInjected;
+    private readonly EnglishWrongWordService? _wrongWords;
+    private readonly EnglishDialogueService? _dialogue;
+    private readonly StudentContextService? _studentContext;
+    private ITutorOrchestrator? _tutor;
+    private int _dialogueStepIndex = 1;
+    private int _dialogueRounds;
     private bool _suppressFilters;
     private bool _initialized;
 
@@ -48,7 +61,9 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         EnglishSkillService? skills = null,
         TtsService? tts = null,
         DailyEnglishLessonService? dailyLesson = null,
-        EnglishListeningService? listening = null)
+        EnglishListeningService? listening = null,
+        EntityRepository? entities = null,
+        ITutorOrchestrator? tutor = null)
     {
         _service = service;
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
@@ -57,6 +72,11 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         _tts = tts;
         _daily = dailyLesson;
         _listening = listening;
+        _entities = entities;
+        _tutorInjected = tutor;
+        _wrongWords = entities is null ? null : new EnglishWrongWordService(entities);
+        _dialogue = entities is null ? null : new EnglishDialogueService(entities);
+        _studentContext = entities is null ? null : new StudentContextService(entities);
     }
 
     public string Title => "İngilizce Öğrenme";
@@ -210,6 +230,9 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         await LoadWordStatsCoreAsync();
         await LoadDailyCoreAsync();
         await LoadListeningCoreAsync();
+        await LoadSkillBoardCoreAsync();
+        await LoadWrongWordsCoreAsync();
+        await LoadDialogueStateCoreAsync();
         if (!_initialized)
         {
             _initialized = true;
@@ -431,28 +454,56 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [ObservableProperty] private string? conversationFeedback;
     [ObservableProperty] private bool isConversationAccepted;
     [ObservableProperty] private bool hasConversationFeedback;
+    /// <summary>Rol yapma diyalogunun dürüst etiketi (seviye + adım sayısı).</summary>
+    public string ConversationLevelLabel =>
+        $"Rol yapma · A1 seviyesi · {_conversation.Steps.Count} adım";
+    /// <summary>AI öğretmen etkinse yanıt etiketi; değilse sınır metni (boşken gizli).</summary>
+    [ObservableProperty] private string? conversationAiLabel;
     public int ConversationStepPosition =>
         CurrentConversationStep is null ? 0 : CurrentConversationStep.Index;
     public int ConversationStepCount => _conversation.Steps.Count;
 
+    /// <summary>
+    /// Faz 19 (P19-04) — kalıcı diyalog ilerlemesi: kayıtlı adımdan devam eder;
+    /// kayıt yoksa 1. adımdan başlar. DB yoksa her zaman 1. adım.
+    /// </summary>
+    private async Task LoadDialogueStateCoreAsync()
+    {
+        if (_dialogue is null) return;
+        var state = await _dialogue.GetStateAsync();
+        _dialogueStepIndex = Math.Clamp(state.StepIndex, 1, _conversation.Steps.Count);
+        _dialogueRounds = state.RoundCount;
+    }
+
     [RelayCommand]
     private void StartConversation()
     {
-        CurrentConversationStep = _conversation.GetStep(1);
+        var start = Math.Clamp(_dialogueStepIndex, 1, _conversation.Steps.Count);
+        CurrentConversationStep = _conversation.GetStep(start);
         ConversationAnswer = "";
         ConversationFeedback = null;
         HasConversationFeedback = false;
         IsConversationAccepted = false;
+        ConversationAiLabel = null;
+        StatusMessage = start > 1
+            ? $"Diyalog {start}. adımdan devam ediyor (ilerleme kalıcı)."
+            : null;
     }
 
     [RelayCommand]
-    private void NextConversationStep()
+    private async Task NextConversationStepAsync()
     {
         var next = _conversation.Steps.FirstOrDefault(s => s.Index == ConversationStepPosition + 1);
         if (next is null)
         {
             StatusMessage = "Diyalog tamamlandı! Yeni tur için 'Konuşmayı başlat'a bas.";
             CurrentConversationStep = null;
+            if (_dialogue is not null)
+            {
+                // Tur bitti: sıfırdan başlamak üzere 1. adıma dön (tur sayısı korunur).
+                _dialogueStepIndex = 1;
+                await _dialogue.SaveStepAsync(1, _dialogueRounds);
+            }
             return;
         }
         CurrentConversationStep = next;
@@ -460,6 +511,12 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         ConversationFeedback = null;
         HasConversationFeedback = false;
         IsConversationAccepted = false;
+        ConversationAiLabel = null;
+        if (_dialogue is not null)
+        {
+            _dialogueStepIndex = next.Index;
+            await _dialogue.SaveStepAsync(next.Index, _dialogueRounds);
+        }
     }
 
     [RelayCommand]
@@ -473,14 +530,44 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
-            var result = _conversation.Evaluate(CurrentConversationStep.Index, ConversationAnswer);
+            var step = CurrentConversationStep;
+            var result = _conversation.Evaluate(step.Index, ConversationAnswer);
             ConversationFeedback = result.Feedback;
             HasConversationFeedback = true;
             IsConversationAccepted = result.IsAcceptable;
             if (_skills is not null)
             {
                 await _skills.LogAsync(EnglishSkills.Speaking, "conversation_step",
-                    $"adım {CurrentConversationStep.Index}; kabul={result.IsAcceptable}");
+                    $"adım {step.Index}; kabul={result.IsAcceptable}");
+            }
+
+            if (result.IsAcceptable)
+            {
+                // Kalıcı ilerleme: kabul edilen tur kaydedilir, adım değişmez
+                // (adım "Sonraki adım" ile ilerler).
+                if (_dialogue is not null)
+                {
+                    _dialogueRounds++;
+                    _dialogueStepIndex = step.Index;
+                    await _dialogue.SaveStepAsync(step.Index, _dialogueRounds);
+                }
+
+                // AI öğretmen etkinse rol içinde kısa bir replik eklenir;
+                // değerlendirme her zaman deterministiktir, AI karara karışmaz.
+                var ai = await AskCoachAsync(
+                    TutorPromptBuilder.BuildRoleplayReplyPrompt(
+                        step.TeacherLine, step.ExpectedPattern, ConversationAnswer.Trim()));
+                if (ai is null)
+                {
+                    ConversationAiLabel =
+                        "AI öğretmen etkin değil; diyalog sabit A1 senaryosuyla sürer. " +
+                        "Telaffuz puanı üretilmez (mikrofon/STT yok).";
+                }
+                else
+                {
+                    ConversationFeedback = ConversationFeedback + "\n" + ai.Text.Trim();
+                    ConversationAiLabel = ai.ProviderLabel + " rol yapma öğretmeni (A1)";
+                }
             }
         }
         catch (Exception exception)
@@ -493,8 +580,15 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [ObservableProperty] private string writingInput = "";
     [ObservableProperty] private string? writingMethodLabel;
     [ObservableProperty] private bool hasWritingReport;
+    /// <summary>AI anlam değerlendirmesi (varsa) ve dürüst etiketi.</summary>
+    [ObservableProperty] private string? writingAiFeedback;
+    [ObservableProperty] private string? writingAiLabel;
+    public bool HasWritingAi => WritingAiFeedback is not null;
     public ObservableCollection<string> WritingFindings { get; } = [];
     public ObservableCollection<string> WritingSuggestions { get; } = [];
+
+    partial void OnWritingAiFeedbackChanged(string? value) =>
+        OnPropertyChanged(nameof(HasWritingAi));
 
     [RelayCommand]
     private async Task CheckWritingAsync()
@@ -502,6 +596,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
+            // Deterministik çekirdek her zaman çalışır; AI yalnızca ek anlamsal
+            // geri bildirimdir, bulguları veya kararı değiştirmez.
             var report = WritingFeedbackService.Analyze(WritingInput);
             WritingFindings.Clear();
             WritingSuggestions.Clear();
@@ -515,6 +611,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             }
             WritingMethodLabel = report.MethodLabel;
             HasWritingReport = true;
+            await AttachWritingCoachAsync(WritingInput);
             if (_skills is not null)
             {
                 await _skills.LogAsync(EnglishSkills.Writing, "writing_check",
@@ -525,6 +622,26 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         {
             ErrorMessage = "Yazma kontrolü başarısız: " + exception.Message;
         }
+    }
+
+    /// <summary>
+    /// Faz 19 (P19-03) — anlam odaklı yazma geri bildirimi. AI öğretmen
+    /// etkinse Türkçe gerekçeli öneri eklenir; etkin değilse sınır açıkça yazılır.
+    /// </summary>
+    private async Task AttachWritingCoachAsync(string text)
+    {
+        var ai = await AskCoachAsync(TutorPromptBuilder.BuildWritingFeedbackPrompt(text));
+        if (ai is null)
+        {
+            WritingAiFeedback = null;
+            WritingAiLabel =
+                "AI anlam değerlendirmesi etkin değil; yalnızca kural tabanlı kontrol yapıldı — " +
+                "anlam değerlendirilmedi.";
+            return;
+        }
+
+        WritingAiFeedback = ai.Text.Trim();
+        WritingAiLabel = ai.ProviderLabel + " anlam değerlendirmesi (öneri; kesin hüküm değil)";
     }
 
     [RelayCommand]
@@ -737,6 +854,34 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             choice.Trim(), CurrentCard.ExpectedAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
         IsAnswerRevealed = true;
 
+        // Faz 19 (P19-01): her pratik cevabı kendi becerisine yazılır —
+        // fiil testi dilbilgisine, kelime kartı kelimeye sayılır; çakışma yok.
+        if (_skills is not null)
+        {
+            var skill = SelectedStudyMode == EnglishStudyModes.IrregularVerbQuiz
+                ? EnglishSkills.Grammar
+                : EnglishSkills.Vocabulary;
+            await _skills.LogAsync(skill, "practice_check",
+                $"{(correct ? "doğru" : "yanlış")} · {CurrentCard.Mode}");
+        }
+
+        // Faz 19 (P19-05): yanlış kelimeler birikir ve tekrar planına girer;
+        // doğru cevap açık yanlış kaydı kapatır.
+        if (_wrongWords is not null)
+        {
+            if (correct)
+            {
+                await _wrongWords.ResolvePracticeCorrectAsync(
+                    CurrentCard.FlashcardId, CurrentCard.IrregularVerbId);
+            }
+            else
+            {
+                await _wrongWords.RecordPracticeWrongAsync(
+                    CurrentCard.FlashcardId, CurrentCard.IrregularVerbId);
+            }
+            await LoadWrongWordsCoreAsync();
+        }
+
         if (CurrentCard.FlashcardId is long cardId)
         {
             var quality = correct ? ReviewSchedulingService.CorrectAnswerQuality : 0;
@@ -772,6 +917,16 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             return;
         }
         var (interval, _, _) = await _service.RecordStudyOutcomeAsync(cardId, quality);
+        if (_skills is not null)
+        {
+            await _skills.LogAsync(EnglishSkills.Vocabulary, "review_grade",
+                $"kalite={Math.Clamp(quality, 0, 3)}");
+        }
+        if (_wrongWords is not null && quality >= ReviewSchedulingService.CorrectAnswerQuality)
+        {
+            await _wrongWords.ResolvePracticeCorrectAsync(cardId, null);
+            await LoadWrongWordsCoreAsync();
+        }
         await LoadWordsCoreAsync();
         SessionCompletedCount++;
         PracticeFeedback = $"Kaydedildi: sonraki tekrar {interval} gün sonra.";
@@ -817,6 +972,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [ObservableProperty] private bool dailyReadingDone;
     [ObservableProperty] private bool dailyConversationDone;
     [ObservableProperty] private bool dailyWritingDone;
+    /// <summary>Faz 19 (P19-02) — bugünün A1 müfredat çapası (dürüst sıra etiketi).</summary>
+    [ObservableProperty] private string dailyTopicLabel = "A1 müfredatı çapası yüklenmedi.";
     public bool HasDailyLesson => DailyLesson is not null;
 
     partial void OnDailyLessonChanged(DailyEnglishLesson? value) =>
@@ -928,6 +1085,9 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         DailySteps.Clear();
         foreach (var step in lesson.Steps) DailySteps.Add(step);
         DailyProgress = lesson.ProgressLabel;
+        DailyTopicLabel = string.IsNullOrWhiteSpace(lesson.TopicLabel)
+            ? "A1 müfredatı çapası yok."
+            : lesson.TopicLabel;
         DailyCompleted = lesson.IsCompleted;
         DailyVocabularyDone = lesson.Steps.Any(s => s.Key == "vocabulary" && s.IsDone);
         DailyReadingDone = lesson.Steps.Any(s => s.Key == "reading" && s.IsDone);
@@ -1003,6 +1163,131 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         SelectedListeningExercise = ListeningExercises[(index + 1) % ListeningExercises.Count];
         ListeningAnswer = "";
         ListeningFeedback = null;
+    }
+
+    // -------------------------------------------------- Beceri panosu (Faz 19, P19-01)
+    /// <summary>Beceri panosu satırı; sayımlar gerçek olaylardan, boş beceri dürüst "kayıt yok".</summary>
+    public sealed record SkillBoardItem(string Key, string Label, int TotalEvents, int Last7Days)
+    {
+        public string CountLabel => TotalEvents == 0
+            ? "kayıt yok"
+            : $"{TotalEvents} kayıt · son 7 gün: {Last7Days}";
+    }
+
+    public ObservableCollection<SkillBoardItem> SkillBoard { get; } = [];
+    [ObservableProperty] private string skillBoardNote = "Beceri panosu yüklenmedi.";
+
+    // -------------------------------------------------- Yanlış kelimeler (Faz 19, P19-05)
+    public ObservableCollection<EnglishWrongWordItem> WrongWords { get; } = [];
+    [ObservableProperty] private string wrongWordsLabel = "Yanlış kelimeler yüklenmedi.";
+    [ObservableProperty] private bool hasWrongWords;
+
+    [RelayCommand]
+    private Task RefreshSkillsAsync() => RunGuardedAsync(async () =>
+    {
+        await LoadSkillBoardCoreAsync();
+        await LoadWrongWordsCoreAsync();
+    }, "Beceri panosu yenilenemedi");
+
+    private async Task LoadSkillBoardCoreAsync()
+    {
+        if (_skills is null)
+        {
+            SkillBoardNote = "Beceri ölçümü bu kurulumda etkin değil.";
+            return;
+        }
+
+        var board = await _skills.GetBoardAsync();
+        SkillBoard.Clear();
+        foreach (var summary in board)
+        {
+            SkillBoard.Add(new SkillBoardItem(
+                summary.Skill, SkillLabel(summary.Skill), summary.TotalEvents, summary.Last7Days));
+        }
+        SkillBoardNote = "Olaylar yalnızca gerçek etkinliklerden sayılır; bir beceri diğerine uygulanmaz.";
+    }
+
+    private async Task LoadWrongWordsCoreAsync()
+    {
+        if (_wrongWords is null)
+        {
+            WrongWordsLabel = "Yanlış kelime kaydı bu kurulumda etkin değil.";
+            HasWrongWords = false;
+            return;
+        }
+
+        var items = await _wrongWords.ListAsync();
+        WrongWords.Clear();
+        foreach (var item in items)
+        {
+            WrongWords.Add(item);
+        }
+        HasWrongWords = items.Count > 0;
+        WrongWordsLabel = items.Count == 0
+            ? "Açık yanlış kelime kaydı yok."
+            : $"{items.Count} açık yanlış kelime — yanlış kelimeler tekrar planına girer.";
+    }
+
+    private static string SkillLabel(string skill) => skill switch
+    {
+        EnglishSkills.Vocabulary => "Kelime",
+        EnglishSkills.Grammar => "Dilbilgisi",
+        EnglishSkills.Reading => "Okuma",
+        EnglishSkills.Listening => "Dinleme",
+        EnglishSkills.Writing => "Yazma",
+        EnglishSkills.Speaking => "Konuşma",
+        _ => skill
+    };
+
+    // -------------------------------------------------- AI koç (Faz 19, P19-03/04)
+    private ITutorOrchestrator? GetTutor()
+    {
+        if (_tutorInjected is not null) return _tutorInjected;
+        if (_entities is null) return null;
+        _tutor ??= new TutorOrchestrator(
+            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+        return _tutor;
+    }
+
+    /// <summary>Kayıtlı sağlayıcı tercihi; offline/boş ise çevrimdışı (sahte AI yok).</summary>
+    private async Task<string> ResolveCoachProviderAsync()
+    {
+        if (_entities is null) return OfflineTutorProvider.KindName;
+        var stored = await AiSettingsStore.GetAsync(_entities, AiSettingsStore.ProviderKey);
+        return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
+            ? stored
+            : OfflineTutorProvider.KindName;
+    }
+
+    /// <summary>
+    /// AI koç isteği (yazma geri bildirimi ve rol yapma repliği). Sağlayıcı
+    /// yoksa, çevrimdışıysa veya LLM düşerse null döner — bu durumda arayüz
+    /// sınırı açıkça yazar; sahte AI yanıtı üretilmez.
+    /// </summary>
+    private async Task<TutorResponse?> AskCoachAsync(string userMessage)
+    {
+        var tutor = GetTutor();
+        if (tutor is null || _studentContext is null) return null;
+        try
+        {
+            var provider = await ResolveCoachProviderAsync();
+            if (provider == OfflineTutorProvider.KindName) return null;
+
+            var response = await tutor.AskAsync(new TutorRequest(
+                userMessage, TutorRequest.ModeChat, provider, await _studentContext.BuildAsync()));
+            return response.IsRuleBased || string.IsNullOrWhiteSpace(response.Text)
+                ? null
+                : response;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            await _service.LogErrorAsync(exception, "english.ai_coach");
+            return null;
+        }
     }
 
     private async Task RunGuardedAsync(Func<Task> action, string context)

@@ -123,7 +123,8 @@ public partial class MainViewModel : ObservableObject
             skills: new EnglishSkillService(entities),
             tts: _tts,
             dailyLesson: new DailyEnglishLessonService(entities),
-            listening: new EnglishListeningService(entities, _tts));
+            listening: new EnglishListeningService(entities, _tts),
+            entities: entities);
         _softwareLab = new SoftwareLabViewModel(
             new SoftwareLabService(entities),
             _modules["coding"],
