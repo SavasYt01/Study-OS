@@ -23,14 +23,20 @@ public sealed class SorbilCourseProvider(SorbilIntegrationService sorbil) : IEdu
                     c.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                     c.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
                 .Take(Math.Clamp(request.Take, 1, 100))
-                .Select(c => new SourceSearchItem(
-                    c.CourseKey, c.Title, sorbil.ResolveOpenUrl(c.Url),
-                    Description: $"Sorbil · {c.Category}. Manuel kayıtlı kurs; içerik kopyalanmaz.",
-                    ProviderId: ProviderId, ProviderName: DisplayName,
-                    Subject: c.Category, Topic: c.Level ?? "",
-                    Capabilities: Capabilities, ResourceType: "Course",
-                    LicenseType: "Sorbil kullanım koşulları", Attribution: "Sorbil",
-                    IsOfficial: true, Language: "tr", AccessType: "Premium"))
+                .Select(c =>
+                {
+                    // Eski kayıtlarda harici alan adı olabilir: resmî etiketi alan adından türet.
+                    var isOfficial = SorbilIntegrationService.IsSorbilUrl(c.Url) || string.IsNullOrWhiteSpace(c.Url);
+                    return new SourceSearchItem(
+                        c.CourseKey, c.Title, sorbil.ResolveOpenUrl(c.Url),
+                        Description: $"Sorbil · {c.Category}. Manuel kayıtlı kurs; içerik kopyalanmaz. " +
+                            (isOfficial ? "Resmî Sorbil bağlantısı." : "DİKKAT: kayıtlı bağlantı harici alan adına işaret ediyor; açılırsa Sorbil ana sayfası açılır."),
+                        ProviderId: ProviderId, ProviderName: DisplayName,
+                        Subject: c.Category, Topic: c.Level ?? "",
+                        Capabilities: Capabilities, ResourceType: "Course",
+                        LicenseType: "Sorbil kullanım koşulları", Attribution: "Sorbil",
+                        IsOfficial: isOfficial, Language: "tr", AccessType: "Premium");
+                })
                 .ToList();
             return new SourceSearchResult(ProviderId, items);
         }
@@ -46,12 +52,14 @@ public sealed class SorbilCourseProvider(SorbilIntegrationService sorbil) : IEdu
         var course = (await sorbil.ListCoursesAsync(cancellationToken: cancellationToken))
             .FirstOrDefault(c => string.Equals(c.CourseKey, sourceId, StringComparison.OrdinalIgnoreCase))
             ?? throw new KeyNotFoundException($"'{sourceId}' Sorbil kursu bulunamadı.");
+        var isOfficial = SorbilIntegrationService.IsSorbilUrl(course.Url) || string.IsNullOrWhiteSpace(course.Url);
         return new SourceDetailResult(
             course.CourseKey, course.Title, sorbil.ResolveOpenUrl(course.Url), Capabilities,
-            Description: $"Sorbil · {course.Category} · Manuel kayıtlı çalışma: {course.TotalMinutes} dk.",
+            Description: $"Sorbil · {course.Category} · Manuel kayıtlı çalışma: {course.TotalMinutes} dk. " +
+                (isOfficial ? "Resmî Sorbil bağlantısı." : "DİKKAT: harici alan adı; resmî sayılmaz."),
             ProviderId: ProviderId, Subject: course.Category, ResourceType: "Course",
             LicenseType: "Sorbil kullanım koşulları", Attribution: "Sorbil",
-            IsOfficial: true, Language: "tr", AccessType: "Premium");
+            IsOfficial: isOfficial, Language: "tr", AccessType: "Premium");
     }
 
     public Task<SourceImportResult> ImportAsync(

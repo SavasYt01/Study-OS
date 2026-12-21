@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v38** · **828/828** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v38** · **849/849** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -171,12 +171,22 @@ PDF / TXT / MD / metin / metadata / resmî bağlantı
 Study OS, Sorbil Premium (yıllık) üyeliğini **harici ana eğitim kaynağı** olarak yönetir; öğrenme merkezi ve ilerleme kayıt sistemi Study OS'ta kalır.
 
 - **Sorbil Merkezi** — manuel üyelik metadata'sı (paket/tarihler; otomatik doğrulanmadıysa `Doğrulanmadı` gösterilir), dört kategori (Yabancı Dil, Yazılım, Kişisel Gelişim, Kurumsal), manuel kurs katalogu, **Sorbil'de Aç** bağlantısı, manuel çalışma etkinlikleri ve rota modu seçimi.
-- **Manuel ilerleme takibi** — kurs/ünite, tarih, süre (dakika), durum, not, konu eşleştirmesi; `external_learning_events` tablosunda `data_origin=manual` ile saklanır. Aynı olay tekrar kaydedilmez (dedupe).
-- **Müfredat eşleştirme** — harici kurs ↔ iç konu/rota eşlemesi kullanıcı onayıyla; `primary`/`supplementary`/`reference` türleri.
+- **Manuel ilerleme takibi** — kurs/ünite, tarih (geçmiş tarih seçilebilir), süre (dakika), durum, not; `external_learning_events` tablosunda `data_origin=manual` ile saklanır. Her form gönderimine benzersiz olay kimliği verilir: aynı gönderimin tekrarı mükerrer kaydetmez; aynı gün iki ayrı çalışma ayrı saklanır.
+- **Müfredat eşleştirme** — harici kurs ↔ iç konu eşlemesi kullanıcı onayıyla; konu müfredat seçim listesinden seçilir (elle anahtar yok), servis konu varlığını doğrular; `primary`/`supplementary`/`reference` türleri. Onaylı eşleştirmeler AI öğretmen bağlamına ve plan blok başlığına yansır.
 - **Harici ilerleme ≠ yerel ustalık** — Sorbil'de %100 tamamlanma Study OS konu durumunu otomatik `learned` yapmaz; yerel ustalık kendi soru/alıştırma sistemiyle hesaplanmaya devam eder.
-- **Rota bazlı kaynak modu** — `route-mode:{trackKey}`: `StudyOSPrimary` (varsayılan), `SorbilPrimary`, `Hybrid`, `Disabled`. Pasifleştirme guard'ı şu an yalnızca İngilizce A1 günlük derste aktiftir; diğer rotalar Sorbil Merkezi'nde "yalnızca tercih kaydı" olarak etiketlenir. Ayarlar geri alınabilirdir; veriler silinmez.
+- **URL güvenliği** — Kurs bağlantılarında yalnızca `https` + `sorbil.org` alan adı kabul edilir; harici/taklit alan adları reddedilir ve açılırsa Sorbil ana sayfası açılır. Provider `IsOfficial` etiketi alan adından türetilir.
+- **Rota bazlı kaynak modu** — `route-mode:{trackKey}`; dört modun anlamı:
+
+  | Mod | Davranış |
+  |---|---|
+  | `StudyOSPrimary` | Yerel ders sistemi etkin (varsayılan) |
+  | `SorbilPrimary` | Sorbil ana kaynak; guard'lı rotada yerel günlük ders pasif, harici etkinlikler manuel izlenir |
+  | `Hybrid` | Yerel ders + Sorbil birlikte; yerel günlük ders üretimi durmaz |
+  | `Disabled` | Rota devre dışı/duraklatıldı; guard'lı rotada yerel günlük ders durur, tüm veriler korunur |
+
+  Guard şu an yalnızca İngilizce A1 günlük derste aktiftir; diğer rotalar Sorbil Merkezi'nde "yalnızca tercih kaydı" olarak etiketlenir. `Disabled` ile `SorbilPrimary` aynı davranış değildir. Ayarlar geri alınabilirdir; veriler silinmez.
 - **Dashboard ve Analytics** — Harici (manuel) süre, yerel toplam süre ve birleşik süre ayrı ayrı gösterilir; harici etkinlikler yerel ustalık/başarı hesaplamalarına karışmaz.
-- **Planlama ve AI** — Sorbil kursları çalışma planına eklenebilir; AI öğretmen son harici etkinlik metadata'sını bağlamına alabilir.
+- **Planlama ve AI** — Sorbil kursları çalışma planına gerçek haftanın günü bloğuna eklenebilir; AI öğretmen son harici etkinlik metadata'sını, kayıtlı öğrenci hafıza notlarını (güvenilmez veri olarak etiketli) ve onaylı kurs↔konu eşleştirmelerini bağlamına alabilir.
 - **Gerçek senkronizasyon YOK** — Sorbil'in resmî API'si/resmî dışa aktarma formatı doğrulanmadı; scraping, oturum/çerez/token/parola saklama ve sahte API yoktur. Resmî izin/API gelirse ayrıca eklenecek.
 - **Korunan modüller** — TYT/AYT akademisi kesinlikle korunur; İngilizce SRS, yazılım laboratuvarı/kod koçu, planlama, analytics ve öğrenme geçmişi korunur.
 
@@ -299,7 +309,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 828 test |
+| Test | xUnit 2.9.2 | 849 test |
 
 ---
 
@@ -327,7 +337,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 828 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 849 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -409,13 +419,14 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **828/828 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **849/849 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
 - `MigrationTests` — v1→v38 eklemeli migration ve idempotency
 - `SorbilIntegrationTests` (13 test) — Sorbil Merkezi kurs/etkinlik/eşleştirme, dedupe, rota modu, mastery korunumu, backup/restore, v37→v38 migration, TYT/AYT regresyonu
 - `SorbilDashboardAnalyticsTests` (6 test) — Dashboard/Analytics harici öğrenme kartları, ayrı/birleşik süre, "kayıt yok" durumu, mastery korunumu, rota guard envanteri
+- `SorbilPhase12FixTests` (21 test) — Faz 1+2: plan günü (7 gün teorie), URL alan adı güvenliği, manuel dedupe, geçmiş tarih, rota mod davranışları, öğretmen hafızası bağlamı, eşleştirme validasyonu ve AI/plan kullanımı
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
@@ -513,6 +524,7 @@ Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 - **AnkiConnect entegrasyonu yok** — Anki yalnızca resmî bağlantı olarak sunulur.
 - **Sorbil resmî API/dışa aktarma yok** — Sorbil ilerlemesi yalnızca manuel kayıtla girilir; otomatik senkronizasyon yoktur, üyelik bilgileri doğrulanmamıştır.
 - **Sorbil pasifleştirme guard'ı sınırlı** — Guard envanterinde yalnızca İngilizce A1 günlük ders vardır; diğer rotaların `route-mode` ayarı yalnızca tercih kaydıdır (arayüzde açıkça etiketlenir).
+- **Birleşik süre çift sayabilir** — Study OS zamanlayıcı oturumu ile manuel Sorbil kaydı aynı çalışmayı iki kez sayabilir; ortak dedup henüz yoktur.
 - **freeCodeCamp API'si alfa** — endpoint/şema değişirse sağlayıcı açık hata verir.
 - Doğrulanamayan siteler kataloğa alınmamıştır (bkz. provider matrisi).
 

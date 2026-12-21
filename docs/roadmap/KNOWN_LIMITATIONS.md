@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v38, 828 test
+- **HEAD:** bkz. `git log -1` — şema v38, 849 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -9,7 +9,9 @@
 - **Üyelik metadata'sı doğrulanmamıştır.** Manuel girilen paket/tarih bilgileri `IsVerified=false` olarak saklanır.
 - **Sorbil içerik kopyalanmaz.** Kurs kartları yalnızca kullanıcının verdiği başlık/URL metadata'sıdır; video/soru/Billy konuşması alınmaz.
 - **Dashboard/Analytics kartları manuel kayıtla beslenir.** Harici/yerel/birleşik süre kartları vardır; bunlar otomatik senkronizasyon değil, yalnızca kullanıcı tarafından girilen kayıtları gösterir.
-- **Pasifleştirme guard'ı sınırlı.** Guard envanterinde yalnızca `ingilizce-a1` (İngilizce günlük ders) vardır; C# ve diğer rotalar için `route-mode` ayarı yalnızca tercih kaydıdır, yerel içerik üretimini değiştirmez (Sorbil Merkezi bunu açıkça etiketler).
+- **Pasifleştirme guard'ı sınırlı.** Guard envanterinde yalnızca `ingilizce-a1` (İngilizce günlük ders) vardır; diğer rotalar için `route-mode` ayarı yalnızca tercih kaydıdır. Dört modun davranışı ayrılmıştır: `SorbilPrimary` ve `Disabled` guard'lı rotada yerel günlük dersi durdurur (farklı mesajlarla), `Hybrid` durdurmaz, `StudyOSPrimary` varsayılandır.
+- **Birleşik süre çift sayılabilir.** Study OS zamanlayıcı oturumu ile Sorbil Merkezi'nde manuel olarak girilen aynı çalışma iki ayrı kayıt sayılabilir; ortak dedup henüz yoktur. Birleşik toplam her zaman gerçek çalışma süresini temsil etmeyebilir.
+- **Kurs düzenleme/ilerleme yüzdesi yok.** Harici kurs metadata'sı tek seferlik eklenebilir; düzenleme akışı ve kurs bazlı tamamlama yüzdesi henüz yoktur.
 
 ## AI
 
@@ -98,6 +100,6 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v38, 828 test, Sorbil entegrasyonu `ed02d8f`).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v38, 849 test, Sorbil entegrasyonu `ed02d8f`).
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v38) / test (828) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v38) / test (849) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.

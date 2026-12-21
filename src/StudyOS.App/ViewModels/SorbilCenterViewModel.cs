@@ -20,6 +20,13 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     private readonly ExternalLearningService _external;
     private readonly StudyPlanService _plans;
 
+    // Manuel etkinlik formuna ait benzersiz gönderim anahtarı. Aynı form
+    // tekrar gönderilirse (çift tık vs.) aynı kimlik mükerrer kaydı engeller;
+    // başarılı kayıttan sonra Rotate edilir ki yeni çalışma ayrı kayıt olsun.
+    private string _manualEventKey = NewManualEventKey();
+
+    private static string NewManualEventKey() => "manual-" + Guid.NewGuid().ToString("N");
+
     public SorbilCenterViewModel(SorbilIntegrationService sorbil, StudyPlanService plans, ExternalLearningService external)
     {
         _sorbil = sorbil;
@@ -31,7 +38,16 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         RouteModeOptions = ["StudyOSPrimary", "SorbilPrimary", "Hybrid", "Disabled"];
         NewCourseCategory = Categories[0];
         NewEventType = ActivityTypes[1];
+        NewEventDate = DateTime.Today;
         MappingType = "supplementary";
+
+        // Eşleştirme formu: elle anahtar yazılmaz; müfredat konularından seçim yapılır.
+        var trackTitles = EducationContentCatalog.Tracks.ToDictionary(t => t.Key, t => t.Title);
+        foreach (var topic in EducationContentCatalog.Topics)
+        {
+            var trackTitle = trackTitles.TryGetValue(topic.TrackKey, out var title) ? title : topic.TrackKey;
+            MappingTopics.Add(new CurriculumTopicItem(topic.Key, topic.TrackKey, $"{trackTitle} → {topic.Title}"));
+        }
     }
 
     public IReadOnlyList<string> Categories { get; }
@@ -43,6 +59,7 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     public ObservableCollection<ExternalLearningEventItem> Events { get; } = [];
     public ObservableCollection<ExternalCourseMappingItem> Mappings { get; } = [];
     public ObservableCollection<RouteModeItem> RouteModes { get; } = [];
+    public ObservableCollection<CurriculumTopicItem> MappingTopics { get; } = [];
 
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string? errorMessage;
@@ -67,9 +84,10 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     [ObservableProperty] private string newEventType = "";
     [ObservableProperty] private string newEventDuration = "25";
     [ObservableProperty] private string newEventNote = "";
+    [ObservableProperty] private DateTime? newEventDate = DateTime.Today;
 
-    // Eşleştirme formu
-    [ObservableProperty] private string mappingTopicKey = "";
+    // Eşleştirme formu: konu, müfredat seçim listesinden gelir (elle anahtar yok).
+    [ObservableProperty] private CurriculumTopicItem? selectedMappingTopic;
     [ObservableProperty] private string mappingSkillKey = "";
     [ObservableProperty] private string mappingType = "";
     [ObservableProperty] private bool mappingConfirmed;
@@ -91,6 +109,7 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     partial void OnSelectedCourseChanged(ExternalCourseItem? value)
     {
         OnPropertyChanged(nameof(HasSelectedCourse));
+        _manualEventKey = NewManualEventKey(); // Kurs değişince yeni gönderim anahtarı
         _ = LoadMappingsAsync();
     }
 
@@ -233,10 +252,24 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         ErrorMessage = null;
         try
         {
-            await _sorbil.AddEventAsync(course.Id, NewEventType, DateTime.UtcNow, duration,
-                string.IsNullOrWhiteSpace(NewEventNote) ? null : NewEventNote);
+            var eventDate = NewEventDate ?? DateTime.Today;
+            if (eventDate.Date > DateTime.Today)
+            {
+                ErrorMessage = "Gelecek tarih için etkinlik kaydedilemez.";
+                return;
+            }
+            // Seçilen güne, şu anki UTC saatiyle kayıt atılır; geçmiş tarihli çalışma da girilebilir.
+            var nowUtc = DateTime.UtcNow;
+            var eventUtc = new DateTime(eventDate.Year, eventDate.Month, eventDate.Day,
+                nowUtc.Hour, nowUtc.Minute, nowUtc.Second, DateTimeKind.Utc);
+
+            await _sorbil.AddEventAsync(course.Id, NewEventType, eventUtc, duration,
+                string.IsNullOrWhiteSpace(NewEventNote) ? null : NewEventNote,
+                externalEventId: _manualEventKey);
+            _manualEventKey = NewManualEventKey(); // Sonraki çalışma ayrı kayıt olacak
             NewEventNote = "";
-            StatusMessage = $"Etkinlik kaydedildi: {course.Title} ({duration} dk). Harici ilerleme yerel ustalığı değiştirmez.";
+            NewEventNote = "";
+            StatusMessage = $"Etkinlik kaydedildi: {course.Title} ({duration} dk, {eventDate:dd.MM.yyyy}). Harici ilerleme yerel ustalığı değiştirmez.";
             await LoadCoreAsync();
         }
         catch (Exception ex)
@@ -302,17 +335,22 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
             ErrorMessage = "Önce bir kurs seçin.";
             return;
         }
+        if (SelectedMappingTopic is not { } topic)
+        {
+            ErrorMessage = "Eşleştirmek için müfredat seçim listesinden bir iç konu seçin.";
+            return;
+        }
         IsBusy = true;
         ErrorMessage = null;
         try
         {
             await _external.AddMappingAsync(new ExternalCourseMappingDraft(
-                course.Id, InternalTopicKey: MappingTopicKey, SkillKey: MappingSkillKey,
-                MappingType: MappingType, IsConfirmedByUser: MappingConfirmed));
-            MappingTopicKey = "";
+                course.Id, InternalTrackKey: topic.TrackKey, InternalTopicKey: topic.Key,
+                SkillKey: MappingSkillKey, MappingType: MappingType, IsConfirmedByUser: MappingConfirmed));
+            SelectedMappingTopic = null;
             MappingSkillKey = "";
             MappingConfirmed = false;
-            StatusMessage = "Eşleştirme kaydedildi; harici kurs tamamlanması yerel ustalığı değiştirmez.";
+            StatusMessage = $"Eşleştirme kaydedildi: {course.Title} → {topic.Display}. Harici kurs tamamlanması yerel ustalığı değiştirmez.";
             await LoadMappingsAsync();
         }
         catch (Exception ex)
@@ -349,9 +387,10 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         try
         {
             await _external.SetRouteModeAsync(route.TrackKey, route.Mode);
+            var behavior = ExternalLearningService.GetRouteModeBehaviorLabel(route.Mode);
             StatusMessage = ExternalLearningService.IsRouteGuardEnforced(route.TrackKey)
-                ? $"'{route.Title}' kaynak modu: {route.Mode}. Pasifleştirme guard'ı aktif; veriler korunur."
-                : $"'{route.Title}' kaynak modu: {route.Mode} olarak kaydedildi. NOT: Bu rota için pasifleştirme guard'ı henüz entegre değil; seçim yalnızca tercih kaydıdır, yerel içerik üretimi değişmez.";
+                ? $"'{route.Title}' kaynak modu: {route.Mode}. {behavior}"
+                : $"'{route.Title}' kaynak modu: {route.Mode} olarak kaydedildi. {behavior} NOT: Bu rota için pasifleştirme guard'ı henüz entegre değil; seçim yalnızca tercih kaydıdır, yerel içerik üretimi değişmez.";
         }
         catch (Exception ex)
         {
@@ -372,12 +411,24 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         try
         {
             var today = DateTime.Today;
-            var weekStart = DateOnly.FromDateTime(today.AddDays(-(((int)today.DayOfWeek + 6) % 7)));
+            // Haftanın günü: Pazartesi=0 … Pazar=6. Sabit 0 gönderilmez;
+            // kurs eklenen gün kendi gün bloğuna yazılır.
+            var dayOffset = DayOffsetOf(today);
+            var weekStart = DateOnly.FromDateTime(today.AddDays(-dayOffset));
             var url = _sorbil.ResolveOpenUrl(course.Url);
-            await _plans.AddBlockAsync(weekStart, 0, $"Sorbil: {course.Title}", "Sorbil",
+
+            // Kullanıcı onaylı eşleştirme varsa plan başlığına iç konu da eklenir
+            // (AI öğretmen ve planlama bağlamında eşleştirme gerçekten kullanılır).
+            var mappingTopic = (await _external.ListMappingsAsync(course.Id))
+                .Where(m => m.IsConfirmedByUser && !string.IsNullOrWhiteSpace(m.InternalTopicKey))
+                .Select(m => MappingTopics.FirstOrDefault(t => t.Key == m.InternalTopicKey)?.Display ?? m.InternalTopicKey)
+                .FirstOrDefault();
+            var title = mappingTopic is null ? $"Sorbil: {course.Title}" : $"Sorbil: {course.Title} → {mappingTopic}";
+
+            await _plans.AddBlockAsync(weekStart, dayOffset, title, "Sorbil",
                 startTime: null, durationMinutes: 30,
                 note: $"Harici eğitim — {url}. Tamamlanınca Sorbil Merkezi'nden manuel etkinlik kaydı girin.");
-            StatusMessage = $"'Sorbil: {course.Title}' bugünkü plana eklendi. Harici ve yerel süre ayrı sayılır.";
+            StatusMessage = $"'{title}' bugünün plan bloğuna eklendi (hafta günü offset: {dayOffset}). Harici ve yerel süre ayrı sayılır.";
         }
         catch (Exception ex)
         {
@@ -388,6 +439,9 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
             IsBusy = false;
         }
     }
+
+    /// <summary>Haftanın günü offset'i: Pazartesi=0 … Pazar=6 (StudyPlanService dayOffset kuralıyla aynı).</summary>
+    public static int DayOffsetOf(DateTime date) => ((int)date.DayOfWeek + 6) % 7;
 }
 
 /// <summary>Rota bazlı harici/yerel kaynak modu satırı; varsayılan StudyOSPrimary'dır.
@@ -414,3 +468,6 @@ public sealed partial class RouteModeItem : ObservableObject
 
     [ObservableProperty] private string mode;
 }
+
+/// <summary>Müfredat konusu; eşleştirme formunda elle anahtar yerine seçim listesi olarak sunulur.</summary>
+public sealed record CurriculumTopicItem(string Key, string TrackKey, string Display);

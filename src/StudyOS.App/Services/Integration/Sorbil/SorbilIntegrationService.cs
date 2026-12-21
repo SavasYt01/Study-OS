@@ -41,9 +41,11 @@ public sealed class SorbilIntegrationService(ExternalLearningService external)
         {
             throw new ArgumentException("Geçersiz kategori: " + category, nameof(category));
         }
-        if (!string.IsNullOrWhiteSpace(url) && !ExternalLearningDefaults.IsValidUrl(url))
+        if (!string.IsNullOrWhiteSpace(url) && !IsSorbilUrl(url))
         {
-            throw new ArgumentException("Kurs bağlantısı geçerli bir http/https adresi olmalı.", nameof(url));
+            throw new ArgumentException(
+                "Yalnızca https ile başlayan sorbil.org alan adına ait bağlantılar eklenebilir; harici site adresi Sorbil kursuna eklenemez.",
+                nameof(url));
         }
         var key = string.IsNullOrWhiteSpace(url) ? "manual-" + Guid.NewGuid().ToString("N") : NormalizeKey(url);
         return external.AddCourseAsync(
@@ -56,10 +58,11 @@ public sealed class SorbilIntegrationService(ExternalLearningService external)
 
     public Task<long> AddEventAsync(
         long courseId, string activityType, DateTime activityDateUtc, int durationMinutes,
-        string? note = null, string completionStatus = "in_progress", CancellationToken cancellationToken = default) =>
+        string? note = null, string completionStatus = "in_progress",
+        string? externalEventId = null, CancellationToken cancellationToken = default) =>
         external.AddEventAsync(new ExternalLearningEventDraft(
             courseId, activityType, activityDateUtc.ToUniversalTime().ToString("O"),
-            durationMinutes, completionStatus, UserNote: note), cancellationToken);
+            durationMinutes, completionStatus, ExternalEventId: externalEventId, UserNote: note), cancellationToken);
 
     public Task<bool> DeleteEventAsync(long id, CancellationToken cancellationToken = default) =>
         external.DeleteEventAsync(id, cancellationToken);
@@ -88,9 +91,21 @@ public sealed class SorbilIntegrationService(ExternalLearningService external)
         return external.SetSettingAsync(MembershipSettingKey, JsonSerializer.Serialize(effective), cancellationToken);
     }
 
-    /// <summary>Kurs bağlantısını açmak için resmî URL'yi döner; boş/geçersizse Sorbil ana sayfasını.</summary>
+    /// <summary>
+    /// Resmî Sorbil alan adı doğrulaması: yalnızca https + sorbil.org (ve alt alan adları).
+    /// Harici alan adları "resmî" sayılmaz ve açıkken Sorbil ana sayfasına yönlendirilir.
+    /// </summary>
+    public static bool IsSorbilUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttps) return false;
+        var host = uri.Host.ToLowerInvariant();
+        return host == "sorbil.org" || host.EndsWith(".sorbil.org", StringComparison.Ordinal);
+    }
+
+    /// <summary>Kurs bağlantısını açmak için resmî URL'yi döner; boş/geçersiz/harici alan adında Sorbil ana sayfasını.</summary>
     public string ResolveOpenUrl(string? courseUrl) =>
-        ExternalLearningDefaults.IsValidUrl(courseUrl) ? courseUrl! : OfficialHomeUrl;
+        IsSorbilUrl(courseUrl) ? courseUrl! : OfficialHomeUrl;
 
     private static string NormalizeKey(string url)
     {

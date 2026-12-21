@@ -1,5 +1,18 @@
 # Study OS - Sürüm Geçmişi
 
+## Sorbil Faz 1+2 Düzeltmeleri (2026-12-21)
+
+### Kritik hata ve veri doğruluğu (Faz 1)
+- **Plan günü düzeltmesi** - `AddToPlanAsync` sabit `dayOffset=0` yerine gerçek haftanın gününü gönderir (Pazartesi=0…Pazar=6); 7 gün teorie + uçtan uca test
+- **URL güvenliği** - Yalnızca `https` + `sorbil.org` alan adı kabul edilir; harici/taklit alan adları reddedilir, `ResolveOpenUrl` güvenli ana sayfaya döner; `SorbilCourseProvider.IsOfficial` alan adından türetilir, eski harici kayıtlar açıkça etiketlenir
+- **Mükerrer etkinlik** - Manuel kayıtlara benzersiz olay kimliği (gönderim anahtarı + rotasyon): aynı gönderim tekrarı engellenir, aynı gün iki ayrı çalışma ayrı saklanır; geçmiş tarihli kayıt için tarih seçimi eklendi
+- **Rota modu anlamları** - Dört mod dokümante edildi: `StudyOSPrimary` yerel sistem etkin; `SorbilPrimary` ana kaynak + guard'lı rotada günlük ders pasif; `Hybrid` ikisi birlikte (ders durmaz); `Disabled` rota duraklatılır (`IsRoutePaused`), veriler korunur. `Disabled` ≠ `SorbilPrimary`
+
+### Gerçek öğrenme entegrasyonu (Faz 2)
+- **Öğretmen hafızası AI bağlamında** - `StudentMemoryService.GetContextTextAsync`: konu+genel notlar `TutorOrchestrator` sohbet bağlamına eklenir; silinen notlar kullanılmaz; notlar güvenilmez veri olarak etiketli
+- **Eşleştirme gerçek kullanımı** - Konu elle anahtar yerine müfredat seçim listesinden seçilir; servis konu varlığı/rota tutarlılığını doğrular; onaylı eşleştirmeler AI bağlamına ve plan blok başlığına yansır; yerel ustalık değişmez
+- **21 yeni test** - `SorbilPhase12FixTests` (eşzamanlı çift tık senaryoları dahil)
+
 ## Sorbil teslimat sonrası denetimi (2026-12-21)
 
 - **CI doğrulandı** - `ed02d8f` için GitHub Actions `build-and-test-windows` success (run 50805643875); yerel Release suite ayrıca koşuyor.

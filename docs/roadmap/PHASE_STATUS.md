@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v38, 828 test)
+- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v38, 849 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
 - **Şema:** v38
-- **Test:** 828/828 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 849/849 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -218,4 +218,14 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 ### Sorbil Premium Entegrasyonu (2026-12-21, commit `ed02d8f`)
 - P0–P8 tamam: modül audit'i (`docs/audits/SORBIL_INTEGRATION_AUDIT.md`), P22 mimarisinin genişletilmesi (`ExternalLearningService` + `SorbilIntegrationService` + `SorbilCourseProvider`), Sorbil Merkezi UI, manuel etkinlik/eşleştirme/rota modu, plana ekle, AI harici bağlamı, şema v38.
 - `SorbilIntegrationTests`: 13/13 geçti — kurs/URL, dedupe, validasyon, mastery korunumu, özet ayrımı, rota modu, provider/membership, backup/restore, v37→v38 migration, VM akışı, TYT/AYT regresyonu.
-- Resmî API/senkronizasyon yok; Dashboard/Analytics kartları ve diğer rotaların pasifleştirme guard'ları eksik (bkz. `SORBIL_INTEGRATION_ROADMAP.md` → Sonraki aşama).
+- Resmî API/senkronizasyon yok (dış koşul: Sorbil izni).
+- Dashboard/Analytics harici öğrenme kartları eklendi; rota guard envanterinde yalnızca `ingilizce-a1` var, diğer rotalar UI'da "yalnızca tercih kaydı" olarak etiketli (bkz. `SORBIL_INTEGRATION_ROADMAP.md`).
+
+### Sorbil Faz 1+2 Düzeltmeleri (2026-12-21, çalışma ağacında)
+- **Plan günü:** `AddToPlanAsync` artık sabit 0 yerine gerçek `dayOffset` (Pazartesi=0…Pazar=6) gönderir; onaylı eşleştirme varsa iç konu plan başlığına eklenir. 7 gün teorie + uçtan uca test.
+- **URL güvenliği:** Yalnızca `https` + `sorbil.org` (alt alan adları dahil) kabul edilir; harici/taklit alan adları reddedilir, `ResolveOpenUrl` güvenli ana sayfaya döner; provider `IsOfficial` alan adından türetilir (eski harici kayıtlar "DİKKAT" etiketli).
+- **Mükerrer etkinlik:** Manuel kayıtlara benzersiz olay kimliği verilir (form gönderim anahtarı + her kayıttan sonra rotasyon); aynı gönderim tekrarı engellenir, aynı gün iki ayrı çalışma ayrı saklanır. Geçmiş tarihli kayıt için tarih seçimi eklendi.
+- **Rota modları:** Dört modun anlamı ayrıştırıldı ve dokümante edildi (`IsRoutePaused`: yalnızca `Disabled` rotayı duraklatır; `SorbilPrimary` ana kaynak seçer; `Hybrid` yerel dersi durdurmaz). Mod tablosu README'dedir.
+- **Öğretmen hafızası:** `StudentMemoryService.GetContextTextAsync` ile konu+genel notlar AI sohbet bağlamına eklenir; silinen notlar kullanılmaz; notlar "güvenilmez veri" olarak etiketli.
+- **Eşleştirme:** Konu artık müfredat seçim listesinden seçilir; servis konu varlığını ve rota tutarlılığını doğrular, rotayı konudan türetir. Onaylı eşleştirmeler AI bağlamına (`GetConfirmedMappingContextTextAsync`) ve plan başlığına yansır; yerel ustalık değişmez.
+- **Test:** `SorbilPhase12FixTests` (21 test: 7 gün teorie + 14 senaryo, eşzamanlılık dahil).

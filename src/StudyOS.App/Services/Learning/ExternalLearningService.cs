@@ -142,26 +142,21 @@ public sealed class ExternalLearningService(EntityRepository repository)
         {
             if (!string.IsNullOrWhiteSpace(draft.ExternalEventId))
             {
-                // Sağlayıcının verdiği olay kimliği varsa mükerrerlik bu kimlikle engellenir.
+                // Benzersiz olay kimliği varsa mükerrerlik bu kimlikle engellenir.
+                // Manuel kayıtta bu, form gönderimine ait istemci tarafı anahtarıdır:
+                // aynı gönderim tekrar edilirse ikinci kayıt oluşmaz; iki ayrı
+                // çalışma (farklı kimlik) aynı günde de ayrı ayrı saklanır.
                 var dup = await db.QueryAsync(
                     "SELECT id FROM external_learning_events WHERE provider_id = $p AND external_event_id = $e;",
                     ("$p", course.ProviderId), ("$e", draft.ExternalEventId));
                 if (dup.Count > 0) return dup[0].Id;
             }
-            else
+            else if (draft.DataOrigin == "manual")
             {
-                // Manuel kayıtta doğal anahtar: aynı kurs+tür+tarih+süre+not tekrar kaydedilmez.
-                var dup = await db.QueryAsync(
-                    """
-                    SELECT id FROM external_learning_events
-                    WHERE course_id = $c AND activity_type = $t AND activity_date_utc = $d
-                      AND duration_minutes = $m AND data_origin = 'manual'
-                      AND ifnull(user_note, '') = ifnull($n, '')
-                    LIMIT 1;
-                    """,
-                    ("$c", draft.CourseId), ("$t", draft.ActivityType), ("$d", dateUtc),
-                    ("$m", draft.DurationMinutes), ("$n", (object?)draft.UserNote));
-                if (dup.Count > 0) return dup[0].Id;
+                // Kimliksiz manuel kayıt her zaman yeni ve benzersiz sayılır:
+                // aynı gün aynı kurs/tür/süre iki ayrı çalışma da kaydedilebilir.
+                // Mükerrerlik koruması istemci tarafı olay kimliğiyle sağlanır.
+                draft = draft with { ExternalEventId = "manual-" + Guid.NewGuid().ToString("N") };
             }
 
             return await db.InsertAsync("external_learning_events", new Dictionary<string, object?>
@@ -233,6 +228,30 @@ public sealed class ExternalLearningService(EntityRepository repository)
         {
             throw new ArgumentException("Geçersiz eşleştirme türü: " + draft.MappingType, nameof(draft));
         }
+        if (string.IsNullOrWhiteSpace(draft.InternalTopicKey))
+        {
+            throw new ArgumentException("Eşleştirme için müfredattan bir iç konu seçilmeli.", nameof(draft));
+        }
+
+        // Konu anahtarı elle yazılamaz: müfredatta gerçekten var olmalı.
+        var topicRows = await repository.QueryAsync(
+            "SELECT stable_key, track_key, title FROM content_topics WHERE stable_key = $k;",
+            ("$k", draft.InternalTopicKey));
+        if (topicRows.Count == 0)
+        {
+            throw new ArgumentException(
+                $"Seçili konu '{draft.InternalTopicKey}' müfredatta bulunamadı; eşleştirme kaydedilemez.",
+                nameof(draft));
+        }
+        var topicTrack = topicRows[0].Text("track_key") ?? "";
+        if (!string.IsNullOrWhiteSpace(draft.InternalTrackKey) &&
+            !string.Equals(draft.InternalTrackKey, topicTrack, StringComparison.Ordinal))
+        {
+            throw new ArgumentException(
+                $"Rota anahtarı '{draft.InternalTrackKey}' seçili konunun rotası '{topicTrack}' ile eşleşmiyor.",
+                nameof(draft));
+        }
+        var effectiveTrackKey = topicTrack;
 
         return await repository.ExecuteInTransactionAsync(async db =>
         {
@@ -246,8 +265,8 @@ public sealed class ExternalLearningService(EntityRepository repository)
                     mapping_type = excluded.mapping_type,
                     is_confirmed_by_user = excluded.is_confirmed_by_user;
                 """,
-                ("$c", draft.ExternalCourseId), ("$t", draft.InternalTrackKey ?? ""),
-                ("$k", draft.InternalTopicKey ?? ""), ("$s", draft.SkillKey ?? ""),
+                ("$c", draft.ExternalCourseId), ("$t", effectiveTrackKey),
+                ("$k", draft.InternalTopicKey), ("$s", draft.SkillKey ?? ""),
                 ("$m", draft.MappingType), ("$f", draft.IsConfirmedByUser ? 1 : 0), ("$n", UtcNow()));
             var rows = await db.QueryAsync(
                 "SELECT id FROM external_course_mappings WHERE external_course_id = $c AND internal_topic_key = $k AND skill_key = $s;",
@@ -333,6 +352,42 @@ public sealed class ExternalLearningService(EntityRepository repository)
             ("$k", key), ("$v", value ?? ""), ("$n", UtcNow()));
     }
 
+    /// <summary>
+    /// Kullanıcı onaylı kurs↔konu eşleştirmelerini AI öğretmen ve planlama
+    /// bağlamı için metne döker. Eşleştirme yoksa/hata olursa boş döner;
+    /// yerel ustalık hesabını asla değiştirmez.
+    /// </summary>
+    public async Task<string> GetConfirmedMappingContextTextAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var rows = await repository.QueryAsync(
+                """
+                SELECT c.title AS course, m.internal_topic_key, m.mapping_type, t.title AS topic
+                FROM external_course_mappings m
+                JOIN external_courses c ON c.id = m.external_course_id
+                LEFT JOIN content_topics t ON t.stable_key = m.internal_topic_key
+                WHERE m.is_confirmed_by_user = 1
+                ORDER BY m.id DESC LIMIT 10;
+                """);
+            if (rows.Count == 0) return string.Empty;
+            var lines = rows.Select(row =>
+            {
+                var topic = row.Text("topic");
+                var target = string.IsNullOrWhiteSpace(topic)
+                    ? row.Text("internal_topic_key") ?? ""
+                    : $"{topic} ({row.Text("internal_topic_key")})";
+                return $"- {row.Text("course")} → {target} ({row.Text("mapping_type")})";
+            });
+            return "ONAYLI KURS↔KONU EŞLEŞTİRMELERİ (yalnızca referans; yerel ustalığı değiştirmez):\n" +
+                   string.Join("\n", lines);
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
     /// <summary>Study OS tarafındaki yerel çalışma süresi; harici süreden ayrı raporlanır (çift sayılmaz).</summary>
     public async Task<(int Minutes, int Sessions)> GetInternalStudyStatsAsync(CancellationToken cancellationToken = default)
     {
@@ -350,6 +405,33 @@ public sealed class ExternalLearningService(EntityRepository repository)
     public const string Disabled = "Disabled";
 
     public static readonly IReadOnlyList<string> RouteModes = [StudyOSPrimary, SorbilPrimary, Hybrid, Disabled];
+
+    /// <summary>
+    /// Dört rota modunun anlamı (kullanıcı verileri her durumda korunur):
+    /// - StudyOSPrimary: yerel ders sistemi etkin (varsayılan).
+    /// - SorbilPrimary: Sorbil ana kaynak; guard'lı rotada yerel günlük ders pasif,
+    ///   harici etkinlikler manuel izlenir.
+    /// - Hybrid: yerel ders + Sorbil birlikte; yerel günlük ders üretimi durmaz.
+    /// - Disabled: rota devre dışı/duraklatıldı; guard'lı rotada yerel günlük ders
+    ///   üretimi durur, veriler korunur, İstediğiniz zaman yeniden etkinleştirilebilir.
+    /// SorbilPrimary ile Disabled aynı davranış/messages değildir: ilki Sorbil'i
+    /// ana kaynak seçer, ikincisi rotayı tamamen duraklatır.
+    /// Diğer rotalar için bu yalnızca tercih kaydıdır (EnforcedRouteGuards'a bakın).
+    /// </summary>
+    public static bool SuppressesLocalDailyLesson(string mode) => mode is SorbilPrimary or Disabled;
+
+    /// <summary>Rota tamamen duraklatılmış mı? (Disabled yalnız)</summary>
+    public static bool IsRoutePaused(string mode) => mode == Disabled;
+
+    /// <summary>Kullanıcıya gösterilecek mod davranışı açıklaması.</summary>
+    public static string GetRouteModeBehaviorLabel(string mode) => mode switch
+    {
+        StudyOSPrimary => "Yerel ders sistemi etkin: yerel içerik üretimi birincil kaynaktır.",
+        SorbilPrimary => "Sorbil ana kaynak: guard'lı rotada yerel günlük ders pasif; harici etkinlikler manuel izlenir, veriler korunur.",
+        Hybrid => "Yerel ders + Sorbil birlikte: yerel günlük ders üretimi devam eder; harici etkinlikler manuel olarak birlikte izlenir.",
+        Disabled => "Rota devre dışı (duraklatıldı): guard'lı rotada yerel günlük ders üretimi durur; tüm kullanıcı verileri korunur, istediğiniz zaman yeniden etkinleştirilebilir.",
+        _ => mode
+    };
 
     /// <summary>Rota bazlı kaynak modu; ayar yoksa varsayılan StudyOSPrimary (mevcut davranış değişmez).</summary>
     public async Task<string> GetRouteModeAsync(string trackKey, CancellationToken cancellationToken = default) =>

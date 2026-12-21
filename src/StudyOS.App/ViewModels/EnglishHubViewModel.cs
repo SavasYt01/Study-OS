@@ -995,22 +995,34 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             return;
         }
 
-        // Phase 5: rota bazlı kaynak modu SorbilPrimary/Disabled ise yerel günlük
-        // ders üretimi pasifleştirilir; veriler silinmez, tekrar/panosu çalışmaya devam eder.
-        if (await IsEnglishDailyPasiveAsync())
+        // Phase 5 + Faz 1.4: rota bazlı kaynak modu davranışları ayrıdır.
+        // SorbilPrimary → Sorbil ana kaynak, günlük ders üretimi durur.
+        // Disabled → kaynak modu devre dışı, günlük ders üretimi durur.
+        // Hybrid → yerel ders üretimi devam eder; harici kayıtlar manuel birlikte izlenir.
+        // StudyOSPrimary → varsayılan, değişiklik yok.
+        var routeMode = await GetEnglishDailyRouteModeAsync();
+        if (routeMode is not null && ExternalLearningService.SuppressesLocalDailyLesson(routeMode))
         {
             DailyLesson = null;
             DailyWords.Clear();
             DailyReading = null;
             DailyConversationPrompt = "";
             DailyConversationHint = "";
-            DailyProgress = "Günlük ders üretimi pasif: İngilizce A1 için ana kaynak Sorbil olarak seçildi. " +
-                            "Kelime tekrarı, yanlış kelime ve beceri panosu çalışmaya devam eder.";
+            DailyProgress = routeMode == ExternalLearningService.SorbilPrimary
+                ? "Günlük ders üretimi pasif: İngilizce A1 için ana kaynak Sorbil olarak seçildi. " +
+                  "Kelime tekrarı, yanlış kelime ve beceri panosu çalışmaya devam eder."
+                : "Günlük ders üretimi pasif: İngilizce A1 rotası devre dışı (duraklatıldı). " +
+                  "Tüm kullanıcı verileri korunur; kelime tekrarı, yanlış kelime ve beceri panosu çalışmaya devam eder. " +
+                  "Rotayı Sorbil Merkezi'nden yeniden etkinleştirebilirsiniz.";
             return;
         }
 
         var lesson = await _daily.EnsureTodayAsync();
         RefreshDaily(lesson);
+        if (routeMode == ExternalLearningService.Hybrid)
+        {
+            DailyProgress = $"{DailyProgress} Hibrit mod: yerel ders devam ediyor; Sorbil çalışmanızı Sorbil Merkezi'nden manuel kaydedebilirsiniz.";
+        }
 
         DailyWords.Clear();
         foreach (var word in await _daily.GetTodayWordsAsync()) DailyWords.Add(word);
@@ -1020,22 +1032,22 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         DailyConversationHint = prompt.HintTr;
     }
 
-    /// <summary>Rota modu ayarı SorbilPrimary/Disabled ise günlük ders üretimi pasiftir; ayar yoksa false (varsayılan davranış).</summary>
-    private async Task<bool> IsEnglishDailyPasiveAsync()
+    /// <summary>Rota modu ayarı; kayıt yoksa/eski şema ise null (varsayılan davranış değişmez).</summary>
+    private async Task<string?> GetEnglishDailyRouteModeAsync()
     {
-        if (_entities is null) return false;
+        if (_entities is null) return null;
         try
         {
             var rows = await _entities.QueryAsync(
                 "SELECT value FROM integration_settings WHERE key = 'route-mode:ingilizce-a1';");
-            if (rows.Count == 0) return false;
+            if (rows.Count == 0) return null;
             var mode = rows[0].Text("value");
-            return mode is "SorbilPrimary" or "Disabled";
+            return ExternalLearningService.RouteModes.Contains(mode, StringComparer.Ordinal) ? mode : null;
         }
         catch
         {
             // Ayar tablosu yoksa (eski şema) günlük ders akışı etkilenmez.
-            return false;
+            return null;
         }
     }
 

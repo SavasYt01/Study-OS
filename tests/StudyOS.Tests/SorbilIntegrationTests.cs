@@ -79,17 +79,25 @@ public sealed class SorbilIntegrationTests
         {
             var sorbil = CreateSorbil(repository);
             var courseId = await sorbil.AddCourseAsync("C# Temel", "Yazılım", null, null);
-            var date = DateTime.UtcNow.AddMinutes(-10);
+            var date = DateTime.UtcNow.AddHours(-3);
 
-            var first = await sorbil.AddEventAsync(courseId, "lesson_completed", date, 25, "İlk ders");
-            var second = await sorbil.AddEventAsync(courseId, "lesson_completed", date, 25, "İlk ders");
-
-            // Aynı kurs+tür+tarih+süre+not doğal anahtarı mükerrer kayıt oluşturmaz.
+            // Aynı form gönderiminin benzersiz kimliğiyle tekrar gönderimi mükerrer kayıt oluşturmaz.
+            var first = await sorbil.AddEventAsync(courseId, "lesson_completed", date, 25, "İlk ders",
+                externalEventId: "manual-submission-1");
+            var second = await sorbil.AddEventAsync(courseId, "lesson_completed", date, 25, "İlk ders",
+                externalEventId: "manual-submission-1");
             Assert.Equal(first, second);
+            Assert.Single(await sorbil.ListEventsAsync());
+
+            // Aynı gün iki ayrı çalışma (farklı kimlik) ayrı ayrı kaydedilir.
+            var third = await sorbil.AddEventAsync(courseId, "lesson_completed", date.AddMinutes(30), 25, "İlk ders",
+                externalEventId: "manual-submission-2");
+            Assert.NotEqual(first, third);
+            Assert.Equal(2, (await sorbil.ListEventsAsync()).Count);
+
             var events = await sorbil.ListEventsAsync();
-            Assert.Single(events);
-            Assert.Equal("manual", events[0].DataOrigin);
-            Assert.Equal(25, events[0].DurationMinutes);
+            Assert.All(events, e => Assert.Equal("manual", e.DataOrigin));
+            Assert.All(events, e => Assert.Equal(25, e.DurationMinutes));
         }
     }
 

@@ -1,12 +1,12 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** bkz. `git log -1`; şema v38, 828 test
+- **HEAD:** bkz. `git log -1`; şema v38, 849 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (828/828)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (849/849)
 - [x] Mevcut veritabanı silinmez; migration eklemeli (v38'e kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
@@ -202,7 +202,22 @@
 - [x] YKS akademisi ve yerel İngilizce/yazılım verileri korunuyor; veri silinmiyor
 - [x] Resmî API yoksa sahte senkronizasyon üretilmiyor; manuel kayıt sistemi çalışıyor
 - [x] Şema v37→v38 eklemeli migration + backup/restore testleri yeşil
-- [x] 13 yeni Sorbil testi + tam Release suite (828/828)
+- [x] 13 yeni Sorbil testi + tam Release suite (849/849)
 - [ ] Resmî Sorbil API/dışa aktarma ile otomatik senkronizasyon (dış koşul: Sorbil izni)
 - [x] Dashboard ve Analytics'e harici/yerel/birleşik süre kartları (yalnızca manuel kayıtlarla beslenir)
 - [ ] Diğer rotalar için pasifleştirme guard entegrasyonu ( guard envanterinde yalnızca `ingilizce-a1` var; diğerleri UI'da "yalnızca tercih kaydı" olarak etiketli)
+
+## SORBIL FAZ 1+2 DÜZELTMELERİ (2026-12-21)
+
+- [x] Plana kurs ekleme gerçek haftanın günü bloğuna yazılır (7 gün teorie + uçtan uca test)
+- [x] Kurs URL'lerinde yalnızca https + sorbil.org alan adı kabul edilir; IsOfficial alan adından türetilir
+- [x] Aynı gün aynı manuel etkinlik mükerrer kaydedilmez; geçmiş tarihli kayıt desteklenir
+- [x] Dört rota modunun davranışı ayrıştırılır; Hybrid yerel dersi durdurmaz
+- [x] Öğretmen hafıza notları AI sohbet bağlamına alınır; silinen notlar kullanılmaz
+- [x] Kurs↔konu eşleştirmesi müfredat seçim listesinden yapılır; konu/rota validasyonu vardır
+- [x] Onaylı eşleştirmeler AI bağlamına ve plan başlığına yansır; yerel ustalık değişmez
+- [x] 21 yeni test + tam Release suite (849/849); Debug + Release build 0 uyarı/0 hata
+- [x] Eşzamanlı aynı kimlikli gönderim (çift tık) tek kayıt oluşturur; farklı kimlikler ayrı kayıt
+- [x] Mod anlamları: Disabled rota duraklatır, SorbilPrimary rota duraklatmaz (README mod tablosu)
+- [ ] Birleşik sürede zamanlayıcı + manuel kayıt çift sayım dedup'u (Faz 3)
+- [ ] Resmî Sorbil API/dışa aktarma (dış koşul)

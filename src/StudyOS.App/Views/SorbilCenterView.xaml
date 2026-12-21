@@ -118,6 +118,8 @@
                     <WrapPanel>
                         <ComboBox Width="180" Margin="0,0,8,8" ItemsSource="{Binding ActivityTypes}"
                                   SelectedItem="{Binding NewEventType}" AutomationProperties.Name="Etkinlik türü" />
+                        <DatePicker Width="150" Margin="0,0,8,8" SelectedDate="{Binding NewEventDate}"
+                                    AutomationProperties.Name="Çalışma tarihi (geçmiş tarih girilebilir)" />
                         <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="90" Margin="0,0,8,8"
                                  Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Süre (dk)" />
                         <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="260" Margin="0,0,8,8"
@@ -163,8 +165,9 @@
                 <StackPanel>
                     <TextBlock Text="Müfredat eşleştirme (harici ilerleme ≠ yerel ustalık)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
                     <WrapPanel>
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="200" Margin="0,0,8,8"
-                                 Text="{Binding MappingTopicKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="İç konu anahtarı" />
+                        <ComboBox Width="320" Margin="0,0,8,8" ItemsSource="{Binding MappingTopics}"
+                                  SelectedItem="{Binding SelectedMappingTopic}" DisplayMemberPath="Display"
+                                  AutomationProperties.Name="İç konu (müfredattan seç)" />
                         <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="160" Margin="0,0,8,8"
                                  Text="{Binding MappingSkillKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Beceri anahtarı" />
                         <ComboBox Width="150" Margin="0,0,8,8" ItemsSource="{Binding MappingTypes}"

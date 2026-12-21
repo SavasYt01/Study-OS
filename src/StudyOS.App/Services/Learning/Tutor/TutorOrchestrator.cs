@@ -355,8 +355,13 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             await BuildGoalNoteAsync());
 
         var context = TutorContextBuilder.Build(input);
+        // Faz 2: kayıtlı öğrenci hafıza notları (güvenilmez veri olarak etiketli)
+        // ve kullanıcı onaylı harici kurs↔konu eşleştirmeleri bağlama eklenir.
+        var memory = await new StudentMemoryService(_repository).GetContextTextAsync(topicKey);
+        var mappings = await new ExternalLearningService(_repository).GetConfirmedMappingContextTextAsync();
         var external = await BuildExternalLearningContextAsync();
-        return string.IsNullOrEmpty(external) ? context : context + "\n\n" + external;
+        var extras = string.Join("\n\n", new[] { memory, mappings, external }.Where(text => !string.IsNullOrEmpty(text)));
+        return string.IsNullOrEmpty(extras) ? context : context + "\n\n" + extras;
     }
 
     /// <summary>

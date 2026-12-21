@@ -17,7 +17,7 @@
 | P6 | Plana ekle (`StudyPlanService` bloğu + resmî URL notu) + birleşik özet (harici süre / yerel süre / toplam ayrı) | ✅ Tamamlandı |
 | P7 | AI öğretmen bağlamına yalnızca kullanıcı tarafından bildirilen harici ilerleme metadata'sı (kurs, tür, süre, not); içerik/video/Billy konuşması eklenmez | ✅ Tamamlandı |
 | P8 | Şema v38 (eklemeli): `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings`; yedek/restore uyumlu | ✅ Tamamlandı |
-| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **828/828**; Debug + Release build 0 uyarı/0 hata |
+| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **849/849**; Debug + Release build 0 uyarı/0 hata |
 
 ## Sonraki aşama (kullanıcı onayı / dış koşul)
 
@@ -31,3 +31,18 @@
 - Analytics: "Harici öğrenme (manuel)", "Yerel oturum süresi (toplam)", "Birleşik süre" metrik satırları eklendi; harici etkinlikler ustalık/başarı hesaplamalarına karışmaz.
 - Rota modu: guard envanteri + UI açıklama etiketleri eklendi (C# ve diğer rotalar yalnızca tercih kaydıdır).
 - 6 yeni test: `SorbilDashboardAnalyticsTests`.
+
+## Faz 1+2 Düzeltmeleri (2026-12-21, çalışma ağacında)
+
+Kullanıcı kod incelemesindeki 6 bulguya karşılık:
+
+| Bulgu | Düzeltme | Kanıt |
+|---|---|---|
+| Plan günü hep Pazartesi | Gerçek `dayOffset` + onaylı eşleştirme konusu plan başlığında | `DayOffsetOf` 7 gün teorie + uçtan uca test |
+| URL alan adı kontrolü yok / IsOfficial yanlış | https+sorbil.org zorunlu; harici alan adı reddedilir; IsOfficial alan adından türetilir | Alan adı testleri + legacy provider testi |
+| Öğretmen hafızası AI bağlamına girmiyor | `GetContextTextAsync` ile konu+genel notlar bağlamda; silinen not kullanılmaz | Hafıza bağlam testleri |
+| Eşleştirme yalnızca kayıt | Müfredat seçim listesi + konu/rota validasyonu + AI/plan bağlamında kullanım | Validasyon + bağlam metni testleri |
+| Manuel etkinlik mükerreri | Benzersiz olay kimliği (form gönderim anahtarı + rotasyon); aynı gönderim tekrarı engellenir, aynı gün ayrı çalışmalar ayrı saklanır | Kimlik dedupe + VM rotasyon testleri |
+| Rota modları ayrışmıyor | Dört modun anlamı dokümante edildi; `Disabled` rota duraklatır (`IsRoutePaused`), `SorbilPrimary` ana kaynak seçer; Hybrid durdurmaz | Mod anlamı testi + README mod tablosu |
+
+Yeni test dosyası: `SorbilPhase12FixTests` (21 test). Kalan ürün eksikleri (resmî API, kurs düzenleme, ilerleme yüzdesi, çift sayım dedup'u) `KNOWN_LIMITATIONS.md` içinde dürüstçe listelidir.

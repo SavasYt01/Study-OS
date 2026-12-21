@@ -1,6 +1,6 @@
 # Technical Debt Register
 
-- **HEAD:** `f507d3c` — Faz 0–22 (P22-01 + P22-02) tamamlandı; şema v37, 809 test
+- **HEAD:** bkz. `git log -1` — Faz 0–22 + Sorbil entegrasyonu + Faz 1+2 düzeltmeleri; şema v38, güncel test sayısı `PHASE_STATUS.md` içinde
 - **Tarih:** 2026-12-21
 - **Sıralama:** P0 (kritik) → P4 (iyileştirme)
 
