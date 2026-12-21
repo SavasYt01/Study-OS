@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi; şema v37, 809 test
-- **Önceki:** `85b8b02` — "docs: Faz 20 — P20-04 kod çalıştırma kararı: ertelendi"
-- **Şema:** v37
-- **Test:** 809/809 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **HEAD:** `e2ce550` — Sorbil Premium entegrasyonu (şema v38, 822 test)
+- **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
+- **Şema:** v38
+- **Test:** 822/822 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -214,3 +214,8 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - `SoftwareLearningView.xaml`: `NullToVisibility` ve `InverseBoolToVisibility` dönüştürücüleri eklendi
 - `Phase9TytAytTests`: TYT/AYT rotaları, konular, quiz, öğretim oturumu ve yanlış defteri entegrasyon testleri
 
+
+### Sorbil Premium Entegrasyonu (2026-12-21, commit `e2ce550`)
+- P0–P8 tamam: modül audit'i (`docs/audits/SORBIL_INTEGRATION_AUDIT.md`), P22 mimarisinin genişletilmesi (`ExternalLearningService` + `SorbilIntegrationService` + `SorbilCourseProvider`), Sorbil Merkezi UI, manuel etkinlik/eşleştirme/rota modu, plana ekle, AI harici bağlamı, şema v38.
+- `SorbilIntegrationTests`: 13/13 geçti — kurs/URL, dedupe, validasyon, mastery korunumu, özet ayrımı, rota modu, provider/membership, backup/restore, v37→v38 migration, VM akışı, TYT/AYT regresyonu.
+- Resmî API/senkronizasyon yok; Dashboard/Analytics kartları ve diğer rotaların pasifleştirme guard'ları eksik (bkz. `SORBIL_INTEGRATION_ROADMAP.md` → Sonraki aşama).

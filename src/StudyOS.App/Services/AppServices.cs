@@ -1,4 +1,5 @@
 using StudyOS.App.Data;
+using StudyOS.App.Services.Integration.Sorbil;
 using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.Services;
@@ -34,6 +35,8 @@ public sealed class AppServices
         Plans = new StudyPlanService(Entities);
         SourceCatalog = new EducationSourceCatalogService(Entities);
         SourceDrafts = SourceMaterialDraftService.CreateConfigured(Entities);
+        ExternalLearning = new ExternalLearningService(Entities);
+        Sorbil = new SorbilIntegrationService(ExternalLearning);
         SourceProviders = new EducationSourceProviderRegistry(Entities);
         SourceProviders.Register(new LinkOnlyEducationSourceProvider(
             "local-education-catalog", "Study OS Eğitim Katalogu",
@@ -87,6 +90,7 @@ public sealed class AppServices
                     Attribution: "YazBel", IsOfficial: true, Language: "tr", ExamType: "Yazılım", AccessType: "Free")
             ]));
         SourceProviders.Register(new FreeCodeCampCurriculumProvider());
+        SourceProviders.Register(new SorbilCourseProvider(Sorbil));
     }
 
     public DatabaseContext Context { get; }
@@ -130,6 +134,12 @@ public sealed class AppServices
 
     /// <summary>P22-01 kaynak sağlayıcı registry'si.</summary>
     public EducationSourceProviderRegistry SourceProviders { get; }
+
+    /// <summary>Harici eğitim sağlayıcıları için genel kurs/etkinlik/eşleştirme servisi (v38).</summary>
+    public ExternalLearningService ExternalLearning { get; }
+
+    /// <summary>Sorbil Premium entegrasyonu facade'i; manuel kayıt, resmî API senkronizasyonu yoktur.</summary>
+    public SorbilIntegrationService Sorbil { get; }
 
     /// <summary>P22-01 kaynak metadata ve duplicate kontrolü.</summary>
     public EducationSourceCatalogService SourceCatalog { get; }

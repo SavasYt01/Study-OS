@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** Sürüm numarası `CHANGELOG.md`'de izlenir (csproj ile tutarsızlık biliniyor; bkz. KNOWN_LIMITATIONS → Dokümantasyon)
-- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi; şema v37, 809 test
+- **HEAD:** `35617bd` — Sorbil entegrasyonu `e2ce550`; şema v38, 822 test
 - **Güncel durum:** `docs/roadmap/PHASE_STATUS.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 

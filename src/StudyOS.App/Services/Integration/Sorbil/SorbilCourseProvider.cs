@@ -1,0 +1,66 @@
+namespace StudyOS.App.Services.Integration.Sorbil;
+
+/// <summary>
+/// P22 provider registry'sine manuel Sorbil kurslarını LinkOnly metadata olarak kaydeder.
+/// İçerik indirme/import yoktur; "Sorbil'de Aç" yalnızca resmî bağlantıyı açar.
+/// </summary>
+public sealed class SorbilCourseProvider(SorbilIntegrationService sorbil) : IEducationSourceProvider
+{
+    public string ProviderId => "sorbil-courses";
+    public string DisplayName => "Sorbil Kursları (manuel katalog)";
+    public SourceCapabilities Capabilities => SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly;
+
+    public async Task<SourceSearchResult> SearchAsync(
+        SourceSearchRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        try
+        {
+            var courses = await sorbil.ListCoursesAsync(cancellationToken: cancellationToken);
+            var query = request.Query.Trim();
+            var items = courses
+                .Where(c => query.Length == 0 ||
+                    c.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                    c.Category.Contains(query, StringComparison.OrdinalIgnoreCase))
+                .Take(Math.Clamp(request.Take, 1, 100))
+                .Select(c => new SourceSearchItem(
+                    c.CourseKey, c.Title, sorbil.ResolveOpenUrl(c.Url),
+                    Description: $"Sorbil · {c.Category}. Manuel kayıtlı kurs; içerik kopyalanmaz.",
+                    ProviderId: ProviderId, ProviderName: DisplayName,
+                    Subject: c.Category, Topic: c.Level ?? "",
+                    Capabilities: Capabilities, ResourceType: "Course",
+                    LicenseType: "Sorbil kullanım koşulları", Attribution: "Sorbil",
+                    IsOfficial: true, Language: "tr", AccessType: "Premium"))
+                .ToList();
+            return new SourceSearchResult(ProviderId, items);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return new SourceSearchResult(ProviderId, [], Error: "Sorbil kurs kataloğu okunamadı: " + ex.Message);
+        }
+    }
+
+    public async Task<SourceDetailResult> GetDetailsAsync(
+        string sourceId, CancellationToken cancellationToken = default)
+    {
+        var course = (await sorbil.ListCoursesAsync(cancellationToken: cancellationToken))
+            .FirstOrDefault(c => string.Equals(c.CourseKey, sourceId, StringComparison.OrdinalIgnoreCase))
+            ?? throw new KeyNotFoundException($"'{sourceId}' Sorbil kursu bulunamadı.");
+        return new SourceDetailResult(
+            course.CourseKey, course.Title, sorbil.ResolveOpenUrl(course.Url), Capabilities,
+            Description: $"Sorbil · {course.Category} · Manuel kayıtlı çalışma: {course.TotalMinutes} dk.",
+            ProviderId: ProviderId, Subject: course.Category, ResourceType: "Course",
+            LicenseType: "Sorbil kullanım koşulları", Attribution: "Sorbil",
+            IsOfficial: true, Language: "tr", AccessType: "Premium");
+    }
+
+    public Task<SourceImportResult> ImportAsync(
+        SourceImportRequest request, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new SourceImportResult(
+            false, request.SourceId,
+            Error: "Sorbil sağlayıcısı yalnızca manuel kurs metadata'sı ve resmî bağlantı sunar; içerik indirme yeteneği yok.",
+            Message: "Sorbil'de Aç bağlantısı kullanılabilir; otomatik senkronizasyon yoktur."));
+    }
+}

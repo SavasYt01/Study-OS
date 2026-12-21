@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı; şema v37, 809 test
+- **HEAD:** `35617bd` — Sorbil entegrasyonu `e2ce550`; şema v38, 822 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (809/809)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v37'ye kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (822/822)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v38'e kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -190,3 +190,19 @@
 - [x] Debug/Release build 0 uyarı/0 hata; **809/809 Release testi**
 - [x] P22-02: freeCodeCamp GraphQL metadata sağlayıcısı (fake HTTP testleri), Microsoft Learn/YazBel link-only provider'ları, 41 kaynak katalog tohumları, İngilizce beceri etiketleri ve örnek konu bağlamları; provider matrisi dokümanı
 - [ ] Kalan: OCR, AnkiConnect, Python öğrenme yolu, doğrulanamayan sitelerin tekil doğrulaması — toplu scraping asla yazılmaz
+
+## SORBIL ENTEGRASYONU (2026-12-21)
+
+- [x] Sorbil Merkezi bulunuyor; kullanıcı kurslarını kaydedebiliyor ve resmî bağlantıyı açabiliyor
+- [x] Kullanıcı kendi Sorbil çalışma etkinliklerini kaydedebiliyor; mükerrer kayıt önleniyor
+- [x] Harici kurs tamamlanması yerel ustalığı otomatik tamamlamıyor
+- [x] Rota modu seçimi rota bazında; varsayılan davranış değişmiyor
+- [x] Sorbil kursu çalışma planına eklenebiliyor
+- [x] AI öğretmen yalnızca kullanıcı tarafından bildirilen harici metadata'yı kullanabiliyor
+- [x] YKS akademisi ve yerel İngilizce/yazılım verileri korunuyor; veri silinmiyor
+- [x] Resmî API yoksa sahte senkronizasyon üretilmiyor; manuel kayıt sistemi çalışıyor
+- [x] Şema v37→v38 eklemeli migration + backup/restore testleri yeşil
+- [x] 13 yeni Sorbil testi + tam Release suite (822/822)
+- [ ] Resmî Sorbil API/dışa aktarma ile otomatik senkronizasyon (dış koşul: Sorbil izni)
+- [ ] Dashboard/Analytics'e harici öğrenme kartları
+- [ ] Diğer rotalar için pasifleştirme guard entegrasyonu

@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v37** · **809/809** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata** · Son commit `f507d3c` (`main`).
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v38** · **822/822** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -10,6 +10,7 @@ Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu 
 - [Özellikler](#özellikler)
 - [Ekran Görüntüleri](#ekran-görüntüleri)
 - [Eğitim Kaynakları Ekosistemi (P22)](#eğitim-kaynakları-ekosistemi-p22)
+- [Sorbil Premium Entegrasyonu](#-sorbil-premium-entegrasyonu)
 - [AI Öğretmen](#ai-öğretmen)
 - [Öğrenme Motoru](#öğrenme-motoru)
 - [Mimari ve Ana Servisler](#mimari-ve-ana-servisler)
@@ -44,6 +45,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 - **Yazılım akademisi** — C# rotası + önkoşul katmanı, algoritma laboratuvarı, proje laboratuvarı, kod koçu, aşamalı statik/Roslyn kod denetimi
 - **PDF çalışma alanı** — Render, işaretleme, yer imi, metin çıkarımı ve materyale dönüştürme
 - **Eğitim kaynakları ekosistemi (P22)** — Resmî API metadata'sı, açık lisans notları, kullanıcı PDF'leri ve harici ders bağlantıları tek katalogda; içerik ancak kullanıcı onayından sonra müfredata girer
+- **Sorbil Premium entegrasyonu** — Sorbil Merkezi: manuel üyelik/kurs kaydı, manuel ilerleme takibi, müfredat eşleştirme, rota bazlı kaynak modu, plana ekleme ve birleşik özet; resmî API senkronizasyonu henüz yok
 
 ---
 
@@ -68,6 +70,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 | **PDF Çalışma** | Windows/PdfPig render, işaretleme, yer imi, metin çıkarımı, sayfalı materyal üretimi |
 | **Materyalden Çalışma** | TXT/MD/PDF → özet/kart/mini test taslağı; kullanıcı onayıyla müfredata |
 | **Kaynak Ekosistemi (P22)** | Ortak provider sözleşmesi, lisans/hash/izin izi, PDF sayfa citation'ları, AI taslağı ve kullanıcı onayı, resmî bağlantı katalogları |
+| **Sorbil Merkezi** | Sorbil Premium üyelik metadata'sı, manuel kurs katalogu, manuel çalışma etkinlikleri, kullanıcı onaylı müfredat eşleştirmeleri, rota bazlı kaynak modu, plana ekleme, harici/yerel süre özeti |
 | **Alışkanlıklar / Hatırlatıcılar / Odak Odası** | Günlük-haftalık alışkanlıklar, seri takibi, tek seferlik/günlük/haftalık hatırlatıcılar, odak seviyeleri |
 | **Akademik Koç / YKS** | "Şimdi ne çalışmalıyım?" önerileri; YKS hedefleri, geri sayım, net trendi |
 
@@ -163,6 +166,23 @@ PDF / TXT / MD / metin / metadata / resmî bağlantı
 
 ---
 
+## 🤝 Sorbil Premium Entegrasyonu
+
+Study OS, Sorbil Premium (yıllık) üyeliğini **harici ana eğitim kaynağı** olarak yönetir; öğrenme merkezi ve ilerleme kayıt sistemi Study OS'ta kalır.
+
+- **Sorbil Merkezi** — manuel üyelik metadata'sı (paket/tarihler; otomatik doğrulanmadıysa `Doğrulanmadı` gösterilir), dört kategori (Yabancı Dil, Yazılım, Kişisel Gelişim, Kurumsal), manuel kurs katalogu, **Sorbil'de Aç** bağlantısı, manuel çalışma etkinlikleri ve rota modu seçimi.
+- **Manuel ilerleme takibi** — kurs/ünite, tarih, süre (dakika), durum, not, konu eşleştirmesi; `external_learning_events` tablosunda `data_origin=manual` ile saklanır. Aynı olay tekrar kaydedilmez (dedupe).
+- **Müfredat eşleştirme** — harici kurs ↔ iç konu/rota eşlemesi kullanıcı onayıyla; `primary`/`supplementary`/`reference` türleri.
+- **Harici ilerleme ≠ yerel ustalık** — Sorbil'de %100 tamamlanma Study OS konu durumunu otomatik `learned` yapmaz; yerel ustalık kendi soru/alıştırma sistemiyle hesaplanmaya devam eder.
+- **Rota bazlı kaynak modu** — `route-mode:{trackKey}`: `StudyOSPrimary` (varsayılan), `SorbilPrimary`, `Hybrid`, `Disabled`. Pasifleştirme geri alınabilirdir; veriler silinmez.
+- **Planlama ve AI** — Sorbil kursları çalışma planına eklenebilir; AI öğretmen son harici etkinlik metadata'sını bağlamına alabilir.
+- **Gerçek senkronizasyon YOK** — Sorbil'in resmî API'si/resmî dışa aktarma formatı doğrulanmadı; scraping, oturum/çerez/token/parola saklama ve sahte API yoktur. Resmî izin/API gelirse ayrıca eklenecek.
+- **Korunan modüller** — TYT/AYT akademisi kesinlikle korunur; İngilizce SRS, yazılım laboratuvarı/kod koçu, planlama, analytics ve öğrenme geçmişi korunur.
+
+Detay: [SORBIL_INTEGRATION_AUDIT.md](docs/audits/SORBIL_INTEGRATION_AUDIT.md) · [SORBIL_INTEGRATION_ROADMAP.md](docs/roadmap/SORBIL_INTEGRATION_ROADMAP.md) · [SORBIL_DATA_POLICY.md](docs/roadmap/SORBIL_DATA_POLICY.md) · [SORBIL_COURSE_MAPPING.md](docs/roadmap/SORBIL_COURSE_MAPPING.md)
+
+---
+
 ## 🤖 AI Öğretmen
 
 Üç çalışma modu:
@@ -236,6 +256,7 @@ SQLite, **eklemeli migration** yaklaşımı (v1 → **v37**). Mevcut kullanıcı
 | v35 | İngilizce 2.0: beceri/yanlış kelime/diyalog durumları |
 | v36 | Yazılım 2.0: `code_attempts.analysis_stage` |
 | **v37** | **P22 kaynak ekosistemi:** `resource_catalog` lisans/metadata alanları, `material_source_pages`, `material_citations`, `source_provider_health` |
+| **v38** | **Sorbil entegrasyonu:** `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings` |
 
 ### Başlıca tablolar
 
@@ -248,6 +269,7 @@ SQLite, **eklemeli migration** yaklaşımı (v1 → **v37**). Mevcut kullanıcı
 | İngilizce | `english_lesson_runs/steps`, `english_skill_events`, `english_wrong_words`, `english_dialogue_state`, `flashcards` |
 | Yazılım | `lab_progress/attempts`, `code_attempts` |
 | Kaynak ekosistemi | `resource_catalog`, `resource_topic_links`, `resource_favorites`, `material_drafts`, `material_source_pages`, `material_citations`, `source_provider_health` |
+| Harici öğrenme (Sorbil) | `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings` |
 | Ayarlar/güvenlik | `app_settings` (DPAPI anahtarlar), `app_errors` (maskelenmiş loglar) |
 
 Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigrationService.cs` → eklemeli script; `MigrationTests.cs` → sürüm testi.
@@ -276,7 +298,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 809 test |
+| Test | xUnit 2.9.2 | 822 test |
 
 ---
 
@@ -285,7 +307,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 ```text
 StudyOS_Starter/
 ├── src/StudyOS.App/
-│   ├── Data/              # SQLite, DatabaseSchema (v37), Migration, Repository
+│   ├── Data/              # SQLite, DatabaseSchema (v38), Migration, Repository
 │   ├── Models/            # Record tabanlı veri modelleri
 │   ├── Services/
 │   │   ├── Learning/      # PDF analyzer, taslak servisi, AI öğretmen, SRS
@@ -296,13 +318,15 @@ StudyOS_Starter/
 │   │   ├── EducationSourceCatalogService.cs  # Lisans/izin/duplicate akışı
 │   │   ├── SourceLicensePolicy.cs            # Fail-closed lisans politikası
 │   │   ├── MaterialReviewService.cs          # Taslak → onay/red
+│   │   ├── Learning/ExternalLearningService.cs # Harici kurs/etkinlik/eşleştirme + rota modu
+│   │   ├── Integration/Sorbil/               # Sorbil facade + LinkOnly kurs provider'ı
 │   │   ├── BackupService.cs                  # Yedek + güvenli restore
 │   │   └── AppServices.cs                    # Manuel kompozisyon kökü
 │   ├── ViewModels/        # MVVM ViewModel'ler
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 809 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 822 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -373,6 +397,9 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 ### 10. Yedekleme ve geri yükleme
 **Ayarlar** → yedek al (DB-only veya tam ZIP) → gerekirse geri yükle. Restore'da mevcut veritabanı koruyucu yedekle korunur; hata olursa otomatik geri alınır.
 
+### 11. Sorbil Merkezi
+**Sorbil Merkezi** → üyelik bilgilerini manuel gir (doğrulanmamış olarak işaretlenir) → kategori/kurs ekle → **Sorbil'de Aç** ile resmî sayfayı tarayıcıda aç → çalışma sonrası **etkinlik kaydet** (süre/durum/not) → gerekirse iç konu ile eşleştir → rota modu seç (`StudyOSPrimary` varsayılan) → kursu plana ekle. Harici ilerleme manuel kayıttır; otomatik senkronizasyon yoktur ve yerel ustalık durumunu değiştirmez.
+
 ---
 
 ## 🧪 Testler
@@ -381,11 +408,12 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **809/809 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **822/822 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
-- `MigrationTests` — v1→v37 eklemeli migration ve idempotency
+- `MigrationTests` — v1→v38 eklemeli migration ve idempotency
+- `SorbilIntegrationTests` (13 test) — Sorbil Merkezi kurs/etkinlik/eşleştirme, dedupe, rota modu, mastery korunumu, backup/restore, v37→v38 migration, TYT/AYT regresyonu
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
@@ -461,6 +489,10 @@ Her değişiklikte: Debug + Release build (0 uyarı/0 hata), ilgili ve regresyon
 | `docs/roadmap/DEPENDENCY_MAP.md` | Faz ve kod bağımlılık grafiği |
 | `docs/roadmap/P22_01_IMPLEMENTATION.md` | Kaynak→taslak→onay altyapısının uygulama notları |
 | `docs/roadmap/EDUCATION_SOURCE_PROVIDER_MATRIX.md` | Her kaynak için API/lisans/Study OS yöntemi matrisi |
+| `docs/audits/SORBIL_INTEGRATION_AUDIT.md` | Sorbil entegrasyonu modül×kapsam denetimi (Faz 0) |
+| `docs/roadmap/SORBIL_INTEGRATION_ROADMAP.md` | Sorbil entegrasyonu faz planı ve kanıt durumu |
+| `docs/roadmap/SORBIL_DATA_POLICY.md` | Sorbil veri politikası: saklanan/saklanmayan veriler |
+| `docs/roadmap/SORBIL_COURSE_MAPPING.md` | Harici kurs ↔ iç müfredat eşleştirme modeli |
 | `docs/audits/FEATURE_COMPLETENESS_MATRIX.md` | Özellik bazında kod/UI/veritabanı/test durumu |
 | `docs/audits/TECHNICAL_DEBT.md` | Teknik borç kaydı (TD-01…) |
 | `docs/images/` | Ekran görüntüleri |
@@ -477,6 +509,8 @@ Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 - **Yazma kontrolü kural tabanlıdır** — anlam değerlendirmesi kesin hüküm değildir.
 - **Python müfredat yolu yok** — Python kaynakları katalog/sağlayıcılarda vardır, ayrı öğrenme yolu henüz yoktur.
 - **AnkiConnect entegrasyonu yok** — Anki yalnızca resmî bağlantı olarak sunulur.
+- **Sorbil resmî API/dışa aktarma yok** — Sorbil ilerlemesi yalnızca manuel kayıtla girilir; otomatik senkronizasyon yoktur, üyelik bilgileri doğrulanmamıştır.
+- **Sorbil dashboard/analytics kartları henüz yok** — harici/yerel süre özeti servisi ve testleri vardır; ana Dashboard/Analytics kartları sonraki adımdır.
 - **freeCodeCamp API'si alfa** — endpoint/şema değişirse sağlayıcı açık hata verir.
 - Doğrulanamayan siteler kataloğa alınmamıştır (bkz. provider matrisi).
 
@@ -484,7 +518,7 @@ Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 
 ## 🗺️ Yol Haritası ve Kalan İşler
 
-**Tamamlanan:** Faz 0–22 — mimari sertleştirme, birleşik öğrenme çekirdeği, AI öğretmen (temel + kalite + gerçek orkestratör), İngilizce (temel + 2.0), yazılım (temel + proje + 2.0), TYT/AYT akademileri (temel + 2.0), içerik merkezi, planlayıcı, analytics, UI/UX, yedek/güvenlik, dokümantasyon, release QA ve **P22 eğitim kaynakları ekosistemi (P22-01 + P22-02)**.
+**Tamamlanan:** Faz 0–22 — mimari sertleştirme, birleşik öğrenme çekirdeği, AI öğretmen (temel + kalite + gerçek orkestratör), İngilizce (temel + 2.0), yazılım (temel + proje + 2.0), TYT/AYT akademileri (temel + 2.0), içerik merkezi, planlayıcı, analytics, UI/UX, yedek/güvenlik, dokümantasyon, release QA, **P22 eğitim kaynakları ekosistemi (P22-01 + P22-02)** ve **Sorbil Premium entegrasyonu (P0–P8; Sorbil Merkezi, manuel ilerleme, eşleştirme, rota modları)**.
 
 **Kalan/ertelenen:**
 

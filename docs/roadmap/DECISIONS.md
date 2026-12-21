@@ -77,11 +77,11 @@ Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.
 - **Karar:** Önce denetim + mimari sertleştirme; Faz 2 kullanıcı onayıyla.
 - **Sonuç:** Risk erken kontrol altına alınır.
 
-## D-013 — Sorbil kapsam dışı
+## D-013 — Sorbil kapsam dışı (TERSİNE ÇEVRİLDİ — 2026-12-21)
 
 - **Bağlam:** Ürün kararı.
-- **Karar:** Sorbil entegrasyonu yapılmayacak.
-- **Sonuç:** Kaynak/emek bu alana harcanmaz.
+- **Önceki karar:** Sorbil entegrasyonu yapılmayacak.
+- **Durum:** **GEÇERSİZ KILINDI** — 2026-12-21 kullanıcı onayıyla tersine çevrildi; yerine bkz. **D-017**.
 
 ## D-014 — AI verisi sınırlı bağlam
 
@@ -100,3 +100,9 @@ Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.
 - **Bağlam:** Kullanıcı kodu çalıştırma talebi; güvenli sandbox izolasyonu yeterli bulunmadı.
 - **Karar:** Runner etkinleştirilmedi; statik → Roslyn denetimi (P20-03) korunur.
 - **Sonuç:** Yeniden değerlendirme koşulları ACCEPTANCE_CRITERIA/backlog'da; özellik tamamlanmış gibi belgelenmez.
+
+## D-017 — Sorbil Premium entegrasyonu (2026-12-21)
+
+- **Bağlam:** Kullanıcı Sorbil Premium yıllık üyeliğine sahip; Sorbil'i İngilizce/yazılım/kişisel gelişim/kurumsal için ana harici eğitim platformu yapmak istiyor. D-013 bu kararla tersine çevrilmiştir.
+- **Karar:** Mevcut P22 provider/capability mimarisi genişletilir; Sorbil için paralel provider sistemi kurulmaz. Kapsam: Sorbil Merkezi + manuel üyelik/kurs/etkinlik kaydı + kullanıcı onaylı kurs eşleştirme + dashboard/planner entegrasyonu + rota bazlı geri alınabilir pasifleştirme. Resmî API/dışa aktarma yalnızca Sorbil izin verirse eklenir; scraping, oturum/çerez/token kaydı ve içerik kopyalama yasaktır. TYT/AYT akademisi ve tüm yerel veriler korunur; harici kurs tamamlanması yerel ustalığı otomatik tamamlamaz. Varsayılan davranış değişmez.
+- **Sonuç:** Şema v38 (eklemeli); mock provider testleri, gerçek ağ testi yok; main'e push yalnızca açık kullanıcı istemiyle.

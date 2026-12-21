@@ -69,3 +69,11 @@ Web araması kullanılabilir olduğunda bu listedeki siteler tekil tekil doğrul
 - AnkiConnect yerel entegrasyonu geliştirilmedi (P22-02 opsiyonel madde).
 - freeCodeCamp API'si alfa aşamasında; endpoint/şema değişirse sağlayıcı açık hata verir, sahte veri üretmez.
 - Sayfa içeriği doğrulanamayan link-only kaynakların `last_verified_at` alanı boştur; doğrulama sonrası güncellenebilir.
+
+## Sorbil Premium (2026-12-21)
+
+| Kaynak | API | Metadata | Dosya | İçerik saklama | Lisans | Study OS yöntemi |
+|---|---|---|---|---|---|---|
+| Sorbil Premium | Resmî API doğrulanmadı — `Unverified` | Manuel kurs kaydı (başlık/URL/kategori) | Manuel etkinlik girdisi (süre/durum/not) | Hayır — yalnızca kullanıcı metadata'sı | Üyelik sözleşmesi kısıtlı; içerik kopyalanmaz | `SorbilCourseProvider` (LinkOnly/MetadataOnly) + manuel ilerleme; scraping/sahte API/sahte senkronizasyon yok |
+
+Resmî API veya izinli dışa aktarma sağlanırsa `OfficialSorbilApiProvider` ayrıca eklenecek; şu an böyle bir sağlayıcı yoktur.

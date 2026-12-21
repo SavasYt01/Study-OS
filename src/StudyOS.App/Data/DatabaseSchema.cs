@@ -55,7 +55,9 @@ public static class DatabaseSchema
     public const int Version36 = 36;
     /// <summary>P22-01: kaynak sağlayıcı/lisans izi ve taslak sayfa/citation kayıtları.</summary>
     public const int Version37 = 37;
-    public const int CurrentVersion = Version37;
+    /// <summary>Sorbil/harici öğrenme entegrasyonu: harici kurslar, kullanıcı onaylı eşleştirmeler, manuel ilerleme olayları ve entegrasyon ayarları.</summary>
+    public const int Version38 = 38;
+    public const int CurrentVersion = Version38;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1606,6 +1608,71 @@ public static class DatabaseSchema
     public static readonly string[] Version37Tables =
         ["material_source_pages", "material_citations", "source_provider_health"];
 
+    /// <summary>
+    /// Sorbil/harici öğrenme entegrasyonu (eklemeli). Yalnızca kurs metadata'sı ve
+    /// kullanıcı tarafından bildirilen ilerleme tutulur; ders içeriği, oturum
+    /// bilgisi, çerez/token veya ödeme verisi saklanmaz.
+    /// </summary>
+    public const string Version38Script = """
+        CREATE TABLE IF NOT EXISTS external_courses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            provider_id TEXT NOT NULL,
+            course_key TEXT NOT NULL,
+            title TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT '',
+            level TEXT NULL,
+            url TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'active',
+            created_at TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT '',
+            UNIQUE(provider_id, course_key)
+        );
+
+        CREATE TABLE IF NOT EXISTS external_learning_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            provider_id TEXT NOT NULL,
+            course_id INTEGER NOT NULL REFERENCES external_courses(id) ON DELETE CASCADE,
+            external_event_id TEXT NULL,
+            activity_type TEXT NOT NULL,
+            activity_date_utc TEXT NOT NULL,
+            duration_minutes INTEGER NOT NULL DEFAULT 0,
+            completion_status TEXT NOT NULL DEFAULT 'in_progress',
+            topic_mapping_key TEXT NULL,
+            user_note TEXT NULL,
+            data_origin TEXT NOT NULL DEFAULT 'manual',
+            created_at TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE TABLE IF NOT EXISTS external_course_mappings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            external_course_id INTEGER NOT NULL REFERENCES external_courses(id) ON DELETE CASCADE,
+            internal_track_key TEXT NOT NULL DEFAULT '',
+            internal_topic_key TEXT NOT NULL DEFAULT '',
+            skill_key TEXT NOT NULL DEFAULT '',
+            mapping_type TEXT NOT NULL DEFAULT 'supplementary',
+            is_confirmed_by_user INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT '',
+            UNIQUE(external_course_id, internal_topic_key, skill_key)
+        );
+
+        CREATE TABLE IF NOT EXISTS integration_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT ''
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_external_events_course
+            ON external_learning_events(course_id, activity_date_utc);
+        CREATE INDEX IF NOT EXISTS ix_external_events_provider
+            ON external_learning_events(provider_id, activity_date_utc);
+        CREATE INDEX IF NOT EXISTS ix_external_mappings_course
+            ON external_course_mappings(external_course_id);
+        """;
+
+    public static readonly string[] Version38Tables =
+        ["external_courses", "external_learning_events", "external_course_mappings", "integration_settings"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1644,7 +1711,7 @@ public static class DatabaseSchema
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
         .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
-        .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables
+        .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables, .. Version38Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1671,6 +1738,7 @@ public static class DatabaseSchema
         "ix_question_attempts_attempted_at", "ix_english_skill_events_skill",
         "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic",
         "ix_english_wrong_words_open", "ix_material_source_pages_draft",
-        "ix_material_citations_draft", "ix_resource_catalog_provider"
+        "ix_material_citations_draft", "ix_resource_catalog_provider",
+        "ix_external_events_course", "ix_external_events_provider", "ix_external_mappings_course"
     ];
 }

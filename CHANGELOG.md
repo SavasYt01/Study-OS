@@ -1,5 +1,22 @@
 # Study OS - Sürüm Geçmişi
 
+## Sorbil Premium Entegrasyonu (2026-12-21, commit `e2ce550`)
+
+### Yeni özellikler
+- **Sorbil Merkezi** - manuel üyelik metadata'sı (doğrulanmamış etiketi), 4 kategori (Yabancı Dil, Yazılım, Kişisel Gelişim, Kurumsal), manuel kurs katalogu, "Sorbil'de Aç", manuel çalışma etkinlikleri, rota modu seçimi; `SorbilCenterViewModel` + `SorbilCenterView` + navigasyon (`sorbil`)
+- **Harici öğrenme çekirdeği** - `ExternalLearningService`: kurs/etkinlik/eşleştirme/rota modu/özet; `SorbilIntegrationService` facade; P22 registry'e `SorbilCourseProvider` (LinkOnly/MetadataOnly, import her zaman false)
+- **Manuel ilerleme takibi** - `external_learning_events` (`data_origin=manual`), validasyon (süre 0–1440, gelecek tarih yok, tür kontrolü), doğal anahtar + external_event_id ile dedupe
+- **Müfredat eşleştirme** - `external_course_mappings`, kullanıcı onayı, primary/supplementary/reference; harici kurs tamamlanması yerel ustalığı `learned` yapmaz
+- **Rota bazlı kaynak modu** - `route-mode:{trackKey}` (StudyOSPrimary varsayılan / SorbilPrimary / Hybrid / Disabled); İngilizce günlük ders üretiminde pasifleştirme guard'ı
+- **Planlama + AI** - Sorbil kursu çalışma planına eklenebilir; AI öğretmen bağlamına son 5 harici etkinlik metadata'sı (içerik/video eklenmez)
+- **Şema v38** - eklemeli migration: `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings`
+- **13 yeni test** - `SorbilIntegrationTests`; tam Release suite 822 test
+
+### Bilinçli olarak yapılmayanlar
+- Resmî API/uydurma endpoint/scraping/çerez-token-parola-ödeme saklama yok; gerçek senkronizasyon yoktur
+- TYT/AYT, İngilizce SRS, yazılım laboratuvarı/kod koçu, planlama, analytics korunur; hiçbir tablo veya kullanıcı verisi silinmedi
+- Dashboard/Analytics harici öğrenme kartları ve diğer rotaların pasifleştirme guard'ları henüz eklenmedi
+
 ## P22 — Eğitim Kaynakları Ekosistemi (2026-12-21, commit `f507d3c`, push edildi)
 
 ### Yeni özellikler — P22-01

@@ -149,6 +149,14 @@ Durum etiketleri: **DOĞRULANDI**, **ÇALIŞIYOR**, **EKSİK**, **SADECE UI**, *
 | Kaynak katalog tohumları (41 kayıt) | Var | Var | `resource_catalog` | Var | DOĞRULANDI | P22-03/04/05; idempotent seed |
 | İngilizce beceri etiketleri + konu bağlamları | Var | Var | `resource_topic_links` | Var | DOĞRULANDI | P22-06; `tyt-mat-01`, `en-a1-01` |
 | Provider matrisi dokümanı | Var | — | — | — | DOĞRULANDI | `EDUCATION_SOURCE_PROVIDER_MATRIX.md` |
+| Sorbil Merkezi (üyelik/kurs/etkinlik UI) | Var | Var | v38 tabloları | Var | DOĞRULANDI | Manuel kayıt; doğrulanmamış üyelik etiketi |
+| Harici etkinlik dedupe + validasyon | Var | Var | `external_learning_events` | Var | DOĞRULANDI | Süre 0–1440; gelecek tarih yok; `data_origin=manual` |
+| Kurs↔konu eşleştirme + kullanıcı onayı | Var | Var | `external_course_mappings` | Var | DOĞRULANDI | Harici ilerleme ≠ yerel ustalık |
+| Rota bazlı kaynak modu | Var | Var | `integration_settings` | Var | KISMEN | Guard yalnızca İngilizce günlük derste; diğer rotalar eksik |
+| Plana ekle + birleşik özet | Var | Var | `weekly_plan_blocks` | Var | DOĞRULANDI | Harici/yerel süre ayrı raporlanır |
+| AI öğretmen harici bağlamı | Var | — | — | Var | DOĞRULANDI | Yalnızca kullanıcı bildirilen metadata; içerik yok |
+| Sorbil resmî API/senkronizasyon | Yok | — | — | — | EKSİK | Dış koşul: Sorbil resmî izni/API |
+| Dashboard/Analytics harici kartlar | Yok | — | — | — | EKSİK | Sonraki UI adımı |
 | OCR | Yok | — | — | — | EKSİK | — |
 | AnkiConnect entegrasyonu | Yok | — | — | — | EKSİK | Opsiyonel; Anki yalnızca bağlantı |
 | Doğrulanamayan site katalogları | Yok | — | — | — | EKSİK | Testkolik, Matbaz, GGelingo, Kirelden vb. tekil doğrulanmalı |

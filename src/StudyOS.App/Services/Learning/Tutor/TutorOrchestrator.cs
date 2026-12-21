@@ -354,7 +354,44 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             recentTurns,
             await BuildGoalNoteAsync());
 
-        return TutorContextBuilder.Build(input);
+        var context = TutorContextBuilder.Build(input);
+        var external = await BuildExternalLearningContextAsync();
+        return string.IsNullOrEmpty(external) ? context : context + "\n\n" + external;
+    }
+
+    /// <summary>
+    /// Phase 7: yalnızca kullanıcı tarafından bildirilen/izinli harici ilerleme
+    /// metadata'sını (kurs başlığı, etkinlik türü, süre, kullanıcı notu) bağlama ekler.
+    /// Ders içeriği, video veya Billy konuşması eklenmez; tablo yoksa/hata olursa
+    /// ana sohbet bağlamı etkilenmez.
+    /// </summary>
+    private async Task<string> BuildExternalLearningContextAsync()
+    {
+        try
+        {
+            var rows = await _repository.QueryAsync(
+                """
+                SELECT c.title AS course, e.activity_type, e.activity_date_utc, e.duration_minutes, e.user_note
+                FROM external_learning_events e
+                JOIN external_courses c ON c.id = e.course_id
+                ORDER BY e.activity_date_utc DESC, e.id DESC LIMIT 5;
+                """);
+            if (rows.Count == 0) return string.Empty;
+
+            var lines = rows.Select(row =>
+            {
+                var note = row.Text("user_note");
+                return $"- {row.Text("course")}: {row.Text("activity_type")} " +
+                       $"({row.Text("activity_date_utc")}, {Convert.ToInt32(row.Number("duration_minutes"))} dk)" +
+                       (string.IsNullOrWhiteSpace(note) ? "" : $" — not: {note}");
+            });
+            return "HARİCİ EĞİTİM (manuel/izinli kayıtlar; içerik kopyalanmadı):\n" + string.Join("\n", lines);
+        }
+        catch
+        {
+            // Harici bağlam zenginleştirme ana sohbet bağlamını bozmaz.
+            return string.Empty;
+        }
     }
 
     /// <summary>

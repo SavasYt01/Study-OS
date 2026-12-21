@@ -995,6 +995,20 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             return;
         }
 
+        // Phase 5: rota bazlı kaynak modu SorbilPrimary/Disabled ise yerel günlük
+        // ders üretimi pasifleştirilir; veriler silinmez, tekrar/panosu çalışmaya devam eder.
+        if (await IsEnglishDailyPasiveAsync())
+        {
+            DailyLesson = null;
+            DailyWords.Clear();
+            DailyReading = null;
+            DailyConversationPrompt = "";
+            DailyConversationHint = "";
+            DailyProgress = "Günlük ders üretimi pasif: İngilizce A1 için ana kaynak Sorbil olarak seçildi. " +
+                            "Kelime tekrarı, yanlış kelime ve beceri panosu çalışmaya devam eder.";
+            return;
+        }
+
         var lesson = await _daily.EnsureTodayAsync();
         RefreshDaily(lesson);
 
@@ -1004,6 +1018,25 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         var prompt = _daily.GetConversationPrompt();
         DailyConversationPrompt = prompt.TeacherLine + " — " + prompt.TeacherLineTr;
         DailyConversationHint = prompt.HintTr;
+    }
+
+    /// <summary>Rota modu ayarı SorbilPrimary/Disabled ise günlük ders üretimi pasiftir; ayar yoksa false (varsayılan davranış).</summary>
+    private async Task<bool> IsEnglishDailyPasiveAsync()
+    {
+        if (_entities is null) return false;
+        try
+        {
+            var rows = await _entities.QueryAsync(
+                "SELECT value FROM integration_settings WHERE key = 'route-mode:ingilizce-a1';");
+            if (rows.Count == 0) return false;
+            var mode = rows[0].Text("value");
+            return mode is "SorbilPrimary" or "Disabled";
+        }
+        catch
+        {
+            // Ayar tablosu yoksa (eski şema) günlük ders akışı etkilenmez.
+            return false;
+        }
     }
 
     private async Task CompleteDailyStepCoreAsync(string? stepKey)

@@ -43,6 +43,8 @@ public partial class MainViewModel : ObservableObject
     public bool HasRecommendation => CurrentRecommendation is not null;
     private readonly CourseCenterViewModel _courseCenter;
     private readonly ResourceCatalogViewModel _resourceCatalog;
+    private readonly SorbilCenterViewModel? _sorbil;
+    private SorbilCenterView? _sorbilView;
     private readonly WrongBookViewModel _wrongBook;
     private readonly EnglishHubViewModel _englishHub;
     private readonly SoftwareLabViewModel _softwareLab;
@@ -114,6 +116,9 @@ public partial class MainViewModel : ObservableObject
         _learning = new LearningHubViewModel(educationContent, entities);
         _recommendationService = new RecommendationService(entities);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
+        _sorbil = _services?.Sorbil is { } sorbilService
+            ? new SorbilCenterViewModel(sorbilService, new StudyPlanService(entities), new ExternalLearningService(entities))
+            : null;
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities), entities);
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
         _wrongBook = new WrongBookViewModel(wrongService, exportService: new ExportService(entities));
@@ -353,7 +358,7 @@ public partial class MainViewModel : ObservableObject
         ["dashboard", "plan", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams"];
     private static readonly string[] ContentKeys = ["course-center", "learning-hub", "resource-catalog"];
     private static readonly string[] GrowthKeys = ["analytics", "achievements", "focus", "ai", "mind"];
-    private static readonly string[] OtherKeys = ["english", "coding", "library", "notes", "reading"];
+    private static readonly string[] OtherKeys = ["english", "coding", "library", "notes", "reading", "sorbil"];
 
     /// <summary>
     /// Tüm bölümler aynı anahtar listesinden üretilir; önerilen kısayolların
@@ -405,6 +410,7 @@ public partial class MainViewModel : ObservableObject
         "learning-hub" => new(key, "İçerik Merkezi", "\uE8B7"),
         "course-center" => new(key, "Ders Merkezi", "\uE7BE"),
         "resource-catalog" => new(key, "Kaynak Kataloğu", "\uE8FD"),
+        "sorbil" => new(key, "Sorbil Merkezi", "\uE821"),
         "analytics" => new(key, "Gelişim Analizi", "\uE9D2"),
         "achievements" => new(key, "Başarılar", "\uE734"),
         "focus" => new(key, "Odak Modu", "\uE916"),
@@ -607,6 +613,15 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageKey = key;
                 CurrentPage = _resourceCatalog;
                 await _resourceCatalog.LoadAsync();
+                break;
+            case "sorbil":
+                if (_sorbil is not null)
+                {
+                    CurrentPageTitle = "Sorbil Merkezi";
+                    CurrentPageKey = key;
+                    CurrentPage = _sorbilView ??= new SorbilCenterView { DataContext = _sorbil };
+                    await _sorbil.LoadAsync();
+                }
                 break;
             case "settings":
                 CurrentPageTitle = "Ayarlar";

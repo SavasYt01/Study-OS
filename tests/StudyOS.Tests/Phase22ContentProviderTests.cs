@@ -322,7 +322,7 @@ public sealed class Phase22ContentProviderTests
     }
 
     [Fact]
-    public async Task Version36To37_UpgradesAdditively_WithSafeDefaults()
+    public async Task Version36ToCurrent_UpgradesAdditively_WithSafeDefaults()
     {
         using var temp = new TempDatabase();
         await CreateVersion36DatabaseAsync(temp.DatabasePath);
@@ -331,7 +331,7 @@ public sealed class Phase22ContentProviderTests
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
 
-        Assert.Equal(DatabaseSchema.Version37, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
+        Assert.Equal(DatabaseSchema.CurrentVersion, await DatabaseMigrationService.ReadVersionAsync(temp.Context));
         Assert.Single(await repository.QueryAsync(
             "SELECT id FROM resource_catalog WHERE stable_key = 'legacy-resource';"));
         Assert.Single(await repository.QueryAsync(
@@ -345,6 +345,8 @@ public sealed class Phase22ContentProviderTests
         Assert.Null(resource[0].Text("license_confirmed_at"));
         Assert.Equal(3, (await repository.QueryAsync(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('material_source_pages', 'material_citations', 'source_provider_health');")).Count);
+        Assert.Equal(4, (await repository.QueryAsync(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('external_courses', 'external_learning_events', 'external_course_mappings', 'integration_settings');")).Count);
         Assert.Empty(await repository.QueryAsync("PRAGMA foreign_key_check;"));
     }
 
