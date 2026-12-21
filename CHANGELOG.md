@@ -13,6 +13,9 @@
 ### Testler
 - 766 xUnit testi başarılı (Debug ve Release); yeni `Phase20SoftwareTests` (10 test) izole TempDatabase kullanır, gerçek ağ çağrısı yapmaz; AI yolu offline sınırla doğrulanır
 
+### Karar
+- **P20-04 kod çalıştırma ertelendi (2026-12-21, kullanıcı onayı).** Güvenli sandbox izolasyonu (kısıtlı token/Job Object, Windows Sandbox, ayrı yerel servis) yeterli bulunmadı; özellik hiç etkinleştirilmedi ve tamamlanmış gibi belgelenmedi. P20-01..03 kapsamı (kod yazma/inceleme/açıklama, statik analiz, AI kod öğretmeni) korunur; yeniden değerlendirme koşulları backlog'da
+
 ## v0.12.0 - İngilizce 2.0 (Faz 19)
 
 ### Yeni özellikler

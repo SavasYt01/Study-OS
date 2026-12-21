@@ -29,7 +29,7 @@
 | 18 | Real AI Tutor | **COMPLETED** | 0 uyarı / 0 hata | +32 | Öğretmen orkestratörü, çok turlu sohbet, oturum kalıcılığı, hafıza, v31–v33; `Phase18AiTutorTests` |
 | 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
 | 19 | English 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +17 | A1 müfredat çapası, beceri panosu/ayrımı, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog, v35; `Phase19EnglishTests` |
-| 20 | Yazılım 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +10 | Rota/önkoşul katmanı (P20-01), kod koçu incele/açıkla/ipucu (P20-02), aşamalı analiz statik→Roslyn (P20-03), v36; `Phase20SoftwareTests`; P20-04 sandbox onay bekliyor |
+| 20 | Yazılım 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +10 | Rota/önkoşul katmanı (P20-01), kod koçu incele/açıkla/ipucu (P20-02), aşamalı analiz statik→Roslyn (P20-03), v36; `Phase20SoftwareTests`; P20-04 kod çalıştırma ertelendi (kullanıcı kararı) |
 
 ### Faz 20 kanıtı (2026-12-21)
 
@@ -42,7 +42,7 @@
 | P20-01 | `SoftwareRouteService` + "Yazılım Rotası" kartı; temel doğrulanmadan ileri öneri üretilmez, kilitli konu sayısı dürüst yazılır |
 | P20-02 | `CodeCoachService` + İpucu/Açıkla/İncele butonları; çözüm baştan açılmaz, AI sızıntısı reddedilir, çevrimdışı sahte AI yok |
 | P20-03 | `CSharpCodeAnalyzer` statik → syntax → compile (Emit/çalıştırma yok); aşama etiketi + `BoundaryNotice` arayüzde |
-| P20-04 | Kod çalıştırma (sandbox): kullanıcı tasarım onayı bekliyor — onaysız yapılmadı |
+| P20-04 | Kod çalıştırma (sandbox): kullanıcı kararıyla **ertelendi** (2026-12-21) — özellik hiç etkinleştirilmedi, yeniden değerlendirme koşulları backlog'da |
 
 ### Faz 19 kanıtı (2026-12-19)
 

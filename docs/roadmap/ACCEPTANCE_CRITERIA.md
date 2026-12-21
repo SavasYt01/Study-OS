@@ -174,4 +174,4 @@
 - [x] Migration eklemeli v36 (eski satırlar korunur, `Phase20SoftwareTests`)
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (766/766 Debug + Release; `Phase20SoftwareTests` 10 test)
-- [ ] P20-04 kod çalıştırma (yalnız güvenli izolasyon sonrası) — **kullanıcı sandbox tasarım onayı bekliyor; onaysız yapılmadı**
+- [ ] P20-04 kod çalıştırma (yalnız güvenli izolasyon sonrası) — **ertelendi (kullanıcı kararı, 2026-12-21)**: özellik hiç etkinleştirilmedi, "çalıştırıldı/test edildi" sonucu üretilmiyor, tamamlanmış gibi belgelenmiyor. Yeniden değerlendirme zorunlu koşulları (backlog): ayrıcalıkları azaltılmış ortam, host dosyası erişimi engelli, varsayılan ağ kapalı, CPU/RAM/süre/süreç sınırları, alt süreç kontrolü, geçici dosya temizliği, veri/anahtar koruması, güvenlik testleri + tehdit modeli (AppContainer/VM seçenekleri araştırılacak)

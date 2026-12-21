@@ -45,7 +45,8 @@
   Roslyn sözdizimi → Roslyn derleme denetimi (`GetDiagnostics()` yalnızca hata kontrolü;
   Emit yok, çıktı üretilmez, dosya yazılmaz). "Derlendi/çalıştırıldı" diye sunulmaz; kesin
   doğruluk öğrencinin kendi bilgisayarında derleyip çalıştırmasıyla doğrulanır.
-  Sandbox'lı gerçek bir runner gelecek iş olarak duruyor (P20-04; tasarım onayı bekliyor).
+  Gerçek runner **ertelendi** (P20-04, kullanıcı kararı 2026-12-21): güvenli sandbox
+  izolasyonu yeterli bulunmadı; yeniden değerlendirme koşulları backlog'da tutuluyor.
 - **Kod koçu** (Faz 20, P20-02) çözümü baştan yazmaz; AI ipucu yalnız gerçek bir LLM
   sağlayıcısından gelir, çevrimdışıysa/LLM düşerse deterministik mesaj kalır (sahte AI yok).
 - **Yazılım rotası** (Faz 20, P20-01) mevcut C# başlangıç müfredatına bağlıdır; temel
