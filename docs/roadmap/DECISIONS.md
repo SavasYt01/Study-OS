@@ -1,7 +1,7 @@
 # DECISIONS
 
-- **HEAD:** `7843232`
-- **Güncel HEAD:** (bu commit) — Faz 0–17 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
+- **HEAD:** `f507d3c`
+- **Güncel durum:** `docs/roadmap/PHASE_STATUS.md` (Faz 0–22 tamam; şema v37, 809 test)
 
 Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.
 
@@ -88,3 +88,15 @@ Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.
 - **Bağlam:** Gizlilik.
 - **Karar:** Tüm DB gönderilmez; ilgili konuya göre özet bağlam.
 - **Sonuç:** Faz 2/3'te ContextBuilder bunu uygular.
+
+## D-015 — Kaynak ekosisteminde izin ve doğrulama ilkeleri (P22, 2026-12-21)
+
+- **Bağlam:** 40–50 eğitim sitesinin Study OS'a bağlanması talebi.
+- **Karar:** Sahte API/scraper yazılmaz; yalnızca doğrulanmış resmî metadata, kullanıcı dosyası veya link-only kullanılır. Lisans bilinmiyorsa fail-closed; içerik ancak kullanıcı onayından sonra müfredata girer.
+- **Sonuç:** `IEducationSourceProvider` + capability modeli; freeCodeCamp metadata, Microsoft Learn/YazBel link-only; doğrulanamayan siteler kataloğa alınmaz.
+
+## D-016 — Kod çalıştırma erteleme (P20-04, 2026-12-21)
+
+- **Bağlam:** Kullanıcı kodu çalıştırma talebi; güvenli sandbox izolasyonu yeterli bulunmadı.
+- **Karar:** Runner etkinleştirilmedi; statik → Roslyn denetimi (P20-03) korunur.
+- **Sonuç:** Yeniden değerlendirme koşulları ACCEPTANCE_CRITERIA/backlog'da; özellik tamamlanmış gibi belgelenmez.

@@ -1,7 +1,7 @@
 # DEPENDENCY MAP
 
-- **HEAD:** `7843232`
-- **Güncel HEAD:** (bu commit) — Faz 0–17 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
+- **HEAD:** `f507d3c`
+- **Güncel durum:** `docs/roadmap/PHASE_STATUS.md` (Faz 0–22 tamam; şema v37, 809 test)
 
 ## 1. Faz bağımlılıkları
 
@@ -24,6 +24,7 @@
 | 15 | 7 | Code runner güvenliği kod çalıştırma gelince |
 | 16 | Tümü | Doküman gerçeği yansıtmalı |
 | 17 | 1–16 | Release |
+| 22 | 2, 3, 10 | Kaynak metadata/onay akışı birleşik çekirdek ve materyal akışına bağlı |
 
 ## 2. Teknik bağımlılık grafiği (kod)
 

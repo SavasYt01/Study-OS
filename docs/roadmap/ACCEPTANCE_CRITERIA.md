@@ -1,12 +1,12 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — P22-01 tamamlandı; şema v37, 787 test
+- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı; şema v37, 809 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (787/787)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (809/809)
 - [x] Mevcut veritabanı silinmez; migration eklemeli (v37'ye kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
@@ -18,7 +18,7 @@
 - [x] Çalışan / eksik ayrıldı
 - [x] Build + test doğrulandı
 - [x] Riskler ve bağımlılıklar çıkarıldı
-- [x] `docs/audits/*` üretildi
+- Denetim bulguları üretildi (tarihsel raporlar 2026-12-21'de temizlendi)
 
 ## FAZ 1 — Architecture Hardening
 
@@ -187,5 +187,6 @@
 - [x] Prompt-injection koruması; şüpheli kaynak/AI/metadata onayı engeller, AI öğretmen bağlamına şüpheli not alınmaz
 - [x] Pending → düzenle → onay/red; onaylanmadan konu notu/AI bağlamı değişmez, onay sonrası append-only not ve AI bağlamı
 - [x] v36→v37 eklemeli migration ve eski satır koruma testi
-- [x] Debug/Release build 0 uyarı/0 hata; **787/787 Release testi**
-- [ ] P22-02+ resmî API/site katalogları, OCR ve toplu scraping — **henüz kapsam dışında/pending**
+- [x] Debug/Release build 0 uyarı/0 hata; **809/809 Release testi**
+- [x] P22-02: freeCodeCamp GraphQL metadata sağlayıcısı (fake HTTP testleri), Microsoft Learn/YazBel link-only provider'ları, 41 kaynak katalog tohumları, İngilizce beceri etiketleri ve örnek konu bağlamları; provider matrisi dokümanı
+- [ ] Kalan: OCR, AnkiConnect, Python öğrenme yolu, doğrulanamayan sitelerin tekil doğrulaması — toplu scraping asla yazılmaz

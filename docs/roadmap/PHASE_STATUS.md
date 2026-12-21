@@ -1,14 +1,14 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — Faz 22/P22-01 uygulandı; şema v37, 787 test
-- **Önceki:** `7c64ac3` — "Faz 19 teslimi: İngilizce 2.0"
+- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi; şema v37, 809 test
+- **Önceki:** `85b8b02` — "docs: Faz 20 — P20-04 kod çalıştırma kararı: ertelendi"
 - **Şema:** v37
-- **Test:** 787/787 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 809/809 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
-| 0 | Master Audit | **COMPLETED** | 0 hata | 567/567 | `docs/audits/*` üretildi |
+| 0 | Master Audit | **COMPLETED** | 0 hata | 567/567 | Denetim tamamlandı; tarihsel raporlar 2026-12-21'de temizlendi |
 | 1 | Architecture Hardening | **COMPLETED** | 0 uyarı / 0 hata | 571/571 | `ErrorReporting`, `AppServices`, arayüzler, `Phase1ArchitectureTests` |
 | 2 | Unified Learning Core | **COMPLETED** | 0 uyarı / 0 hata | 579/579 | Şema v26 `learning_activities`; `LearningActivityService`, `LearningProjectionService` |
 | 3 | AI Teacher Core 2.0 | **COMPLETED** | 0 uyarı / 0 hata | 587 toplam (1 eski şema testi Faz 4'te düzeltildi) | Şema v27 teaching tabloları; `TeachingSessionService` + rehberli ders UI |
@@ -30,7 +30,7 @@
 | 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
 | 19 | English 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +17 | A1 müfredat çapası, beceri panosu/ayrımı, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog, v35; `Phase19EnglishTests` |
 | 20 | Yazılım 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +10 | Rota/önkoşul katmanı (P20-01), kod koçu incele/açıkla/ipucu (P20-02), aşamalı analiz statik→Roslyn (P20-03), v36; `Phase20SoftwareTests`; P20-04 kod çalıştırma ertelendi (kullanıcı kararı) |
-| 22 | Eğitim Kaynakları Ekosistemi — P22-01 | **P22-01 COMPLETED; P22-02+ PENDING** | 0 uyarı / 0 hata | 787/787 Release | Ortak provider/registry, kaynak/lisans izi, PDF sayfa citation’ları, AI taslağı/onayı, prompt-injection ve AI öğretmen bağlamı; v37 |
+| 22 | Eğitim Kaynakları Ekosistemi — P22-01 + P22-02 | **COMPLETED (P22-01 + P22-02); kataloglar etkin** | 0 uyarı / 0 hata | 809/809 Release | Ortak provider/registry, lisans izi, PDF citation, AI taslağı/onayı; freeCodeCamp GraphQL metadata + Microsoft Learn/YazBel link provider; 41 kaynak katalog; v37 |
 
 ### Faz 22 / P22-01 kanıtı (2026-12-21)
 
@@ -38,16 +38,20 @@
 |---|---|
 | Debug build | 0 hata, 0 uyarı |
 | Release build | 0 hata, 0 uyarı |
-| Tam Release test paketi | **787/787** |
+| Tam Release test paketi | **809/809** |
 | Şema | v37; eski resource/draft satırları korunur, bilinmeyen lisans `Unknown`, izinler fail-closed |
-| Yeni test dosyası | `Phase22ContentProviderTests` (15 test) |
-| Kapsam dışı | OCR, P22-02+ resmî API/site katalogları ve toplu scraping |
+| Yeni test dosyaları | `Phase22ContentProviderTests` (24 test, gerçek PDF E2E senaryosu dahil) + `Phase22OfficialProviderTests` (10 test) |
+| Kapsam dışı / kalan | OCR, AnkiConnect, Python öğrenme yolu, doğrulanamayan sitelerin tekil doğrulaması, P20-04 (erteli) |
 
 - **P22-01:** `IEducationSourceProvider` + capability flags + registry; provider hatası izole edilir, health SQLite’da tutulur.
 - **Kaynak izi:** `resource_catalog` lisans URL/hash/permission/provider/capabilities/lisans onayı; duplicate kontrolü transaction’dır.
 - **PDF:** sayfa referansları Markdown’da korunur, SHA-256 ve sayfa/citation kayıtları taslakla birlikte yazılır; OCR yok.
 - **Taslak → onay:** pending draft, kullanıcı düzenlemesi, güvenlik bloğu, append-only konu notu; onaylanmadan AI öğretmen bağlamı değişmez.
 - **AI:** yapılandırılmış sağlayıcı kullanılabilir; harici AI için açık onay gerekir, citation/JSON doğrulanır, answer key doğrulanmamış etiketlenir.
+- **P22-02 sağlayıcılar:** `FreeCodeCampCurriculumProvider` (GraphQL metadata, `/graphql` fallback, hata izolasyonu, içerik indirme yok); `microsoft-learn` (3 resmî bağlantı) ve `yazbel` (CC BY-NC-SA 3.0, yalnızca depo bağlantısı) `AppServices` kompozisyonunda kayıtlı.
+- **Kataloglar:** BBC URL düzeltildi (`bbc.co.uk/learningenglish`); ~29 yeni kaynak (EBA, MEB AOL, BTK Akademi, Geleceği Yazanlar, Patika, DataCamp, SoloLearn, YazBel, VOA, Test-English, Duolingo, Busuu, Quizlet, Wordwall, Anki, Loecsen + web ile doğrulanan Bikifi, Alonot, Sorubak, Tonguç Akademi, Doping Hafıza, Limon Ders, Furkan Morova, Coddy.tech, Tolgahan.dev, Dersimiz/Yaman/Temelden İngilizce, Dil Kutusu). Toplam 41 kaynak, 13 yol, 85 konu.
+- **P22-06 eşleştirmeler:** İngilizce kaynaklar beceri etiketli + A1 seviye; `tyt-mat-01` → EBA/Bikifi/Alonot, `en-a1-01` → Test-English/BBC/VOA.
+- **Doküman:** `docs/roadmap/EDUCATION_SOURCE_PROVIDER_MATRIX.md`; doğrulanamayan siteler (Testkolik, Matbaz, GGelingo, Kirelden vb.) katalogda etkin değil.
 
 ### Faz 20 kanıtı (2026-12-21)
 

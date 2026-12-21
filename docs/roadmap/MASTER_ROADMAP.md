@@ -1,15 +1,15 @@
 # Study OS — Master Roadmap
 
-- **Sürüm:** 0.12.0 (mevcut)
-- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — P22-01 tamamlandı; şema v37, 787 test
-- **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
+- **Sürüm:** Sürüm numarası `CHANGELOG.md`'de izlenir (csproj ile tutarsızlık biliniyor; bkz. KNOWN_LIMITATIONS → Dokümantasyon)
+- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi; şema v37, 809 test
+- **Güncel durum:** `docs/roadmap/PHASE_STATUS.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
 ## Faz özeti
 
 | Faz | Ad | Amaç | Ana çıktı |
 |---|---|---|---|
-| 0 | Master Audit | Gerçek durumu doğrula | `docs/audits/*` |
+| 0 | Master Audit | Gerçek durumu doğrula | Denetim bulguları (tarihsel raporlar temizlendi) |
 | 1 | Architecture Hardening | DI, hata yönetimi, servis arayüzleri | Test edilebilir çekirdek |
 | 2 | Unified Learning Core | Ortak öğrenme geçmişi + mastery + SRS projeksiyonu | Tek veri akışı |
 | 3 | AI Teacher Core 2.0 | Öğretim oturumu, bağlam, değerlendirme | Gerçek öğretmen motoru |
@@ -27,7 +27,7 @@
 | 15 | Security & Privacy | AI verisi, anahtar, dosya, runner | Güvenli sistem |
 | 16 | Documentation & Content Quality | Doküman + içerik denetimi | Tutarlı belgeler |
 | 17 | Final QA & Release | Senaryolar + release | Yayın |
-| 22 | Eğitim Kaynakları Ekosistemi | Ortak kaynak provider’ları + izinli materyal | P22-01 tamam; P22-02+ pending |
+| 22 | Eğitim Kaynakları Ekosistemi | Ortak kaynak provider’ları + izinli materyal | P22-01 + P22-02 tamam; 41 kaynak katalog etkin |
 
 ## Bağımlılık özeti
 
@@ -48,7 +48,7 @@
 2. `dotnet build -c Release` 0 hata.
 3. İlgili tüm testler yeşil; yeni testler eklendi.
 4. Regresyon: mevcut ekranlar çalışıyor.
-5. `TEST_RESULTS.md` ve `ISSUES.md` güncel.
+5. Test sonuçları `PHASE_STATUS.md`'de ve test raporlarında güncel.
 6. Kullanıcıya kısa rapor verildi.
 
 ## Güncel durum (2026-12-19)
@@ -70,5 +70,5 @@
 - **FAZ 19:** TAMAMLANDI - İngilizce 2.0 (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog; v35, `Phase19EnglishTests`)
 - **FAZ 20:** TAMAMLANDI - Yazılım 2.0 (rota/önkoşul katmanı, kod koçu incele/açıkla/ipucu, aşamalı analiz statik→Roslyn; v36, `Phase20SoftwareTests`; P20-04 kod çalıştırma kullanıcı kararıyla **ertelendi** — yeniden değerlendirme koşulları backlog'da)
 - **FAZ 21:** TAMAMLANDI - TYT/AYT 2.0 (önkoşul, placement, çözüm koçu, wrong-book; v34, `Phase21*Tests`)
-- **FAZ 22 / P22-01:** TAMAMLANDI - Ortak provider/registry, kaynak/lisans izi, PDF sayfa citation’ları, AI taslağı/onayı ve prompt-injection koruması; v37, `Phase22ContentProviderTests`
-- **Sonuç:** 2026-12-21; Debug/Release build 0 uyarı/0 hata, **787/787 Release test**, şema v37; P22-02+ ve OCR pending
+- **FAZ 22 / P22-01 + P22-02:** TAMAMLANDI - Ortak provider/registry, lisans izi, PDF sayfa citation’ları, AI taslağı/onayı, prompt-injection koruması; freeCodeCamp GraphQL metadata + Microsoft Learn/YazBel link provider'ları; 41 kaynak katalog ve beceri etiketleri; v37, `Phase22ContentProviderTests` (24) + `Phase22OfficialProviderTests` (10)
+- **Sonuç:** 2026-12-21 (commit `f507d3c`, push edildi); Debug/Release build 0 uyarı/0 hata, **809/809 Release test**, şema v37; kalan: OCR, AnkiConnect, Python yolu, doğrulanamayan siteler, P20-04 (erteli)

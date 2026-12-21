@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — şema v37, 787 test
+- **HEAD:** `f507d3c` — şema v37, 809 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI
@@ -73,7 +73,11 @@
 - **P22-01 OCR yok:** taranmış PDF sayfaları `ocr_required` olarak kalır; OCR ayrı, kullanıcı doğrulamasından geçen bir aşama olarak planlanmalıdır.
 - **P22-01 harici AI onayı:** PDF metni harici sağlayıcıya ancak kullanıcı açık checkbox’ı işaretlerse gönderilir; yerel Ollama için harici gönderim onayı istenmez.
 - **P22-01 prompt-injection heuristiği:** bilinen şüpheli kalıpları bloklar; heuristik tam bir güvenlik duvarı değildir. Kullanıcı onayı ve kaynak citation’ı yine gereklidir.
-- **P22-02+ pending:** Microsoft Learn/freeCodeCamp/YazBel/YouTube/OpenLibrary gibi yeni resmî API sağlayıcıları ve lise/dil/yazılım site katalogları bu çalışmada etkinleştirilmedi; doğrulanmamış scraping yazılmadı.
+- **P22-02 tamamlandı:** freeCodeCamp GraphQL metadata sağlayıcısı etkin (**alfa API**; endpoint/şema değişirse sağlayıcı açık hata verir, sahte veri üretmez); Microsoft Learn ve YazBel yalnızca link-only. YouTube/OpenLibrary mevcut entegrasyonları korunuyor; video indirme ve kitap içeriği kopyalama yok.
+- **Doğrulanamayan siteler katalogda yok:** Testkolik, OnlineDers.org, DersNotu.net, BiDersNotu, Lise Notlarım, Maarif PDF, Türkçenin Matematiği, DersCalisiyorum, Matbaz, Özer Aydın, Kesit Python, TechPy, Kablosuz Kedi, Kirelden, GGelingo, EngLinks. Tekil doğrulama sonrası link-only olarak eklenebilir; doğrulanmadan etkinleştirilmez.
+- **Link-only kaynakların sayfa/ücret doğrulaması:** Bazı kaynakların sayfa içeriği veya ücret bilgisi bu oturumda doğrulanamadı; `last_verified_at` boştur veya notta belirtilmiştir.
+- **AnkiConnect yok:** Anki yalnızca resmî bağlantı olarak sunulur; kullanıcı kendi CSV/TSV kartlarını elle yönetebilir, başkalarının kartlarını çekmez.
+- **Python öğrenme yolu yok:** Python kaynakları katalog ve sağlayıcılarda bulunur; ayrı müfredat track'i henüz yoktur.
 
 ## Teknik
 
@@ -86,7 +90,6 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (0.12.0, 756 test, şema v35).
-- `docs/archive/` altındaki tarihi raporlar (PHASE_0_REPORT vb.) **güncel değildir**; bilinçli olarak arşivlendi.
-- `docs/roadmap/phases/` altında yalnızca faz 0–6 uygulama dokümanı vardır; faz 7–19 ve faz 21 kanıtı
-  test dosyaları ve `PHASE_STATUS.md` üzerinden izlenir.
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v37, 809 test, HEAD `f507d3c`).
+- Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v37) / test (809) / HEAD (`f507d3c`) ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.

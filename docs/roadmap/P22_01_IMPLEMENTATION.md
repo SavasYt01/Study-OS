@@ -1,8 +1,8 @@
 # P22-01 — Kaynak → Taslak → Onay Altyapısı
 
-**Durum:** Uygulandı (uncommitted çalışma dosyaları)  
+**Durum:** Uygulandı ve commit'lendi (`f507d3c`)  
 **Şema:** v37  
-**Doğrulama:** Debug/Release build 0 uyarı/0 hata; 799/799 Release testi (P22-00 gerçek repo doğrulaması 2026 çalışma oturumu)
+**Doğrulama:** Debug/Release build 0 uyarı/0 hata; 809/809 Release testi (HEAD `f507d3c`, push edildi)
 
 ## Akış
 
@@ -58,6 +58,6 @@ Eski lisans alanı boşsa `Unknown` yapılır; saklama/yeniden dağıtım izni a
 ## Kalan sınırlar / sonraki iş
 
 - OCR yok; taranmış sayfalar `ocr_required` olarak kalır.
-- P22-02+ resmî API ve site katalogları henüz etkinleştirilmedi; doğrulanmamış scraping yazılmadı.
+- P22-02 tamamlandı: freeCodeCamp GraphQL metadata sağlayıcısı + Microsoft Learn/YazBel link-only provider'ları ve 41 kaynak katalog etkin; detay `EDUCATION_SOURCE_PROVIDER_MATRIX.md`. Kalan: OCR, AnkiConnect, Python yolu, doğrulanamayan sitelerin tekil doğrulaması; doğrulanmamış scraping yazılmaz.
 - Prompt-injection heuristiği tam bir güvenlik duvarı değildir; kullanıcı incelemesi ve citation zorunludur.
-- Commit/push yapılmadı; önceki kullanıcı değişiklikleri korunmuştur.
+- Commit `f507d3c` ile push edildi (2026-12-21); önceki kullanıcı değişiklikleri korunmuştur.

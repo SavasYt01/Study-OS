@@ -1,68 +1,266 @@
-# Study OS v0.9.0
+# Study OS
 
-Windows için kişisel eğitim platformu - TYT/AYT hazırlığı, ders yönetimi, soru çözümü ve öğrenme analizi.
+Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
+
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v37** · **809/809** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata** · Son commit `f507d3c` (`main`).
 
 ## 📋 İçindekiler
 
 - [Nedir?](#nedir)
 - [Özellikler](#özellikler)
+- [Ekran Görüntüleri](#ekran-görüntüleri)
+- [Eğitim Kaynakları Ekosistemi (P22)](#eğitim-kaynakları-ekosistemi-p22)
+- [AI Öğretmen](#ai-öğretmen)
+- [Öğrenme Motoru](#öğrenme-motoru)
+- [Mimari ve Ana Servisler](#mimari-ve-ana-servisler)
+- [Veritabanı ve Migration](#veritabanı-ve-migration)
+- [Yedekleme, Güvenlik ve Gizlilik](#yedekleme-güvenlik-ve-gizlilik)
 - [Teknoloji Stack](#teknoloji-stack)
-- [Kurulum](#kurulum)
 - [Proje Yapısı](#proje-yapısı)
-- [Kullanım](#kullanım)
+- [Kurulum ve Çalıştırma](#kurulum-ve-çalıştırma)
+- [Detaylı Kullanım Kılavuzu](#detaylı-kullanım-kılavuzu)
 - [Testler](#testler)
+- [SSS / Sorun Giderme](#sss--sorun-giderme)
 - [Geliştirme](#geliştirme)
-- [Sürüm Geçmişi](#sürüm-geçmişi)
+- [Dokümantasyon Haritası](#dokümantasyon-haritası)
+- [Bilinen Sınırlar](#bilinen-sınırlar)
+- [Yol Haritası ve Kalan İşler](#yol-haritası-ve-kalan-işler)
+- [Katkı, Lisans ve İletişim](#katkı-lisans-ve-iletişim)
 
 ---
 
 ## 🎯 Nedir?
 
-Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamasında birleştirmek için geliştirilmiştir:
+Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleştirir:
 
-- **Ders yönetimi** - Okul, TYT, AYT, İngilizce, yazılım dersleri
-- **Konu öğrenimi** - Adım adım anlatım, örnekler, alıştırmalar, mini testler
-- **Soru çözümü** - Soru bankası, yanlış defteri, aralıklı tekrar
-- **Deneme sınavları** - TYT/AYT simülasyonu, ders bazında analiz
-- **Çalışma planlaması** - Haftalık plan, hedefler, süre takibi
-- **İstatistikler** - İlerleme, ustalık, tekrar ihtiyaçları
+- **Ders yönetimi** — Okul, TYT, AYT, İngilizce, yazılım dersleri; CRUD ve arşivleme
+- **Konu öğrenimi** — 13 öğrenme yolu, 85 konu: adım adım anlatım, örnekler, alıştırmalar, mini testler
+- **Soru çözümü** — Soru bankası, yanlış defteri (fotoğraf + hata nedeni), aralıklı tekrar
+- **Deneme sınavları** — TYT/AYT simülasyonu, ders bazında doğru/yanlış/boş/net ve kırılım
+- **Çalışma planlaması** — Haftalık plan blokları, öneri → uygulanabilirlik kontrolü → onay akışı, süre takibi
+- **İstatistikler** — İlerleme, ustalık (kanıt tabanlı), tekrar ihtiyaçları, deneme trendi
+- **AI öğretmen** — Çevrimdışı kural tabanlı, yerel Ollama ve harici API modları; rehberli ders oturumları ve çok turlu sohbet
+- **İngilizce akademisi** — A1/A2 müfredatı, günlük ders, kelime kartları, dinleme (TTS diktation), beceri panosu, yanlış kelime SRS
+- **Yazılım akademisi** — C# rotası + önkoşul katmanı, algoritma laboratuvarı, proje laboratuvarı, kod koçu, aşamalı statik/Roslyn kod denetimi
+- **PDF çalışma alanı** — Render, işaretleme, yer imi, metin çıkarımı ve materyale dönüştürme
+- **Eğitim kaynakları ekosistemi (P22)** — Resmî API metadata'sı, açık lisans notları, kullanıcı PDF'leri ve harici ders bağlantıları tek katalogda; içerik ancak kullanıcı onayından sonra müfredata girer
 
 ---
 
 ## ✨ Özellikler
 
-### Tamamlanan Modüller
+### Modüller
 
 | Modül | Açıklama |
 |---|---|
-| **Genel Bakış** | Bugünkü görevler, çalışma süresi, öneriler |
-| **Çalışma Planım** | Haftalık gün gruplama, saat/öncelik, planlanan/gerçekleşen süre |
+| **Genel Bakış** | Bugünkü görevler, çalışma süresi, veriye dayalı öneriler |
+| **Çalışma Planım** | Haftalık gün blokları, saat/öncelik, planlanan/gerçekleşen süre, sayaçlı çalışma oturumları |
 | **Dersler ve Konular** | 5 alan (TYT/AYT/Okul/İngilizce/Yazılım), CRUD, arşivleme |
-| **İçerik Merkezi** | TYT Matematik, İngilizce A1, C# başlangıç - 15 konu, 75+ içerik |
+| **İçerik Merkezi** | Özgün konu içerikleri: giriş → kavram → anlatım → örnek → hata → uygulama → mini test → sonuç → tekrar |
+| **TYT/AYT Akademi** | TYT Matematik + Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya ve AYT Matematik rotaları; önkoşul ve placement (ölçme-first) akışı |
 | **Soru Merkezi** | Soru CRUD, A/B/C/D, deneme kayıtları |
-| **Yanlış Defteri** | Fotoğraf ekleme, hata nedeni, aralıklı tekrar |
-| **Denemeler** | Ders bazında doğru/yanlış/boş/net, kırılım |
-| **Gelişim Analizi** | İlerleme, ustalık, tekrar, deneme trendi |
-| **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, yerel Ollama, harici API; çok turlu sohbet, bağlam ve hafıza |
-| **İngilizce** | Kelime kartları, düzensiz fiiller, okuma metinleri, A1 müfredat sırası, beceri panosu, yanlış kelime tekrarı |
-| **Yazılım Öğrenimi** | C# ve algoritmalar, adım adım görsel ilerleme, C# başlangıç rotası + önkoşul, kod koçu (ipucu/açıklama/inceleme), aşamalı kod denetimi (statik → Roslyn; kod çalıştırılmaz) |
-| **PDF Çalışma** | Windows.Data.Pdf ile render, işaretleme, yer imi |
-| **Alışkanlıklar** | Günlük/haftalık, seri takibi, Planner entegrasyonu |
-| **Hatırlatıcılar** | Tek seferlik/günlük/haftalık, erteleme |
-| **Odak Odası** | Çalışma süresine göre 1-5 seviye |
-| **Akademik Koç** | Gerçek veriyle "şimdi ne çalışmalıyım?" önerileri |
-| **YKS** | Hedefler, geri sayım, net trendi, haftalık hedefler |
-| **Materyalden Çalışma** | TXT/MD → özet/kart/mini test üretimi |
-| **Kaynak Ekosistemi (P22-01)** | Ortak provider sözleşmesi, lisans izi, PDF sayfa citation’ları, AI taslağı ve kullanıcı onayı |
+| **Yanlış Defteri** | Fotoğraf ekleme, hata nedeni, tür/konu gruplu analiz, aralıklı tekrar |
+| **Denemeler** | Ders bazında net/trend ve kırılım |
+| **Gelişim Analizi** | İlerleme, ustalık, tekrar, deneme trendi, 7 gün karşılaştırmalı içgörü |
+| **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, yerel Ollama, harici API; rehberli ders, çok turlu sohbet, bağlam ve hafıza |
+| **İngilizce** | A1 (18 konu) + A2 (8 konu) müfredatı, günlük ders çapası, kelime kartları, düzensiz fiiller, okuma, TTS dinleme, yazma kontrolü, diyalog, beceri panosu, yanlış kelime tekrarı |
+| **Yazılım Öğrenimi** | C# başlangıç rotası + önkoşul, algoritma laboratuvarı, proje laboratuvarı, kod koçu (ipucu/açıklama/inceleme), aşamalı kod denetimi (statik → Roslyn sözdizimi → Roslyn derleme denetimi; **kod çalıştırılmaz**) |
+| **PDF Çalışma** | Windows/PdfPig render, işaretleme, yer imi, metin çıkarımı, sayfalı materyal üretimi |
+| **Materyalden Çalışma** | TXT/MD/PDF → özet/kart/mini test taslağı; kullanıcı onayıyla müfredata |
+| **Kaynak Ekosistemi (P22)** | Ortak provider sözleşmesi, lisans/hash/izin izi, PDF sayfa citation'ları, AI taslağı ve kullanıcı onayı, resmî bağlantı katalogları |
+| **Alışkanlıklar / Hatırlatıcılar / Odak Odası** | Günlük-haftalık alışkanlıklar, seri takibi, tek seferlik/günlük/haftalık hatırlatıcılar, odak seviyeleri |
+| **Akademik Koç / YKS** | "Şimdi ne çalışmalıyım?" önerileri; YKS hedefleri, geri sayım, net trendi |
 
 ### Teknik Özellikler
 
-- **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v37)
-- **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 787 xUnit testi, izole TempDatabase
-- **MVVM** - CommunityToolkit.Mvvm
-- **WPF** - .NET 10, koyu tema, responsive
+- **SQLite veritabanı** — Yerel, WAL modu, foreign key
+- **Sürüm yönetimi** — Eklemeli migration (v1 → **v37**), veri silen migration yok
+- **Yedekleme** — `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
+- **Testler** — **809 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
+- **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
+- **WPF** — .NET 10, koyu tema, virtualization ve tasarım tokenları
+
+---
+
+## 🖼️ Ekran Görüntüleri
+
+| Görünüm | Açıklama |
+|---|---|
+| [01 — İlk çalıştır](docs/images/01-first-run.png) | Uygulamanın ilk açılışı |
+| [02 — Dashboard](docs/images/02-dashboard.png) | Genel bakış: bugünkü görevler ve öneriler |
+| [03 — Öğrenme](docs/images/03-learning.png) | Ders/konu öğrenme akışı |
+| [04 — Denemeler](docs/images/04-exams.png) | Deneme sınavları |
+| [05 — Analiz](docs/images/05-analytics.png) | Gelişim analizi |
+| [06 — AI Öğretmen](docs/images/06-ai-tutor.png) | AI öğretmen sohbeti |
+| [07 — Planlayıcı](docs/images/07-planner.png) | Haftalık çalışma planı |
+| [08 — Sorular](docs/images/08-questions.png) | Soru merkezi |
+| [09 — Ayarlar](docs/images/09-settings.png) | Ayarlar (AI sağlayıcı, API anahtarları) |
+| [10 — İçerik Merkezi](docs/images/10-icerik-merkezi.png) | Özgün içerik merkezi |
+| [11 — Kaynak Katalogu](docs/images/11-kaynak-katalogu.png) | P22 kaynak kataloğu |
+| [12–14 — İçerik Merkezi v5 / Tekrar](docs/images/12-icerik-merkezi-v5.png) · [13](docs/images/13-tekrar-listesi-v5.png) · [14](docs/images/14-tekrar-cozuldu-v5.png) | İçerik ve tekrar akışları |
+| [15 — Onboarding](docs/images/15-onboarding-tamamlandi.png) | Onboarding tamamlandı |
+| [16–17 — Ders Yönetimi / Konu Seçimi](docs/images/16-ders-yonetimi.png) · [17](docs/images/17-konu-secimi.png) | Ders ve konu yönetimi |
+| [18–21 — v6](docs/images/18-v6-baslangic.png) · [19](docs/images/19-v6-derslerim.png) · [20](docs/images/20-v6-konu-secimi.png) · [21](docs/images/21-v6-tekrar-secenekleri.png) | v6 arayüzü: başlangıç, derslerim, konu seçimi, tekrar seçenekleri |
+
+---
+
+## 🌐 Eğitim Kaynakları Ekosistemi (P22)
+
+Amaç: 40–50 siteyi kırılgan scraper'larla taramak yerine **resmî API metadata'sı, açık lisanslı içerik, kullanıcının kendi dosyaları ve harici ders bağlantılarını** tek bir izinli ekosistemde birleştirmek.
+
+### Temel ilkeler
+
+- Bir site = otomatik scraper değildir; API = yeniden yayımlama izni değildir.
+- Doğrulanmamış API varmış gibi kullanılmaz; sahte import fonksiyonu üretilmez.
+- Lisans bilgisi bilinmeyen kaynağın içeriği **fail-closed** politikayla işlenmez (`Unknown` → saklama/yeniden dağıtım izni verilmez).
+- Onaylanmamış içerik aktif müfredatı ve AI öğretmen bağlamını değiştirmez.
+- PDF/web/API yanıtı güvenilmez veri sayılır; prompt-injection heuristiği ve kullanıcı onayı zorunludur.
+
+### Yetenek (capability) modeli
+
+| Capability | Anlamı |
+|---|---|
+| `MetadataOnly` | Başlık, konu, açıklama ve bağlantı metadata'sı |
+| `OpenLicensedContent` | Lisans koşullarıyla kullanılabilen içerik |
+| `UserFileImport` | Kullanıcının seçtiği ve kullanım hakkı bulunan dosya |
+| `OfficialEmbed` | Resmî video/oynatıcı/iframe |
+| `LinkOnly` | Yalnızca kaynak sayfasını açma |
+| `PermissionRequired` | İleri içerik kullanımı için izin gerekli |
+
+### Sağlayıcılar
+
+| Provider ID | Kaynak | Yöntem |
+|---|---|---|
+| `local-education-catalog` | Study OS özgün katalogu + doğrulanmış harici kaynaklar (41 kayıt) | LinkOnly + MetadataOnly |
+| `freecodecamp-curriculum` | freeCodeCamp Curriculum GraphQL API'si (alfa; endpoint/şema doğrulandı) | Yalnızca süper blok/bölüm metaverisi + resmî bağlantı; içerik indirme yok |
+| `microsoft-learn` | Microsoft Learn .NET/C# belgeleri ve öğrenme yolları | Yalnızca resmî bağlantılar (Catalog API Microsoft Entra kimliği gerektirir; anonim metadata entegrasyonu yok) |
+| `yazbel` | YazBel Türkçe Python belgelendirmesi (GitHub `yazbel/python`) | Yalnızca depo bağlantısı — **CC BY-NC-SA 3.0** nedeniyle yeniden dağıtım yok |
+
+Provider registry'sinde bir sağlayıcının hatası diğerlerini etkilemez; health durumu SQLite'da (`source_provider_health`) tutulur.
+
+### Kaynak → Taslak → Onay → Eğitim akışı
+
+```text
+PDF / TXT / MD / metin / metadata / resmî bağlantı
+  -> kaynak metadata + lisans/izin izi (SHA-256, sayfa hash'leri)
+  -> sayfa bazlı çıkarım + güvenlik taraması (prompt-injection)
+  -> deterministic veya açık onaylı AI taslağı (citation/JSON doğrulaması)
+  -> pending material_drafts + material_source_pages + material_citations
+  -> kullanıcı önizleme / düzenleme / onay / red
+  -> append-only content_topic_notes + AI öğretmen bağlamı + öğrenme kaydı
+```
+
+- **PDF:** sayfa numaraları ve kaynak izleri korunur; taranmış PDF'ler `ocr_required` olarak dürüstçe bildirilir (**OCR henüz yok**).
+- **AI taslağı:** harici sağlayıcıya metin gönderimi için ayrıca kullanıcı onayı gerekir; answer key doğrulanmamış olarak etiketlenir.
+- **Onay:** yalnızca onaylanan içerik konu notuna ve AI öğretmen bağlamına girer; reddedilen taslak iz bırakır ama müfredata girmez.
+
+### Katalog ve eşleştirme
+
+- **41 kaynak kaydı:** MEBİ, OGM Materyal, EBA, MEB Açık Öğretim, BTK Akademi, Turkcell Geleceği Yazanlar, Patika.dev, DataCamp, SoloLearn, W3Schools, freeCodeCamp, Microsoft Learn, YazBel, British Council, Cambridge, BBC Learning English, VOA, Test-English, Duolingo, Busuu, Quizlet, Wordwall, Anki, Loecsen, Bikifi, Alonot, Sorubak, Tonguç Akademi, Doping Hafıza, Limon Ders ve daha fazlası.
+- **İngilizce kaynaklar beceri bazında etiketlidir** (Grammar, Vocabulary, Reading, Listening, Writing, Speaking, Pronunciation) ve A1 seviye kaynaklar ayrı işaretlidir.
+- **Örnek eşleştirmeler:** `tyt-mat-01` (sayı kümeleri/rasyonel sayılar) → OGM Materyal, MEBİ, EBA, Bikifi, Alonot; `en-a1-01` (To Be: am/is/are) → British Council, Cambridge, Test-English, BBC, VOA.
+- Doğrulanamayan siteler kataloğa **eklenmez**; detaylar: [EDUCATION_SOURCE_PROVIDER_MATRIX.md](docs/roadmap/EDUCATION_SOURCE_PROVIDER_MATRIX.md).
+
+---
+
+## 🤖 AI Öğretmen
+
+Üç çalışma modu:
+
+1. **Çevrimdışı kural tabanlı** — her zaman çalışır; `[Çevrimdışı kural tabanlı]` etiketiyle sunulur, LLM değildir.
+2. **Yerel Ollama** — model yüklüysa çok turlu sohbet ve ders zenginleştirme.
+3. **Harici OpenAI uyumlu API** — DPAPI ile şifreli anahtar; açık kullanıcı onayı ve ücret/kota gerçeği.
+
+Dürüstlük kuralları:
+
+- Quiz/doğruluk ve mastery kararları **asla modele verilmez**; deterministik değerlendirme kullanılır.
+- LLM kullanılamadığında `FallbackReason` görünür; sahte AI yanıtı üretilmez.
+- Kod koçu çözümü baştan yazmaz; aşamalı açılır (ipucu → açıklama → inceleme).
+- Harici AI'ya kaynak metni göndermeden önce açık onay alınır; citation doğrulanır.
+
+---
+
+## 🧠 Öğrenme Motoru
+
+- **Birleşik etkinlik akışı** — `learning_activities` (v26): quiz, ders, ustalık, İngilizce beceri, yazılım ve AI etkileşimleri tek akışa yazılır.
+- **SRS (aralıklı tekrar)** — `ReviewSchedulingService` `[1,3,7,14,30]` kuralı; yanlış defteri ve kelime kartları kuyrukları.
+- **Kanıt tabanlı mastery** — `mastery_evidence`, 14 gün pencere, 21 gün regresyon; yetersiz veride kesin hüküm verilmez.
+- **Önkoşul ve placement** — TYT/AYT 2.0 (v34): önkoşul metninden kural üretme, ölçme-first rota başlangıcı, adım adım çözüm koçu.
+- **Plan uygulanabilirliği** — çakışma/45 dk tek blok/gün kapasitesi kontrolleri; engellenen blok uygulanmaz.
+
+---
+
+## 🏗️ Mimari ve Ana Servisler
+
+Katmanlar: **View (XAML) → ViewModel (MVVM Toolkit) → Service (iş mantığı) → EntityRepository → SQLite**. Bağımlılıklar manuel kompozisyon kökünde (`AppServices`) birleştirilir; ek DI konteyneri bağımlılığı yoktur.
+
+| Servis | Sorumluluk |
+|---|---|
+| `AppServices` | Tüm servislerin tek kompozisyon kökü |
+| `EntityRepository` | Parametreli SQLite erişim katmanı; transaction desteği |
+| `EducationContentCatalog` / `EducationContentSeedService` | 13 yol / 85 konu / 41 kaynak tohumu; idempotent, transaction'lı seed |
+| `EducationContentService` | Katalog, konu, quiz, ilerleme ve kaynak okuma/yazma |
+| `IEducationSourceProvider` + `EducationSourceProviderRegistry` | Ortak kaynak sağlayıcı sözleşmesi; hata izolasyonu ve health |
+| `FreeCodeCampCurriculumProvider` | freeCodeCamp GraphQL metadata (yalnızca metaverisi) |
+| `EducationSourceCatalogService` + `SourceLicensePolicy` | Kaynak kaydı, lisans/izin (fail-closed), duplicate kontrolü |
+| `SourceMaterialDraftService` | PDF/TXT/MD/metin → taslak paketi; AI taslağı ve citation doğrulaması |
+| `MaterialReviewService` | Pending taslak → düzenle → onay/red; transaction'lı onay |
+| `PdfMaterialAnalyzer` / `PdfTextExtractionService` | PdfPig ile metin çıkarımı, sayfa/hash izleri, tarama tespiti |
+| `TutorOrchestrator` + sağlayıcılar | AI öğretmen orkestrasyonu; offline/Ollama/harici fallback zinciri |
+| `TeachingSessionService` | Rehberli ders oturumları ve değerlendirmesi |
+| `ReviewScheduler` | SRS `[1,3,7,14,30]` tekrar takvimi |
+| `StudyPlanService` | Haftalık plan blokları, sayaçlı oturumlar (transaction'lı), şablonlar |
+| `PrerequisiteService` / `PlacementService` / `SolutionCoachService` | TYT/AYT 2.0: önkoşul, placement, adım adım çözüm koçu |
+| `SoftwareRouteService` / `CodeCoachService` / `CSharpCodeAnalyzer` | Yazılım rotası, kod koçu, aşamalı statik/Roslyn denetimi |
+| `DailyEnglishLessonService` / `EnglishSkillService` / `EnglishWrongWordService` | Günlük A1 dersi, beceri panosu, yanlış kelime SRS |
+| `BackupService` + `AttachmentStorageService` | Yedek/ZIP/manifest, ek dosya yönetimi, güvenli restore |
+| `AiSettingsStore` | DPAPI ile API anahtarı saklama |
+| `SensitiveDataRedactor` | Merkezi hata kaydında hassas veri maskeleme |
+
+Mimari ve ürün kararlarının gerekçeleri: [DECISIONS.md](docs/roadmap/DECISIONS.md).
+
+---
+
+## 🗄️ Veritabanı ve Migration
+
+SQLite, **eklemeli migration** yaklaşımı (v1 → **v37**). Mevcut kullanıcı verisi silinmez.
+
+| Sürüm | Önemli ekleme |
+|---|---|
+| v26 | `learning_activities` — birleşik öğrenme etkinlik akışı |
+| v27 | `teaching_sessions/turns/evaluations` — rehberli AI ders oturumları |
+| v28 | `english_lesson_runs/steps` — günlük A1 dersi |
+| v30 | `material_drafts` — materyal taslak → onay akışı |
+| v31–v33 | AI öğretmen: sohbet oturumları, hafıza notları, öğretim metadata'sı |
+| v34 | TYT/AYT 2.0: yanlış defteri tür/konu alanları |
+| v35 | İngilizce 2.0: beceri/yanlış kelime/diyalog durumları |
+| v36 | Yazılım 2.0: `code_attempts.analysis_stage` |
+| **v37** | **P22 kaynak ekosistemi:** `resource_catalog` lisans/metadata alanları, `material_source_pages`, `material_citations`, `source_provider_health` |
+
+### Başlıca tablolar
+
+| Alan | Tablolar |
+|---|---|
+| Ders/konu | `subjects`, `content_tracks`, `content_topics`, `content_topic_notes`, `topic_progress` |
+| Soru/sınav | `questions`, `attempts`, `exam_results`, `question_errors`, `question_error_details` |
+| Öğrenme | `learning_activities`, `learning_review_items`, `mastery_evidence`, `study_sessions`, `weekly_plan_blocks`, `plan_templates` |
+| AI öğretmen | `teaching_sessions/turns/evaluations`, `ai_chat_sessions`, `ai_interactions`, `student_memory_notes` |
+| İngilizce | `english_lesson_runs/steps`, `english_skill_events`, `english_wrong_words`, `english_dialogue_state`, `flashcards` |
+| Yazılım | `lab_progress/attempts`, `code_attempts` |
+| Kaynak ekosistemi | `resource_catalog`, `resource_topic_links`, `resource_favorites`, `material_drafts`, `material_source_pages`, `material_citations`, `source_provider_health` |
+| Ayarlar/güvenlik | `app_settings` (DPAPI anahtarlar), `app_errors` (maskelenmiş loglar) |
+
+Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigrationService.cs` → eklemeli script; `MigrationTests.cs` → sürüm testi.
+
+---
+
+## 🔒 Yedekleme, Güvenlik ve Gizlilik
+
+- **Yedekleme:** `VACUUM INTO` ile DB-only yedek; ZIP pakette DB + ek dosyalar + SHA-256 `manifest.json`.
+- **Geri yükleme:** sürüm doğrulaması, koruyucu yedek, atomik dosya değişimi ve hata halinde otomatik geri alma; bozuk/kesik paketler hedefe dokunmadan reddedilir; paketinden gelen ama DB'de referansı olmayan ekler raporda listelenir.
+- **API anahtarları:** DPAPI (`CurrentUser`) ile şifreli saklanır; çözülemeyen kayıt sessizce "anahtar yok" gibi gösterilmez, açık hata verir.
+- **Hata maskeleme:** `SensitiveDataRedactor`, merkezi hata kaydında anahtar/token/parola/bağlantı metnini maskeler.
+- **Dosya güvenliği:** yüklenen dosya türü/boyut/bozukluk kontrolü, temp dosya temizliği, güvenilmez metin için prompt-injection heuristiği.
 
 ---
 
@@ -70,27 +268,61 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 
 | Teknoloji | Sürüm | Kullanım |
 |---|---|---|
-| C# | 12 | Uygulama dili |
-| .NET | 10.0.404 | Runtime, SDK |
-| WPF | .NET 10 WPF | Windows masaüstü UI |
-| MVVM Toolkit | 8.4.2 | ObservableObject, RelayCommand |
+| .NET SDK | 10.0.405 | Build/runtime |
+| Target Framework | `net10.0-windows10.0.19041.0` | Windows 10/11 WPF |
+| WPF + MVVM Toolkit | CommunityToolkit.Mvvm 8.4.2 | Masaüstü UI ve view-model'ler |
 | SQLite | Microsoft.Data.Sqlite 10.0.15 | Yerel veritabanı |
-| xUnit | 2.9.2 | Unit testler |
+| PDF | PdfPig 0.1.16 | PDF metin çıkarımı/render |
+| Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
+| Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
+| Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
+| Test | xUnit 2.9.2 | 809 test |
 
 ---
 
-## 📦 Kurulum
+## 📁 Proje Yapısı
+
+```text
+StudyOS_Starter/
+├── src/StudyOS.App/
+│   ├── Data/              # SQLite, DatabaseSchema (v37), Migration, Repository
+│   ├── Models/            # Record tabanlı veri modelleri
+│   ├── Services/
+│   │   ├── Learning/      # PDF analyzer, taslak servisi, AI öğretmen, SRS
+│   │   ├── Integration/   # YouTube, OpenLibrary, keşif servisleri, DPAPI ayarlar
+│   │   ├── EducationContentCatalog.cs      # 13 yol / 85 konu / 41 kaynak tohumu
+│   │   ├── EducationSourceProviders.cs     # Provider sözleşmesi + registry
+│   │   ├── FreeCodeCampCurriculumProvider.cs # GraphQL metadata sağlayıcısı
+│   │   ├── EducationSourceCatalogService.cs  # Lisans/izin/duplicate akışı
+│   │   ├── SourceLicensePolicy.cs            # Fail-closed lisans politikası
+│   │   ├── MaterialReviewService.cs          # Taslak → onay/red
+│   │   ├── BackupService.cs                  # Yedek + güvenli restore
+│   │   └── AppServices.cs                    # Manuel kompozisyon kökü
+│   ├── ViewModels/        # MVVM ViewModel'ler
+│   ├── Views/             # XAML sayfaları
+│   ├── Controls/          # Ortak kontroller
+│   └── Resources/         # Tema, style'lar
+├── tests/StudyOS.Tests/   # 809 xUnit testi (izole TempDatabase)
+├── docs/
+│   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
+│   ├── audits/            # Özellik matrisi ve teknik borç kaydı
+│   └── images/            # Ekran görüntüleri
+├── README.md
+├── CHANGELOG.md
+└── CONTRIBUTING.md
+```
+
+---
+
+## 🚀 Kurulum ve Çalıştırma
 
 ### Gereksinimler
+
 - Windows 10/11
-- .NET 10 Runtime
+- .NET 10 Desktop Runtime (veya SDK)
 
-### Kurulum Adımları
-1. `StudyOS_v0.9.0.zip` dosyasını indir
-2. İçeriği çıkar
-3. `StudyOS.exe` dosyasını çalıştır
+### Kaynak kodla kurulum
 
-### Kaynak Kodla Kurulum
 ```powershell
 git clone https://github.com/SavasYt01/Study-OS.git
 cd Study-OS
@@ -104,52 +336,42 @@ dotnet run --project src/StudyOS.App/StudyOS.App.csproj
 
 ---
 
-## 📁 Proje Yapısı
+## 📖 Detaylı Kullanım Kılavuzu
 
-```
-StudyOS_Starter/
-├── src/StudyOS.App/
-│   ├── Data/              # SQLite, Migration, Repository
-│   ├── Models/            # Record tabanlı veri modelleri
-│   ├── Services/          # İş mantığı + veri erişimi
-│   ├── ViewModels/        # MVVM ViewModel'ler
-│   ├── Views/             # XAML sayfaları
-│   ├── Controls/          # Ortak kontroller
-│   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # xUnit testleri
-├── README.md             # Bu dosya
-├── CHANGELOG.md          # Sürüm geçmişi
-├── docs/                 # Roadmap, audit ve teknik belgeler
-└── CONTRIBUTING.md       # Katkı kılavuzu
-```
+### 1. İlk açılış ve onboarding
+Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersler) → istenirse atla. Profil bilgileri genel öneri ve kapsam filtrelerinde kullanılır.
 
----
+### 2. Ders/konu öğrenme
+**Derslerim** → ders ekle/düzenle/arşivle → **İçerik Merkezi** → konu seç → 10 adımlı akış: Giriş → Kavram → Anlatım → Örnek → Hata → Uygulama → Mini test → Sonuç → Durum → Tekrar. Konu durumu `topic_progress` ile izlenir.
 
-## 🚀 Kullanım
+### 3. Soru çözme, yanlış defteri ve tekrar
+**Soru Merkezi** → soru ekle/düzenle/sil → yanıtla → yanlışsa **Yanlış Defteri**'ne fotoğraf + hata nedeni ile kaydet → tekrar kuyruğuna ekle. SRS takvimi `[1,3,7,14,30]` ile işler.
 
-### İlk Açılış
-1. Uygulamayı başlat
-2. Onboarding sihirbazını tamamla (sınıf, hedef, dersler)
-3. "Daha sonra" diyerek atla veya tamamla
+### 4. Deneme ve analiz
+**Denemeler** → ders bazında simülasyon → doğru/yanlış/boş/net ve kırılım → **Gelişim Analizi** → ilerleme/ustalık/tekrar/deneme trendi ve 7 gün karşılaştırması. **Akademik Koç** gerçek veriyle "şimdi ne çalışmalıyım?" önerisi verir.
 
-### Ana Akışlar
+### 5. Haftalık planlama
+**Çalışma Planım** → blok ekle (tarih/saat/süre) → **Öneri hazırla** → uygulanabilirlik kontrolü (çakışma/45 dk/kapasite) → önizle → onayla → uygula. Sayaçla çalışma oturumu başlat/durdur; süre `study_sessions`'a yazılır.
 
-#### Ders/Konu Yönetimi
-- **Derslerim** menüsü → Ekle/Düzenle/Arşivle
-- **İçerik Merkezi** → Konu seç → 10 adım adım öğrenme (Giriş → Kavram → Anlatım → Örnek → Hata → Uygulama → Mini test → Sonuç → Durum → Tekrar)
+### 6. AI öğretmen kurulumu ve kullanımı
+- **Offline:** ek kurulum gerekmez; kural tabanlı mod her zaman çalışır.
+- **Ollama:** `http://localhost:11434` adresinde model yüklü olmalı → Ayarlar → AI sağlayıcı → Ollama → endpoint/model.
+- **Harici API:** Ayarlar → harici sağlayıcı → endpoint/model → API anahtarı (DPAPI ile şifrelenir).
+- **YouTube API anahtarı:** ayrıca Ayarlar'dan girilir; video araması için gerekir.
+- Kullanım: **AI Öğretmen** → konu/soru yaz → rehberli ders veya çok turlu sohbet. "Yeni sohbet" açık oturumu kapatır.
 
-#### Soru Çözümü
-- **Soru Merkezi** → Ekle/Düzenle/Sil
-- **Yanlış Defteri** → Hata nedeni seç → Tekrar listesine ekle
+### 7. İngilizce akademisi
+**İngilizce** → günlük A1 dersi (müfredat çapasıyla ilk öğrenilmemiş konu) → kelime/okuma/konuşma/yazma adımları → beceri panosu ve yanlış kelime tekrarı. Dinleme TTS diktation'dır; telaffuz puanı üretilmez.
 
-#### Çalışma Planlaması
-- **Çalışma Planım** → Görev ekle → Tarih/Saat/Öncelik
-- **Öneri hazırla** → Haftalık öneriyi önizle → Seç → Onayla
+### 8. Yazılım akademisi
+**Yazılım** → C# rotası (önkoşul kilitleri) → algoritma laboratuvarı / proje laboratuvarı → kod koçu: **İpucu / Açıkla / İncele**. Kod denetimi statik → Roslyn sözdizimi → derleme denetimi aşamalarındadır; **kod çalıştırılmaz**.
 
-#### Analiz
-- **Gelişim Analizi** → İlerleme/ustalık/tekrar grafiği
-- **Akademik Koç** → Gerçek veriyle öneriler
-- **YKS** → Hedefler, geri sayım, net trendi
+### 9. PDF çalışma, materyal taslağı ve kaynak onayı
+**PDF Çalışma** → PDF seç → render/işaretle/yer imi → **Materyal üret** → metin çıkarımı ve sayfa analizi → **Taslak olarak kaydet** → İçerik Analiz sekmesinde önizle/düzenle → **onayla/red** → onaylanan içerik konu notuna ve AI öğretmen bağlamına girer.
+**Kaynak Kataloğu** → filtrele (ders/sınıf/konu/tür/ücret/API-dosya-link) → kaynak detayını aç veya kullanıcı dosyanı içe aktar → taslak onayıyla müfredata bağla.
+
+### 10. Yedekleme ve geri yükleme
+**Ayarlar** → yedek al (DB-only veya tam ZIP) → gerekirse geri yükle. Restore'da mevcut veritabanı koruyucu yedekle korunur; hata olursa otomatik geri alınır.
 
 ---
 
@@ -159,79 +381,124 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 787/787 Release testi geçti; Debug ve Release build 0 uyarı/0 hata
+**Sonuç:** **809/809 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
-### Test Kategorileri
-- MigrationTests (v1→v37)
-- Phase22ContentProviderTests (kaynak provider/lisans/citation/onay güvenliği)
-- Phase20SoftwareTests (yazılım rotası/önkoşul, kod koçu, aşamalı analiz)
-- Phase19EnglishTests (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog)
-- Phase18AiTutorTests (öğretmen orkestratörü, fallback, hafıza)
-- Phase21PrerequisiteTests, Phase21PlacementTests, Phase21SolutionCoachTests, Phase21WrongBookTests
-- WrongQuestionTests, SrsConsistencyTests
-- ExamAnalyticsTests, AcademicCoachTests, MaterialStudyTests
-- HabitTests, ReminderTests, FocusRoomTests
-- BackupTests, WpfViewLoadTests, DesignTokenTests
+### Test kategorileri
+
+- `MigrationTests` — v1→v37 eklemeli migration ve idempotency
+- `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
+- `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
+- `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
+- `Phase19EnglishTests` — A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog
+- `Phase18AiTutorTests` — öğretmen orkestratörü, fallback, hafıza
+- `Phase21*Tests` — önkoşul, placement, çözüm koçu, wrong-book
+- `Phase10..17` — içerik merkezi, plan uygulanabilirliği, analytics, UI kalitesi, yedek bütünlüğü, güvenlik, uçtan uca senaryolar A–E
+- `BackupTests` — yedek/geri yükleme, referanssız ek raporlaması
+- `WrongQuestionTests`, `SrsConsistencyTests`, `ExamAnalyticsTests`, `SeedUpdateTests`, `WpfViewLoadTests`, `DesignTokenTests`
+
+---
+
+## ❓ SSS / Sorun Giderme
+
+**Ollama çalışmıyor, ne yapmalıyım?**  
+Ollama'nın kurulu ve modelin indirmiş olması gerekir (`http://localhost:11434`). Model yoksa uygulama offline kural tabanlı moda düşer; bu bir hata değildir.
+
+**API anahtarım çözülemedi / "çözülemedi" yazıyor.**  
+Anahtar DPAPI ile **_current Windows kullanıcısına_** bağlı şifrelenir. Yedekten farklı kullanıcıyla geri yükleme yapıldıysa veya Windows hesabı değiştiyse anahtarı Ayarlar'dan **yeniden girin**. Eski şifreli kayıt üzerine sessizce yazılmaz.
+
+**Eski yedeği geri yükleyemiyorum.**  
+Restore, şema sürümü kontrolü yapar: uygulamanın desteklediğinden **daha yeni** yedekler reddedilir. Bozuk/kesik ZIP paketleri hedef veritabanına dokunmadan iptal edilir.
+
+**Testler internet ister mi?**  
+Hayır. Sağlayıcı/API testleri fake HTTP handler ve mock'larla çalışır; canlı API testleri birim test paketi parçası değildir.
+
+**Python ders yolu var mı?**  
+Henüz yok. Python kaynakları (YazBel, Coddy, DataCamp, SoloLearn, BTK vb.) katalog ve sağlayıcılarda bulunur; ayrı müfredat yolu planlanmıştır.
+
+**Taranmış PDF'i neden işleyemiyorum?**  
+OCR henüz geliştirilmedi. Sistem bunu `ocr_required` / `LimitsNotice` ile dürüstçe bildirir; metin tabanlı PDF kullanın veya içeriği elle not olarak girin.
 
 ---
 
 ## 🔧 Geliştirme
 
-### Build
+### Build ve test
+
 ```powershell
 dotnet build -c Release
-```
-
-### Test
-```powershell
 dotnet test -c Release
 ```
 
-### Migration Ekleme
-1. `DatabaseSchema.cs` → Yeni sürüm ekleyin
-2. `DatabaseMigrationService.cs` → Migration script'ini ekleyin
-3. Test → `MigrationTests.cs`'e yeni sürüm testi yazın
+### MVVM deseni
 
-### MVVM Deseni
-- **ViewModel:** `[ObservableProperty]`, `[RelayCommand]`
-- **Service:** İş mantığı + Repository
+- **ViewModel:** `[ObservableProperty]`, `[RelayCommand]`; async komutlarda `IsBusy` guard'ı
+- **Service:** iş mantığı + `EntityRepository`; ağ/provider hataları result objesinde raporlanır
 - **View:** XAML + code-behind (UI mekaniği yalnızca)
 
----
+### Migration ekleme
 
-## 📊 Sürüm Geçmişi
+1. `DatabaseSchema.cs` → yeni sürüm sabiti
+2. `DatabaseMigrationService.cs` → eklemeli migration script'i
+3. `MigrationTests.cs` → yeni sürüm + idempotency testi
 
-### v0.7.0 (2026-12-08)
-- Faz 6+7 tamamlandı (habits/reminder/focus/pdf/software lab)
-- Audit düzeltmeleri (BUG-001..013)
-- Dead code temizleme
+### Katkı kuralı
 
-### Faz 1-5 (Önceki sürümler)
-- Temel kabuk, profil, ders/konu, planlama, soru/yanlış/tekrar
-- Denemeler, analiz, AI öğretmen
-- İngilizce, yazılım, kütüphane
-
-### Sürüm Geçmişi
-Tam sürüm geçmişi için: [CHANGELOG.md](CHANGELOG.md)
+Her değişiklikte: Debug + Release build (0 uyarı/0 hata), ilgili ve regresyon testleri, migration testi (şema değişiyorsa) ve kısa sonuç raporu beklenir. Commit/push öncesi sonuçlar kullanıcıyla paylaşılır.
 
 ---
 
-## 🤝 Katkıda Bulunma
+## 📚 Dokümantasyon Haritası
+
+| Dosya | Amacı |
+|---|---|
+| `README.md` | Bu dosya — ürün, mimari, kurulum, kullanım ve güncel durum |
+| `CHANGELOG.md` | Sürüm/faz geçmişi |
+| `docs/roadmap/PHASE_STATUS.md` | Tüm fazların kanıt tablosu ve teknik detayları |
+| `docs/roadmap/MASTER_ROADMAP.md` | Faz bağımlılıkları ve genel yol haritası |
+| `docs/roadmap/ACCEPTANCE_CRITERIA.md` | Faz bazında ölçülebilir kabul kriterleri |
+| `docs/roadmap/KNOWN_LIMITATIONS.md` | Dürüst bilinmesi gereken tüm sınırlar |
+| `docs/roadmap/DECISIONS.md` | Mimari/ürün karar kayıtları (D-001…) |
+| `docs/roadmap/DEPENDENCY_MAP.md` | Faz ve kod bağımlılık grafiği |
+| `docs/roadmap/P22_01_IMPLEMENTATION.md` | Kaynak→taslak→onay altyapısının uygulama notları |
+| `docs/roadmap/EDUCATION_SOURCE_PROVIDER_MATRIX.md` | Her kaynak için API/lisans/Study OS yöntemi matrisi |
+| `docs/audits/FEATURE_COMPLETENESS_MATRIX.md` | Özellik bazında kod/UI/veritabanı/test durumu |
+| `docs/audits/TECHNICAL_DEBT.md` | Teknik borç kaydı (TD-01…) |
+| `docs/images/` | Ekran görüntüleri |
+
+---
+
+## ⚠️ Bilinen Sınırlar
+
+Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
+
+- **OCR yok** — taranmış PDF'lerde metin çıkarılamaz; sistem bunu dürüstçe bildirir.
+- **Kod çalıştırılmaz** — değerlendirme statik → Roslyn denetimiyle sınırlıdır; sandbox'lı runner kullanıcı kararıyla ertelenmiştir (P20-04).
+- **Telaffuz/STT yok** — dinleme yalnızca TTS diktation'dır; konuşma metin tabanlıdır.
+- **Yazma kontrolü kural tabanlıdır** — anlam değerlendirmesi kesin hüküm değildir.
+- **Python müfredat yolu yok** — Python kaynakları katalog/sağlayıcılarda vardır, ayrı öğrenme yolu henüz yoktur.
+- **AnkiConnect entegrasyonu yok** — Anki yalnızca resmî bağlantı olarak sunulur.
+- **freeCodeCamp API'si alfa** — endpoint/şema değişirse sağlayıcı açık hata verir.
+- Doğrulanamayan siteler kataloğa alınmamıştır (bkz. provider matrisi).
+
+---
+
+## 🗺️ Yol Haritası ve Kalan İşler
+
+**Tamamlanan:** Faz 0–22 — mimari sertleştirme, birleşik öğrenme çekirdeği, AI öğretmen (temel + kalite + gerçek orkestratör), İngilizce (temel + 2.0), yazılım (temel + proje + 2.0), TYT/AYT akademileri (temel + 2.0), içerik merkezi, planlayıcı, analytics, UI/UX, yedek/güvenlik, dokümantasyon, release QA ve **P22 eğitim kaynakları ekosistemi (P22-01 + P22-02)**.
+
+**Kalan/ertelenen:**
+
+- OCR (taranmış PDF) — ayrı faz olarak planlanmalı
+- AnkiConnect yerel entegrasyonu (opsiyonel)
+- Python öğrenme yolu (müfredat + içerik)
+- Doğrulanamayan harici sitelerin tekil doğrulanması (bkz. provider matrisi)
+- P20-04 kod çalıştırma — güvenlik koşulları sağlanana kadar erteli
+- Teknik borçlar: `docs/audits/TECHNICAL_DEBT.md`
+
+---
+
+## 🤝 Katkı, Lisans ve İletişim
 
 Katkıda bulunmak için: [CONTRIBUTING.md](CONTRIBUTING.md)
 
----
-
-## 📄 Lisans
-
-MIT License
-
----
-
-## 📞 İletişim
-
-Sorular için: [README.md](README.md)
-
----
-
-**Not:** Bu proje açık kaynak değildir - özel bir depodur. Erişim için repo sahibinin onayı gerekir.
+**Not:** Bu proje açık kaynak değildir — özel bir depodur. Erişim için repo sahibinin onayı gerekir.

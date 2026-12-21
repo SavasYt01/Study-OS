@@ -1,21 +1,38 @@
 # Study OS - Sürüm Geçmişi
 
-## Unreleased — Eğitim Kaynakları Ekosistemi / P22-01
+## P22 — Eğitim Kaynakları Ekosistemi (2026-12-21, commit `f507d3c`, push edildi)
 
-### Yeni özellikler
+### Yeni özellikler — P22-01
 - **Ortak kaynak sağlayıcı altyapısı** - `IEducationSourceProvider`, capability flags, registry, provider health ve link-only fail-closed import davranışı
 - **Kaynak ve lisans izi** - resource metadata, SHA-256, lisans URL/permission/lisans onayı, transaction’lı duplicate kontrolü ve konu bağlantısı
 - **PDF → taslak → onay** - sayfa referanslı Markdown, sayfa/citation kayıtları, TXT/MD import, ders/konu önerisi, kullanıcı düzenlemesi ve append-only konu notu
 - **AI taslağı ve güvenlik** - yapılandırılmış AI sağlayıcısı, harici AI açık onayı, JSON/citation doğrulaması, answer-key etiketi, prompt-injection blokları ve AI öğretmen bağlamı
+- **Uçtan uca kanıt** - gerçek metinli PDF ile `CreatePdfDraftAsync` → sayfa izi → pending taslak → onay → müfredat + AI öğretmen bağlamı + öğrenme kaydı testi
+
+### Yeni özellikler — P22-02 ve kataloglar
+- **freeCodeCamp metadata sağlayıcısı** - `FreeCodeCampCurriculumProvider`: Curriculum GraphQL API'sinden yalnızca süper blok/bölüm metaverisi; `/graphql` fallback, hata izolasyonu, `ImportAsync` her zaman false (İçerik CC BY-NC-SA → yeniden dağıtım yok)
+- **Microsoft Learn ve YazBel sağlayıcıları** - Entra gerektiren Catalog API için yalnızca resmî bağlantılar; YazBel `yazbel/python` deposu CC BY-NC-SA 3.0 ile yalnızca link-only
+- **Katalog genişletmesi** - 41 kaynak kaydı: EBA, MEB Açık Öğretim, BTK Akademi, Geleceği Yazanlar, Patika, DataCamp, SoloLearn, YazBel, VOA, Test-English, Duolingo, Busuu, Quizlet, Wordwall, Anki, Loecsen ve web ile doğrulanan Bikifi, Alonot, Sorubak, Tonguç Akademi, Doping Hafıza, Limon Ders, Furkan Morova, Coddy.tech, Tolgahan.dev (önceki bağlantı eşleşme hatası giderildi), Dersimiz/Yaman/Temelden İngilizce, Dil Kutusu
+- **BBC URL düzeltmesi** - `bbclearningenglish.org` → resmî `bbc.co.uk/learningenglish`
+- **İngilizce beceri etiketleri ve konu bağlamları** - Grammar/Vocabulary/Reading/Listening/Speaking/Pronunciation etiketleri + A1 seviye; `tyt-mat-01` → EBA/Bikifi/Alonot, `en-a1-01` → Test-English/BBC/VOA
+- **Provider matrisi dokümanı** - `docs/roadmap/EDUCATION_SOURCE_PROVIDER_MATRIX.md`; doğrulanamayan siteler katalogda etkin değil
+
+### Bug düzeltmeleri
+- Backup: ZIP restore'da birden fazla DB adayı açık hata verir; `UnreferencedAttachments` artık gerçek hesaplanır
+- DPAPI: çözülemeyen şifreli anahtar sessizce "anahtar yok" gibi gösterilmez veya legacy ile üzerine yazılmaz
+- UI race'leri: AI "Yeni sohbet" busy guard'ı, CourseCenter stale-selection guard'ları, PlanViewModel blok komutlarında IsBusy + transaction'lı oturum başlatma
+- PDF workspace: mükerrer taslak kaydı yerine mevcut taslağın güncellenmesi
 
 ### Veritabanı
 - Şema v37; `material_source_pages`, `material_citations`, `source_provider_health` ve eklemeli metadata alanları
 
 ### Testler
-- **787/787 Release testi geçti**; Debug ve Release build 0 uyarı/0 hata; yeni `Phase22ContentProviderTests` (15 test)
+- **809/809 Release testi geçti**; Debug ve Release build 0 uyarı/0 hata
+- Yeni test dosyaları: `Phase22ContentProviderTests` (24 test), `Phase22OfficialProviderTests` (10 test), `BackupTests` ve `SettingsAiSectionTests` regresyon eklemeleri
+- Katalog büyümesiyle güncellenen beklentiler: `P1P2RegressionTests`, `SeedUpdateTests`, `EducationContentTests`
 
-### Kapsam
-- P22-02+ resmî API/site katalogları, OCR ve toplu scraping pending; commit/push yapılmadı
+### Dokümantasyon
+- README baştan detaylı yeniden yazıldı; tarihsel audit/arşiv raporları silindi (16 dosya); roadmap/status/limitations/matrix/debt dokümanları güncel HEAD `f507d3c` ve 809 test ile senkronize edildi
 
 ## v0.13.0 - Yazılım 2.0 (Faz 20)
 

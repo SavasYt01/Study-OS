@@ -1,7 +1,7 @@
 # Technical Debt Register
 
-- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test
-- **Tarih:** 2026-12-19
+- **HEAD:** `f507d3c` — Faz 0–22 (P22-01 + P22-02) tamamlandı; şema v37, 809 test
+- **Tarih:** 2026-12-21
 - **Sıralama:** P0 (kritik) → P4 (iyileştirme)
 
 | ID | Borç | Öncelik | Kanıt | Etki | Öneri |
@@ -56,3 +56,10 @@
 
 - Sessiz catch sayımı regex ile yaklaşık alındı (`catch { ... }`), kesin liste Faz 1'de elle çıkarılmalı.
 - God class boyutları dosya boyutudur; satır bazlı analiz Faz 1'de yapılmalı.
+
+## 2026-12-21 güncellemesi (P22 ve dokümantasyon temizliği)
+
+- **TD-19 (yeni, P3):** Sürüm numarası tutarsızlığı — `StudyOS.App.csproj` `0.9.0`, CHANGELOG en son `v0.13.0`. Tek sürüm kaynağına geçilmeli; README sürüm numarası vermiyor.
+- **TD-20 (yeni, P3):** AnkiConnect entegrasyonu ve Python öğrenme yolu yok; doğrulanamayan harici siteler (Testkolik, Matbaz, GGelingo, Kirelden vb.) kataloğa alınmadı — tekil doğrulama bekliyor (bkz. `EDUCATION_SOURCE_PROVIDER_MATRIX.md`).
+- **TD-16 notu:** `docs/archive/`, `docs/roadmap/phases/` ve eski `docs/audits/` raporları 2026-12-21'de tamamen silindi; güncel doküman haritası README'de.
+- TD-04 (kod çalıştırma) P20-04 kullanıcı kararıyla erteli kalıyor; TD-14/15 (OCR/altyazı) açık sınırlar olarak duruyor.
