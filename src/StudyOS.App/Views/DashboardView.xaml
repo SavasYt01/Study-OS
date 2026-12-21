@@ -359,6 +359,30 @@
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
                             </Grid>
                         </Border>
+                        <!-- Harici öğrenme (Sorbil): yalnızca manuel kayıt varsa görünür -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,6,0,0" Padding="12,8"
+                                Visibility="{Binding HasExternalLearning, Converter={StaticResource BoolToVisibility}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="HARİCİ ÖĞRENME (SORBiL)" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Text="{Binding ExternalSummaryLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                               Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding ExternalLastLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding ExternalInternalLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="Sorbil Merkezi" VerticalAlignment="Center" Margin="12,0,0,0"
+                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="sorbil"
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </controls:SectionCard.InnerContent>
             </controls:SectionCard>

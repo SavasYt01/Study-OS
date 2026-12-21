@@ -363,4 +363,24 @@ public sealed class ExternalLearningService(EntityRepository repository)
         }
         return SetSettingAsync($"route-mode:{trackKey}", mode, cancellationToken);
     }
+
+    /// <summary>
+    /// Pasifleştirme guard'ı gerçekten kodda entegre olan rota anahtarları.
+    /// Liste dışındaki rotalar için route-mode ayarı yalnızca tercih kaydıdır;
+    /// yerel içerik üretimi üzerinde etkisi yoktur. Bu envanter, Sorbil Merkezi
+    /// arayüzünün "çalışıyormuş gibi gösterme" kuralını destekler.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> EnforcedRouteGuards =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["ingilizce-a1"] = "EnglishHubViewModel günlük ders üretimini pasifleştirir; kelime tekrarı/SRS ve beceri panosu etkilenmez."
+        };
+
+    /// <summary>Seçilen rota için pasifleştirme guard'ı gerçek kodda var mı?</summary>
+    public static bool IsRouteGuardEnforced(string trackKey) =>
+        !string.IsNullOrWhiteSpace(trackKey) && EnforcedRouteGuards.ContainsKey(trackKey);
+
+    /// <summary>Guard'ın gerçek etkisi; entegre değilse null (kullanıcıya açıkça bildirilir).</summary>
+    public static string? GetRouteGuardDescription(string trackKey) =>
+        EnforcedRouteGuards.TryGetValue(trackKey, out var description) ? description : null;
 }

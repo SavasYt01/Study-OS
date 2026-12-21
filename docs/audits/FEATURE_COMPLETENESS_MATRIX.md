@@ -1,6 +1,6 @@
 # Feature Completeness Matrix
 
-- **HEAD:** `f507d3c` — P22-01 + P22-02 tamamlandı; şema v37, 809 test
+- **HEAD:** `819b44b` — Faz 0–22 + Sorbil entegrasyonu; şema v38, 828 test
 - **Tarih:** 2026-12-21
 - **Kod:** kaynak dosyada sınıf/metot var mı
 - **UI:** ekran/buton bağlı mı
@@ -152,11 +152,12 @@ Durum etiketleri: **DOĞRULANDI**, **ÇALIŞIYOR**, **EKSİK**, **SADECE UI**, *
 | Sorbil Merkezi (üyelik/kurs/etkinlik UI) | Var | Var | v38 tabloları | Var | DOĞRULANDI | Manuel kayıt; doğrulanmamış üyelik etiketi |
 | Harici etkinlik dedupe + validasyon | Var | Var | `external_learning_events` | Var | DOĞRULANDI | Süre 0–1440; gelecek tarih yok; `data_origin=manual` |
 | Kurs↔konu eşleştirme + kullanıcı onayı | Var | Var | `external_course_mappings` | Var | DOĞRULANDI | Harici ilerleme ≠ yerel ustalık |
-| Rota bazlı kaynak modu | Var | Var | `integration_settings` | Var | KISMEN | Guard yalnızca İngilizce günlük derste; diğer rotalar eksik |
+| Rota bazlı kaynak modu | Var | Var | `integration_settings` | Var | KISMEN | Guard envanterinde yalnızca `ingilizce-a1`; diğer rotalar yalnızca tercih kaydı (UI etiketli) |
 | Plana ekle + birleşik özet | Var | Var | `weekly_plan_blocks` | Var | DOĞRULANDI | Harici/yerel süre ayrı raporlanır |
 | AI öğretmen harici bağlamı | Var | — | — | Var | DOĞRULANDI | Yalnızca kullanıcı bildirilen metadata; içerik yok |
+| Dashboard harici öğrenme kartı | Var | Var | `external_learning_events` + `study_sessions` | Var | DOĞRULANDI | Yalnızca harici kayıt varsa görünür; yerel+birleşik ayrı |
+| Analytics harici/yerel/birleşik metrikleri | Var | Var | aynı | Var | DOĞRULANDI | Ustalık/başarı hesaplamalarına karışmaz |
 | Sorbil resmî API/senkronizasyon | Yok | — | — | — | EKSİK | Dış koşul: Sorbil resmî izni/API |
-| Dashboard/Analytics harici kartlar | Yok | — | — | — | EKSİK | Sonraki UI adımı |
 | OCR | Yok | — | — | — | EKSİK | — |
 | AnkiConnect entegrasyonu | Yok | — | — | — | EKSİK | Opsiyonel; Anki yalnızca bağlantı |
 | Doğrulanamayan site katalogları | Yok | — | — | — | EKSİK | Testkolik, Matbaz, GGelingo, Kirelden vb. tekil doğrulanmalı |

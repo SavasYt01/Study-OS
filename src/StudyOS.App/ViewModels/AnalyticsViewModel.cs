@@ -323,6 +323,42 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 0, ShowBar: false));
             Metrics.Add(new MetricRow("Bağlantısız oturum süresi", $"{unlinkedMinutes} dk", 0, ShowBar: false));
 
+            // Harici öğrenme (Sorbil): yalnızca kullanıcı tarafından manuel
+            // bildirilen etkinlikler. Yerel ustalık/soru doğruluğu/deneme
+            // hesaplamalarına karışmaz; süreler ayrı satırlarda ve toplamda gösterilir.
+            // Eski şema/hata durumunda analiz çalışmaya devam eder.
+            var hasExternalLearningData = false;
+            try
+            {
+                var external = new ExternalLearningService(_repository);
+                var externalSummary = await external.GetSummaryAsync("sorbil");
+                var internalStats = await external.GetInternalStudyStatsAsync();
+                hasExternalLearningData = externalSummary.TotalEvents > 0 || externalSummary.ActiveCourses > 0;
+                if (hasExternalLearningData)
+                {
+                    Metrics.Add(new MetricRow(
+                        "Harici öğrenme (manuel, Sorbil)",
+                        $"{externalSummary.TotalMinutes} dk · {externalSummary.TotalEvents} etkinlik · {externalSummary.ActiveCourses} aktif kurs",
+                        0, ShowBar: false));
+                    Metrics.Add(new MetricRow(
+                        "Yerel oturum süresi (toplam)",
+                        $"{internalStats.Minutes} dk · {internalStats.Sessions} oturum",
+                        0, ShowBar: false));
+                    Metrics.Add(new MetricRow(
+                        "Birleşik süre (harici + yerel)",
+                        $"{externalSummary.TotalMinutes + internalStats.Minutes} dk",
+                        0, ShowBar: false));
+                }
+                else
+                {
+                    Metrics.Add(new MetricRow("Harici öğrenme", "kayıt yok (Sorbil Merkezi'nden manuel eklenebilir)", 0, ShowBar: false));
+                }
+            }
+            catch (Exception exception)
+            {
+                await _repository.LogErrorAsync(exception.ToString(), "AnalyticsViewModel.LoadExternalLearning");
+            }
+
             // Akıllı özet: yalnızca gerçek kayıtlardan üretilir; yeterli veri yoksa
             // satır üretilmez veya açıkça "veri yok" denir (sahte istatistik yok).
             var weeklyAttempts = await CountAsync(
@@ -360,6 +396,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             }
 
             Notes.Clear();
+            if (hasExternalLearningData)
+            {
+                Notes.Add("Harici (Sorbil) süreleri yalnızca manuel kullanıcı kayıtlarından gelir; yerel ustalık ve başarı hesaplamalarına karışmaz.");
+            }
             // Eşikler metriğe göre ayrıdır; bir metrikteki eksik veri diğerlerini gizlemez.
             var insufficient = new List<string>();
             if (tasks < 5) insufficient.Add($"görev tamamlama ({tasks}/5 görev)");

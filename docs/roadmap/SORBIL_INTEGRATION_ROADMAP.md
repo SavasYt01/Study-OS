@@ -17,10 +17,17 @@
 | P6 | Plana ekle (`StudyPlanService` bloğu + resmî URL notu) + birleşik özet (harici süre / yerel süre / toplam ayrı) | ✅ Tamamlandı |
 | P7 | AI öğretmen bağlamına yalnızca kullanıcı tarafından bildirilen harici ilerleme metadata'sı (kurs, tür, süre, not); içerik/video/Billy konuşması eklenmez | ✅ Tamamlandı |
 | P8 | Şema v38 (eklemeli): `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings`; yedek/restore uyumlu | ✅ Tamamlandı |
-| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **822/822**; Debug + Release build 0 uyarı/0 hata |
+| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **828/828**; Debug + Release build 0 uyarı/0 hata |
 
 ## Sonraki aşama (kullanıcı onayı / dış koşul)
 
 - **Resmî API veya izinli dışa aktarma:** Sorbil destek üzerinden izin istenmeli (`https://www.sorbil.org/iletisim`). İzin gelene kadar `OfficialSorbilApiProvider` / resmi dışa aktarma provider'ı yazılmaz; sahte senkronizasyon üretilmez.
-- **Diğer rotalar için pasifleştirme:** Şu an guard yalnızca İngilizce günlük ders üretimindedir. C# rotası ve diğer modüller için pasifleştirme gerektiğinde aynı `route-mode` modeliyle ayrıca entegre edilmelidir.
-- **Dashboard/Analytics ekranlarına kart:** Birleşik özet şu an Sorbil Merkezi'nde; ana Dashboard/Analytics ekranlarına kart eklemek ayrı bir UI işi olarak duruyor.
+- **Diğer rotalar için pasifleştirme guard'ları:** `ExternalLearningService.EnforcedRouteGuards` envanteri tutar; şu an yalnızca `ingilizce-a1` (İngilizce günlük ders) guard'lı. Sorbil Merkezi her rota için "guard aktif" veya "yalnızca tercih kaydı — guard entegrasyonu eksik" etiketini gösterir; guard'suz rotada modu değiştirmek yerel içerik üretimini etkilemez.
+
+## Teslimat sonrası denetim (2026-12-21, çalışma ağacında)
+
+- CI: `ed02d8f` için GitHub Actions `build-and-test-windows` **success** (run 50805643875); yerel Release suite ayrıca doğrulandı.
+- Dashboard: harici (manuel) süre, yerel toplam ve birleşik süre kartı eklendi; yalnızca harici kayıt varsa görünür.
+- Analytics: "Harici öğrenme (manuel)", "Yerel oturum süresi (toplam)", "Birleşik süre" metrik satırları eklendi; harici etkinlikler ustalık/başarı hesaplamalarına karışmaz.
+- Rota modu: guard envanteri + UI açıklama etiketleri eklendi (C# ve diğer rotalar yalnızca tercih kaydıdır).
+- 6 yeni test: `SorbilDashboardAnalyticsTests`.

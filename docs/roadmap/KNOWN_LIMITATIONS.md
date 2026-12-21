@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** `35617bd` — Sorbil entegrasyonu `e2ce550` — şema v38, 822 test
+- **HEAD:** `819b44b` — şema v38, 828 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -8,8 +8,8 @@
 - **Resmî API/resmî dışa aktarma yok.** Sorbil ilerlemesi yalnızca kullanıcı tarafından manuel girilir; otomatik senkronizasyon yoktur.
 - **Üyelik metadata'sı doğrulanmamıştır.** Manuel girilen paket/tarih bilgileri `IsVerified=false` olarak saklanır.
 - **Sorbil içerik kopyalanmaz.** Kurs kartları yalnızca kullanıcının verdiği başlık/URL metadata'sıdır; video/soru/Billy konuşması alınmaz.
-- **Dashboard/Analytics kartları henüz yok.** Harici/yerel süre özeti Sorbil Merkezi'nde ve serviste vardır; ana ekranlara kart eklenmedi.
-- **Pasifleştirme guard'ı sınırlı.** Şu an yalnızca İngilizce günlük ders üretiminde; diğer rotalar için `route-mode` ayarı vardır ancak guard entegrasyonu eksiktir.
+- **Dashboard/Analytics kartları manuel kayıtla beslenir.** Harici/yerel/birleşik süre kartları vardır; bunlar otomatik senkronizasyon değil, yalnızca kullanıcı tarafından girilen kayıtları gösterir.
+- **Pasifleştirme guard'ı sınırlı.** Guard envanterinde yalnızca `ingilizce-a1` (İngilizce günlük ders) vardır; C# ve diğer rotalar için `route-mode` ayarı yalnızca tercih kaydıdır, yerel içerik üretimini değiştirmez (Sorbil Merkezi bunu açıkça etiketler).
 
 ## AI
 
@@ -98,6 +98,6 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v38, 822 test, Sorbil entegrasyonu `e2ce550`).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v38, 828 test, Sorbil entegrasyonu `ed02d8f`).
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v38) / test (822) / HEAD (`e2ce550`) ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v38) / test (828) / HEAD (`819b44b`) ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.

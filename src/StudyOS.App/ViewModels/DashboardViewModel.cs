@@ -111,6 +111,29 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private int weeklyDoneBlocks;
     [ObservableProperty] private int weeklyTotalBlocks;
 
+    // Sorbil / harici öğrenme kartı: yalnızca gerçek manuel kayıtlar varsa gösterilir.
+    // Harici süre yerel süreden ayrıdır; ikisi toplanırken çift sayılmaz ve
+    // harici etkinlikler yerel ustalık/başarı hesaplamalarına karışmaz.
+    [ObservableProperty] private bool hasExternalLearning;
+    [ObservableProperty] private int externalMinutes;
+    [ObservableProperty] private int externalEventCount;
+    [ObservableProperty] private int externalActiveCourses;
+    [ObservableProperty] private string externalLastLabel = "";
+    [ObservableProperty] private int internalTotalMinutes;
+    [ObservableProperty] private int combinedTotalMinutes;
+
+    public string ExternalSummaryLabel =>
+        $"Harici (manuel): {ExternalMinutes} dk · {ExternalEventCount} etkinlik · {ExternalActiveCourses} aktif kurs";
+
+    public string ExternalInternalLabel =>
+        $"Yerel toplam: {InternalTotalMinutes} dk · Birleşik: {CombinedTotalMinutes} dk (harici + yerel)";
+
+    partial void OnExternalMinutesChanged(int value) => OnPropertyChanged(nameof(ExternalSummaryLabel));
+    partial void OnExternalEventCountChanged(int value) => OnPropertyChanged(nameof(ExternalSummaryLabel));
+    partial void OnExternalActiveCoursesChanged(int value) => OnPropertyChanged(nameof(ExternalSummaryLabel));
+    partial void OnInternalTotalMinutesChanged(int value) => OnPropertyChanged(nameof(ExternalInternalLabel));
+    partial void OnCombinedTotalMinutesChanged(int value) => OnPropertyChanged(nameof(ExternalInternalLabel));
+
     public bool HasWeeklyPlan => WeeklyTotalBlocks > 0;
 
     partial void OnEnglishDueCountChanged(int value) => OnPropertyChanged(nameof(EnglishAreaLabel));
@@ -273,6 +296,32 @@ public partial class DashboardViewModel : ObservableObject
             WeeklyRecordedMinutes = 0;
             WeeklyDoneBlocks = 0;
             WeeklyTotalBlocks = 0;
+        }
+
+        // Harici öğrenme (Sorbil): manuel bildirilen etkinlikler. Eski şema
+        // veya hata durumunda pano çalışmaya devam etsin; kart gizli kalır.
+        try
+        {
+            var external = new ExternalLearningService(_entities);
+            var externalSummary = await external.GetSummaryAsync("sorbil", cancellationToken);
+            var internalStats = await external.GetInternalStudyStatsAsync(cancellationToken);
+            InternalTotalMinutes = internalStats.Minutes;
+            HasExternalLearning = externalSummary.TotalEvents > 0 || externalSummary.ActiveCourses > 0;
+            if (HasExternalLearning)
+            {
+                ExternalMinutes = externalSummary.TotalMinutes;
+                ExternalEventCount = externalSummary.TotalEvents;
+                ExternalActiveCourses = externalSummary.ActiveCourses;
+                CombinedTotalMinutes = externalSummary.TotalMinutes + internalStats.Minutes;
+                ExternalLastLabel = string.IsNullOrWhiteSpace(externalSummary.LastActivityAt)
+                    ? "Son harici çalışma zamanı bilinmiyor"
+                    : $"Son harici çalışma: {externalSummary.LastActivityAt} (UTC)";
+            }
+        }
+        catch (Exception exception)
+        {
+            HasExternalLearning = false;
+            await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.LoadExternalLearningAsync");
         }
     }
 

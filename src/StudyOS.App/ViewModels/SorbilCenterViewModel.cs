@@ -161,7 +161,9 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         foreach (var track in EducationContentCatalog.Tracks)
         {
             RouteModes.Add(new RouteModeItem(track.Key, track.Title,
-                await _external.GetRouteModeAsync(track.Key)));
+                await _external.GetRouteModeAsync(track.Key),
+                ExternalLearningService.IsRouteGuardEnforced(track.Key),
+                ExternalLearningService.GetRouteGuardDescription(track.Key)));
         }
     }
 
@@ -347,7 +349,9 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         try
         {
             await _external.SetRouteModeAsync(route.TrackKey, route.Mode);
-            StatusMessage = $"'{route.Title}' kaynak modu: {route.Mode}. Mevcut veriler korunur.";
+            StatusMessage = ExternalLearningService.IsRouteGuardEnforced(route.TrackKey)
+                ? $"'{route.Title}' kaynak modu: {route.Mode}. Pasifleştirme guard'ı aktif; veriler korunur."
+                : $"'{route.Title}' kaynak modu: {route.Mode} olarak kaydedildi. NOT: Bu rota için pasifleştirme guard'ı henüz entegre değil; seçim yalnızca tercih kaydıdır, yerel içerik üretimi değişmez.";
         }
         catch (Exception ex)
         {
@@ -386,18 +390,27 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     }
 }
 
-/// <summary>Rota bazlı harici/yerel kaynak modu satırı; varsayılan StudyOSPrimary'dır.</summary>
+/// <summary>Rota bazlı harici/yerel kaynak modu satırı; varsayılan StudyOSPrimary'dır.
+/// IsEnforced false ise modu değişmek yalnızca tercih kaydıdır; guard entegrasyonu eksiktir.</summary>
 public sealed partial class RouteModeItem : ObservableObject
 {
-    public RouteModeItem(string trackKey, string title, string mode)
+    public RouteModeItem(string trackKey, string title, string mode, bool isEnforced = false, string? guardDescription = null)
     {
         TrackKey = trackKey;
         Title = title;
         Mode = mode;
+        IsEnforced = isEnforced;
+        GuardDescription = guardDescription;
     }
 
     public string TrackKey { get; }
     public string Title { get; }
+    public bool IsEnforced { get; }
+    public string? GuardDescription { get; }
+
+    public string EnforcementLabel => IsEnforced
+        ? "Pasifleştirme guard'ı aktif"
+        : "Yalnızca tercih kaydı — guard entegrasyonu eksik";
 
     [ObservableProperty] private string mode;
 }

@@ -201,12 +201,18 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}" Padding="10,8" Margin="0,0,0,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Title}" Width="220" VerticalAlignment="Center" />
-                                        <ComboBox Width="160" Margin="0,0,8,0" ItemsSource="{Binding DataContext.RouteModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                  SelectedItem="{Binding Mode}" />
-                                        <Button Content="Uygula" Command="{Binding DataContext.SetRouteModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                CommandParameter="{Binding}" />
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{Binding Title}" Width="220" VerticalAlignment="Center" />
+                                            <ComboBox Width="160" Margin="0,0,8,0" ItemsSource="{Binding DataContext.RouteModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      SelectedItem="{Binding Mode}" />
+                                            <Button Content="Uygula" Command="{Binding DataContext.SetRouteModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding EnforcementLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding GuardDescription}" FontSize="{StaticResource FontSizeMeta}"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

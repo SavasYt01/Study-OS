@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** Sürüm numarası `CHANGELOG.md`'de izlenir (csproj ile tutarsızlık biliniyor; bkz. KNOWN_LIMITATIONS → Dokümantasyon)
-- **HEAD:** `35617bd` — Sorbil entegrasyonu `e2ce550`; şema v38, 822 test
+- **HEAD:** `819b44b`; şema v38, 828 test
 - **Güncel durum:** `docs/roadmap/PHASE_STATUS.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
@@ -72,3 +72,4 @@
 - **FAZ 21:** TAMAMLANDI - TYT/AYT 2.0 (önkoşul, placement, çözüm koçu, wrong-book; v34, `Phase21*Tests`)
 - **FAZ 22 / P22-01 + P22-02:** TAMAMLANDI - Ortak provider/registry, lisans izi, PDF sayfa citation’ları, AI taslağı/onayı, prompt-injection koruması; freeCodeCamp GraphQL metadata + Microsoft Learn/YazBel link provider'ları; 41 kaynak katalog ve beceri etiketleri; v37, `Phase22ContentProviderTests` (24) + `Phase22OfficialProviderTests` (10)
 - **Sonuç:** 2026-12-21 (commit `f507d3c`, push edildi); Debug/Release build 0 uyarı/0 hata, **809/809 Release test**, şema v37; kalan: OCR, AnkiConnect, Python yolu, doğrulanamayan siteler, P20-04 (erteli)
+- **SORBIL ENTEGRASYONU (temel):** TAMAMLANDI - Sorbil Merkezi, manuel ilerleme/eşleştirme, rota modu (guard yalnız İngilizce günlük derste), şema v38, 13 yeni test; tam suite 828/828. Kalan: resmî API/senkronizasyon, Dashboard/Analytics kartları, diğer rota guard'ları.

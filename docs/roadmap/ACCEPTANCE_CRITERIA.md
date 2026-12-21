@@ -1,12 +1,12 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `35617bd` — Sorbil entegrasyonu `e2ce550`; şema v38, 822 test
+- **HEAD:** `819b44b`; şema v38, 828 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (822/822)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (828/828)
 - [x] Mevcut veritabanı silinmez; migration eklemeli (v38'e kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
@@ -202,7 +202,7 @@
 - [x] YKS akademisi ve yerel İngilizce/yazılım verileri korunuyor; veri silinmiyor
 - [x] Resmî API yoksa sahte senkronizasyon üretilmiyor; manuel kayıt sistemi çalışıyor
 - [x] Şema v37→v38 eklemeli migration + backup/restore testleri yeşil
-- [x] 13 yeni Sorbil testi + tam Release suite (822/822)
+- [x] 13 yeni Sorbil testi + tam Release suite (828/828)
 - [ ] Resmî Sorbil API/dışa aktarma ile otomatik senkronizasyon (dış koşul: Sorbil izni)
-- [ ] Dashboard/Analytics'e harici öğrenme kartları
-- [ ] Diğer rotalar için pasifleştirme guard entegrasyonu
+- [x] Dashboard ve Analytics'e harici/yerel/birleşik süre kartları (yalnızca manuel kayıtlarla beslenir)
+- [ ] Diğer rotalar için pasifleştirme guard entegrasyonu ( guard envanterinde yalnızca `ingilizce-a1` var; diğerleri UI'da "yalnızca tercih kaydı" olarak etiketli)
