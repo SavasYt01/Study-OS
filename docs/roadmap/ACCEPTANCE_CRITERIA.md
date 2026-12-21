@@ -1,6 +1,6 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** `819b44b`; şema v38, 828 test
+- **HEAD:** bkz. `git log -1`; şema v38, 828 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)

@@ -1,6 +1,6 @@
 # DECISIONS
 
-- **HEAD:** `819b44b`
+- **HEAD:** bkz. `git log -1`
 - **Güncel durum:** `docs/roadmap/PHASE_STATUS.md` (Faz 0–22 + Sorbil entegrasyonu tamam; şema v38, 828 test)
 
 Mimari ve ürün kararlarının kaydı. Her karar: bağlam, karar, sonuç.

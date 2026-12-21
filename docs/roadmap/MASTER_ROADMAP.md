@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** Sürüm numarası `CHANGELOG.md`'de izlenir (csproj ile tutarsızlık biliniyor; bkz. KNOWN_LIMITATIONS → Dokümantasyon)
-- **HEAD:** `819b44b`; şema v38, 828 test
+- **HEAD:** bkz. `git log -1`; şema v38, 828 test
 - **Güncel durum:** `docs/roadmap/PHASE_STATUS.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 

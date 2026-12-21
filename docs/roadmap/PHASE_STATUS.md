@@ -1,7 +1,7 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** `819b44b` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v38, 828 test)
+- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v38, 828 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
 - **Şema:** v38
 - **Test:** 828/828 Release (0 hata); Debug ve Release build 0 uyarı/0 hata

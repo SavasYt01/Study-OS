@@ -1,6 +1,6 @@
 # Study OS - Sürüm Geçmişi
 
-## Sorbil teslimat sonrası denetimi (2026-12-21, commit `819b44b`)
+## Sorbil teslimat sonrası denetimi (2026-12-21)
 
 - **CI doğrulandı** - `ed02d8f` için GitHub Actions `build-and-test-windows` success (run 50805643875); yerel Release suite ayrıca koşuyor.
 - **Doküman düzeltmeleri** - CHANGELOG commit referansı `ed02d8f`; DECISIONS/DEPENDENCY_MAP/FEATURE_COMPLETENESS_MATRIX başlıkları şema v38 + 822 test + güncel HEAD; README migration aralığı v1→v38.
