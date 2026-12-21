@@ -152,6 +152,25 @@ public sealed class SoftwareProjectService(EntityRepository repository)
             submissionId, evaluation, evaluation.Passed, completed, project.Steps.Count);
     }
 
+    /// <summary>
+    /// Kodu kaydetmeden değerlendirir (Faz 20, P20-02 koç "incele" modu).
+    /// <c>code_attempts</c> ve öğrenme geçmişi yazılmaz; inceleme deneme
+    /// sayısını şişirmez.
+    /// </summary>
+    public async Task<CodeEvaluation> InspectStepAsync(
+        string projectKey, string stepKey, string code,
+        CancellationToken cancellationToken = default)
+    {
+        var project = SoftwareProjectCatalog.Find(projectKey)
+            ?? throw new ArgumentException("Bilinmeyen proje: " + projectKey, nameof(projectKey));
+        var step = project.Steps.FirstOrDefault(s => string.Equals(s.Key, stepKey, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ArgumentException("Bilinmeyen adım: " + stepKey, nameof(stepKey));
+
+        var evaluator = new CodeEvaluationService(repository);
+        return await evaluator.EvaluateAsync(
+            $"{project.Key}:{step.Key}", code, cancellationToken, persist: false);
+    }
+
     /// <summary>Adım için en son gönderilen kodu döndürür; yoksa null.</summary>
     public async Task<string?> GetLastSubmissionCodeAsync(
         string projectKey, string stepKey, CancellationToken cancellationToken = default)

@@ -41,13 +41,19 @@
 
 ## Yazılım
 
-- **Kod derlenmez ve çalıştırılmaz.** `CodeEvaluationService` yalnızca kaynak kod üzerinde
-  kural tabanlı desen değerlendirmesi yapar; bu sınır arayüzde açıkça belirtilir.
-  Sandbox'lı gerçek bir runner gelecek iş olarak duruyor.
+- **Kod çalıştırılmaz.** Değerlendirme aşamalıdır (Faz 20, P20-03): statik desen kontrolleri →
+  Roslyn sözdizimi → Roslyn derleme denetimi (`GetDiagnostics()` yalnızca hata kontrolü;
+  Emit yok, çıktı üretilmez, dosya yazılmaz). "Derlendi/çalıştırıldı" diye sunulmaz; kesin
+  doğruluk öğrencinin kendi bilgisayarında derleyip çalıştırmasıyla doğrulanır.
+  Sandbox'lı gerçek bir runner gelecek iş olarak duruyor (P20-04; tasarım onayı bekliyor).
+- **Kod koçu** (Faz 20, P20-02) çözümü baştan yazmaz; AI ipucu yalnız gerçek bir LLM
+  sağlayıcısından gelir, çevrimdışıysa/LLM düşerse deterministik mesaj kalır (sahte AI yok).
+- **Yazılım rotası** (Faz 20, P20-01) mevcut C# başlangıç müfredatına bağlıdır; temel
+  doğrulanmadan ileri seviye öneri üretilmez, rota dışı ileri içerik uydurulmaz.
 - **Sözdizimi renklendirmeli kod editörü yok.** Düz metin kutusuyla kod girilir.
 - **Otomatik birim testi çalıştırma yok.** Görev kontrolleri desen tabanlıdır.
 - **Python ve oyun geliştirme yolu yok.**
-- **Proje laboratuvarı** (Faz 8) adım tamamlamayı kural tabanlı değerlendirir; kodu çalışmaz.
+- **Proje laboratuvarı** (Faz 8) adım tamamlamayı kural tabanlı + Roslyn denetimiyle değerlendirir; kodu çalıştırmaz.
 
 ## TYT/AYT
 

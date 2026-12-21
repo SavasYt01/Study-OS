@@ -413,6 +413,44 @@
 
             <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="0,0,4,16">
+                    <!-- Yazılım Rotası (Faz 20, P20-01): temel doğrulanmadan ileri öneri yok -->
+                    <controls:SectionCard Overline="YAZILIM ROTASI" Header="C# başlangıç rotası"
+                                          Glyph="&#xE8FD;" Margin="{StaticResource SpacingBottom12}">
+                        <controls:SectionCard.HeaderActions>
+                            <controls:Pill Text="{Binding RouteProgressLabel}"
+                                           Background="{StaticResource AccentSoftBrush}"
+                                           Foreground="{StaticResource AccentBrush}"
+                                           FontSize="{StaticResource FontSizeCaption}" />
+                        </controls:SectionCard.HeaderActions>
+                        <controls:SectionCard.InnerContent>
+                            <StackPanel>
+                                <TextBlock Text="{Binding RouteNextLesson}"
+                                           FontSize="{StaticResource FontSizeBody}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Visibility="{Binding HasRouteNextLesson, Converter={StaticResource BoolToVisibility}}"
+                                           AutomationProperties.AutomationId="SoftwareRouteNextLesson" />
+                                <TextBlock Text="{Binding RouteLockNote}"
+                                           FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Visibility="{Binding HasRouteLockNote, Converter={StaticResource BoolToVisibility}}"
+                                           AutomationProperties.AutomationId="SoftwareRouteLockNote" />
+                                <TextBlock Text="{Binding RouteAdvancedSuggestion}"
+                                           FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource SuccessBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Visibility="{Binding HasRouteAdvancedSuggestion, Converter={StaticResource BoolToVisibility}}"
+                                           AutomationProperties.AutomationId="SoftwareRouteAdvancedSuggestion" />
+                                <TextBlock Text="{Binding RouteStatusNote}"
+                                           FontSize="{StaticResource FontSizeCaption}"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap"
+                                           AutomationProperties.AutomationId="SoftwareRouteStatus" />
+                            </StackPanel>
+                        </controls:SectionCard.InnerContent>
+                    </controls:SectionCard>
+
                     <!-- Proje Detayı -->
                     <controls:SectionCard Overline="PROJE DETAYI"
                                           Header="{Binding SelectedProject.Definition.Title, FallbackValue='Proje seç'}"
@@ -531,6 +569,34 @@
                                             Command="{Binding ToggleProjectStepManualDoneCommand}"
                                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7" />
                                 </WrapPanel>
+
+                                <!-- Kod Koçu (Faz 20, P20-02): çözümü baştan yazmaz -->
+                                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                                    <Button Content="İpucu"
+                                            Command="{Binding AskCodeCoachCommand}"
+                                            CommandParameter="hint"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="{StaticResource SpacingRight8}"
+                                            AutomationProperties.AutomationId="SoftwareCoachHint" />
+                                    <Button Content="Açıkla"
+                                            Command="{Binding AskCodeCoachCommand}"
+                                            CommandParameter="explain"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="{StaticResource SpacingRight8}"
+                                            AutomationProperties.AutomationId="SoftwareCoachExplain" />
+                                    <Button Content="İncele"
+                                            Command="{Binding AskCodeCoachCommand}"
+                                            CommandParameter="review"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            AutomationProperties.AutomationId="SoftwareCoachReview" />
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ProjectCoachNote}"
+                                           FontSize="{StaticResource FontSizeSmall}"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}"
+                                           Visibility="{Binding HasProjectCoachNote, Converter={StaticResource BoolToVisibility}}"
+                                           AutomationProperties.AutomationId="SoftwareCoachNote" />
 
                                 <Border Style="{StaticResource SlotBorderStyle}" Padding="10"
                                         Margin="{StaticResource SpacingBottom8}"

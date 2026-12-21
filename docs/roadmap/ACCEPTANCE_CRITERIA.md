@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test
+- **HEAD:** (bu commit) — Faz 0–21 tamamlandı (Faz 20: P20-01..03); şema v36, 766 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (756/756)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v35'e kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (766/766)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v36'ya kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -164,3 +164,14 @@
 - [x] Migration eklemeli v34 (eski satırlar korunur, `Phase21WrongBookTests`)
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (739/739 Debug + Release; `Phase21*` 37 test)
+
+## FAZ 20 — Yazılım 2.0
+
+- [x] Temel doğrulanmadan ileri ders önerilmez (`SoftwareRouteService`: bütün temel konular `learned` olana kadar `AdvancedSuggestion` null; eksik/kilitli konular ve kilitli konu sayısı dürüst yazılır; rota içeriği yoksa öneri üretilmez)
+- [x] Çözümü baştan yazmaz (`CodeCoachService`: ilk istekte örnek çözüm hiç açılmaz, sonraki isteklerde birer parça; açıklama çözüm kodu yazmaz; AI sızıntısı `LooksLikeFullSolution` ile reddedilir ve dürüst not eklenir)
+- [x] Statik ≠ çalıştırma diye sunulmaz (`CSharpCodeAnalyzer` aşamalı denetim: statik → Roslyn sözdizimi → Roslyn derleme denetimi; Emit/çalıştırma yok; aşama etiketi + `BoundaryNotice` arayüzde; `code_attempts.analysis_stage` v36)
+- [x] AI kod koçu dürüst (`ITutorOrchestrator.CoachCodeStepAsync`: çevrimdışı → null, sahte AI etiketi yok; LLM yalnız yönlendirici ipucu ekler, kesin doğruluk kararı vermez; `InspectStepAsync` deneme kaydı yapmaz)
+- [x] Migration eklemeli v36 (eski satırlar korunur, `Phase20SoftwareTests`)
+- [x] Release build (0 hata / 0 uyarı)
+- [x] Test raporu (766/766 Debug + Release; `Phase20SoftwareTests` 10 test)
+- [ ] P20-04 kod çalıştırma (yalnız güvenli izolasyon sonrası) — **kullanıcı sandbox tasarım onayı bekliyor; onaysız yapılmadı**

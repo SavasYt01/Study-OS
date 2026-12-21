@@ -232,6 +232,57 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         }
     }
 
+    /// <summary>
+    /// Faz 20 (P20-02) — kod koçu ipucu. Çevrimdışı sağlayıcıda null döner
+    /// (deterministik CodeCoachService mesajı kullanılır; sahte AI üretilmez).
+    /// Model örnek çözümü baştan verirse yanıt
+    /// <see cref="SolutionCoachService.LooksLikeFullSolution"/> ile reddedilir.
+    /// </summary>
+    public async Task<TutorExerciseCoach?> CoachCodeStepAsync(
+        ProjectStepDefinition step, string mode, string studentCode, int revealLevel,
+        string preferredProvider, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        if (preferredProvider == OfflineTutorProvider.KindName)
+        {
+            return null; // Kural tabanlı modda sahte "AI ipucu" üretilmez.
+        }
+
+        var segments = SolutionCoachService.SplitSteps(step.SolutionExample);
+        var system = TutorPromptBuilder.BuildSystemPrompt(
+            Truncate(TutorPromptBuilder.BuildCodeCoachContext(step), 2000), TutorRequest.ModeGuided);
+        var user = TutorPromptBuilder.BuildCodeCoachPrompt(
+            step, mode, studentCode, revealLevel, segments.Count);
+
+        try
+        {
+            var answer = await _providers.AskChatAsync(
+                preferredProvider, system, [ChatTurn.User(user)], await _studentContext.BuildAsync(),
+                cancellationToken);
+            if (answer.ProviderKind == OfflineTutorProvider.KindName ||
+                string.IsNullOrWhiteSpace(answer.Answer))
+            {
+                return null;
+            }
+
+            var hint = answer.Answer.Trim();
+            if (SolutionCoachService.LooksLikeFullSolution(hint, step.SolutionExample))
+            {
+                return null; // Çözüm baştan verildi: deterministik koç akışı korunur.
+            }
+
+            return new TutorExerciseCoach(hint, answer.ProviderKind, answer.Model);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null; // Koçluk isteğe bağlıdır; hata akışı bozmaz.
+        }
+    }
+
     public async Task<TutorChatSession> GetOrCreateActiveSessionAsync(        string? topicKey, string mode, string providerPreference)
     {
         var rows = await _repository.QueryAsync(

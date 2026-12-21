@@ -1,5 +1,18 @@
 # Study OS - Sürüm Geçmişi
 
+## v0.13.0 - Yazılım 2.0 (Faz 20)
+
+### Yeni özellikler
+- **Yazılım rotası + önkoşul (P20-01)** - `SoftwareRouteService` mevcut `csharp-baslangic` müfredatı üzerinde durum/öneri katmanı üretir: temel doğrulanmadan (bütün temel konular `learned` olana kadar) ileri seviye ders/proje önerilmez. Sıradaki ders önerisi önkoşul kilitlerine uyar; kilitli/tamamlanmamış konu sayısı ve eksikler dürüstçe yazılır; rota içeriği yoksa öneri üretilmez. SoftwareLearning'de "Yazılım Rotası" kartı
+- **Aşamalı kod analizi (P20-03)** - `CSharpCodeAnalyzer`: statik desen kontrolleri → Roslyn sözdizimi → Roslyn derleme denetimi. Derleme denetimi yalnızca `GetDiagnostics()` hata kontrolüdür: **Emit yok, çalıştırma yok, dosya yazılmaz**. `code_attempts.analysis_stage` (v36) aşamayı saklar; arayüz "statik desen kontrolleri / Roslyn sözdizimi / Roslyn derleme denetimi" etiketi ve `BoundaryNotice` ile "kod çalıştırılmaz" sınırını korur — statik/derleme denetimi çalıştırma diye sunulmaz
+- **AI kod koçu (P20-02)** - `CodeCoachService` deterministik çekirdek (ipucu/açıklama/inceleme): ilk istekte örnek çözüm hiç açılmaz, sonraki isteklerde birer parça açılır; açıklama çözüm kodu yazmaz; inceleme `InspectStepAsync` ile deneme kaydı yapmadan deterministik kontrol sonuçlarını verir. `ITutorOrchestrator.CoachCodeStepAsync` LLM varsa yalnızca yönlendirici ipucu ekler (çözüm baştan verilirse `LooksLikeFullSolution` ile reddedilir), yoksa deterministik mesaj kalır — çevrimdışıyken sahte AI etiketi üretilmez. SoftwareLearning'de İpucu/Açıkla/İncele butonları
+
+### Veritabanı
+- Şema v36'e yükseldi; migration eklemeli ve veri koruyucu (`code_attempts.analysis_stage TEXT NOT NULL DEFAULT 'static'`)
+
+### Testler
+- 766 xUnit testi başarılı (Debug ve Release); yeni `Phase20SoftwareTests` (10 test) izole TempDatabase kullanır, gerçek ağ çağrısı yapmaz; AI yolu offline sınırla doğrulanır
+
 ## v0.12.0 - İngilizce 2.0 (Faz 19)
 
 ### Yeni özellikler

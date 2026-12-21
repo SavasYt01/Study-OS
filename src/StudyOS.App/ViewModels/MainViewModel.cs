@@ -125,10 +125,13 @@ public partial class MainViewModel : ObservableObject
             dailyLesson: new DailyEnglishLessonService(entities),
             listening: new EnglishListeningService(entities, _tts),
             entities: entities);
+        var softwareProjects = new SoftwareProjectService(entities);
         _softwareLab = new SoftwareLabViewModel(
             new SoftwareLabService(entities),
             _modules["coding"],
-            new SoftwareProjectService(entities));
+            softwareProjects,
+            new SoftwareRouteService(entities, softwareProjects),
+            entities);
         _pdfWorkspace = new PdfWorkspaceViewModel(
             new PdfDocumentService(),
             new PdfAnnotationService(entities, wrongService),

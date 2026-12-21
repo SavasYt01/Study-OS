@@ -11,6 +11,9 @@ public sealed record CodeCheckResult(string Description, bool Passed, string Not
 /// Bir kod değerlendirmesinin tüm sonucu. <see cref="Status"/>
 /// code_attempts tablosundaki status sütunuyla aynı değerleri taşır:
 /// passed / failed / error / timeout / blocked.
+/// <see cref="AnalysisStage"/> değerlendirmenin ulaştığı son aşamayı taşır:
+/// static (desen kontrolleri), syntax (Roslyn sözdizimi) veya compile
+/// (Roslyn derleme denetimi) — kod çalıştırılmaz.
 /// </summary>
 public sealed record CodeEvaluation(
     string TaskKey,
@@ -20,66 +23,78 @@ public sealed record CodeEvaluation(
     IReadOnlyList<CodeCheckResult> Checks,
     string Feedback,
     long AttemptId,
-    int DurationMs)
+    int DurationMs,
+    string AnalysisStage = "static")
 {
     public int PassedCount => Checks.Count(c => c.Passed);
     public int TotalCount => Checks.Count;
 }
 
 /// <summary>
-/// Faz 7 — Öğrenci kodunun görev tanımındaki desen kontrollerine göre
-/// değerlendirilmesi. Bu servis kodu DERLEMEZ veya ÇALIŞTIRMAZ; kontroller
-/// kaynak kod üzerinde desen araması yapar ve sınırlarını UI'da açıkça
-/// belirtir. Gerçek derleme/çalıştırma ileride ayrı, izole bir runner'a
-/// bırakılmıştır (bkz. docs/roadmap KOD_DEGERLENDIRME_NOTU).
+/// Faz 7 (statik desen kontrolleri) + Faz 20 P20-03 (aşamalı analiz):
+/// statik kontrol → Roslyn sözdizimi → Roslyn derleme denetimi.
+/// Derleme denetimi yalnızca <c>GetDiagnostics()</c> hata kontrolüdür:
+/// <b>Emit/üretim yok, çalıştırma yok, dosya yazılmaz</b>. Statik veya
+/// derleme denetimi "kod çalıştırıldı" diye sunulmaz; sonuçlar
+/// <see cref="CSharpCodeAnalyzer.BoundaryNotice"/> ile dürüstçe sınırlanır.
 /// </summary>
 public sealed partial class CodeEvaluationService(EntityRepository repository)
 {
     private static readonly TimeSpan RegexTimeout = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>
+    /// Kodu değerlendirir. <paramref name="persist"/> <c>false</c> ise sonuç
+    /// yalnızca hesaplanır, <c>code_attempts</c> tablosuna yazılmaz — koç
+    /// "incele" modu deneme sayısını şişirmez (Faz 20, P20-02).
+    /// </summary>
     public async Task<CodeEvaluation> EvaluateAsync(
-        string taskKey, string code, CancellationToken cancellationToken = default)
+        string taskKey, string code, CancellationToken cancellationToken = default, bool persist = true)
     {
         if (string.IsNullOrWhiteSpace(taskKey))
             throw new ArgumentException("Görev anahtarı boş olamaz.", nameof(taskKey));
 
         var stopwatch = Stopwatch.StartNew();
-        var (status, checks, feedback, passed) = Inspect(taskKey, code);
+        var (status, checks, feedback, passed, stage) = Inspect(taskKey, code);
         stopwatch.Stop();
 
-        var attemptId = await repository.ExecuteInTransactionAsync(async db =>
+        long attemptId = 0;
+        if (persist)
         {
-            var id = await db.InsertAsync("code_attempts", new Dictionary<string, object?>
+            attemptId = await repository.ExecuteInTransactionAsync(async db =>
             {
-                ["task_key"] = taskKey,
-                ["mode"] = "check",
-                ["code"] = code ?? "",
-                ["status"] = status,
-                ["output"] = feedback.Length > 4000 ? feedback[..4000] : feedback,
-                ["error"] = "",
-                ["duration_ms"] = stopwatch.ElapsedMilliseconds
-            });
-            return id;
-        }, cancellationToken);
+                var id = await db.InsertAsync("code_attempts", new Dictionary<string, object?>
+                {
+                    ["task_key"] = taskKey,
+                    ["mode"] = "check",
+                    ["code"] = code ?? "",
+                    ["status"] = status,
+                    ["output"] = feedback.Length > 4000 ? feedback[..4000] : feedback,
+                    ["error"] = "",
+                    ["duration_ms"] = stopwatch.ElapsedMilliseconds,
+                    ["analysis_stage"] = stage
+                });
+                return id;
+            }, cancellationToken);
+        }
 
         return new CodeEvaluation(taskKey, passed, checks.Count == 0 ? 0 : (double)checks.Count(c => c.Passed) / checks.Count,
-            status, checks, feedback, attemptId, (int)stopwatch.ElapsedMilliseconds);
+            status, checks, feedback, attemptId, (int)stopwatch.ElapsedMilliseconds, stage);
     }
 
-    private static (string Status, IReadOnlyList<CodeCheckResult> Checks, string Feedback, bool Passed) Inspect(
+    private static (string Status, IReadOnlyList<CodeCheckResult> Checks, string Feedback, bool Passed, string Stage) Inspect(
         string taskKey, string? code)
     {
         if (string.IsNullOrWhiteSpace(code))
         {
             return ("error", [],
-                "Kod boş. Görev açıklamasını oku ve başlangıç kodu üzerinde çalışmaya başla.", false);
+                "Kod boş. Görev açıklamasını oku ve başlangıç kodu üzerinde çalışmaya başla.", false, "static");
         }
 
         if (UnbalancedBraces(code))
         {
             return ("error", [],
                 "Süslü parantezler { } dengede değil. Kodun tamamını seçip parantez çiftlerini kontrol et; " +
-                "çoğu düzenleyicide imleci parantez üzerine getirdiğinde çifti vurgulanır.", false);
+                "çoğu düzenleyicide imleci parantez üzerine getirdiğinde çifti vurgulanır.", false, "static");
         }
 
         var checks = new List<CodeCheckResult>();
@@ -101,12 +116,11 @@ public sealed partial class CodeEvaluationService(EntityRepository repository)
             code.Count(c => c == ';') > 0,
             "C# ifadeleri noktalı virgülle biter."));
 
-        var passed = checks.Count > 0 && checks.All(c => c.Passed);
-        var score = checks.Count == 0 ? 0.0 : (double)checks.Count(c => c.Passed) / checks.Count;
+        var staticPassed = checks.Count > 0 && checks.All(c => c.Passed);
         var failed = checks.Where(c => !c.Passed).ToList();
 
         string feedback;
-        if (passed)
+        if (staticPassed)
         {
             feedback = $"Görev tamamlandı: {checks.Count} kontrolün tamamı geçti. " +
                        (step?.ConceptNote ?? "Aynı deseni farklı bir problemi çözerken de kullanabilirsin.");
@@ -123,7 +137,30 @@ public sealed partial class CodeEvaluationService(EntityRepository repository)
                        "Eksik kontrol(ler): " + string.Join("; ", failed.Select(c => c.Description)) + ".";
         }
 
-        return (passed ? "passed" : "failed", checks, feedback, passed);
+        // ── Faz 20 (P20-03): aşamalı analiz ──────────────────────────────
+        // Aşama 2: Roslyn sözdizimi. Aşama 3: Roslyn derleme denetimi
+        // (yalnızca hata kontrolü; Emit/çalıştırma yok). Statik kontroller
+        // geçse bile sözdizimi/derleme hatası varsa sonuç geçemez.
+        var syntax = CSharpCodeAnalyzer.Parse(code);
+        if (!syntax.IsClean)
+        {
+            feedback += "\n\nSözdizimi denetimi (Roslyn) hatası buldu: " +
+                        string.Join("; ", syntax.Errors) +
+                        "\n\n" + CSharpCodeAnalyzer.BoundaryNotice;
+            return ("failed", checks, feedback, false, "syntax");
+        }
+
+        var compile = CSharpCodeAnalyzer.Compile(code);
+        if (!compile.IsClean)
+        {
+            feedback += "\n\nDerleme denetimi (Roslyn) hatası buldu: " +
+                        string.Join("; ", compile.Errors) +
+                        "\n\n" + CSharpCodeAnalyzer.BoundaryNotice;
+            return ("failed", checks, feedback, false, "compile");
+        }
+
+        feedback += "\n\n" + CSharpCodeAnalyzer.BoundaryNotice;
+        return (staticPassed ? "passed" : "failed", checks, feedback, staticPassed, "compile");
     }
 
     /// <summary>task_key biçimi "proje-adimi": hesap-makinesi:hm-1 gibi.</summary>

@@ -67,5 +67,6 @@
 - **FAZ 17:** TAMAMLANDI - Senaryo A–E uçtan uca (`Phase17EndToEndTests`)
 - **FAZ 18:** TAMAMLANDI - Gerçek AI öğretmen (`ITutorOrchestrator`, v31–v33, `Phase18AiTutorTests`)
 - **FAZ 19:** TAMAMLANDI - İngilizce 2.0 (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog; v35, `Phase19EnglishTests`)
+- **FAZ 20:** TAMAMLANDI - Yazılım 2.0 (rota/önkoşul katmanı, kod koçu incele/açıkla/ipucu, aşamalı analiz statik→Roslyn; v36, `Phase20SoftwareTests`; P20-04 sandbox kullanıcı onayı bekliyor)
 - **FAZ 21:** TAMAMLANDI - TYT/AYT 2.0 (önkoşul, placement, çözüm koçu, wrong-book; v34, `Phase21*Tests`)
-- **Sonuç:** 2026-12-19; build 0 uyarı/0 hata, **756/756 test**, şema v35
+- **Sonuç:** 2026-12-21; build 0 uyarı/0 hata, **766/766 test**, şema v36

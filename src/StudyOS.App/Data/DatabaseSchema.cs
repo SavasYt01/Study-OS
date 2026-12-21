@@ -47,7 +47,12 @@ public static class DatabaseSchema
     /// birikimi ve kalıcı diyalog ilerlemesi — tamamen eklemeli.
     /// </summary>
     public const int Version35 = 35;
-    public const int CurrentVersion = Version35;
+    /// <summary>
+    /// Faz 20 (P20-03): kod değerlendirmesinin hangi analiz aşamasında
+    /// durduğunu dürüstçe kaydeder (static/syntax/compile) — eklemeli ALTER.
+    /// </summary>
+    public const int Version36 = 36;
+    public const int CurrentVersion = Version36;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1509,6 +1514,19 @@ public static class DatabaseSchema
     public static readonly string[] Version35Tables =
         ["english_wrong_words", "english_dialogue_state"];
 
+    /// <summary>
+    /// Faz 20 (P20-03) — aşamalı kod analizi. <c>code_attempts.analysis_stage</c>
+    /// değerlendirmenin ulaştığı son aşamayı tutar: <c>static</c> (desen
+    /// kontrolleri), <c>syntax</c> (Roslyn sözdizimi) veya <c>compile</c>
+    /// (Roslyn derleme denetimi). Kod hiç çalıştırılmaz; yalnızca eklemeli ALTER.
+    /// </summary>
+    public const string Version36Script = """
+        ALTER TABLE code_attempts ADD COLUMN analysis_stage TEXT NOT NULL DEFAULT 'static';
+        """;
+
+    public static readonly string[] Version36Tables =
+        [];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1547,7 +1565,7 @@ public static class DatabaseSchema
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
         .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
-        .. Version34Tables, .. Version35Tables
+        .. Version34Tables, .. Version35Tables, .. Version36Tables
     ];
 
     public static readonly string[] RequiredIndexes =

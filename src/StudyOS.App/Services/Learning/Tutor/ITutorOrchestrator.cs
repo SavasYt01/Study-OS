@@ -44,6 +44,18 @@ public interface ITutorOrchestrator
         string topicKey, LessonExerciseItem exercise, int revealLevel,
         string preferredProvider, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Faz 20 (P20-02) — kod koçu için isteğe bağlı LLM yönlendirmesi.
+    /// İpucu/açıklama/inceleme modlarında kısa yönlendirme üretir; örnek
+    /// çözümü baştan vermesi prompt'ta yasaklanır ve
+    /// <see cref="SolutionCoachService.LooksLikeFullSolution"/> ile
+    /// deterministik olarak reddedilir. Çevrimdışı sağlayıcıda null döner —
+    /// bu durumda deterministik CodeCoachService mesajı kullanılır (sahte AI üretilmez).
+    /// </summary>
+    Task<TutorExerciseCoach?> CoachCodeStepAsync(
+        ProjectStepDefinition step, string mode, string studentCode, int revealLevel,
+        string preferredProvider, CancellationToken cancellationToken = default);
+
     /// <summary>Açık (veya en son açık) sohbet oturumunu bulur; yoksa yeni oluşturur.</summary>
     Task<TutorChatSession> GetOrCreateActiveSessionAsync(
         string? topicKey, string mode, string providerPreference);

@@ -4,8 +4,12 @@ using System.Windows;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
+using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
 
 namespace StudyOS.App.ViewModels;
 
@@ -13,19 +17,32 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
 {
     private readonly SoftwareLabService _service;
     private readonly SoftwareProjectService _projects;
+    private readonly SoftwareRouteService _route;
+    private readonly CodeCoachService _codeCoach = new();
     private readonly DispatcherTimer _timer;
+    // Faz 20 (P20-02): AI kod koçu isteğe bağlıdır; DB yoksa/çevrimdışıysa
+    // deterministik koç mesajı kalır — sahte AI üretilmez.
+    private readonly EntityRepository? _entities;
+    private readonly StudentContextService? _studentContext;
+    private ITutorOrchestrator? _tutor;
     private IReadOnlyList<AlgorithmStep> _steps = [];
     private string? _activeModuleKey;
     private string? _activeProjectKey;
+    private int _coachRevealLevel = 1;
 
     public SoftwareLabViewModel(
         SoftwareLabService service,
         ModuleViewModel codingStepsViewModel,
-        SoftwareProjectService projectService)
+        SoftwareProjectService projectService,
+        SoftwareRouteService routeService,
+        EntityRepository? entities = null)
     {
         _service = service;
         _projects = projectService;
+        _route = routeService;
         CodingSteps = codingStepsViewModel;
+        _entities = entities;
+        _studentContext = entities is null ? null : new StudentContextService(entities);
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
         _timer.Tick += (_, _) => OnTimerTick();
     }
@@ -68,6 +85,22 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     [ObservableProperty] private string projectProgressLabel = "";
     [ObservableProperty] private string? projectStatusNote;
     [ObservableProperty] private bool showProjectSolution;
+
+    // ── Yazılım Rotası (Faz 20, P20-01) ─────────────────────────────────
+    // Temel doğrulanmadan ileri ders önerilmez; durum metinleri dürüsttür.
+    [ObservableProperty] private string routeProgressLabel = "";
+    [ObservableProperty] private string routeStatusNote = "Rota yüklenmedi.";
+    [ObservableProperty] private string? routeNextLesson;
+    [ObservableProperty] private string? routeLockNote;
+    [ObservableProperty] private string? routeAdvancedSuggestion;
+    public bool HasRouteNextLesson => !string.IsNullOrWhiteSpace(RouteNextLesson);
+    public bool HasRouteLockNote => !string.IsNullOrWhiteSpace(RouteLockNote);
+    public bool HasRouteAdvancedSuggestion => !string.IsNullOrWhiteSpace(RouteAdvancedSuggestion);
+
+    // ── Kod Koçu (Faz 20, P20-02) ───────────────────────────────────────
+    // Çözümü baştan yazmaz; AI ipucu yalnızca gerçek sağlayıcıdan gelir.
+    [ObservableProperty] private string? projectCoachNote;
+    public bool HasProjectCoachNote => !string.IsNullOrWhiteSpace(ProjectCoachNote);
 
     public string ProjectSummaryLabel => Projects.Count == 0
         ? "Henüz proje yok"
@@ -125,7 +158,26 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
             await LoadModulesCoreAsync();
             await CodingSteps.LoadAsync();
             await LoadProjectsCoreAsync();
+            await LoadRouteCoreAsync();
         }, "Yazılım laboratuvarı yüklenemedi");
+    }
+
+    /// <summary>P20-01: rota/önkoşul durumu; temel doğrulanmadan ileri öneri yok.</summary>
+    private async Task LoadRouteCoreAsync()
+    {
+        var state = await _route.GetStateAsync();
+        RouteProgressLabel = $"{state.CompletedCount} / {state.Topics.Count} temel konu tamamlandı";
+        RouteStatusNote = state.StatusNote;
+        RouteNextLesson = state.NextLessonTitle is null
+            ? null
+            : "Sıradaki ders: " + state.NextLessonTitle;
+        RouteLockNote = state.NextLessonLockNote;
+        RouteAdvancedSuggestion = state.AdvancedSuggestion is null
+            ? null
+            : "İleri seviye öneri: " + state.AdvancedSuggestion;
+        OnPropertyChanged(nameof(HasRouteNextLesson));
+        OnPropertyChanged(nameof(HasRouteLockNote));
+        OnPropertyChanged(nameof(HasRouteAdvancedSuggestion));
     }
 
     private async Task LoadProjectsCoreAsync()
@@ -155,6 +207,8 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
         _activeProjectKey = newKey;
         ProjectFeedback = null;
         ShowProjectSolution = false;
+        ClearCoachNote();
+        _coachRevealLevel = 1;
         if (value is null)
         {
             ProjectSteps.Clear();
@@ -187,6 +241,8 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     {
         ShowProjectSolution = false;
         OnPropertyChanged(nameof(ProjectSolutionExample));
+        ClearCoachNote();
+        _coachRevealLevel = 1;
         if (value is null) return;
         ProjectCode = value.StarterCode;
         if (SelectedProject is { } project)
@@ -295,8 +351,10 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
         ProjectFeedback = result.Evaluation.Passed
             ? $"✓ Doğru! {result.Evaluation.Feedback}"
             : $"✗ Henüz tamamlanmadı ({result.Evaluation.PassedCount}/{result.Evaluation.TotalCount}). {result.Evaluation.Feedback}";
-        ProjectStatusNote = "Değerlendirme, kodu derlemeden/çalıştırmadan desen kontrolleriyle yapılır; " +
-                            "kesin sonucu kendi bilgisayarında derleyerek doğrula.";
+        ProjectStatusNote = $"Değerlendirme aşaması: {StageLabel(result.Evaluation.AnalysisStage)} · " +
+                            "statik desen kontrolleri + Roslyn sözdizimi/derleme hata denetimi yapılır; " +
+                            "kod çalıştırılmaz, çıktı üretilmez. Kesin sonucu kendi bilgisayarında " +
+                            "derleyip çalıştırarak doğrula.";
         OnPropertyChanged(nameof(HasProjectEvaluationNote));
 
         await RefreshCurrentProjectStateAsync();
@@ -310,6 +368,132 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
                 SelectedStep = nextIncomplete;
             }
         }
+    }
+
+    // ── Kod Koçu (Faz 20, P20-02) ───────────────────────────────────────
+
+    /// <summary>
+    /// Kod koçu isteği: hint = ipucu (aşamalı), explain = açıklama,
+    /// review = inceleme (deterministik kontrol sonuçları).
+    /// Çözüm baştan yazılmaz; AI yalnızca gerçek sağlayıcıdan gelir.
+    /// </summary>
+    [RelayCommand]
+    private Task AskCodeCoachAsync(string? mode) =>
+        RunGuardedAsync(() => AskCodeCoachCoreAsync(mode), "Kod koçu çalıştırılamadı");
+
+    private async Task AskCodeCoachCoreAsync(string? mode)
+    {
+        if (SelectedProject is null || SelectedStep is null)
+        {
+            ProjectCoachNote = "Önce bir proje ve adım seç.";
+            OnPropertyChanged(nameof(HasProjectCoachNote));
+            return;
+        }
+
+        var stepDef = FindCurrentStepDefinition();
+        if (stepDef is null)
+        {
+            ProjectCoachNote = "Seçili adımın tanımı bulunamadı; koçluk üretilemedi.";
+            OnPropertyChanged(nameof(HasProjectCoachNote));
+            return;
+        }
+
+        var resolvedMode = mode switch
+        {
+            CodeCoachMode.Explain => CodeCoachMode.Explain,
+            CodeCoachMode.Review => CodeCoachMode.Review,
+            _ => CodeCoachMode.Hint
+        };
+
+        CodeCoachCue cue;
+        var requestedLevel = _coachRevealLevel;
+        if (resolvedMode == CodeCoachMode.Review)
+        {
+            var evaluation = await _projects.InspectStepAsync(
+                SelectedProject.Definition.Key, stepDef.Key, ProjectCode);
+            cue = _codeCoach.BuildReview(stepDef, evaluation);
+        }
+        else if (resolvedMode == CodeCoachMode.Explain)
+        {
+            cue = _codeCoach.BuildExplanation(stepDef);
+        }
+        else
+        {
+            cue = _codeCoach.BuildHint(stepDef, requestedLevel);
+            if (!cue.IsSolutionOpen)
+            {
+                _coachRevealLevel++;
+            }
+        }
+
+        // AI zenginleştirme isteğe bağlı: yoksa deterministik mesaj kalır.
+        var ai = await AskCodeCoachAiAsync(resolvedMode, stepDef, ProjectCode,
+            resolvedMode == CodeCoachMode.Hint ? requestedLevel : 1);
+        cue = _codeCoach.WithAiCue(cue, stepDef, ai?.Hint, ProviderLabel(ai?.ProviderKind));
+
+        ProjectCoachNote = cue.BuildText();
+        OnPropertyChanged(nameof(HasProjectCoachNote));
+    }
+
+    /// <summary>
+    /// Kod koçu için LLM ipucu. Sağlayıcı yoksa/çevrimdışıysa/LLM düşerse
+    /// null döner — bu durumda yalnızca deterministik koç mesajı gösterilir,
+    /// sahte AI yanıtı üretilmez.
+    /// </summary>
+    private async Task<TutorExerciseCoach?> AskCodeCoachAiAsync(
+        string mode, ProjectStepDefinition step, string studentCode, int revealLevel)
+    {
+        var tutor = GetTutor();
+        if (tutor is null || _studentContext is null) return null;
+        try
+        {
+            var provider = await ResolveCoachProviderAsync();
+            if (provider == OfflineTutorProvider.KindName) return null;
+
+            return await tutor.CoachCodeStepAsync(step, mode, studentCode, revealLevel, provider);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            try { await _service.LogErrorAsync(exception, "softwarelab.ai_coach"); }
+            catch { }
+            return null;
+        }
+    }
+
+    private ITutorOrchestrator? GetTutor()
+    {
+        if (_entities is null) return null;
+        _tutor ??= new TutorOrchestrator(
+            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+        return _tutor;
+    }
+
+    /// <summary>Kayıtlı sağlayıcı tercihi; offline/boş ise çevrimdışı (sahte AI yok).</summary>
+    private async Task<string> ResolveCoachProviderAsync()
+    {
+        if (_entities is null) return OfflineTutorProvider.KindName;
+        var stored = await AiSettingsStore.GetAsync(_entities, AiSettingsStore.ProviderKey);
+        return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
+            ? stored
+            : OfflineTutorProvider.KindName;
+    }
+
+    private static string? ProviderLabel(string? providerKind) => providerKind switch
+    {
+        OllamaTutorProvider.KindName => "Yerel AI",
+        ExternalTutorProvider.KindName => "Harici AI",
+        null => null,
+        _ => "AI"
+    };
+
+    private void ClearCoachNote()
+    {
+        ProjectCoachNote = null;
+        OnPropertyChanged(nameof(HasProjectCoachNote));
     }
 
     private async Task LoadModulesCoreAsync()
@@ -535,6 +719,9 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
         }
         return numbers.Count >= 2 ? numbers.Take(12).ToArray() : null;
     }
+
+    /// <summary>Aşama anahtarını dürüst Türkçe etikete çevirir (P20-03).</summary>
+    private static string StageLabel(string stage) => CodeCoachService.StageLabel(stage);
 
     private async Task RunGuardedAsync(Func<Task> action, string context)
     {

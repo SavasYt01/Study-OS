@@ -1,10 +1,10 @@
 # PHASE STATUS
 
-- **Son güncelleme:** 2026-12-19
-- **HEAD:** (bu commit) — Faz 10–19 ve Faz 21 tamamlandı; şema v35, 756 test
-- **Önceki:** `e2bd038` — "Faz 21 teslimi: TYT/AYT 2.0"
-- **Şema:** v35
-- **Test:** 756/756 (Debug + Release, 0 hata, 0 uyarı)
+- **Son güncelleme:** 2026-12-21
+- **HEAD:** (bu commit) — Faz 10–21 tamamlandı; şema v36, 766 test
+- **Önceki:** `7c64ac3` — "Faz 19 teslimi: İngilizce 2.0"
+- **Şema:** v36
+- **Test:** 766/766 (Debug + Release, 0 hata, 0 uyarı)
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -29,6 +29,20 @@
 | 18 | Real AI Tutor | **COMPLETED** | 0 uyarı / 0 hata | +32 | Öğretmen orkestratörü, çok turlu sohbet, oturum kalıcılığı, hafıza, v31–v33; `Phase18AiTutorTests` |
 | 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
 | 19 | English 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +17 | A1 müfredat çapası, beceri panosu/ayrımı, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog, v35; `Phase19EnglishTests` |
+| 20 | Yazılım 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +10 | Rota/önkoşul katmanı (P20-01), kod koçu incele/açıkla/ipucu (P20-02), aşamalı analiz statik→Roslyn (P20-03), v36; `Phase20SoftwareTests`; P20-04 sandbox onay bekliyor |
+
+### Faz 20 kanıtı (2026-12-21)
+
+| Kontrol | Sonuç |
+|---|---|
+| Debug build | 0 hata, 0 uyarı |
+| Release build | 0 hata, 0 uyarı |
+| Tam test paketi | **766/766** (Debug + Release) |
+| Şema | v36 (`code_attempts.analysis_stage` DEFAULT 'static'; eklemeli, veri koruyucu) |
+| P20-01 | `SoftwareRouteService` + "Yazılım Rotası" kartı; temel doğrulanmadan ileri öneri üretilmez, kilitli konu sayısı dürüst yazılır |
+| P20-02 | `CodeCoachService` + İpucu/Açıkla/İncele butonları; çözüm baştan açılmaz, AI sızıntısı reddedilir, çevrimdışı sahte AI yok |
+| P20-03 | `CSharpCodeAnalyzer` statik → syntax → compile (Emit/çalıştırma yok); aşama etiketi + `BoundaryNotice` arayüzde |
+| P20-04 | Kod çalıştırma (sandbox): kullanıcı tasarım onayı bekliyor — onaysız yapılmadı |
 
 ### Faz 19 kanıtı (2026-12-19)
 

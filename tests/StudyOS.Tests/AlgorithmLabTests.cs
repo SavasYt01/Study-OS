@@ -1,5 +1,6 @@
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Learning;
 using StudyOS.App.ViewModels;
 using Xunit;
 
@@ -89,7 +90,8 @@ public sealed class AlgorithmLabTests
 
         var codingModule = new ModuleViewModel(ModuleCatalog.All["coding"], repository);
         var viewModel = new SoftwareLabViewModel(
-            new SoftwareLabService(repository), codingModule, new SoftwareProjectService(repository));
+            new SoftwareLabService(repository), codingModule, new SoftwareProjectService(repository),
+            new SoftwareRouteService(repository, new SoftwareProjectService(repository)));
         await viewModel.LoadAsync();
 
         Assert.Null(viewModel.ErrorMessage);

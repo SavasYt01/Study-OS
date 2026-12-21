@@ -31,14 +31,14 @@ public class Phase19EnglishTests : IDisposable
     private async Task SeedContentAsync() =>
         await new EducationContentSeedService(_repository).SeedAsync();
 
-    // --------------------------------------------------- şema (v35)
+    // --------------------------------------------------- şema (v35 → v36, Faz 20 güncellemesi)
 
     [Fact]
-    public async Task Schema_Is_V35_And_Has_Faz19_Tables()
+    public async Task Schema_Is_V36_And_Has_Faz19_Tables()
     {
         var version = await DatabaseMigrationService.ReadVersionAsync(_temp.Context);
         Assert.Equal(DatabaseSchema.CurrentVersion, version);
-        Assert.Equal(35, version);
+        Assert.Equal(36, version);
 
         var tables = await _repository.QueryAsync(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('english_wrong_words', 'english_dialogue_state');");

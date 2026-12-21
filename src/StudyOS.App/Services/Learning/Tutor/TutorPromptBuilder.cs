@@ -100,6 +100,64 @@ public static class TutorPromptBuilder
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>Faz 20 (P20-02) — kod koçu için bağlam metni (sistem prompt'u).</summary>
+    public static string BuildCodeCoachContext(ProjectStepDefinition step)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("PROJE ADIMI: " + step.Title);
+        sb.AppendLine("GÖREV: " + step.Description);
+        if (!string.IsNullOrWhiteSpace(step.ConceptNote))
+        {
+            sb.AppendLine("KAVRAMLAR: " + step.ConceptNote);
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Faz 20 (P20-02) — kod koçu prompt'u. Model yalnızca yönlendirici
+    /// ipucu/açıklama üretir; örnek çözümü baştan yazması açıkça yasaklanır
+    /// (servis katmanı ayrıca deterministik reddetme uygular). "İncele"
+    /// modunda kesin doğru/yanlış kararı vermesi istenmez — kontrol sonuçları
+    /// sistemden deterministik gelir.
+    /// </summary>
+    public static string BuildCodeCoachPrompt(
+        ProjectStepDefinition step, string mode, string studentCode, int revealLevel, int totalSegments)
+    {
+        var sb = new StringBuilder();
+        var modeLabel = mode switch
+        {
+            CodeCoachMode.Review => "incele",
+            CodeCoachMode.Explain => "açıkla",
+            _ => "ipucu"
+        };
+
+        sb.AppendLine($"Öğrenci kod koçu istedi (mod: {modeLabel}, istek {revealLevel}).");
+        sb.AppendLine("Kurallar:");
+        sb.AppendLine("1) Örnek çözümü veya çözümün tamamını YAZMA; yalnızca sıradaki yönlendirmeyi ver.");
+        sb.AppendLine("2) Kesin 'doğru/yanlış/geçti' kararını verme; bunu sistem deterministik kontrol eder.");
+        sb.AppendLine("3) Kaynak metinde olmayan kesin bilgi uydurma; emin olmadığını açıkça belirt.");
+        sb.AppendLine("4) En fazla 4 cümle; öğrencinin kendi kodunu yazmasını isteyen bir soruyla bitir.");
+        sb.AppendLine("Yanıt yalnızca kısa koç metni olsun.");
+        sb.AppendLine();
+        sb.AppendLine("ADIM: " + step.Title);
+        sb.AppendLine("GÖREV: " + step.Description);
+        if (!string.IsNullOrWhiteSpace(step.Hint))
+        {
+            sb.AppendLine("SİSTEM İPUCU: " + step.Hint);
+        }
+
+        sb.AppendLine($"Örnek çözüm parçası sayısı: {totalSegments} " +
+                      $"(açılan: {Math.Max(0, revealLevel - 1)}).");
+        if (!string.IsNullOrWhiteSpace(studentCode))
+        {
+            sb.AppendLine("ÖĞRENCİNİN KODU:");
+            sb.AppendLine(studentCode.Trim());
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
     /// <summary>
     /// Faz 19 (P19-03) — anlam odaklı yazma geri bildirimi prompt'u. Model
     /// kesin doğruluk/uygunluk kararı vermez; farklı ama doğru ifadeleri kabul
