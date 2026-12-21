@@ -1,5 +1,22 @@
 # Study OS - Sürüm Geçmişi
 
+## Unreleased — Eğitim Kaynakları Ekosistemi / P22-01
+
+### Yeni özellikler
+- **Ortak kaynak sağlayıcı altyapısı** - `IEducationSourceProvider`, capability flags, registry, provider health ve link-only fail-closed import davranışı
+- **Kaynak ve lisans izi** - resource metadata, SHA-256, lisans URL/permission/lisans onayı, transaction’lı duplicate kontrolü ve konu bağlantısı
+- **PDF → taslak → onay** - sayfa referanslı Markdown, sayfa/citation kayıtları, TXT/MD import, ders/konu önerisi, kullanıcı düzenlemesi ve append-only konu notu
+- **AI taslağı ve güvenlik** - yapılandırılmış AI sağlayıcısı, harici AI açık onayı, JSON/citation doğrulaması, answer-key etiketi, prompt-injection blokları ve AI öğretmen bağlamı
+
+### Veritabanı
+- Şema v37; `material_source_pages`, `material_citations`, `source_provider_health` ve eklemeli metadata alanları
+
+### Testler
+- **787/787 Release testi geçti**; Debug ve Release build 0 uyarı/0 hata; yeni `Phase22ContentProviderTests` (15 test)
+
+### Kapsam
+- P22-02+ resmî API/site katalogları, OCR ve toplu scraping pending; commit/push yapılmadı
+
 ## v0.13.0 - Yazılım 2.0 (Faz 20)
 
 ### Yeni özellikler

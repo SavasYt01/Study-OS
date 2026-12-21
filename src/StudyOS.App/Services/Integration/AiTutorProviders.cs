@@ -93,6 +93,10 @@ public sealed class OllamaTutorProvider : ITutorChatProvider
             }
             return (true, $"Ollama erişilebilir ({_endpoint}); model: {_model}.");
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (OperationCanceledException)
         {
             return (false, "Ollama'ya ulaşılamadı (zaman aşımı). Yerel model çalışmıyor olabilir; öğretmen çevrimdışı moda döner.");
@@ -394,6 +398,10 @@ public sealed class AiProviderManager
             var answer = await provider.AnswerAsync(question, context, cancellationToken);
             return new TutorAnswer(answer, provider.Kind, null);
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return new TutorAnswer(
@@ -506,6 +514,8 @@ public static class AiSettingsStore
     public const string ExternalEndpointKey = "ai_external_endpoint";
     public const string ExternalModelKey = "ai_external_model";
     public const string ExternalKeyEncKey = "ai_external_key_enc";
+    public const string YouTubeApiKeyEncKey = "youtube_api_key_enc";
+    public const string LegacyYouTubeApiKeyKey = "youtube_api_key";
 
     private static readonly byte[] Entropy = "StudyOS.AiTutor.v1"u8.ToArray();
 
@@ -530,6 +540,53 @@ public static class AiSettingsStore
             INSERT INTO app_settings(key, value, updated_at) VALUES ($key, $value, CURRENT_TIMESTAMP)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP;
             """, ("$key", (object?)key), ("$value", value));
+    }
+
+    /// <summary>YouTube API anahtarını DPAPI ile şifreli ve atomik olarak saklar.</summary>
+    public static async Task SetYouTubeApiKeyAsync(EntityRepository repository, string? plainText)
+    {
+        var value = string.IsNullOrWhiteSpace(plainText) ? string.Empty : Protect(plainText.Trim());
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+            await SetAsync(db, YouTubeApiKeyEncKey, value);
+            // Eski düz metin anahtarı tamamen temizlenir.
+            await SetAsync(db, LegacyYouTubeApiKeyKey, string.Empty);
+        });
+    }
+
+    /// <summary>
+    /// Şifreli anahtarı çözer; eski düz metin kaydı varsa en iyi çabayla migrate eder.
+    /// DPAPI kullanılamıyorsa mevcut anahtarı kullandırır ama yeni düz metin yazmaz.
+    /// </summary>
+    public static async Task<string?> GetYouTubeApiKeyAsync(EntityRepository repository)
+    {
+        var encrypted = await GetAsync(repository, YouTubeApiKeyEncKey);
+        var decrypted = Unprotect(encrypted);
+        if (!string.IsNullOrWhiteSpace(encrypted) && decrypted is null)
+        {
+            // Çözülemeyen şifreli kaydı "anahtar yok" gibi göstermek veya legacy
+            // değerle üzerine yazmak veri kaybı demek; açıkça bildirelim.
+            throw new InvalidOperationException(
+                "Kayıtlı YouTube API anahtarı bu cihazda/kullanıcıda çözülemedi. " +
+                "Yedek geri yüklemesi farklı bir Windows kullanıcısıyla yapılmış olabilir. Anahtarı yeniden girin.");
+        }
+        var legacy = await GetAsync(repository, LegacyYouTubeApiKeyKey);
+
+        if (!string.IsNullOrWhiteSpace(decrypted))
+        {
+            if (!string.IsNullOrWhiteSpace(legacy))
+            {
+                try { await SetYouTubeApiKeyAsync(repository, decrypted); }
+                catch { /* Eski anahtarı kullanmaya devam et; şifreleme sonra yeniden denenebilir. */ }
+            }
+            return decrypted;
+        }
+
+        if (string.IsNullOrWhiteSpace(legacy)) return null;
+        var legacyValue = legacy.Trim();
+        try { await SetYouTubeApiKeyAsync(repository, legacyValue); }
+        catch { /* DPAPI yoksa legacy değeri okunabilir kalır. */ }
+        return legacyValue;
     }
 
     public static string Protect(string plain)

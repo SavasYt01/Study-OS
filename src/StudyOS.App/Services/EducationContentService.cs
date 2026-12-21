@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services.Learning;
@@ -290,6 +291,13 @@ public sealed class EducationContentService(EntityRepository repository)
         return ["Tümü", .. rows.Select(r => r.Text("topic") ?? "")];
     }
 
+    public async Task<ResourceItem?> GetResourceByIdAsync(long resourceId)
+    {
+        var rows = await repository.QueryAsync(
+            ResourceSelect + "\nWHERE r.id = $id;", ("$id", resourceId));
+        return rows.Count == 0 ? null : MapResource(rows[0]);
+    }
+
     public async Task<IReadOnlyList<ResourceItem>> GetResourcesAsync(ResourceFilter filter)
     {
         var conditions = new List<string>();
@@ -441,6 +449,36 @@ public sealed class EducationContentService(EntityRepository repository)
                 VALUES ($key, $content, CURRENT_TIMESTAMP)
                 ON CONFLICT(topic_key) DO UPDATE SET
                     content = excluded.content, updated_at = CURRENT_TIMESTAMP;
+                """,
+                ("$key", topicKey), ("$content", content));
+            await EnsureProgressAsync(db, topicKey);
+            await db.ExecuteAsync(
+                "UPDATE topic_progress SET status = CASE WHEN status = 'not_started' THEN 'in_progress' ELSE status END, updated_at = CURRENT_TIMESTAMP WHERE topic_key = $key;",
+                ("$key", topicKey));
+        });
+    }
+
+    /// <summary>
+    /// Onaylanan kaynak materyalini mevcut konu notuna ekler. Kullanıcı notunu
+    /// veya önceki onayları ezmez; boş notta doğrudan yazar.
+    /// </summary>
+    public async Task AppendNoteAsync(string topicKey, string content)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey)) throw new ArgumentException("Konu anahtarı boş olamaz.", nameof(topicKey));
+        if (string.IsNullOrWhiteSpace(content)) throw new ArgumentException("Not içeriği boş olamaz.", nameof(content));
+
+        await repository.ExecuteInTransactionAsync(async db =>
+        {
+            await db.ExecuteAsync(
+                """
+                INSERT INTO content_topic_notes (topic_key, content, updated_at)
+                VALUES ($key, $content, CURRENT_TIMESTAMP)
+                ON CONFLICT(topic_key) DO UPDATE SET
+                    content = CASE
+                        WHEN content_topic_notes.content = '' THEN excluded.content
+                        ELSE content_topic_notes.content || char(10) || char(10) || excluded.content
+                    END,
+                    updated_at = CURRENT_TIMESTAMP;
                 """,
                 ("$key", topicKey), ("$content", content));
             await EnsureProgressAsync(db, topicKey);
@@ -687,7 +725,7 @@ public sealed class EducationContentService(EntityRepository repository)
                    NULL AS answer
             FROM legacy_review_schedule s
             JOIN question_errors e ON e.id = s.source_id
-            WHERE s.source_table = 'question_errors' AND s.due_at <= CURRENT_TIMESTAMP
+            WHERE s.source_table = 'question_errors' AND s.due_at <= datetime('now', 'localtime')
               AND NOT EXISTS (
                   SELECT 1 FROM question_error_review_links l
                   WHERE l.question_error_id = e.id AND l.review_item_key IS NOT NULL)
@@ -711,7 +749,7 @@ public sealed class EducationContentService(EntityRepository repository)
                    f.back AS answer
             FROM legacy_review_schedule s
             JOIN flashcards f ON f.id = s.source_id
-            WHERE s.source_table = 'flashcards' AND s.due_at <= CURRENT_TIMESTAMP
+            WHERE s.source_table = 'flashcards' AND s.due_at <= datetime('now', 'localtime')
 
             UNION ALL
 
@@ -850,7 +888,8 @@ public sealed class EducationContentService(EntityRepository repository)
             if (rows.Count == 0) throw new InvalidOperationException("Tekrar kaydı bulunamadı.");
 
             (interval, _) = ReviewSchedulingService.Schedule(quality, 0);
-            var due = DateTime.UtcNow.AddDays(interval).ToString("yyyy-MM-dd HH:mm:ss");
+            // legacy_review_schedule ve kaynak tabloları yerel saat standardını kullanır.
+            var due = DateTime.Now.AddDays(interval).ToString("yyyy-MM-dd HH:mm:ss");
             await db.ExecuteAsync(
                 """
                 UPDATE legacy_review_schedule SET is_open = CASE WHEN $quality = 0 THEN 1 ELSE 0 END,
@@ -1150,7 +1189,7 @@ public sealed class EducationContentService(EntityRepository repository)
                     content_topic_key = COALESCE(content_topic_key, $contentKey),
                     subject_id = COALESCE(subject_id, $subjectId),
                     topic_id = COALESCE(topic_id, $topicId),
-                    next_review_at = datetime('now', '+1 day'),
+                    next_review_at = datetime('now', 'localtime', '+1 day'),
                     review_interval_days = 1, is_mastered = 0
                 WHERE id IN ({placeholders});
                 """,
@@ -1168,7 +1207,7 @@ public sealed class EducationContentService(EntityRepository repository)
             ["content_topic_key"] = NullIfBlank(contentTopicKey),
             ["subject_id"] = subjectId is long resolvedSubject ? resolvedSubject : DBNull.Value,
             ["topic_id"] = topicId is long resolvedTopic ? resolvedTopic : DBNull.Value,
-            ["next_review_at"] = DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss"),
+            ["next_review_at"] = DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss"),
             ["review_interval_days"] = 1,
             ["is_mastered"] = 0
         });
@@ -1291,13 +1330,15 @@ public sealed class EducationContentService(EntityRepository repository)
             ("$key", itemKey));
         if (rows.Count == 0) return;
         var interval = Convert.ToInt32(rows[0].Number("interval_days"));
-        var due = rows[0].Text("due_at") ?? "";
+        var dueUtc = rows[0].Text("due_at") ?? "";
+        // learning_review_items UTC; question_errors.next_review_at yerel saat standardındadır.
+        var dueLocal = ToLocalText(dueUtc);
         var ids = await FindQuestionErrorIdsAsync(
             db, QuestionIdFromItemKey(itemKey), itemKey, rows[0].Text("prompt") ?? "");
         if (ids.Count == 0) return;
         var (placeholders, parameters) = BuildInClause(ids);
         var all = parameters.ToList();
-        all.Add(("$due", due));
+        all.Add(("$due", dueLocal));
         all.Add(("$interval", interval));
         await db.ExecuteAsync(
             $"""
@@ -1306,6 +1347,17 @@ public sealed class EducationContentService(EntityRepository repository)
             WHERE id IN ({placeholders});
             """,
             all.ToArray());
+    }
+
+    private static string ToLocalText(string utcDueText)
+    {
+        if (DateTime.TryParse(
+                utcDueText, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var utc))
+        {
+            return utc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        }
+        return utcDueText;
     }
 
     private static LearningReviewItem MapReviewItem(EntityRow row) => new(
@@ -1395,5 +1447,12 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Text("notes") ?? "",
         row.Number("is_favorite") != 0,
         Convert.ToInt32(row.Number("open_count")),
-        row.Number("is_watched") != 0);
+        row.Number("is_watched") != 0,
+        string.IsNullOrWhiteSpace(row.Text("license_url")) ? null : row.Text("license_url"),
+        string.IsNullOrWhiteSpace(row.Text("content_hash")) ? null : row.Text("content_hash"),
+        row.Values.ContainsKey("storage_allowed") ? row.Number("storage_allowed") != 0 : null,
+        row.Values.ContainsKey("redistribution_allowed") ? row.Number("redistribution_allowed") != 0 : null,
+        string.IsNullOrWhiteSpace(row.Text("provider_id")) ? null : row.Text("provider_id"),
+        string.IsNullOrWhiteSpace(row.Text("capabilities")) ? null : row.Text("capabilities"),
+        string.IsNullOrWhiteSpace(row.Text("license_confirmed_at")) ? null : row.Text("license_confirmed_at"));
 }

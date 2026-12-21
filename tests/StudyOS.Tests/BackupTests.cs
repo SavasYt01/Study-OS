@@ -234,13 +234,21 @@ public class BackupTests
         var storage = new AttachmentStorageService(attachmentsDir);
         var entities = new EntityRepository(temp.Context);
         var wrongService = new WrongQuestionService(entities, storage);
+        var sourceDir = Path.Combine(temp.DirectoryPath, "source");
+        Directory.CreateDirectory(sourceDir);
+        var image = AttachmentStorageTests.WriteSamplePng(Path.Combine(sourceDir, "question.png"));
 
         var id = await wrongService.CreateAsync(new WrongQuestionDraft(
             "B15 sorusu", null, null, "Dikkat hatası", "Not",
-            WrongQuestionMetadata.Normal, null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), 1, false));
+            WrongQuestionMetadata.Normal, null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), 1, false), image);
 
         var backupService = new BackupService(temp.Context);
         var goodZip = await backupService.CreateFullBackupAsync(temp.BackupDirectory, storage);
+        var relativeAttachment = Assert.Single(storage.ListRelativeFiles());
+        var currentAttachment = Path.Combine(
+            storage.RootDirectory, relativeAttachment.Replace('/', Path.DirectorySeparatorChar));
+        var currentBytes = new byte[] { 1, 2, 3, 4, 5 };
+        await File.WriteAllBytesAsync(currentAttachment, currentBytes);
 
         // Geçersiz (daha yeni sürümlü) bir DB içeren ZIP üret: iyi zip'i kopyala,
         // içindeki database.db'yi boz ve manifest sürümünü yükselt.
@@ -262,6 +270,8 @@ public class BackupTests
         var after = await wrongService.GetAsync(id);
         Assert.NotNull(after);
         Assert.Equal(before!.QuestionText, after.QuestionText);
+        Assert.True(System.Linq.Enumerable.SequenceEqual(currentBytes, await File.ReadAllBytesAsync(currentAttachment)),
+            "DB restore başarısız olduğunda mevcut ek dosya da korunmalıdır.");
     }
 
     private sealed class AcceptingConfirmation : IDeleteConfirmation
@@ -308,6 +318,68 @@ public class BackupTests
         {
             if (File.Exists(sourcePath + suffix)) File.Delete(sourcePath + suffix);
         }
+    }
+
+    [Fact]
+    public async Task ZipRestore_ReportsAttachmentsNotReferencedByRestoredDatabase()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var attachmentsDir = Path.Combine(temp.DirectoryPath, "attachments");
+        var sourceDir = Path.Combine(temp.DirectoryPath, "src");
+        Directory.CreateDirectory(sourceDir);
+
+        var entities = new EntityRepository(temp.Context);
+        var storage = new AttachmentStorageService(attachmentsDir);
+        var wrongService = new WrongQuestionService(entities, storage);
+        var img = AttachmentStorageTests.WriteSamplePng(Path.Combine(sourceDir, "q.png"));
+        await wrongService.CreateAsync(new WrongQuestionDraft(
+            "Referanslı soru", null, null, "Dikkat hatası", "Not",
+            WrongQuestionMetadata.Normal, null, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), 1, false),
+            img);
+
+        var backupService = new BackupService(temp.Context);
+        var zipPath = await backupService.CreateFullBackupAsync(temp.BackupDirectory, storage);
+
+        // ZIP'e, manifestte listeli ama geri yüklenecek DB'de referansı olmayan
+        // eski (yetim) bir ek ekle.
+        var jsonOptions = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web)
+        {
+            WriteIndented = true
+        };
+        var staleBytes = new byte[] { 9, 8, 7, 6 };
+        var staleHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(staleBytes));
+        using (var archive = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            var staleEntry = archive.CreateEntry("attachments/stale/old.png");
+            await using (var staleStream = staleEntry.Open())
+            {
+                await staleStream.WriteAsync(staleBytes);
+            }
+
+            var manifestEntry = archive.GetEntry("manifest.json")!;
+            BackupManifest manifest;
+            await using (var manifestStream = manifestEntry.Open())
+            {
+                manifest = (await System.Text.Json.JsonSerializer.DeserializeAsync<BackupManifest>(
+                    manifestStream, jsonOptions))!;
+            }
+            var updated = manifest with
+            {
+                Attachments = manifest.Attachments.Concat(
+                    new[] { new BackupAttachmentEntry("stale/old.png", staleBytes.Length, staleHash) }).ToArray()
+            };
+            manifestEntry.Delete();
+            var newManifestEntry = archive.CreateEntry("manifest.json");
+            await using var writer = new StreamWriter(newManifestEntry.Open());
+            await writer.WriteAsync(System.Text.Json.JsonSerializer.Serialize(updated, jsonOptions));
+        }
+
+        var report = await backupService.RestoreWithReportAsync(zipPath, storage);
+        Assert.Equal(2, report.RestoredAttachments);
+        Assert.Empty(report.MissingAttachments);
+        var unreferenced = Assert.Single(report.UnreferencedAttachments);
+        Assert.Equal("stale/old.png", unreferenced);
     }
 
     private static async Task<object?> ScalarAsync(SqliteConnection connection, string sql)

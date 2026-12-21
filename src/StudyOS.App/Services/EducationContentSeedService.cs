@@ -57,15 +57,25 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                     ["resource_type"] = resource.ResourceType,
                     ["access_type"] = resource.AccessType,
                     ["requires_login"] = resource.RequiresLogin ? 1 : 0,
-                    ["license_type"] = resource.LicenseType,
+                    ["license_type"] = SourceLicensePolicy.NormalizeLicenseType(resource.LicenseType),
                     ["attribution"] = resource.Attribution,
                     ["content_mode"] = resource.ContentMode,
                     ["is_official"] = resource.IsOfficial ? 1 : 0,
                     ["last_verified_at"] = string.IsNullOrEmpty(resource.LastVerifiedAt) ? null : resource.LastVerifiedAt,
                     ["verification_status"] = resource.VerificationStatus,
                     ["notes"] = resource.Notes,
-                    ["sort_order"] = resource.SortOrder
-                });
+                    ["sort_order"] = resource.SortOrder,
+                    ["license_url"] = string.Empty,
+                    ["content_hash"] = string.Empty,
+                    ["storage_allowed"] = 0,
+                    ["redistribution_allowed"] = 0,
+                    ["provider_id"] = resource.Provider,
+                    ["capabilities"] = CapabilitiesFor(resource.ContentMode).ToString(),
+                    ["license_confirmed_at"] = null
+                }, preserveOnUpdate: [
+                    "license_url", "content_hash", "storage_allowed", "redistribution_allowed",
+                    "provider_id", "capabilities", "license_confirmed_at"
+                ]);
             }
 
             foreach (var topic in EducationContentCatalog.Topics)
@@ -548,8 +558,20 @@ public sealed class EducationContentSeedService(EntityRepository repository)
         }
     }
 
+    private static SourceCapabilities CapabilitiesFor(string contentMode) => contentMode switch
+    {
+        "OpenLicensedContent" => SourceCapabilities.OpenLicensedContent | SourceCapabilities.MetadataOnly,
+        "UserFileImport" => SourceCapabilities.UserFileImport | SourceCapabilities.PermissionRequired,
+        "OfficialEmbed" => SourceCapabilities.OfficialEmbed | SourceCapabilities.MetadataOnly,
+        _ => SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly
+    };
+
     private static async Task<int> UpsertAsync(
-        EntityRepository repository, string table, string key, IReadOnlyDictionary<string, object?> values)
+        EntityRepository repository,
+        string table,
+        string key,
+        IReadOnlyDictionary<string, object?> values,
+        IReadOnlyCollection<string>? preserveOnUpdate = null)
     {
         var existing = await repository.QueryAsync(
             $"SELECT id FROM {table} WHERE stable_key = $key;", ("$key", key));
@@ -559,7 +581,11 @@ public sealed class EducationContentSeedService(EntityRepository repository)
             return 1;
         }
 
-        await repository.UpdateAsync(table, existing[0].Id, values);
+        var updateValues = preserveOnUpdate is null
+            ? values
+            : values.Where(pair => !preserveOnUpdate.Contains(pair.Key))
+                .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+        await repository.UpdateAsync(table, existing[0].Id, updateValues);
         return 0;
     }
 }

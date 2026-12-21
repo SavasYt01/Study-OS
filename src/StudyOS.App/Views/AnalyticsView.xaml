@@ -597,7 +597,19 @@
                                 </controls:EmptyState.Visibility>
                             </controls:EmptyState>
 
-                            <ItemsControl ItemsSource="{Binding Drafts}">
+                            <TextBox Text="{Binding DraftEditBody, UpdateSourceTrigger=PropertyChanged}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110"
+                                     Margin="{StaticResource SpacingBottom8}"
+                                     Visibility="{Binding HasDrafts, Converter={StaticResource BoolToVisibility}}"
+                                     AutomationProperties.AutomationId="MaterialDraftEditor" />
+                            <Button Content="Düzenlemeyi kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Command="{Binding SaveDraftEditCommand}" Margin="{StaticResource SpacingBottom8}"
+                                    Visibility="{Binding HasDrafts, Converter={StaticResource BoolToVisibility}}"
+                                    AutomationProperties.AutomationId="MaterialDraftSaveEdit" />
+                            <ListBox ItemsSource="{Binding Drafts}"
+                                     SelectedItem="{Binding SelectedDraft}"
+                                     SelectionMode="Single"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <Border BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,0,0,1"
@@ -618,11 +630,19 @@
                                                     <Run Text=" · Kaynak: " /><Run Text="{Binding SourceLabel, Mode=OneWay}" />
                                                     <Run Text=" · Bağlı konu: " /><Run Text="{Binding TopicKey, Mode=OneWay}" />
                                                 </TextBlock>
+                                                <TextBlock FontSize="{StaticResource FontSizeSmall}"
+                                                           Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap"
+                                                           Margin="0,4,0,0">
+                                                    <Run Text="Lisans: " /><Run Text="{Binding LicenseType, Mode=OneWay}" />
+                                                    <Run Text=" · Üretici: " /><Run Text="{Binding GenerationProvider, Mode=OneWay}" />
+                                                    <Run Text=" · Durum: " /><Run Text="{Binding GenerationStatus, Mode=OneWay}" />
+                                                    <Run Text=" · Güvenlik: " /><Run Text="{Binding SecurityStatus, Mode=OneWay}" />
+                                                </TextBlock>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            </ListBox>
                         </StackPanel>
                     </controls:SectionCard.InnerContent>
                 </controls:SectionCard>

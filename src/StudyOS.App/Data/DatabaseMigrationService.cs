@@ -4,10 +4,10 @@ using Microsoft.Data.Sqlite;
 namespace StudyOS.App.Data;
 
 /// <summary>
-/// Eski veritabanını yıkıcı olmadan güncel sürüme taşır. Mevcut dosyaya asla
-/// DROP / DELETE / ALTER uygulanmaz; önce bütünlük kontrolü yapılır, doğrulanmış
-/// bir yedek alınır, eklemeli şema transaction içinde kurulur ve gerekirse dosya
-/// File.Replace ile atomik olarak değiştirilir.
+/// Eski veritabanını koruyucu yedek ve transaction ile güncel sürüme taşır.
+/// Bazı migration'lar eklemeli ALTER, bazıları kontrollü tablo rebuild içerir.
+/// Önce bütünlük kontrolü ve doğrulanmış yedek alınır; gerekirse dosya
+/// File.Replace ile atomik olarak değiştirilir ve hata durumunda geri alınır.
 /// </summary>
 public sealed class DatabaseMigrationService
 {
@@ -75,15 +75,15 @@ public sealed class DatabaseMigrationService
 
         var sourceCounts = await SnapshotVersionOneCountsAsync(context, cancellationToken);
         // Bu kontrol yalnızca v0/v1 rebuild yolunda anlamlıdır. v2+ yolları
-        // eklemeli migration kullanır; zaten var olan v2+ tabloları beklenir.
+        // koruyucu yedek ve transaction kullanır; sonraki script'ler ALTER/rebuild içerebilir.
         if (existingVersion <= DatabaseSchema.Version1)
         {
             await VerifySourceIsVersionOneAsync(context, cancellationToken);
         }
 
-        // v2–v10 -> güncel sürüm yalnızca eklemeli CREATE içerir; dosya değişimi
-        // gerekmeden doğrulanmış yedek alıp tek transaction içinde uygulanır. Mevcut
-        // tablolara DROP/ALTER uygulanmaz; kullanıcı verileri yerinde kalır.
+        // v2+ -> güncel sürüm: doğrulanmış yedek alınıp script'ler tek transaction
+        // içinde uygulanır. Later sürümler ALTER/rebuild içerebilir; şema ve satır
+        // sayımı doğrulamaları veri bütünlüğünü denetler.
         if (existingVersion >= DatabaseSchema.Version2 && existingVersion < DatabaseSchema.CurrentVersion)
         {
             await UpgradeInPlaceSafelyAsync(
@@ -401,6 +401,7 @@ public sealed class DatabaseMigrationService
         if (existingVersion < DatabaseSchema.Version34) scripts.Add(DatabaseSchema.Version34Script);
         if (existingVersion < DatabaseSchema.Version35) scripts.Add(DatabaseSchema.Version35Script);
         if (existingVersion < DatabaseSchema.Version36) scripts.Add(DatabaseSchema.Version36Script);
+        if (existingVersion < DatabaseSchema.Version37) scripts.Add(DatabaseSchema.Version37Script);
         return scripts;
     }
 

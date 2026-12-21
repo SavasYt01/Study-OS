@@ -163,7 +163,14 @@ public sealed record ResourceItem(
     string Notes,
     bool IsFavorite,
     int OpenCount,
-    bool IsWatched)
+    bool IsWatched,
+    string? LicenseUrl = null,
+    string? ContentHash = null,
+    bool? StorageAllowed = null,
+    bool? RedistributionAllowed = null,
+    string? ProviderId = null,
+    string? Capabilities = null,
+    string? LicenseConfirmedAt = null)
 {
     public string AccessLabel => AccessType switch
     {

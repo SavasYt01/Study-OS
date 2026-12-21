@@ -179,6 +179,7 @@ public sealed class BackupService
         var extractRoot = Path.Combine(
             Path.GetTempPath(), "studyos_restore_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(extractRoot);
+        var attachmentJournal = new AttachmentRestoreJournal();
         try
         {
             var fullExtractRoot = Path.GetFullPath(extractRoot) + Path.DirectorySeparatorChar;
@@ -214,19 +215,22 @@ public sealed class BackupService
                 : Path.Combine(extractRoot, "database.db");
             if (!dbCandidate.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(dbCandidate))
             {
-                dbCandidate = Directory.GetFiles(extractRoot, "*.db", SearchOption.TopDirectoryOnly)
-                    .FirstOrDefault() ?? throw new InvalidOperationException("Yedek paketinde veritabanı dosyası bulunamadı.");
+                var dbCandidates = Directory.GetFiles(extractRoot, "*.db", SearchOption.TopDirectoryOnly);
+                dbCandidate = dbCandidates.Length switch
+                {
+                    0 => throw new InvalidOperationException("Yedek paketinde veritabanı dosyası bulunamadı."),
+                    1 => dbCandidates[0],
+                    _ => throw new InvalidOperationException(
+                        "Yedek paketinde birden fazla veritabanı adayı var; manifest.json eksik veya bozuk olabilir. Geri yükleme durduruldu.")
+                };
             }
 
-            // Restore sırası bilinçli olarak: ek dosyalar ÖNCE, veritabanı EN SON.
-            // Dosya sistemi + SQLite tek atomik işlem olmadığından en riskli adım
-            // en sona alınır: DB değişimi başarısız olursa kendi rollback zinciri
-            // (koruyucu yedek + File.Replace geri dönüşü) eski veriyi korur ve
-            // güncellenmiş ek dosyalar yalnızca "fazla dosya" bırakır (zararsız);
-            // tersi sıralamada ise yarıda kalan restore DB'yi yeni yapar ama ekleri
-            // eksik bırakır (veri kaybı hissi).
+            // Ek dosyalar DB'den önce güncellenir; AttachmentRestoreJournal sayesinde
+            // herhangi bir hata durumunda önceki ek dosyalar da geri alınır.
+            // Eksik ek kontrolü hedef DB değil, geri yüklenecek DB üzerinden yapılır.
 
             var restoredCount = 0;
+            var restoredRelativePaths = new List<string>();
             var missing = new List<string>();
             var attachmentsExtractDir = Path.Combine(extractRoot, "attachments");
             if (manifest is not null)
@@ -250,7 +254,9 @@ public sealed class BackupService
                         continue;
                     }
 
-                    CopyAttachmentSafe(storage, entry.RelativePath, source);
+                    var destination = attachmentJournal.Prepare(storage, entry.RelativePath);
+                    File.Copy(source, destination, overwrite: true);
+                    restoredRelativePaths.Add(entry.RelativePath);
                     restoredCount++;
                 }
             }
@@ -259,12 +265,16 @@ public sealed class BackupService
                 foreach (var file in Directory.EnumerateFiles(attachmentsExtractDir, "*", SearchOption.AllDirectories))
                 {
                     var relative = Path.GetRelativePath(attachmentsExtractDir, file).Replace('\\', '/');
-                    CopyAttachmentSafe(storage, relative, file);
+                    var destination = attachmentJournal.Prepare(storage, relative);
+                    File.Copy(file, destination, overwrite: true);
+                    restoredRelativePaths.Add(relative);
                     restoredCount++;
                 }
             }
 
-            var missingInDb = await FindMissingDatabaseAttachmentsAsync(storage, cancellationToken);
+            var restoreContext = new DatabaseContext(dbCandidate);
+            var missingInDb = await FindMissingDatabaseAttachmentsAsync(
+                restoreContext, storage, cancellationToken);
             foreach (var item in missingInDb)
             {
                 if (!missing.Contains(item, StringComparer.OrdinalIgnoreCase))
@@ -273,14 +283,38 @@ public sealed class BackupService
                 }
             }
 
+            // Paketten geri gelen eklerin DB'de gerçekten referanslı olup olmadığını
+            // raporla; referanssız (eski/yetim) ekler sessizce saklanmasın.
+            var referencedPaths = await GetReferencedAttachmentPathsAsync(restoreContext, cancellationToken);
+            var referencedSet = new HashSet<string>(
+                referencedPaths.Select(NormalizeRelativePath), StringComparer.OrdinalIgnoreCase);
+            var unreferenced = restoredRelativePaths
+                .Where(path => !referencedSet.Contains(NormalizeRelativePath(path)))
+                .ToArray();
+
             // En riskli adım en sonda: DB değişimi başarısız olursa kendi rollback
             // zinciri eski veritabanını korur (bkz. yukarıdaki sıra açıklaması).
             await RestoreDatabaseFileAsync(dbCandidate, cancellationToken);
 
-            return new BackupRestoreReport(zipPath, restoredCount, missing, []);
+            return new BackupRestoreReport(zipPath, restoredCount, missing, unreferenced);
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                attachmentJournal.Rollback();
+            }
+            catch (Exception rollbackException)
+            {
+                throw new InvalidOperationException(
+                    $"Geri yükleme başarısız oldu ve ek dosyalar geri alınamadı. Özgün hata: {exception.Message} | Geri alma hatası: {rollbackException.Message}",
+                    new AggregateException(exception, rollbackException));
+            }
+            throw;
         }
         finally
         {
+            attachmentJournal.Cleanup();
             if (Directory.Exists(extractRoot))
             {
                 try { Directory.Delete(extractRoot, recursive: true); }
@@ -289,7 +323,83 @@ public sealed class BackupService
         }
     }
 
-    private static void CopyAttachmentSafe(AttachmentStorageService storage, string relativePath, string sourceFile)
+    private sealed class AttachmentRestoreJournal
+    {
+        private sealed record Entry(string DestinationPath, string? BackupPath);
+
+        private readonly string _backupRoot = Path.Combine(
+            Path.GetTempPath(), "studyos_restore_attachments_" + Guid.NewGuid().ToString("N"));
+        private readonly List<Entry> _entries = [];
+        private bool _rollbackFailed;
+
+        public AttachmentRestoreJournal() => Directory.CreateDirectory(_backupRoot);
+
+        public string Prepare(AttachmentStorageService storage, string relativePath)
+        {
+            var destination = GetAttachmentDestination(storage, relativePath);
+            string? backupPath = null;
+            if (File.Exists(destination))
+            {
+                backupPath = Path.GetFullPath(Path.Combine(
+                    _backupRoot, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+                Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
+                File.Copy(destination, backupPath, overwrite: false);
+            }
+
+            // Kopyalama başarısız olsa bile bu giriş rollback listesine eklenir;
+            // kısmen yazılmış yeni dosya da temizlenebilir.
+            _entries.Add(new Entry(destination, backupPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            return destination;
+        }
+
+        public void Rollback()
+        {
+            var errors = new List<Exception>();
+            for (var i = _entries.Count - 1; i >= 0; i--)
+            {
+                var entry = _entries[i];
+                try
+                {
+                    if (entry.BackupPath is null)
+                    {
+                        if (File.Exists(entry.DestinationPath)) File.Delete(entry.DestinationPath);
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(entry.DestinationPath)!);
+                        File.Copy(entry.BackupPath, entry.DestinationPath, overwrite: true);
+                    }
+                }
+                catch (Exception exception)
+                {
+                    _rollbackFailed = true;
+                    errors.Add(exception);
+                }
+            }
+
+            if (errors.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    "Bazı ek dosyalar geri alınamadı. Geçici geri alma kopyaları saklandı.",
+                    new AggregateException(errors));
+            }
+        }
+
+        public void Cleanup()
+        {
+            // Geri alma kısmen başarısızsa kanıt olarak yedek kopyayı bırakıyoruz.
+            if (_rollbackFailed) return;
+            try
+            {
+                if (Directory.Exists(_backupRoot)) Directory.Delete(_backupRoot, recursive: true);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    private static string GetAttachmentDestination(AttachmentStorageService storage, string relativePath)
     {
         var root = Path.GetFullPath(storage.RootDirectory);
         var destination = Path.GetFullPath(Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar)));
@@ -297,15 +407,27 @@ public sealed class BackupService
         {
             throw new InvalidOperationException("Ek dosya yolu kök dizinin dışına çıkamaz.");
         }
-        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        File.Copy(sourceFile, destination, overwrite: true);
+        return destination;
     }
 
-    private async Task<IReadOnlyList<string>> FindMissingDatabaseAttachmentsAsync(
-        AttachmentStorageService storage, CancellationToken cancellationToken)
+    private Task<IReadOnlyList<string>> FindMissingDatabaseAttachmentsAsync(
+        AttachmentStorageService storage, CancellationToken cancellationToken) =>
+        FindMissingDatabaseAttachmentsAsync(_context, storage, cancellationToken);
+
+    private static async Task<IReadOnlyList<string>> FindMissingDatabaseAttachmentsAsync(
+        DatabaseContext context, AttachmentStorageService storage, CancellationToken cancellationToken)
     {
-        var missing = new List<string>();
-        await using var connection = await _context.CreateConnectionAsync(cancellationToken);
+        var referenced = await GetReferencedAttachmentPathsAsync(context, cancellationToken);
+        return referenced.Where(path => !storage.Exists(path)).ToArray();
+    }
+
+    private static string NormalizeRelativePath(string path) => path.Replace('\\', '/');
+
+    private static async Task<IReadOnlyList<string>> GetReferencedAttachmentPathsAsync(
+        DatabaseContext context, CancellationToken cancellationToken)
+    {
+        var paths = new List<string>();
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT image_path AS p FROM question_errors WHERE image_path IS NOT NULL AND trim(image_path) <> ''
@@ -315,13 +437,9 @@ public sealed class BackupService
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            var path = reader.GetString(0);
-            if (!storage.Exists(path))
-            {
-                missing.Add(path);
-            }
+            paths.Add(reader.GetString(0));
         }
-        return missing;
+        return paths;
     }
 
     private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)

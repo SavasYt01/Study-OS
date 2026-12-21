@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** (bu commit) — Faz 10–21 tamamlandı; şema v36, 766 test
+- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — Faz 22/P22-01 uygulandı; şema v37, 787 test
 - **Önceki:** `7c64ac3` — "Faz 19 teslimi: İngilizce 2.0"
-- **Şema:** v36
-- **Test:** 766/766 (Debug + Release, 0 hata, 0 uyarı)
+- **Şema:** v37
+- **Test:** 787/787 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -30,6 +30,24 @@
 | 21 | TYT/AYT 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +37 | Önkoşul modeli, ölçme-first placement, adım adım çözüm koçu, wrong-book analizi, v34; `Phase21*Tests` |
 | 19 | English 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +17 | A1 müfredat çapası, beceri panosu/ayrımı, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog, v35; `Phase19EnglishTests` |
 | 20 | Yazılım 2.0 | **COMPLETED** | 0 uyarı / 0 hata | +10 | Rota/önkoşul katmanı (P20-01), kod koçu incele/açıkla/ipucu (P20-02), aşamalı analiz statik→Roslyn (P20-03), v36; `Phase20SoftwareTests`; P20-04 kod çalıştırma ertelendi (kullanıcı kararı) |
+| 22 | Eğitim Kaynakları Ekosistemi — P22-01 | **P22-01 COMPLETED; P22-02+ PENDING** | 0 uyarı / 0 hata | 787/787 Release | Ortak provider/registry, kaynak/lisans izi, PDF sayfa citation’ları, AI taslağı/onayı, prompt-injection ve AI öğretmen bağlamı; v37 |
+
+### Faz 22 / P22-01 kanıtı (2026-12-21)
+
+| Kontrol | Sonuç |
+|---|---|
+| Debug build | 0 hata, 0 uyarı |
+| Release build | 0 hata, 0 uyarı |
+| Tam Release test paketi | **787/787** |
+| Şema | v37; eski resource/draft satırları korunur, bilinmeyen lisans `Unknown`, izinler fail-closed |
+| Yeni test dosyası | `Phase22ContentProviderTests` (15 test) |
+| Kapsam dışı | OCR, P22-02+ resmî API/site katalogları ve toplu scraping |
+
+- **P22-01:** `IEducationSourceProvider` + capability flags + registry; provider hatası izole edilir, health SQLite’da tutulur.
+- **Kaynak izi:** `resource_catalog` lisans URL/hash/permission/provider/capabilities/lisans onayı; duplicate kontrolü transaction’dır.
+- **PDF:** sayfa referansları Markdown’da korunur, SHA-256 ve sayfa/citation kayıtları taslakla birlikte yazılır; OCR yok.
+- **Taslak → onay:** pending draft, kullanıcı düzenlemesi, güvenlik bloğu, append-only konu notu; onaylanmadan AI öğretmen bağlamı değişmez.
+- **AI:** yapılandırılmış sağlayıcı kullanılabilir; harici AI için açık onay gerekir, citation/JSON doğrulanır, answer key doğrulanmamış etiketlenir.
 
 ### Faz 20 kanıtı (2026-12-21)
 

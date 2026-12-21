@@ -16,27 +16,34 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     private readonly PdfAnnotationService _annotations;
     private readonly WrongQuestionService _wrongQuestions;
     private readonly MaterialReviewService? _materialReview;
+    private readonly SourceMaterialDraftService? _sourceDrafts;
+    private SourceDraftPackage? _activeMaterialPackage;
+    private long? _savedDraftId;
     private readonly PdfTextExtractionService _pdfText = new();
     private readonly PdfMaterialAnalyzer _materialAnalyzer = new();
     private byte[]? _currentPagePngBytes;
     private string? _activeDocumentKey;
+    private PdfLibraryDocument? _pendingDocument;
+    private bool _hasPendingDocumentSelection;
 
     public PdfWorkspaceViewModel(
         IPdfDocumentRenderer renderer,
         PdfAnnotationService annotations,
         WrongQuestionService wrongQuestions,
         ModuleViewModel libraryModule,
-        MaterialReviewService? materialReview = null)
+        MaterialReviewService? materialReview = null,
+        SourceMaterialDraftService? sourceDrafts = null)
     {
         _renderer = renderer;
         _annotations = annotations;
         _wrongQuestions = wrongQuestions;
         _materialReview = materialReview;
+        _sourceDrafts = sourceDrafts;
         LibraryModule = libraryModule;
     }
 
     /// <summary>Faz 10: PDF'den üretilen materyal onaya kadar taslakta kalır.</summary>
-    public bool HasReviewFeature => _materialReview is not null;
+    public bool HasReviewFeature => _materialReview is not null || _sourceDrafts is not null;
 
     public ModuleViewModel LibraryModule { get; }
     public string Title => "Kütüphane ve PDF Çalışma Alanı";
@@ -49,7 +56,10 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     [ObservableProperty] private string? statusMessage;
     [ObservableProperty] private string? materialAnalysisMessage;
     [ObservableProperty] private string? materialAnalysisMarkdown;
+    [ObservableProperty] private string? suggestedTopicLabel;
     [ObservableProperty] private bool hasMaterialAnalysis;
+    /// <summary>Harici AI sağlayıcısına kaynak metni göndermek için açık kullanıcı onayı.</summary>
+    [ObservableProperty] private bool allowExternalAiForMaterial;
     public bool CanInteract => !IsBusy;
 
     public ObservableCollection<PdfLibraryDocument> PdfDocuments { get; } = [];
@@ -122,15 +132,26 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     {
         var key = value is null ? null : $"{value.LibraryItemId}:{value.FilePath}";
         if (string.Equals(_activeDocumentKey, key, StringComparison.Ordinal)) return;
-        _activeDocumentKey = key;
-        if (value is not null)
+        if (IsBusy)
         {
-            _ = RunGuardedAsync(() => OpenDocumentCoreAsync(value), "PDF açılamadı");
+            // Meşgul işlem sırasında gelen son seçimi kaybetme; işlem bitince aç.
+            _pendingDocument = value;
+            _hasPendingDocumentSelection = true;
+            return;
         }
-        else
+        _ = OpenDocumentSelectionAsync(value);
+    }
+
+    private async Task OpenDocumentSelectionAsync(PdfLibraryDocument? value)
+    {
+        _activeDocumentKey = value is null ? null : $"{value.LibraryItemId}:{value.FilePath}";
+        _activeMaterialPackage = null;
+        if (value is null)
         {
             ResetViewerState();
+            return;
         }
+        await RunGuardedAsync(() => OpenDocumentCoreAsync(value), "PDF açılamadı");
     }
 
     public Task LoadAsync() => RunGuardedAsync(LoadAllCoreAsync, "Kütüphane yüklenemedi");
@@ -471,9 +492,36 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         MaterialAnalysisMessage = "PDF metni çıkarılıyor ve analiz ediliyor…";
         HasMaterialAnalysis = false;
         MaterialAnalysisMarkdown = null;
+        SuggestedTopicLabel = null;
 
-        var extraction = await Task.Run(() => _pdfText.Extract(doc.FilePath));
-        var analysis = await Task.Run(() => _materialAnalyzer.Analyze(doc.Title, extraction));
+        _activeMaterialPackage = null;
+        _savedDraftId = null;
+        var draftRequest = new SourceDraftRequest(doc.Title, "PDF: " + doc.Title,
+            LibraryItemId: doc.LibraryItemId, AllowExternalAi: AllowExternalAiForMaterial);
+        PdfMaterialAnalysis analysis;
+        if (_sourceDrafts is not null)
+        {
+            var package = await _sourceDrafts.CreatePdfDraftAsync(doc.FilePath, draftRequest);
+            _activeMaterialPackage = package;
+            analysis = package.Analysis ?? throw new InvalidOperationException("PDF analiz sonucu eksik.");
+            MaterialAnalysisMarkdown = package.Body;
+        }
+        else
+        {
+            var extraction = await Task.Run(() => _pdfText.Extract(doc.FilePath));
+            analysis = await Task.Run(() => _materialAnalyzer.Analyze(doc.Title, extraction));
+            MaterialAnalysisMarkdown = StudyMaterialGenerator.ToMarkdown(analysis.Material);
+        }
+
+        if (_sourceDrafts is not null)
+        {
+            var suggestions = await _sourceDrafts.SuggestTopicsAsync(draftRequest, analysis.Material.Summary);
+            if (suggestions.Count > 0)
+            {
+                SuggestedTopicLabel = "Önerilen konu (onay ekranından değiştirilebilir): " +
+                                      string.Join(" · ", suggestions.Take(2).Select(suggestion => suggestion.TopicTitle));
+            }
+        }
 
         if (analysis.IsScanned)
         {
@@ -496,7 +544,15 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
             $"Analiz tamamlandı: {analysis.TextPages}/{analysis.TotalPages} sayfadan metin çıkarıldı; " +
             $"{headingInfo}; {formulaInfo}. Özet ve kartlar aşağıdaki kopyala düğmesiyle Markdown olarak alınabilir. " +
             GeneratedStudyMaterial.DisclaimerLabel;
-        MaterialAnalysisMarkdown = StudyMaterialGenerator.ToMarkdown(analysis.Material);
+        MaterialAnalysisMarkdown ??= StudyMaterialGenerator.ToMarkdown(analysis.Material);
+        if (_activeMaterialPackage is { } statusPackage && statusPackage.GenerationStatus != "rule_based")
+        {
+            MaterialAnalysisMessage += $" Üretici durumu: {statusPackage.GenerationStatus}.";
+            if (!string.IsNullOrWhiteSpace(statusPackage.GenerationNote))
+            {
+                MaterialAnalysisMessage += " " + statusPackage.GenerationNote;
+            }
+        }
         HasMaterialAnalysis = true;
     }, "PDF materyali üretilemedi");
 
@@ -519,7 +575,7 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasReviewFeature))]
     private async Task SaveMaterialDraftAsync()
     {
-        if (_materialReview is null) return;
+        if (_materialReview is null && _sourceDrafts is null) return;
         if (string.IsNullOrWhiteSpace(MaterialAnalysisMarkdown))
         {
             MaterialAnalysisMessage = "Önce 'Materyal üret' ile içerik oluştur; son üretilen içerik taslak olarak kaydedilir.";
@@ -527,8 +583,33 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         }
         try
         {
+            if (_savedDraftId is { } existingId)
+            {
+                if (_materialReview is null)
+                {
+                    StatusMessage = $"Taslak #{existingId} zaten kaydedildi; tekrar kayıt oluşturulmadı. Onay için İçerik Analiz sekmesini kullan.";
+                    return;
+                }
+                await _materialReview.UpdateDraftAsync(existingId, MaterialAnalysisMarkdown);
+                StatusMessage = $"Taslak #{existingId} güncellendi; yeni taslak oluşturulmadı.";
+                return;
+            }
+
+            if (_sourceDrafts is not null)
+            {
+                if (_activeMaterialPackage is null)
+                {
+                    throw new InvalidOperationException("Kaynak izli taslak için önce PDF analizi yapılmalı.");
+                }
+                var sourceDraftId = await _sourceDrafts.SaveDraftAsync(_activeMaterialPackage);
+                _savedDraftId = sourceDraftId;
+                StatusMessage = $"Kaynak izli taslak kaydedildi (#{sourceDraftId}). Onaylanana kadar müfredata işlenmez.";
+                return;
+            }
+
             var title = SelectedDocument?.Title ?? "PDF materyali";
-            var id = await _materialReview.SaveDraftAsync("pdf", title, "PDF: " + title, MaterialAnalysisMarkdown);
+            var id = await _materialReview!.SaveDraftAsync("pdf", title, "PDF: " + title, MaterialAnalysisMarkdown);
+            _savedDraftId = id;
             StatusMessage = $"Taslak kaydedildi (#{id}). İçerik Analiz sekmesindeki onay akışına kadar kalıcı müfredat kaydı değildir.";
         }
         catch (Exception ex)
@@ -555,6 +636,13 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            if (_hasPendingDocumentSelection)
+            {
+                var pending = _pendingDocument;
+                _pendingDocument = null;
+                _hasPendingDocumentSelection = false;
+                _ = OpenDocumentSelectionAsync(pending);
+            }
         }
     }
 }

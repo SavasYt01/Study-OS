@@ -126,6 +126,14 @@ public sealed partial class AiTutorViewModel : ObservableObject
         SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
 
     [ObservableProperty] private string selectedProvider = ProviderOffline;
+    private bool _providerPreferenceLoaded;
+    private bool _providerSelectionTouched;
+    private bool _suppressProviderSelectionChange;
+
+    partial void OnSelectedProviderChanged(string value)
+    {
+        if (!_suppressProviderSelectionChange) _providerSelectionTouched = true;
+    }
 
     private string SelectedKind => SelectedProvider switch
     {
@@ -136,12 +144,15 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
     public bool CanAsk => !IsBusy && !string.IsNullOrWhiteSpace(Prompt);
     public bool CanEditPrompt => !IsBusy;
+    public bool CanNewChat => !IsBusy;
 
     partial void OnIsBusyChanged(bool value)
     {
         OnPropertyChanged(nameof(CanEditPrompt));
+        OnPropertyChanged(nameof(CanNewChat));
         AskCommand.NotifyCanExecuteChanged();
         CancelAskCommand.NotifyCanExecuteChanged();
+        NewChatCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnPromptChanged(string value)
@@ -155,6 +166,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     {
         if (IsBusy) return;
         ErrorMessage = null;
+        await EnsureProviderPreferenceLoadedAsync();
         IsBusy = true;
         try
         {
@@ -232,9 +244,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
     }
 
     /// <summary>Faz 18-D: "Yeni sohbet" — açık oturumu kapatır; sonraki soru yeni oturumda başlar.</summary>
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNewChat))]
     private async Task NewChatAsync()
     {
+        if (IsBusy) return;
         ErrorMessage = null;
         try
         {
@@ -309,8 +322,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private void StatusOrError(string? message) => ProviderStatusMessage = message ?? ProviderStatusMessage;
 
     [RelayCommand]
-    private async Task CheckProviderAsync()    {
+    private async Task CheckProviderAsync()
+    {
         ErrorMessage = null;
+        await EnsureProviderPreferenceLoadedAsync();
         var provider = await CreateProviderAsync(SelectedKind);
         var (available, message) = await provider.CheckAvailabilityAsync();
         ProviderStatusMessage = message;
@@ -662,7 +677,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     /// </summary>
     private async Task<bool> TryAnswerWithVideoSearchAsync(string question, CancellationToken token)
     {
-        var apiKey = await AiSettingsStore.GetAsync(_repository, "youtube_api_key");
+        var apiKey = await AiSettingsStore.GetYouTubeApiKeyAsync(_repository);
         var outcome = await new YouTubeService().SearchAsync(question, apiKey, token);
         if (!outcome.Succeeded)
         {
@@ -689,19 +704,36 @@ public sealed partial class AiTutorViewModel : ObservableObject
         await AiTutorProviderFactory.CreateAsync(_repository, kind);
 
     /// <summary>
-    /// Kayıtlı sağlayıcı tercihi app_settings'ten okunur; kayıt yoksa UI
-    /// seçimine göre davranılır. Tercih 'offline' ise çevrimdışı öğretmen
-    /// kullanılır.
+    /// Kayıtlı sağlayıcı tercihi ilk yüklemede UI seçimine aktarılır;
+    /// sonraki istekler güncel açılır menü seçimiyle aynı sağlayıcıyı kullanır.
     /// </summary>
     private async Task<string> ResolvePreferredKindAsync()
     {
+        await EnsureProviderPreferenceLoadedAsync();
+        return SelectedKind;
+    }
+
+    private async Task EnsureProviderPreferenceLoadedAsync()
+    {
+        if (_providerPreferenceLoaded) return;
+        _providerPreferenceLoaded = true;
         var stored = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ProviderKey);
-        return stored switch
+        if (_providerSelectionTouched) return;
+
+        _suppressProviderSelectionChange = true;
+        try
         {
-            OllamaTutorProvider.KindName or ExternalTutorProvider.KindName => stored,
-            OfflineTutorProvider.KindName => OfflineTutorProvider.KindName,
-            _ => SelectedKind
-        };
+            SelectedProvider = stored switch
+            {
+                OllamaTutorProvider.KindName => ProviderOllama,
+                ExternalTutorProvider.KindName => ProviderExternal,
+                _ => ProviderOffline
+            };
+        }
+        finally
+        {
+            _suppressProviderSelectionChange = false;
+        }
     }
 
     private async Task TryLogAsync(Exception exception, string source)

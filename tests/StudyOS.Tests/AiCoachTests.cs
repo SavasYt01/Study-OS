@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
+using StudyOS.App.Services.Integration;
 using StudyOS.App.ViewModels;
 using Xunit;
 
@@ -162,6 +164,28 @@ public class AiCoachTests : IDisposable
         Assert.Contains("Silinecek", vm.ProviderStatusMessage, StringComparison.OrdinalIgnoreCase);
         var rows = await _repository.QueryAsync("SELECT COUNT(*) AS n FROM ai_interactions;");
         Assert.Equal(0, Convert.ToInt32(rows[0].Number("n")));
+    }
+
+    [Fact]
+    public async Task Ask_UsesCurrentProviderSelection_NotStoredPreference()
+    {
+        await AiSettingsStore.SetAsync(
+            _repository, AiSettingsStore.ProviderKey, OllamaTutorProvider.KindName);
+        var requestedKinds = new List<string>();
+        var manager = new AiProviderManager(kind =>
+        {
+            requestedKinds.Add(kind);
+            return Task.FromResult<IAiTutorProvider>(new OfflineTutorProvider());
+        });
+        var viewModel = new AiTutorViewModel(_repository, manager: manager);
+        viewModel.SelectedProvider = "Harici sağlayıcı";
+        viewModel.Prompt = "Sağlayıcı seçimi testi";
+
+        await viewModel.AskCommand.ExecuteAsync(null);
+
+        Assert.Null(viewModel.ErrorMessage);
+        Assert.Contains(ExternalTutorProvider.KindName, requestedKinds);
+        Assert.DoesNotContain(OllamaTutorProvider.KindName, requestedKinds);
     }
 
     private sealed class AcceptingDeleteConfirmation : IDeleteConfirmation

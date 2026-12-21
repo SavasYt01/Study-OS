@@ -151,6 +151,29 @@ public class Phase10ContentCenterTests : IDisposable
     }
 
     [Fact]
+    public async Task ApproveAsync_RollsBackStatusNoteAndActivity_WhenActivityFails()
+    {
+        await SeedTopicAsync("track-rollback", "rollback-konu");
+        var id = await _review.SaveDraftAsync("text", "Rollback özeti", "TXT: kaynak", "Onay içeriği");
+        await _repository.ExecuteAsync(
+            """
+            CREATE TRIGGER fail_material_approval BEFORE INSERT ON learning_activities
+            WHEN NEW.activity_key LIKE 'material-approved:%'
+            BEGIN SELECT RAISE(ABORT, 'simulated activity failure'); END;
+            """);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => _review.ApproveAsync(id, "rollback-konu"));
+
+        Assert.Equal("pending", (await _review.GetAsync(id))!.Status);
+        Assert.Empty(await _repository.QueryAsync(
+            "SELECT content FROM content_topic_notes WHERE topic_key = $key;",
+            ("$key", "rollback-konu")));
+        Assert.Empty(await _repository.QueryAsync(
+            "SELECT activity_key FROM learning_activities WHERE activity_key = $key;",
+            ("$key", "material-approved:" + id)));
+    }
+
+    [Fact]
     public void LimitsNotice_DisclosesOcrAndSubtitleLimits()
     {
         Assert.Contains("OCR", MaterialReviewService.LimitsNotice, StringComparison.OrdinalIgnoreCase);

@@ -454,6 +454,28 @@ public class ModuleTests
                 field.Value));
     }
 
+    [Fact]
+    public async Task Selection_IsLockedWhileBusy_AndCanResumeAfterOperation()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var viewModel = new ModuleViewModel(
+            ModuleCatalog.All["subjects"], new EntityRepository(temp.Context));
+        var first = new ModuleItem { Id = 1, DisplayText = "Birinci" };
+        var second = new ModuleItem { Id = 2, DisplayText = "İkinci" };
+        viewModel.Items.Add(first);
+        viewModel.Items.Add(second);
+        viewModel.SelectedItem = first;
+
+        viewModel.IsBusy = true;
+        Assert.False(viewModel.TrySelectItem(second));
+        Assert.Same(first, viewModel.SelectedItem);
+
+        viewModel.IsBusy = false;
+        Assert.True(viewModel.TrySelectItem(second));
+        Assert.Same(second, viewModel.SelectedItem);
+    }
+
     private static void Set(ModuleViewModel viewModel, string key, string value)
     {
         viewModel.Fields.Single(f => f.Key == key).Value = value;

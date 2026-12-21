@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test
+- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — şema v37, 787 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## AI
@@ -70,6 +70,10 @@
   durum ayrı ayrı bildirilir; sahte boş sonuç döndürülmez.
 - Materyal üretimi (özet/kart/test) çıkarılan metne dayanır; kaynak yoksa üretmez.
 - Üretilen materyaller doğrudan müfredata girmez; kullanıcı onayından geçer (`material_drafts`).
+- **P22-01 OCR yok:** taranmış PDF sayfaları `ocr_required` olarak kalır; OCR ayrı, kullanıcı doğrulamasından geçen bir aşama olarak planlanmalıdır.
+- **P22-01 harici AI onayı:** PDF metni harici sağlayıcıya ancak kullanıcı açık checkbox’ı işaretlerse gönderilir; yerel Ollama için harici gönderim onayı istenmez.
+- **P22-01 prompt-injection heuristiği:** bilinen şüpheli kalıpları bloklar; heuristik tam bir güvenlik duvarı değildir. Kullanıcı onayı ve kaynak citation’ı yine gereklidir.
+- **P22-02+ pending:** Microsoft Learn/freeCodeCamp/YazBel/YouTube/OpenLibrary gibi yeni resmî API sağlayıcıları ve lise/dil/yazılım site katalogları bu çalışmada etkinleştirilmedi; doğrulanmamış scraping yazılmadı.
 
 ## Teknik
 

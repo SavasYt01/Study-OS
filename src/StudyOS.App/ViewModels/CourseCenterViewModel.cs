@@ -175,7 +175,8 @@ public sealed partial class CourseCenterViewModel : ObservableObject
     private async Task ReloadDetailAsync()
     {
         ErrorMessage = "";
-        if (SelectedCourse is null)
+        var courseId = SelectedCourse?.Id;
+        if (courseId is null)
         {
             Detail = null;
             return;
@@ -183,11 +184,15 @@ public sealed partial class CourseCenterViewModel : ObservableObject
 
         try
         {
-            Detail = await _service.GetCourseDetailAsync(SelectedCourse.Id);
+            var detail = await _service.GetCourseDetailAsync(courseId.Value);
+            // Kullanıcı bu arada başka bir ders seçtiyse eski sonucu uygulamayın.
+            if (SelectedCourse?.Id != courseId.Value) return;
+            Detail = detail;
             await LoadLibraryPdfsCoreAsync(quiet: true);
         }
         catch (Exception ex)
         {
+            if (SelectedCourse?.Id != courseId.Value) return;
             Detail = null;
             ErrorMessage = "Ders detayı yüklenemedi: " + ex.Message;
         }
@@ -234,9 +239,10 @@ public sealed partial class CourseCenterViewModel : ObservableObject
 
         try
         {
-            await _service.AddTopicAsync(Detail!.Id, NewTopicName, SelectedTopic!.Id);
+            var parentTopic = SelectedTopic!;
+            await _service.AddTopicAsync(Detail!.Id, NewTopicName, parentTopic.Id);
             NewTopicName = "";
-            StatusMessage = $"'{SelectedTopic.Name}' ünitesine konu eklendi.";
+            StatusMessage = $"'{parentTopic.Name}' ünitesine konu eklendi.";
             await ReloadDetailAsync();
         }
         catch (Exception ex)
@@ -249,12 +255,12 @@ public sealed partial class CourseCenterViewModel : ObservableObject
     private async Task SetTopicStatusAsync(string? status)
     {
         ClearMessages();
-        if (SelectedTopic is null || string.IsNullOrWhiteSpace(status)) return;
+        if (SelectedTopic is not { } topic || string.IsNullOrWhiteSpace(status)) return;
 
         try
         {
-            await _service.SetTopicStatusAsync(SelectedTopic.Id, status);
-            StatusMessage = $"Konu durumu güncellendi: {SelectedTopic.Name}";
+            await _service.SetTopicStatusAsync(topic.Id, status);
+            StatusMessage = $"Konu durumu güncellendi: {topic.Name}";
             await ReloadDetailAsync();
         }
         catch (Exception ex)
@@ -460,21 +466,28 @@ public sealed partial class CourseCenterViewModel : ObservableObject
         TopicTasks.Clear();
         TopicStats = null;
         OnPropertyChanged(nameof(HasTopicTasks));
-        if (SelectedTopic is null || Detail is null) return;
+        var topicId = SelectedTopic?.Id;
+        var detailId = Detail?.Id;
+        if (topicId is null || detailId is null) return;
 
         try
         {
-            var tasks = await _service.GetTopicTasksAsync(SelectedTopic.Id);
+            var tasks = await _service.GetTopicTasksAsync(topicId.Value);
+            // await sırasında seçim değiştiyse eski konuya ait veriyi uygulamayın.
+            if (SelectedTopic?.Id != topicId.Value || Detail?.Id != detailId.Value) return;
             foreach (var task in tasks)
             {
                 TopicTasks.Add(task);
             }
 
             OnPropertyChanged(nameof(HasTopicTasks));
-            TopicStats = await _service.GetTopicQuestionStatsAsync(Detail.Id, SelectedTopic.Id);
+            var stats = await _service.GetTopicQuestionStatsAsync(detailId.Value, topicId.Value);
+            if (SelectedTopic?.Id != topicId.Value || Detail?.Id != detailId.Value) return;
+            TopicStats = stats;
         }
         catch (Exception ex)
         {
+            if (SelectedTopic?.Id != topicId.Value || Detail?.Id != detailId.Value) return;
             ErrorMessage = "Konu paneli yüklenemedi: " + ex.Message;
         }
     }
@@ -614,19 +627,8 @@ public sealed partial class CourseCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(HasWikiResults));
 
     /// <summary>YouTube API anahtarı app_settings'ten okunur; kaynak koda asla yazılmaz.</summary>
-    private async Task<string?> GetYouTubeApiKeyAsync()
-    {
-        try
-        {
-            var rows = await _entities.QueryAsync(
-                "SELECT value FROM app_settings WHERE key = $key;", ("$key", "youtube_api_key"));
-            return rows.Count > 0 ? rows[0].Text("value") : null;
-        }
-        catch
-        {
-            return null;
-        }
-    }
+    private Task<string?> GetYouTubeApiKeyAsync() =>
+        AiSettingsStore.GetYouTubeApiKeyAsync(_entities);
 
     [RelayCommand]
     private async Task SearchVideosAsync()

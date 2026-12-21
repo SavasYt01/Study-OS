@@ -7,6 +7,9 @@ namespace StudyOS.App.Services.Learning;
 /// <summary>Üretilmiş kelime kartı: ön/arka yüz. İçerik kaynaktan çıkarımdır.</summary>
 public sealed record GeneratedFlashcard(string Front, string Back);
 
+/// <summary>Üretilen bölümün dayandığı PDF sayfasını korur.</summary>
+public sealed record GeneratedSourcePageReference(int PageNumber, string Excerpt);
+
 /// <summary>
 /// Üretilmiş materyal. Kısım 10 kuralı: tümü "üretilmiş ve doğrulanmamış"
 /// etiketiyle sunulur; resmî sınav kaynağı iddiası taşımaz, eksik bilgi uydurmaz.
@@ -16,7 +19,8 @@ public sealed record GeneratedStudyMaterial(
     string Summary,
     IReadOnlyList<string> KeyTerms,
     IReadOnlyList<GeneratedFlashcard> Flashcards,
-    string GeneratedAtLabel)
+    string GeneratedAtLabel,
+    IReadOnlyList<GeneratedSourcePageReference>? SourcePages = null)
 {
     public const string DisclaimerLabel =
         "ÜRETMİŞ İÇERİK — DOĞRULANMAMIŞ: Bu özet ve kartlar notlarından otomatik çıkarımla üretildi; " +
@@ -55,6 +59,28 @@ public static class StudyMaterialGenerator
             terms,
             flashcards,
             generatedAt);
+    }
+
+    /// <summary>
+    /// Sayfa sınırlarını koruyarak deterministic materyal üretir. Özet/kartlar
+    /// yine yalnızca kaynak metinden çıkarılır; sayfa referansları Markdown'a
+    /// ayrıca yazılır.
+    /// </summary>
+    public static GeneratedStudyMaterial Generate(
+        string? sourceTitle,
+        IReadOnlyList<PdfExtractedPage> pages,
+        DateTime? nowUtc = null)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        var textPages = pages.Where(page => !string.IsNullOrWhiteSpace(page.Text)).ToList();
+        var body = string.Join("\n\n", textPages.Select(page => page.Text));
+        var material = Generate(sourceTitle, body, nowUtc);
+        var references = textPages.Select(page => new GeneratedSourcePageReference(
+            page.PageNumber,
+            Regex.Replace(page.Text, @"\s+", " ").Trim().Length > 240
+                ? Regex.Replace(page.Text, @"\s+", " ").Trim()[..240] + "…"
+                : Regex.Replace(page.Text, @"\s+", " ").Trim())).ToList();
+        return material with { SourcePages = references };
     }
 
     private static string[] SplitSentences(string text)
@@ -164,6 +190,16 @@ public static class StudyMaterialGenerator
             foreach (var card in material.Flashcards)
             {
                 builder.AppendLine(CultureInfo.InvariantCulture, $"- **{card.Front}** — {card.Back}");
+            }
+            builder.AppendLine();
+        }
+        if (material.SourcePages is { Count: > 0 })
+        {
+            builder.AppendLine("## Kaynak sayfaları");
+            foreach (var page in material.SourcePages)
+            {
+                builder.AppendLine(CultureInfo.InvariantCulture,
+                    $"- Sayfa {page.PageNumber}: {page.Excerpt}");
             }
             builder.AppendLine();
         }

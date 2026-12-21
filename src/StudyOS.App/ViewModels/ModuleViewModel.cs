@@ -78,6 +78,7 @@ public sealed partial class ModuleViewModel : ObservableObject
     private ModuleItem? _selectedItem;
     private readonly Dictionary<string, string> _formBaseline = new(StringComparer.Ordinal);
     private bool _suppressDirtyTracking;
+    private bool _suppressSelectionGuard;
     public ModuleItem? SelectedItem
     {
         get => _selectedItem;
@@ -90,6 +91,13 @@ public sealed partial class ModuleViewModel : ObservableObject
     public bool TrySelectItem(ModuleItem? item)
     {
         if (ReferenceEquals(_selectedItem, item)) return true;
+        if (IsBusy && !_suppressSelectionGuard)
+        {
+            // Meşgul bir işlem devam ederken kullanıcı seçimi değiştiremez.
+            // Aksi halde async işlemler farklı bir kaydın kimliğini kullanabilir.
+            OnPropertyChanged(nameof(SelectedItem));
+            return false;
+        }
         if (IsDirty && !_confirmation.Confirm("Kaydedilmemiş değişiklikler", "Formdaki değişiklikler kaybolacak. Devam etmek istiyor musun?"))
         {
             OnPropertyChanged(nameof(SelectedItem));
@@ -297,7 +305,9 @@ public sealed partial class ModuleViewModel : ObservableObject
                     Values = values
                 });
             }
-            SelectedItem = null;
+            _suppressSelectionGuard = true;
+            try { SelectedItem = null; }
+            finally { _suppressSelectionGuard = false; }
             _suppressDirtyTracking = true;
             try { ResetFields(); }
             finally { _suppressDirtyTracking = false; }
@@ -495,30 +505,31 @@ public sealed partial class ModuleViewModel : ObservableObject
 
     private async Task SaveCurrentRecordAsync()
     {
-        if (SelectedItem is null || !TryBuildValues(out var values)) return;
+        var selectedItem = SelectedItem;
+        if (selectedItem is null || !TryBuildValues(out var values)) return;
         if (Definition.Key == "learning")
         {
-            var parentError = await ValidateTopicParentAsync(SelectedItem.Id, OptionalId(values, "parent_topic_id"));
+            var parentError = await ValidateTopicParentAsync(selectedItem.Id, OptionalId(values, "parent_topic_id"));
             if (parentError is not null)
             {
                 ErrorMessage = parentError;
                 return;
             }
         }
-        var relationError = await ValidateRelationsAsync(values, SelectedItem.Id);
+        var relationError = await ValidateRelationsAsync(values, selectedItem.Id);
         if (relationError is not null)
         {
             ErrorMessage = relationError;
             return;
         }
-        ApplySpacedRepetition(values);
-        ApplyReviewReopen(values);
+        ApplySpacedRepetition(values, selectedItem);
+        ApplyReviewReopen(values, selectedItem);
         EnsureLegacyReviewDefaults(values);
         if (Definition.Key == "planner")
         {
             var newStatus = values.TryGetValue("status", out var statusValue) ? statusValue?.ToString() : null;
-            var oldStatus = SelectedItem.Values.TryGetValue("status", out var oldStatusValue) ? oldStatusValue : null;
-            var completedAt = SelectedItem.Values.TryGetValue("completed_at", out var oldCompletedAt)
+            var oldStatus = selectedItem.Values.TryGetValue("status", out var oldStatusValue) ? oldStatusValue : null;
+            var completedAt = selectedItem.Values.TryGetValue("completed_at", out var oldCompletedAt)
                 ? oldCompletedAt
                 : string.Empty;
             values["completed_at"] = string.Equals(newStatus, "done", StringComparison.OrdinalIgnoreCase)
@@ -530,11 +541,11 @@ public sealed partial class ModuleViewModel : ObservableObject
         await _repository.ExecuteInTransactionAsync(async scoped =>
         {
             var (main, extra) = SplitExtraValues(values);
-            await scoped.UpdateAsync(Definition.Table, SelectedItem.Id, main);
-            if (extra.Count > 0) await PersistExtraValuesAsync(scoped, SelectedItem.Id, extra);
+            await scoped.UpdateAsync(Definition.Table, selectedItem.Id, main);
+            if (extra.Count > 0) await PersistExtraValuesAsync(scoped, selectedItem.Id, extra);
             // Ustalık açık/kapalı fark etmeksizin kaynak ve çizelge aynı transaction'da
             // güncellenir; tarih veya aralık düzenlemesi kuyruğa yansır.
-            await SyncLegacyScheduleAsync(scoped, SelectedItem.Id, values);
+            await SyncLegacyScheduleAsync(scoped, selectedItem.Id, values);
         });
         CaptureFormBaseline();
         await LoadAsync();
@@ -544,13 +555,14 @@ public sealed partial class ModuleViewModel : ObservableObject
     private async Task DeleteAsync()
     {
         ErrorMessage = null;
-        if (SelectedItem is null) return;
+        var selectedItem = SelectedItem;
+        if (selectedItem is null) return;
         IsBusy = true;
         try
         {
             if (Definition.DeleteGuard is not null)
             {
-                var reason = await Definition.DeleteGuard(_repository, SelectedItem.Id);
+                var reason = await Definition.DeleteGuard(_repository, selectedItem.Id);
                 if (reason is not null)
                 {
                     ErrorMessage = reason;
@@ -562,7 +574,7 @@ public sealed partial class ModuleViewModel : ObservableObject
             if (!_confirmation.Confirm(
                     $"{Definition.Title} kaydı",
                     summary + Environment.NewLine + Environment.NewLine +
-                    $"“{SelectedItem.DisplayText}” için devam edilsin mi?"))
+                    $"“{selectedItem.DisplayText}” için devam edilsin mi?"))
             {
                 return;
             }
@@ -577,27 +589,27 @@ public sealed partial class ModuleViewModel : ObservableObject
                     {
                         var linked = await db.QueryAsync(
                             "SELECT review_item_key FROM question_error_review_links WHERE question_error_id = $id;",
-                            ("$id", SelectedItem.Id));
+                            ("$id", selectedItem.Id));
                         foreach (var link in linked)
                         {
                             var itemKey = link.Text("review_item_key");
                             if (string.IsNullOrWhiteSpace(itemKey)) continue;
                             var otherLinks = await db.QueryAsync(
                                 "SELECT COUNT(*) AS n FROM question_error_review_links WHERE review_item_key = $key AND question_error_id <> $id;",
-                                ("$key", itemKey), ("$id", SelectedItem.Id));
+                                ("$key", itemKey), ("$id", selectedItem.Id));
                             if (Convert.ToInt32(otherLinks[0].Number("n")) == 0)
                                 await db.ExecuteAsync("DELETE FROM learning_review_items WHERE item_key = $key;", ("$key", itemKey));
                         }
                     }
                     await db.ExecuteAsync(
                         "DELETE FROM legacy_review_schedule WHERE source_table = $table AND source_id = $id;",
-                        ("$table", sourceTable), ("$id", SelectedItem.Id));
-                    await db.DeleteAsync(Definition.Table, SelectedItem.Id);
+                        ("$table", sourceTable), ("$id", selectedItem.Id));
+                    await db.DeleteAsync(Definition.Table, selectedItem.Id);
                 });
             }
             else
             {
-                await _repository.DeleteAsync(Definition.Table, SelectedItem.Id);
+                await _repository.DeleteAsync(Definition.Table, selectedItem.Id);
             }
             await LoadAsync();
         }
@@ -616,17 +628,18 @@ public sealed partial class ModuleViewModel : ObservableObject
     private async Task ArchiveAsync()
     {
         ErrorMessage = null;
-        if (SelectedItem is null || !HasArchive) return;
+        var selectedItem = SelectedItem;
+        if (selectedItem is null || !HasArchive) return;
         IsBusy = true;
         try
         {
             if (!_confirmation.Confirm(
                     $"{Definition.Title} kaydını arşivle",
-                    $"“{SelectedItem?.DisplayText}” arşivlenecek. İstediğinde geri alabilirsin. Devam edilsin mi?"))
+                    $"“{selectedItem.DisplayText}” arşivlenecek. İstediğinde geri alabilirsin. Devam edilsin mi?"))
             {
                 return;
             }
-            await ArchiveInTransactionAsync(Definition.ArchiveArchivedValue);
+            await ArchiveInTransactionAsync(selectedItem, Definition.ArchiveArchivedValue);
             await LoadAsync();
         }
         catch (Exception ex)
@@ -644,7 +657,8 @@ public sealed partial class ModuleViewModel : ObservableObject
     private async Task RestoreAsync()
     {
         ErrorMessage = null;
-        if (SelectedItem is null || !HasArchive) return;
+        var selectedItem = SelectedItem;
+        if (selectedItem is null || !HasArchive) return;
         IsBusy = true;
         try
         {
@@ -655,13 +669,13 @@ public sealed partial class ModuleViewModel : ObservableObject
                 {
                     var rows = await scoped.QueryAsync(
                         "SELECT previous_status FROM topic_archive_states WHERE topic_id = $id;",
-                        ("$id", SelectedItem.Id));
+                        ("$id", selectedItem.Id));
                     if (rows.Count > 0 && !string.IsNullOrWhiteSpace(rows[0].Text("previous_status")))
                         value = NormalizeWorkStatus(rows[0].Text("previous_status")!);
                 }
                 await scoped.ExecuteAsync(
                     $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
-                    ("$value", value), ("$id", SelectedItem.Id));
+                    ("$value", value), ("$id", selectedItem.Id));
             });
             await LoadAsync();
         }
@@ -676,22 +690,22 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
-    private async Task ArchiveInTransactionAsync(string archivedValue)
+    private async Task ArchiveInTransactionAsync(ModuleItem selectedItem, string archivedValue)
     {
         await _repository.ExecuteInTransactionAsync(async scoped =>
         {
             await scoped.ExecuteAsync(
                 $"UPDATE {Definition.Table} SET {Definition.ArchiveColumn} = $value WHERE id = $id",
-                ("$value", archivedValue), ("$id", SelectedItem!.Id));
-            await SaveArchiveStateAsync(scoped, SelectedItem.Id);
+                ("$value", archivedValue), ("$id", selectedItem.Id));
+            await SaveArchiveStateAsync(scoped, selectedItem);
         });
     }
 
-    private async Task SaveArchiveStateAsync(EntityRepository repository, long topicId)
+    private async Task SaveArchiveStateAsync(EntityRepository repository, ModuleItem selectedItem)
     {
         if (Definition.Key != "learning") return;
         string? previous = null;
-        if (SelectedItem is not null && SelectedItem.Values.TryGetValue("status", out var value))
+        if (selectedItem.Values.TryGetValue("status", out var value))
         {
             previous = value;
         }
@@ -704,7 +718,7 @@ public sealed partial class ModuleViewModel : ObservableObject
                 previous_status = excluded.previous_status,
                 archived_at = excluded.archived_at;
             """,
-            ("$id", topicId), ("$status", previous));
+            ("$id", selectedItem.Id), ("$status", previous));
     }
 
     private static long? OptionalId(IReadOnlyDictionary<string, object?> values, string key)
@@ -984,14 +998,14 @@ public sealed partial class ModuleViewModel : ObservableObject
     };
 
     /// <summary>Yanlış defteri ve kelime kartları için aralıklı tekrar değerlerini hesaplar.</summary>
-    private bool ApplySpacedRepetition(Dictionary<string, object?> values)
+    private bool ApplySpacedRepetition(Dictionary<string, object?> values, ModuleItem selectedItem)
     {
-        if (Definition.Key is not ("wrongbook" or "english") || SelectedItem is null) return false;
+        if (Definition.Key is not ("wrongbook" or "english")) return false;
         var mastered = string.Equals(values.TryGetValue("is_mastered", out var m) ? m?.ToString() : "0", "1");
         if (!mastered) return false;
 
         var current = 0;
-        if (SelectedItem.Values.TryGetValue("review_interval_days", out var raw) &&
+        if (selectedItem.Values.TryGetValue("review_interval_days", out var raw) &&
             int.TryParse(raw, out var parsed)) current = parsed;
         var next = ReviewLadder.FirstOrDefault(x => x > current, ReviewLadder[^1]);
         values["review_interval_days"] = next;
@@ -1028,10 +1042,10 @@ public sealed partial class ModuleViewModel : ObservableObject
     }
 
     /// <summary>Ustalaşılmış kaydı yeniden açınca yeni hata gibi ilk güne döner.</summary>
-    private bool ApplyReviewReopen(Dictionary<string, object?> values)
+    private bool ApplyReviewReopen(Dictionary<string, object?> values, ModuleItem selectedItem)
     {
-        if (LegacySourceTable is null || SelectedItem is null || IsMastered(values)) return false;
-        var wasMastered = SelectedItem.Values.TryGetValue("is_mastered", out var old) &&
+        if (LegacySourceTable is null || IsMastered(values)) return false;
+        var wasMastered = selectedItem.Values.TryGetValue("is_mastered", out var old) &&
                           string.Equals(old?.ToString(), "1", StringComparison.Ordinal);
         if (!wasMastered) return false;
 

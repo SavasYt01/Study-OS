@@ -184,8 +184,9 @@ public class P1P2RegressionTests
 
         await viewModel.LoadAsync();
 
-        Assert.Equal(12, viewModel.Resources.Count);
-        Assert.Contains("12 kaynak listeleniyor", viewModel.StatusMessage, StringComparison.Ordinal);
+        var expectedCount = EducationContentCatalog.Resources.Count;
+        Assert.Equal(expectedCount, viewModel.Resources.Count);
+        Assert.Contains($"{expectedCount} kaynak listeleniyor", viewModel.StatusMessage, StringComparison.Ordinal);
 
         viewModel.Subject = "İngilizce";
         await viewModel.ApplyFiltersCommand.ExecuteAsync(null);
@@ -194,7 +195,7 @@ public class P1P2RegressionTests
         Assert.All(viewModel.Resources, resource => Assert.Equal("İngilizce", resource.Subject));
 
         await viewModel.ClearFiltersCommand.ExecuteAsync(null);
-        Assert.Equal(12, viewModel.Resources.Count);
+        Assert.Equal(expectedCount, viewModel.Resources.Count);
 
         var resource = viewModel.Resources[0];
         await viewModel.ToggleFavoriteCommand.ExecuteAsync(resource);

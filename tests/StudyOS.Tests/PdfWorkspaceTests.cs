@@ -4,6 +4,7 @@ using System.Windows.Media.Imaging;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.ViewModels;
 using Xunit;
 
 namespace StudyOS.Tests;
@@ -33,6 +34,16 @@ public sealed class PdfWorkspaceTests : IDisposable
         var wrongQuestions = new WrongQuestionService(entities, storage);
         _tempDatabases.Add(temp);
         return (entities, wrongQuestions);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 250; i++)
+        {
+            if (condition()) return;
+            await Task.Delay(20);
+        }
+        Assert.True(condition(), "Beklenen PDF işlemi zamanında tamamlanmadı.");
     }
 
     private readonly List<TempDatabase> _tempDatabases = [];
@@ -248,6 +259,35 @@ public sealed class PdfWorkspaceTests : IDisposable
     }
 
     [Fact]
+    public async Task SelectedDocument_WhileBusy_IsQueued_AndOpenedAfterCurrentLoad()
+    {
+        var (entities, wrongQuestions) = await CreateServicesAsync();
+        var annotations = new PdfAnnotationService(entities, wrongQuestions);
+        var firstPath = PdfTestFiles.WriteMinimalPdf(Path.Combine(_root, "first.pdf"));
+        var secondPath = PdfTestFiles.WriteMinimalPdf(Path.Combine(_root, "second.pdf"));
+        await annotations.RegisterPdfAsync(firstPath);
+        var secondId = await annotations.RegisterPdfAsync(secondPath);
+        var renderer = new ControlledRenderer();
+        var viewModel = new PdfWorkspaceViewModel(
+            renderer, annotations, wrongQuestions,
+            new ModuleViewModel(ModuleCatalog.All["library"], entities));
+
+        var loadTask = viewModel.LoadAsync();
+        await WaitUntilAsync(() => renderer.RenderCount == 1);
+        var second = (await annotations.ListPdfDocumentsAsync())
+            .Single(document => document.LibraryItemId == secondId);
+        viewModel.SelectedDocument = second;
+        renderer.CompleteFirstRender();
+
+        await WaitUntilAsync(() => renderer.RenderCount >= 2 && !viewModel.IsBusy);
+        await loadTask;
+
+        Assert.Equal(secondId, viewModel.SelectedDocument?.LibraryItemId);
+        Assert.Equal(secondPath, renderer.LastFilePath);
+        Assert.True(viewModel.IsPageLoaded);
+    }
+
+    [Fact]
     public void CropPngRegion_ReturnsSmallerImage_AndPreservesFullPage()
     {
         // 100x60 gerçek boyutlu bir PNG üret.
@@ -284,6 +324,32 @@ public sealed class PdfWorkspaceTests : IDisposable
         Assert.Equal(source, PdfDocumentService.CropPngRegion(source, 0.5, 0.5, 0.01, 0.01));
         Assert.Throws<InvalidOperationException>(() => PdfDocumentService.CropPngRegion([], 0, 0, 1, 1));
     }
+
+    private sealed class ControlledRenderer : IPdfDocumentRenderer
+    {
+        private readonly PdfDocumentService _inner = new();
+        private readonly TaskCompletionSource<bool> _firstRender = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _renderCount;
+
+        public int RenderCount => _renderCount;
+        public string? LastFilePath { get; private set; }
+
+        public Task<int> GetPageCountAsync(string filePath, CancellationToken cancellationToken = default) =>
+            _inner.GetPageCountAsync(filePath, cancellationToken);
+
+        public async Task<PdfRenderedPage> RenderPageAsync(
+            string filePath, int pageOneBased, double zoom = 1.0,
+            CancellationToken cancellationToken = default)
+        {
+            LastFilePath = filePath;
+            var current = Interlocked.Increment(ref _renderCount);
+            if (current == 1) await _firstRender.Task;
+            return await _inner.RenderPageAsync(filePath, pageOneBased, zoom, cancellationToken);
+        }
+
+        public void CompleteFirstRender() => _firstRender.TrySetResult(true);
+    }
 }
 
 /// <summary>Testler için geçerli, tek sayfalık minimal bir PDF dosyası üretir.</summary>
@@ -309,6 +375,53 @@ internal static class PdfTestFiles
 
         using var ms = new MemoryStream();
         void Write(string text) => ms.Write(Encoding.ASCII.GetBytes(text));
+        void WriteBytes(byte[] bytes) => ms.Write(bytes);
+
+        Write("%PDF-1.4\n");
+        var offsets = new int[objects.Length + 1];
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets[i + 1] = (int)ms.Position;
+            Write($"{i + 1} 0 obj\n");
+            WriteBytes(objects[i]);
+            Write("\nendobj\n");
+        }
+
+        var xrefOffset = (int)ms.Position;
+        Write($"xref\n0 {objects.Length + 1}\n");
+        Write("0000000000 65535 f \n");
+        foreach (var offset in offsets.Skip(1))
+        {
+            Write($"{offset:D10} 00000 n \n");
+        }
+
+        Write($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xrefOffset}\n%%EOF\n");
+        File.WriteAllBytes(path, ms.ToArray());
+        return path;
+    }
+
+    /// <summary>Testler için metin içeren, tek sayfalık minimal bir PDF dosyası üretir.</summary>
+    public static string WriteTextPdf(string path, string text)
+    {
+        byte[] ObjBytes(string body) => Encoding.ASCII.GetBytes(body);
+        var escaped = text.Replace("\\", "\\\\").Replace("(", "\\(").Replace(")", "\\)");
+        var streamBody = Encoding.ASCII.GetBytes($"BT /F1 12 Tf 50 700 Td ({escaped}) Tj ET");
+        var content = Encoding.ASCII.GetBytes($"<< /Length {streamBody.Length} >>\nstream\n")
+            .Concat(streamBody)
+            .Concat(Encoding.ASCII.GetBytes("\nendstream"))
+            .ToArray();
+
+        var objects = new[]
+        {
+            ObjBytes("<< /Type /Catalog /Pages 2 0 R >>"),
+            ObjBytes("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+            ObjBytes("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>"),
+            content,
+            ObjBytes("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+        };
+
+        using var ms = new MemoryStream();
+        void Write(string value) => ms.Write(Encoding.ASCII.GetBytes(value));
         void WriteBytes(byte[] bytes) => ms.Write(bytes);
 
         Write("%PDF-1.4\n");

@@ -1,8 +1,8 @@
 # Feature Completeness Matrix
 
-- **HEAD:** `7843232`
-- **Güncel HEAD:** (bu commit) — Faz 0–17 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
-- **Tarih:** 2026-12-14
+- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları
+- **Güncel HEAD:** P22-01 tamamlandı; güncel durum: `docs/roadmap/PHASE_STATUS.md`
+- **Tarih:** 2026-12-21
 - **Kod:** kaynak dosyada sınıf/metot var mı
 - **UI:** ekran/buton bağlı mı
 - **Veri:** kalıcı SQLite kaydı üretiyor mu
@@ -88,6 +88,11 @@ Durum etiketleri: **DOĞRULANDI**, **ÇALIŞIYOR**, **EKSİK**, **SADECE UI**, *
 | Odak odası | Var | Var | Var | Var | DOĞRULANDI | — |
 | Zihin antrenmanı | Var | Var | v18 | Var | DOĞRULANDI | — |
 | Başarımlar | Var | Var | Var | Var | DOĞRULANDI | — |
+| P22-01 ortak kaynak provider/registry | Var | Kısmi (link katalog) | `resource_catalog`, health | Var | DOĞRULANDI | Link-only import sahte değildir; P22-02+ API'leri pending |
+| P22-01 lisans/hash/permission izi | Var | Var (kaynak kataloğu) | v37 | Var | DOĞRULANDI | Bilinmeyen lisans/eksik onay fail-closed |
+| P22-01 PDF sayfa/citation izi | Var | Var (PDF + taslak ekranı) | v37 | Var | DOĞRULANDI | OCR hâlâ yok |
+| P22-01 AI taslağı + kullanıcı onayı | Var | Var (PDF/Analytics) | `material_drafts` | Var (mock) | DOĞRULANDI | Harici AI açık onayı ve citation doğrulaması |
+| P22-01 prompt-injection/AI öğretmen bağlamı | Var | Var | `content_topic_notes` | Var | DOĞRULANDI | Onaylanmadan bağlam değişmez |
 
 ## Özet sayım
 

@@ -41,7 +41,7 @@ public sealed class Phase20SoftwareTests
         await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
         var repository = new EntityRepository(temp.Context);
 
-        Assert.Equal(36, DatabaseSchema.CurrentVersion);
+        Assert.True(DatabaseSchema.CurrentVersion >= DatabaseSchema.Version36);
 
         var columns = await repository.QueryAsync("PRAGMA table_info(code_attempts);");
         Assert.Contains(columns, c => string.Equals(c.Text("name"), "analysis_stage", StringComparison.Ordinal));

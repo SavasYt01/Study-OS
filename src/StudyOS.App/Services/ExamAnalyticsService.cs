@@ -179,10 +179,11 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
         var rows = await repository.QueryAsync(
             """
             SELECT id, exam_name, exam_date, net_score FROM exam_results
-            ORDER BY exam_date ASC, id ASC LIMIT $limit;
+            ORDER BY exam_date DESC, id DESC LIMIT $limit;
             """,
             ("$limit", limit));
-        return rows.Select(r => new ExamNetTrendPoint(
+        // Son N denemeyi seç, grafiği yine kronolojik (en eski → en yeni) göster.
+        return rows.AsEnumerable().Reverse().Select(r => new ExamNetTrendPoint(
             r.Id, r.Text("exam_name") ?? "Deneme", r.Text("exam_date") ?? "—", r.Number("net_score"))).ToList();
     }
 
@@ -220,8 +221,12 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
     {
         var name = string.IsNullOrWhiteSpace(examName) ? "Deneme" : examName.Trim();
         var type = examType?.Trim().ToLowerInvariant() == "ayt" ? "ayt" : "tyt";
-        var net = subjectInputs is { Count: > 0 }
-            ? subjectInputs.Sum(s => s.Net)
+        var validSubjects = subjectInputs?
+            .Where(subject => !string.IsNullOrWhiteSpace(subject.SubjectName))
+            .ToList() ?? [];
+        var hasSubjects = validSubjects.Count > 0;
+        var net = hasSubjects
+            ? validSubjects.Sum(s => s.Net)
             : correct - wrong / 4.0;
 
         // Deneme + ders kırılımı tek transaction'da yazılır; kırılım yarıda kalırsa
@@ -233,15 +238,15 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
                 ["exam_name"] = name,
                 ["exam_type"] = type,
                 ["exam_date"] = examDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["correct_count"] = subjectInputs is { Count: > 0 } ? subjectInputs.Sum(s => s.Correct) : correct,
-                ["wrong_count"] = subjectInputs is { Count: > 0 } ? subjectInputs.Sum(s => s.Wrong) : wrong,
-                ["blank_count"] = subjectInputs is { Count: > 0 } ? subjectInputs.Sum(s => s.Blank) : blank,
+                ["correct_count"] = hasSubjects ? validSubjects.Sum(s => s.Correct) : correct,
+                ["wrong_count"] = hasSubjects ? validSubjects.Sum(s => s.Wrong) : wrong,
+                ["blank_count"] = hasSubjects ? validSubjects.Sum(s => s.Blank) : blank,
                 ["net_score"] = net,
             });
 
-            if (subjectInputs is { Count: > 0 })
+            if (hasSubjects)
             {
-                foreach (var subject in subjectInputs)
+                foreach (var subject in validSubjects)
                 {
                     if (string.IsNullOrWhiteSpace(subject.SubjectName)) continue;
                     await db.InsertAsync("exam_subject_results", new Dictionary<string, object?>

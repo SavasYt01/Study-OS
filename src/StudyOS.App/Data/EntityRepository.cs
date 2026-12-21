@@ -33,6 +33,14 @@ public sealed class EntityRepository
     public async Task ExecuteInTransactionAsync(
         Func<EntityRepository, Task> action, CancellationToken cancellationToken = default)
     {
+        if (_sharedConnection is not null && _transaction is not null)
+        {
+            // Zaten bir transaction içindeyiz; yeni bağlantı/transaction açmadan
+            // aynı scoped repository üzerinden çalışıyoruz.
+            await action(this);
+            return;
+        }
+
         await using var connection = await _context.CreateConnectionAsync(cancellationToken);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
         var scoped = new EntityRepository(_context, connection, transaction);
@@ -52,6 +60,11 @@ public sealed class EntityRepository
     public async Task<T> ExecuteInTransactionAsync<T>(
         Func<EntityRepository, Task<T>> action, CancellationToken cancellationToken = default)
     {
+        if (_sharedConnection is not null && _transaction is not null)
+        {
+            return await action(this);
+        }
+
         await using var connection = await _context.CreateConnectionAsync(cancellationToken);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
         var scoped = new EntityRepository(_context, connection, transaction);

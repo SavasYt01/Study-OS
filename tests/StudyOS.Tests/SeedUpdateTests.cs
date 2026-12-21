@@ -244,7 +244,9 @@ public class SeedUpdateTests
         Assert.Contains(seed.Warnings, warning =>
             warning.Contains(TopicKey, StringComparison.Ordinal) &&
             warning.Contains(stale.Id.ToString(), StringComparison.Ordinal));
-        Assert.Equal(4, await CountAsync(repository,
+        // Katalog bağlantıları + korunan kullanıcı/stale bağlantısı beklenir.
+        var expectedCatalogLinks = EducationContentCatalog.Topics.Single(topic => topic.Key == TopicKey).ResourceKeys.Count;
+        Assert.Equal(expectedCatalogLinks + 1, await CountAsync(repository,
             "SELECT COUNT(*) AS n FROM resource_topic_links WHERE topic_key = $key;", ("$key", TopicKey)));
         Assert.Single(await repository.QueryAsync(
             "SELECT resource_id FROM resource_topic_links WHERE topic_key = 'user-ozel-konu';"));

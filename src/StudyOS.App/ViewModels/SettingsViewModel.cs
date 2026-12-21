@@ -129,12 +129,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         if (_repository is null) return;
         var hadKey = !string.IsNullOrWhiteSpace(NewYouTubeApiKey);
-        await AiSettingsStore.SetAsync(
-            _repository, "youtube_api_key",
-            hadKey ? NewYouTubeApiKey.Trim() : "");
+        await AiSettingsStore.SetYouTubeApiKeyAsync(
+            _repository, hadKey ? NewYouTubeApiKey.Trim() : null);
         NewYouTubeApiKey = string.Empty;
         StatusMessage = hadKey
-            ? "YouTube API anahtarı kaydedildi."
+            ? "YouTube API anahtarı şifreli olarak kaydedildi."
             : "YouTube API anahtarı temizlendi.";
     }, "YouTube API anahtarı kaydedilemedi");
 
@@ -171,9 +170,22 @@ public sealed partial class SettingsViewModel : ObservableObject
             ExternalModel = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalModelKey);
 
             var keyEnc = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalKeyEncKey);
-            var ytKey = await AiSettingsStore.GetAsync(_repository, "youtube_api_key");
-            ApiKeyStatus = $"Harici anahtar: {(string.IsNullOrWhiteSpace(keyEnc) ? "girilmedi" : "şifreli kayıtlı")} · " +
-                           $"YouTube anahtarı: {(string.IsNullOrWhiteSpace(ytKey) ? "girilmedi" : "kayıtlı")}";
+            var externalKeyStatus = string.IsNullOrWhiteSpace(keyEnc)
+                ? "girilmedi"
+                : AiSettingsStore.Unprotect(keyEnc) is not null
+                    ? "şifreli kayıtlı"
+                    : "çözülemedi — yeniden girin";
+            string ytKeyStatus;
+            try
+            {
+                var ytKey = await AiSettingsStore.GetYouTubeApiKeyAsync(_repository);
+                ytKeyStatus = string.IsNullOrWhiteSpace(ytKey) ? "girilmedi" : "kayıtlı";
+            }
+            catch (InvalidOperationException)
+            {
+                ytKeyStatus = "çözülemedi — yeniden girin";
+            }
+            ApiKeyStatus = $"Harici anahtar: {externalKeyStatus} · YouTube anahtarı: {ytKeyStatus}";
         }
     }
 

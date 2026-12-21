@@ -1,4 +1,5 @@
 using StudyOS.App.Data;
+using System.Globalization;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
 using Xunit;
@@ -50,7 +51,11 @@ public class SrsConsistencyTests
             "SELECT * FROM question_errors WHERE id = $id;", ("$id", errorId)));
         Assert.Equal(1, Convert.ToInt32(wrongBook.Number("is_mastered")));
         Assert.Equal(expected.IntervalDays, Convert.ToInt32(wrongBook.Number("review_interval_days")));
-        Assert.Equal(item.Text("due_at"), wrongBook.Text("next_review_at"));
+        var expectedLocalDue = DateTime.Parse(
+                item.Text("due_at")!, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal)
+            .ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        Assert.Equal(expectedLocalDue, wrongBook.Text("next_review_at"));
     }
 
     [Fact]

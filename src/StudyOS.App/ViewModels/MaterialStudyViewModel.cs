@@ -38,6 +38,7 @@ public sealed partial class MaterialStudyViewModel : ObservableObject
     public ObservableCollection<ContentTrackItem> DraftTracks { get; } = [];
     public ObservableCollection<TopicListItem> DraftTopics { get; } = [];
     [ObservableProperty] private MaterialDraft? selectedDraft;
+    [ObservableProperty] private string draftEditBody = string.Empty;
     [ObservableProperty] private ContentTrackItem? selectedDraftTrack;
     [ObservableProperty] private TopicListItem? selectedDraftTopic;
     [ObservableProperty] private string? draftStatusMessage;
@@ -142,6 +143,11 @@ public sealed partial class MaterialStudyViewModel : ObservableObject
 
     // -------------------------------------------------------- Faz 10: onay akışı
 
+    partial void OnSelectedDraftChanged(MaterialDraft? value)
+    {
+        DraftEditBody = value?.EffectiveBody ?? string.Empty;
+    }
+
     partial void OnSelectedDraftTrackChanged(ContentTrackItem? value)
     {
         SelectedDraftTopic = null;
@@ -165,6 +171,7 @@ public sealed partial class MaterialStudyViewModel : ObservableObject
             foreach (var draft in drafts) Drafts.Add(draft);
             OnPropertyChanged(nameof(HasPendingDrafts));
             OnPropertyChanged(nameof(HasDrafts));
+            SelectedDraft = Drafts.FirstOrDefault(draft => draft.IsPending) ?? Drafts.FirstOrDefault();
 
             if (DraftTracks.Count == 0)
             {
@@ -206,6 +213,24 @@ public sealed partial class MaterialStudyViewModel : ObservableObject
         catch (Exception ex)
         {
             DraftStatusMessage = "Taslak kaydedilemedi: " + ex.Message;
+        }
+    }
+
+    /// <summary>Pending taslağın kullanıcı düzenlemesini güvenlik kontrolüyle kaydeder.</summary>
+    [RelayCommand]
+    public async Task SaveDraftEditAsync()
+    {
+        if (_review is null || SelectedDraft is null || !SelectedDraft.IsPending) return;
+        try
+        {
+            var updated = await _review.UpdateDraftAsync(SelectedDraft.Id, DraftEditBody);
+            DraftStatusMessage = $"Taslak düzenlemesi kaydedildi (#{updated.Id}). Onay hâlâ gerekli.";
+            await LoadDraftsAsync();
+            SelectedDraft = Drafts.FirstOrDefault(draft => draft.Id == updated.Id);
+        }
+        catch (Exception ex)
+        {
+            DraftStatusMessage = "Düzenleme kaydedilemedi: " + ex.Message;
         }
     }
 

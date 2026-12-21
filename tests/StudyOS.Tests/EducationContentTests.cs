@@ -122,7 +122,8 @@ public class EducationContentTests
         Assert.Contains("parantez, üs", detail.Explanation, StringComparison.Ordinal);
         Assert.Equal(3, detail.Questions.Count);
         Assert.Equal(2, detail.Exercises.Count);
-        Assert.Equal(3, detail.Resources.Count);
+        Assert.Equal(EducationContentCatalog.Topics.Single(topic => topic.Key == "tyt-mat-01").ResourceKeys.Count,
+            detail.Resources.Count);
         Assert.Contains(detail.Resources, resource => resource.IsVideo);
         Assert.NotNull(english);
         Assert.Contains("Ben bir öğrenciyim", english.Examples, StringComparison.Ordinal);
@@ -150,8 +151,8 @@ public class EducationContentTests
         Assert.All(free, r => Assert.Equal("Free", r.AccessType));
         Assert.Contains(free, r => r.StableKey == "bc-free");
         Assert.DoesNotContain(free, r => r.StableKey == "khan-tr");
-        Assert.DoesNotContain(free, r => r.StableKey == "freecodecamp");
-        Assert.DoesNotContain(free, r => r.StableKey == "bbc-learning");
+        Assert.Contains(free, r => r.StableKey == "freecodecamp");
+        Assert.Contains(free, r => r.StableKey == "bbc-learning");
         Assert.Contains(unknown, r => r.StableKey == "khan-tr");
         Assert.Equal("Doğrulanmadı", unknown.First(r => r.StableKey == "khan-tr").AccessLabel);
         Assert.All(englishA1, r => Assert.Equal("en", r.Language));

@@ -70,7 +70,7 @@ public sealed class SettingsAiSectionTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveYouTubeApiKey_StoresAndClearsInput()
+    public async Task SaveYouTubeApiKey_StoresEncryptedAndMigratesLegacyValue()
     {
         var settings = await CreateAsync();
         await settings.LoadAsync();
@@ -79,11 +79,54 @@ public sealed class SettingsAiSectionTests : IDisposable
         await settings.SaveYouTubeApiKeyCommand.ExecuteAsync(null);
 
         var repo = new EntityRepository(_temp.Context);
-        Assert.Equal("yt-key-789", await AiSettingsStore.GetAsync(repo, "youtube_api_key"));
+        var encrypted = await AiSettingsStore.GetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey);
+        Assert.NotEqual("yt-key-789", encrypted);
+        Assert.Equal("yt-key-789", AiSettingsStore.Unprotect(encrypted));
+        Assert.Equal("", await AiSettingsStore.GetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey));
         Assert.Empty(settings.NewYouTubeApiKey);
 
         settings.NewYouTubeApiKey = "";
         await settings.SaveYouTubeApiKeyCommand.ExecuteAsync(null);
-        Assert.Equal("", await AiSettingsStore.GetAsync(repo, "youtube_api_key"));
+        Assert.Equal("", await AiSettingsStore.GetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey));
+        Assert.Equal("", await AiSettingsStore.GetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey));
+
+        await AiSettingsStore.SetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey, "legacy-yt-key");
+        Assert.Equal("legacy-yt-key", await AiSettingsStore.GetYouTubeApiKeyAsync(repo));
+        Assert.Equal("", await AiSettingsStore.GetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey));
+        Assert.Equal("legacy-yt-key", AiSettingsStore.Unprotect(
+            await AiSettingsStore.GetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey)));
+    }
+
+    [Fact]
+    public async Task GetYouTubeApiKey_UndecryptableEncryptedValue_ThrowsWithoutOverwriting()
+    {
+        await DatabaseInitializer.InitializeAsync(_temp.DatabasePath, _temp.BackupDirectory);
+        var repo = new EntityRepository(_temp.Context);
+        // Geçerli base64 ama bu kullanıcıya ait olmayan/bozuk DPAPI blob'u.
+        var garbage = Convert.ToBase64String(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        await AiSettingsStore.SetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey, garbage);
+        await AiSettingsStore.SetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey, "legacy-korunsun");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => AiSettingsStore.GetYouTubeApiKeyAsync(repo));
+
+        // Sessiz "anahtar yok" davranışı veya legacy ile üzerine yazma olmasın.
+        Assert.Equal("legacy-korunsun",
+            await AiSettingsStore.GetAsync(repo, AiSettingsStore.LegacyYouTubeApiKeyKey));
+        Assert.Equal(garbage,
+            await AiSettingsStore.GetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey));
+    }
+
+    [Fact]
+    public async Task LoadCore_UndecryptableYouTubeKey_ShowsReadableStatus()
+    {
+        var settings = await CreateAsync();
+        var repo = new EntityRepository(_temp.Context);
+        var garbage = Convert.ToBase64String(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        await AiSettingsStore.SetAsync(repo, AiSettingsStore.YouTubeApiKeyEncKey, garbage);
+
+        await settings.LoadAsync();
+
+        Assert.Contains("çözülemedi", settings.ApiKeyStatus);
     }
 }

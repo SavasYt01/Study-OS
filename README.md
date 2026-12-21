@@ -53,13 +53,14 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir masaüstü uygulamas
 | **Akademik Koç** | Gerçek veriyle "şimdi ne çalışmalıyım?" önerileri |
 | **YKS** | Hedefler, geri sayım, net trendi, haftalık hedefler |
 | **Materyalden Çalışma** | TXT/MD → özet/kart/mini test üretimi |
+| **Kaynak Ekosistemi (P22-01)** | Ortak provider sözleşmesi, lisans izi, PDF sayfa citation’ları, AI taslağı ve kullanıcı onayı |
 
 ### Teknik Özellikler
 
 - **SQLite veritabanı** - Yerel, WAL, foreign key
-- **Sürüm yönetimi** - Eklemeli migration (v1→v36)
+- **Sürüm yönetimi** - Eklemeli migration (v1→v37)
 - **Yedekleme** - `VACUUM INTO` + ZIP + SHA-256 manifest
-- **Testler** - 766 xUnit testi, izole TempDatabase
+- **Testler** - 787 xUnit testi, izole TempDatabase
 - **MVVM** - CommunityToolkit.Mvvm
 - **WPF** - .NET 10, koyu tema, responsive
 
@@ -118,8 +119,7 @@ StudyOS_Starter/
 ├── tests/StudyOS.Tests/   # xUnit testleri
 ├── README.md             # Bu dosya
 ├── CHANGELOG.md          # Sürüm geçmişi
-├── ROADMAP.md            # Uzun vadeli plan
-├── DEVELOPMENT_PLAN.md   # Geliştirme planı
+├── docs/                 # Roadmap, audit ve teknik belgeler
 └── CONTRIBUTING.md       # Katkı kılavuzu
 ```
 
@@ -159,10 +159,11 @@ StudyOS_Starter/
 dotnet test -c Release
 ```
 
-**Sonuç:** 766/766 test geçti
+**Sonuç:** 787/787 Release testi geçti; Debug ve Release build 0 uyarı/0 hata
 
 ### Test Kategorileri
-- MigrationTests (v1→v36)
+- MigrationTests (v1→v37)
+- Phase22ContentProviderTests (kaynak provider/lisans/citation/onay güvenliği)
 - Phase20SoftwareTests (yazılım rotası/önkoşul, kod koçu, aşamalı analiz)
 - Phase19EnglishTests (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog)
 - Phase18AiTutorTests (öğretmen orkestratörü, fallback, hafıza)

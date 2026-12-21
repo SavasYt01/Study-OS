@@ -123,6 +123,9 @@
                                 <TextBlock Text="Seçili PDF'ten metin çıkarır; başlık, kavram ve formül adaylarını belirler; özet ve kelime kartları üretir. Üretilen içerik 'üretilmiş ve doğrulanmamış' etiketiyle sunulur."
                                            Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
                                            Margin="{StaticResource SpacingBottom8}" />
+                                <CheckBox Content="Harici AI'ya PDF metnini göndermeye izin ver (kaynak cihaz dışına çıkabilir)"
+                                          IsChecked="{Binding AllowExternalAiForMaterial}"
+                                          Margin="{StaticResource SpacingBottom8}" />
                                 <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
                                     <Button Content="Materyal üret"
                                             Command="{Binding GenerateMaterialFromPdfCommand}"
@@ -142,6 +145,9 @@
                                 <TextBlock Text="{Binding MaterialAnalysisMessage}"
                                            Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
                                            Visibility="{Binding HasMaterialAnalysis, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{Binding SuggestedTopicLabel}"
+                                           Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
+                                           Margin="{StaticResource SpacingTop8}" />
                             </StackPanel>
                         </controls:SectionCard.InnerContent>
                     </controls:SectionCard>

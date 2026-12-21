@@ -1,8 +1,9 @@
 namespace StudyOS.App.Data;
 
 /// <summary>
-/// Sürümlü şema betikleri. Mevcut tablolar hiçbir zaman DROP/ALTER edilmez;
-/// yeni sürümler yalnızca eklemeli CREATE ile uygulanır.
+/// Sürümlü şema betikleri. Çoğu sürüm eklemeli olsa da bazı sürümler
+/// ALTER TABLE veya kontrollü tablo yeniden yapılandırma içerir;
+/// veri bütünlüğü migration transaction'ı ve doğrulamalarla korunur.
 /// </summary>
 public static class DatabaseSchema
 {
@@ -52,7 +53,9 @@ public static class DatabaseSchema
     /// durduğunu dürüstçe kaydeder (static/syntax/compile) — eklemeli ALTER.
     /// </summary>
     public const int Version36 = 36;
-    public const int CurrentVersion = Version36;
+    /// <summary>P22-01: kaynak sağlayıcı/lisans izi ve taslak sayfa/citation kayıtları.</summary>
+    public const int Version37 = 37;
+    public const int CurrentVersion = Version37;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -86,6 +89,7 @@ public static class DatabaseSchema
         -- study_sessions.started_at / ended_at: YEREL saat; okuyucular düz date() kullanır.
         -- learning_review_items.due_at: UTC (CURRENT_TIMESTAMP ile karşılaştırılır).
         -- legacy_review_schedule.due_at ve question_errors/flashcards.next_review_at: YEREL.
+        -- english_wrong_words.next_review_at: UTC (CURRENT_TIMESTAMP ile karşılaştırılır).
         -- user_topic_resources.completed_at: UTC ISO-8601 ("o" biçimi, yalnızca görüntüleme).
         -- Kural: her kolon yazıldığı standardla okunur; tablolar arası dönüşüm yoktur.
         CREATE TABLE IF NOT EXISTS study_tasks (
@@ -1174,8 +1178,8 @@ public static class DatabaseSchema
 
     // v25: Faz 5 — mastery_evidence CHECK kısıtlarına 'verify' kanıt tipi ve
     // 'verification' kaynağı eklendi. SQLite CHECK kısıtı ALTER ile değiştirilemez;
-    // tablo veri korunarak yeniden kurulur (12 adımlı rebuild). Eklemeli ve
-    // geriye dönük uyumlu: hiçbir satır silinmez, kolon yapısı değişmez.
+    // tablo veri korunarak yeniden kurulur (12 adımlı rebuild). Fiziksel
+    // DROP/RENAME içerir; satır verisi ve kolon yapısı korunur.
     public const string Version25Script = """
         CREATE TABLE mastery_evidence_v25 (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1527,6 +1531,81 @@ public static class DatabaseSchema
     public static readonly string[] Version36Tables =
         [];
 
+    /// <summary>
+    /// P22-01 — eklemeli kaynak/lisans ve taslak izi şeması. Mevcut satırlar
+    /// silinmez; bilinmeyen lisans varsayılan olarak Unknown kalır.
+    /// </summary>
+    public const string Version37Script = """
+        ALTER TABLE resource_catalog ADD COLUMN license_url TEXT NOT NULL DEFAULT '';
+        ALTER TABLE resource_catalog ADD COLUMN content_hash TEXT NOT NULL DEFAULT '';
+        ALTER TABLE resource_catalog ADD COLUMN storage_allowed INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE resource_catalog ADD COLUMN redistribution_allowed INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE resource_catalog ADD COLUMN provider_id TEXT NOT NULL DEFAULT '';
+        ALTER TABLE resource_catalog ADD COLUMN capabilities TEXT NOT NULL DEFAULT 'LinkOnly';
+        ALTER TABLE resource_catalog ADD COLUMN license_confirmed_at TEXT NULL;
+        UPDATE resource_catalog SET license_type = 'Unknown' WHERE license_type = '';
+
+        ALTER TABLE material_drafts ADD COLUMN reviewed_body TEXT NULL;
+        ALTER TABLE material_drafts ADD COLUMN source_url TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN provider_id TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN license_type TEXT NOT NULL DEFAULT 'Unknown';
+        ALTER TABLE material_drafts ADD COLUMN license_url TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN attribution TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN content_hash TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN storage_allowed INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE material_drafts ADD COLUMN redistribution_allowed INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE material_drafts ADD COLUMN capabilities TEXT NOT NULL DEFAULT 'UserFileImport';
+        ALTER TABLE material_drafts ADD COLUMN library_item_id INTEGER NULL;
+        ALTER TABLE material_drafts ADD COLUMN extractor_version TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN generation_provider TEXT NOT NULL DEFAULT 'offline';
+        ALTER TABLE material_drafts ADD COLUMN generation_model TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN generation_status TEXT NOT NULL DEFAULT 'rule_based';
+        ALTER TABLE material_drafts ADD COLUMN security_status TEXT NOT NULL DEFAULT 'not_checked';
+        ALTER TABLE material_drafts ADD COLUMN security_report TEXT NOT NULL DEFAULT '';
+        ALTER TABLE material_drafts ADD COLUMN license_confirmed_at TEXT NULL;
+        UPDATE material_drafts SET license_type = 'Unknown' WHERE license_type = '';
+
+        CREATE TABLE IF NOT EXISTS material_source_pages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            draft_id INTEGER NOT NULL REFERENCES material_drafts(id) ON DELETE CASCADE,
+            page_number INTEGER NOT NULL,
+            source_kind TEXT NOT NULL DEFAULT 'text',
+            ocr_status TEXT NOT NULL DEFAULT 'not_required',
+            ocr_confidence REAL NULL,
+            source_text_hash TEXT NOT NULL DEFAULT '',
+            source_text TEXT NOT NULL DEFAULT '',
+            UNIQUE(draft_id, page_number)
+        );
+
+        CREATE TABLE IF NOT EXISTS material_citations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            draft_id INTEGER NOT NULL REFERENCES material_drafts(id) ON DELETE CASCADE,
+            section_id TEXT NOT NULL,
+            page_number INTEGER NOT NULL,
+            source_text_hash TEXT NOT NULL DEFAULT '',
+            quote_text TEXT NOT NULL,
+            UNIQUE(draft_id, section_id, page_number, quote_text)
+        );
+
+        CREATE TABLE IF NOT EXISTS source_provider_health (
+            provider_id TEXT PRIMARY KEY,
+            status TEXT NOT NULL,
+            last_error TEXT NULL,
+            last_checked_at TEXT NULL,
+            rate_limit_remaining INTEGER NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_material_source_pages_draft
+            ON material_source_pages(draft_id, page_number);
+        CREATE INDEX IF NOT EXISTS ix_material_citations_draft
+            ON material_citations(draft_id, page_number);
+        CREATE INDEX IF NOT EXISTS ix_resource_catalog_provider
+            ON resource_catalog(provider_id, stable_key);
+        """;
+
+    public static readonly string[] Version37Tables =
+        ["material_source_pages", "material_citations", "source_provider_health"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1565,7 +1644,7 @@ public static class DatabaseSchema
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
         .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
-        .. Version34Tables, .. Version35Tables, .. Version36Tables
+        .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1591,6 +1670,7 @@ public static class DatabaseSchema
         "ix_weekly_plan_blocks_week", "ix_plan_templates_name", "ix_learning_sessions_topic", "ix_mastery_evidence_topic", "ix_daily_missions_date",
         "ix_question_attempts_attempted_at", "ix_english_skill_events_skill",
         "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic",
-        "ix_english_wrong_words_open"
+        "ix_english_wrong_words_open", "ix_material_source_pages_draft",
+        "ix_material_citations_draft", "ix_resource_catalog_provider"
     ];
 }

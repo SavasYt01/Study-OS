@@ -19,6 +19,9 @@ public sealed record PdfTextExtraction(int TotalPages, IReadOnlyList<PdfExtracte
     public bool HasExtractableText =>
         Pages.Any(p => !string.IsNullOrWhiteSpace(p.Text));
 
+    public bool IsTruncated => TotalPages > Pages.Count;
+    public int AnalyzedPages => Pages.Count;
+
     public string FullText => string.Join(
         "\n\n",
         Pages.Where(p => !string.IsNullOrWhiteSpace(p.Text))
@@ -31,7 +34,9 @@ public sealed record PdfTextExtraction(int TotalPages, IReadOnlyList<PdfExtracte
 /// </summary>
 public sealed class PdfTextExtractionService
 {
+    public const string ExtractorVersion = "pdfpig-text-v1";
     private const int MaxPages = 300;
+    private const long MaxFileBytes = 50L * 1024 * 1024;
 
     /// <exception cref="FileNotFoundException">Dosya bulunamadığında.</exception>
     /// <exception cref="InvalidDataException">PDF açılamadığında veya bozuk olduğunda.</exception>
@@ -40,6 +45,14 @@ public sealed class PdfTextExtractionService
         if (!File.Exists(filePath))
         {
             throw new FileNotFoundException("PDF dosyası bulunamadı.", filePath);
+        }
+        if (new FileInfo(filePath).Length == 0)
+        {
+            throw new InvalidDataException("PDF dosyası boş.");
+        }
+        if (new FileInfo(filePath).Length > MaxFileBytes)
+        {
+            throw new InvalidDataException("PDF dosyası 50 MB sınırını aşıyor.");
         }
 
         try
@@ -75,9 +88,15 @@ public sealed record PdfMaterialAnalysis(
     int TextPages,
     IReadOnlyList<string> Headings,
     IReadOnlyList<string> FormulaCandidates,
-    GeneratedStudyMaterial Material)
+    GeneratedStudyMaterial Material,
+    int? AnalyzedPages = null,
+    bool IsTruncated = false)
 {
-    public bool IsScanned => TextPages == 0;
+    public bool IsScanned => TextPages == 0 && !IsTruncated;
+    public IReadOnlyList<GeneratedSourcePageReference> PageReferences =>
+        Material.SourcePages ?? [];
+    public string ExtractorVersion => PdfTextExtractionService.ExtractorVersion;
+    public int AnalyzedPageCount => AnalyzedPages ?? TextPages;
 }
 
 public sealed class PdfMaterialAnalyzer
@@ -108,17 +127,21 @@ public sealed class PdfMaterialAnalyzer
                 [],
                 new GeneratedStudyMaterial(
                     sourceTitle,
-                    "Bu PDF'ten metin çıkarılamadı (büyük olasılıkla taranmış görüntü tabanlı bir dosya). " +
-                    "Metin içeren bir PDF yükle veya içeriği elle not olarak gir.",
+                    extraction.IsTruncated
+                        ? "PDF analizi eksik: ilk 300 sayfada metin bulunamadı; sonraki sayfalar işlenmedi. OCR veya tüm sayfa analizi gerekli."
+                        : "Bu PDF'ten metin çıkarılamadı (büyük olasılıkla taranmış görüntü tabanlı bir dosya). " +
+                          "Metin içeren bir PDF yükle veya içeriği elle not olarak gir.",
                     [],
                     [],
-                    DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.CurrentCulture)));
+                    DateTime.Now.ToString("dd.MM.yyyy HH:mm", CultureInfo.CurrentCulture)),
+                extraction.Pages.Count,
+                extraction.IsTruncated);
         }
 
         var fullText = extraction.FullText;
         var headings = ExtractHeadings(textPages);
         var formulas = ExtractFormulas(fullText);
-        var material = StudyMaterialGenerator.Generate(sourceTitle, fullText);
+        var material = StudyMaterialGenerator.Generate(sourceTitle, extraction.Pages);
 
         return new PdfMaterialAnalysis(
             sourceTitle,
@@ -126,7 +149,9 @@ public sealed class PdfMaterialAnalyzer
             textPages.Count,
             headings,
             formulas,
-            material);
+            material,
+            extraction.Pages.Count,
+            extraction.IsTruncated);
     }
 
     /// <summary>

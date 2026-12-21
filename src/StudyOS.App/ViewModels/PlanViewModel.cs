@@ -140,6 +140,11 @@ public partial class PlanViewModel : ObservableObject
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         if (IsBusy) return;
+        await LoadCoreAsync(cancellationToken);
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken = default)
+    {
         IsBusy = true;
         ErrorMessage = null;
         try
@@ -529,7 +534,7 @@ public partial class PlanViewModel : ObservableObject
                 StatusMessage = "Blok güncellendi.";
             }
             HasEditor = false;
-            await LoadAsync();
+            await LoadCoreAsync();
         }
         catch (Exception exception)
         {
@@ -544,15 +549,20 @@ public partial class PlanViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleBlockDoneAsync(PlanBlockRow block)
     {
-        if (block.Id <= 0) return;
+        if (IsBusy || block.Id <= 0) return;
+        IsBusy = true;
         try
         {
             await _service.ToggleDoneAsync(block.Id, !block.IsDone);
-            await LoadAsync();
+            await LoadCoreAsync();
         }
         catch (Exception exception)
         {
             ErrorMessage = "Blok güncellenemedi: " + exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -564,7 +574,8 @@ public partial class PlanViewModel : ObservableObject
     [RelayCommand]
     private async Task ToggleBlockTimerAsync(PlanBlockRow block)
     {
-        if (block.Id <= 0) return;
+        if (IsBusy || block.Id <= 0) return;
+        IsBusy = true;
         try
         {
             if (await _service.GetOpenBlockSessionAsync(block.Id) is { } openSessionId)
@@ -598,10 +609,10 @@ public partial class PlanViewModel : ObservableObject
             }
 
             ErrorMessage = null;
-            await LoadAsync();
+            await LoadCoreAsync();
             if (ActiveTimerBlockId is { } stillOpen)
             {
-                // LoadAsync satırları yeniden oluşturur; işaretçiyi güncel satıra taşı.
+                // LoadCoreAsync satırları yeniden oluşturur; işaretçiyi güncel satıra taşı.
                 var row = Days.SelectMany(d => d.Blocks).FirstOrDefault(b => b.Id == stillOpen);
                 if (row is not null) row.IsTimerRunning = true;
             }
@@ -611,21 +622,30 @@ public partial class PlanViewModel : ObservableObject
             ErrorMessage = "Sayaç işlemi başarısız: " + exception.Message;
             await _service.LogErrorAsync(exception.ToString(), "PlanViewModel.ToggleBlockTimerAsync");
         }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task DeleteBlockAsync(PlanBlockRow block)
     {
-        if (block.Id <= 0) return;
+        if (IsBusy || block.Id <= 0) return;
+        IsBusy = true;
         try
         {
             await _service.DeleteBlockAsync(block.Id);
             StatusMessage = "Blok silindi.";
-            await LoadAsync();
+            await LoadCoreAsync();
         }
         catch (Exception exception)
         {
             ErrorMessage = "Blok silinemedi: " + exception.Message;
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 

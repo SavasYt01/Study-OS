@@ -38,6 +38,7 @@
 
                 <Grid Grid.Row="1">
                     <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}"
+                             IsEnabled="{Binding CanLoad}"
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>

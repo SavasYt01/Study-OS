@@ -1,7 +1,7 @@
 # Study OS — Master Roadmap
 
 - **Sürüm:** 0.12.0 (mevcut)
-- **HEAD:** (bu commit) — Faz 0–19 ve Faz 21 tamamlandı; şema v35, 756 test; önceki: `e2bd038`
+- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — P22-01 tamamlandı; şema v37, 787 test
 - **Kaynak denetim:** `docs/audits/STUDY_OS_MASTER_AUDIT.md`
 - **Kural:** Her faz sonunda build + test + rapor; kritik hata varsa sonraki faza geçilmez.
 
@@ -27,6 +27,7 @@
 | 15 | Security & Privacy | AI verisi, anahtar, dosya, runner | Güvenli sistem |
 | 16 | Documentation & Content Quality | Doküman + içerik denetimi | Tutarlı belgeler |
 | 17 | Final QA & Release | Senaryolar + release | Yayın |
+| 22 | Eğitim Kaynakları Ekosistemi | Ortak kaynak provider’ları + izinli materyal | P22-01 tamam; P22-02+ pending |
 
 ## Bağımlılık özeti
 
@@ -69,4 +70,5 @@
 - **FAZ 19:** TAMAMLANDI - İngilizce 2.0 (A1 müfredat çapası, beceri panosu, yanlış kelime SRS, AI yazma sınırı, kalıcı diyalog; v35, `Phase19EnglishTests`)
 - **FAZ 20:** TAMAMLANDI - Yazılım 2.0 (rota/önkoşul katmanı, kod koçu incele/açıkla/ipucu, aşamalı analiz statik→Roslyn; v36, `Phase20SoftwareTests`; P20-04 kod çalıştırma kullanıcı kararıyla **ertelendi** — yeniden değerlendirme koşulları backlog'da)
 - **FAZ 21:** TAMAMLANDI - TYT/AYT 2.0 (önkoşul, placement, çözüm koçu, wrong-book; v34, `Phase21*Tests`)
-- **Sonuç:** 2026-12-21; build 0 uyarı/0 hata, **766/766 test**, şema v36
+- **FAZ 22 / P22-01:** TAMAMLANDI - Ortak provider/registry, kaynak/lisans izi, PDF sayfa citation’ları, AI taslağı/onayı ve prompt-injection koruması; v37, `Phase22ContentProviderTests`
+- **Sonuç:** 2026-12-21; Debug/Release build 0 uyarı/0 hata, **787/787 Release test**, şema v37; P22-02+ ve OCR pending

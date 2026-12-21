@@ -32,6 +32,61 @@ public sealed class AppServices
         EnglishListening = new EnglishListeningService(Entities);
         ReviewScheduler = new ReviewScheduler();
         Plans = new StudyPlanService(Entities);
+        SourceCatalog = new EducationSourceCatalogService(Entities);
+        SourceDrafts = SourceMaterialDraftService.CreateConfigured(Entities);
+        SourceProviders = new EducationSourceProviderRegistry(Entities);
+        SourceProviders.Register(new LinkOnlyEducationSourceProvider(
+            "local-education-catalog", "Study OS Eğitim Katalogu",
+            EducationContentCatalog.Resources.Select(resource => new SourceSearchItem(
+                resource.Key, resource.Title, resource.Url, resource.Description,
+                ProviderId: "local-education-catalog", ProviderName: resource.Provider,
+                Subject: resource.Subject, Topic: resource.Topic, Level: resource.CefrLevel,
+                Capabilities: SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly,
+                ResourceType: resource.ResourceType, LicenseType: resource.LicenseType,
+                LicenseUrl: null, Attribution: resource.Attribution, IsOfficial: resource.IsOfficial,
+                Language: resource.Language, ExamType: resource.ExamType,
+                AccessType: resource.AccessType, RequiresLogin: resource.RequiresLogin))));
+        // P22-02: resmî sağlayıcılar. Microsoft Learn Catalog API Microsoft Entra
+        // kimliği gerektirdiği için yalnızca resmî bağlantılar listelenir;
+        // freeCodeCamp yalnızca doğrulanmış GraphQL metaverisi sağlar;
+        // YazBel CC BY-NC-SA lisansı nedeniyle yalnızca depo bağlantısı verir.
+        SourceProviders.Register(new LinkOnlyEducationSourceProvider(
+            "microsoft-learn", "Microsoft Learn (resmî bağlantılar)",
+            [
+                new SourceSearchItem("ms-learn-dotnet-tr", "Microsoft .NET ve C# Belgeleri (Türkçe)",
+                    "https://learn.microsoft.com/tr-tr/dotnet/",
+                    Description: "Resmî .NET/C# belge portalı. Catalog API Microsoft Entra kimliği gerektirir; Study OS yalnızca resmî bağlantı sunar.",
+                    Subject: "Yazılım", Topic: "C# / .NET",
+                    Capabilities: SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly,
+                    ResourceType: "Documentation", LicenseType: "Microsoft Learn kullanım koşulları",
+                    Attribution: "Microsoft", IsOfficial: true, Language: "tr", ExamType: "Yazılım", AccessType: "Free"),
+                new SourceSearchItem("ms-learn-csharp-path", "C# ile Kodlamaya Giriş (öğrenme yolu)",
+                    "https://learn.microsoft.com/en-us/training/paths/get-started-c-sharp-part-1/",
+                    Description: "C# söz dizimi ve temel programlama için resmî ücretsiz öğrenme yolu (İngilizce).",
+                    Subject: "Yazılım", Topic: "C#",
+                    Capabilities: SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly,
+                    ResourceType: "Lesson", LicenseType: "Microsoft Learn kullanım koşulları",
+                    Attribution: "Microsoft Learn", IsOfficial: true, Language: "en", ExamType: "Yazılım", AccessType: "Free"),
+                new SourceSearchItem("ms-learn-training-tr", "Microsoft Learn – Eğitim Kataloğu (Türkçe)",
+                    "https://learn.microsoft.com/tr-tr/training/",
+                    Description: "Microsoft resmî eğitim kataloğu; öğrenme yolları ve modüller.",
+                    Subject: "Yazılım", Topic: "",
+                    Capabilities: SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly,
+                    ResourceType: "Catalog", LicenseType: "Microsoft Learn kullanım koşulları",
+                    Attribution: "Microsoft", IsOfficial: true, Language: "tr", ExamType: "Yazılım", AccessType: "Free")
+            ]));
+        SourceProviders.Register(new LinkOnlyEducationSourceProvider(
+            "yazbel", "YazBel Python Belgeleri (yalnızca bağlantı)",
+            [
+                new SourceSearchItem("yazbel-python-repo", "YazBel Python Belgeleri (GitHub)",
+                    "https://github.com/yazbel/python",
+                    Description: "Kapsamlı Türkçe Python belgelendirmesi. Lisans CC BY-NC-SA 3.0: Study OS içinde yeniden dağıtılmaz, yalnızca resmî depo bağlantısı açılır.",
+                    Subject: "Yazılım", Topic: "Python", Capabilities: SourceCapabilities.LinkOnly,
+                    ResourceType: "Documentation", LicenseType: "CC BY-NC-SA 3.0",
+                    LicenseUrl: "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+                    Attribution: "YazBel", IsOfficial: true, Language: "tr", ExamType: "Yazılım", AccessType: "Free")
+            ]));
+        SourceProviders.Register(new FreeCodeCampCurriculumProvider());
     }
 
     public DatabaseContext Context { get; }
@@ -72,6 +127,15 @@ public sealed class AppServices
     public IReviewScheduler ReviewScheduler { get; }
 
     public IPlanSummaryService Plans { get; }
+
+    /// <summary>P22-01 kaynak sağlayıcı registry'si.</summary>
+    public EducationSourceProviderRegistry SourceProviders { get; }
+
+    /// <summary>P22-01 kaynak metadata ve duplicate kontrolü.</summary>
+    public EducationSourceCatalogService SourceCatalog { get; }
+
+    /// <summary>P22-01 kaynak → taslak → onay servis grafiği.</summary>
+    public SourceMaterialDraftService SourceDrafts { get; }
 
     /// <summary>Veritabanı hazır olduktan sonra tek çağrıyla tüm servis grafiğini kurar.</summary>
     public static AppServices Create(DatabaseContext context) => new(context);

@@ -662,6 +662,26 @@ public class PlannerTests
         return rows.Count == 0 ? null : rows[0].Values.First().Value;
     }
 
+    [Fact]
+    public async Task SaveBlock_RefreshesVisibleWeekWhileBusy()
+    {
+        using var temp = new TempDatabase();
+        await InitializeAsync(temp);
+        var viewModel = new PlanViewModel(new EntityRepository(temp.Context));
+        await viewModel.LoadAsync();
+
+        viewModel.EditingTitle = "Yeni çalışma bloğu";
+        viewModel.EditingDayOffset = 0;
+        viewModel.EditingDuration = "25";
+        await viewModel.SaveBlockCommand.ExecuteAsync(null);
+
+        Assert.Null(viewModel.ErrorMessage);
+        var row = Assert.Single(viewModel.Days.SelectMany(day => day.Blocks),
+            block => block.Title == "Yeni çalışma bloğu");
+        Assert.Equal(25, row.DurationMinutes);
+        Assert.False(viewModel.IsBusy);
+    }
+
     private static async Task<long> CountAsync(EntityRepository repository, string sql) =>
         Convert.ToInt64(await ScalarAsync(repository, sql) ?? 0L);
 

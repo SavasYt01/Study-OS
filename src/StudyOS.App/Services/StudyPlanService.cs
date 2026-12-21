@@ -172,23 +172,30 @@ public sealed class StudyPlanService(EntityRepository entities) : IPlanSummarySe
     public async Task<long> StartBlockSessionAsync(long blockId, CancellationToken cancellationToken = default)
     {
         if (blockId <= 0) throw new ArgumentOutOfRangeException(nameof(blockId));
-        var exists = await entities.QueryAsync(
-            "SELECT id FROM weekly_plan_blocks WHERE id = $id;", ("$id", blockId));
-        if (exists.Count == 0) throw new InvalidOperationException("Blok bulunamadı.");
-
-        var open = await GetOpenBlockSessionAsync(blockId);
-        if (open is not null) return open.Value;
-
-        var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        return await entities.InsertAsync("study_sessions", new Dictionary<string, object?>
+        // Varlık kontrolü + açık oturum kontrolü + insert tek transaction'da:
+        // eşzamanlı çift tıklama aynı bloğa iki açık oturum açamasın.
+        return await entities.ExecuteInTransactionAsync(async db =>
         {
-            ["subject_id"] = DBNull.Value,
-            ["topic_id"] = DBNull.Value,
-            ["started_at"] = now,
-            ["ended_at"] = DBNull.Value,
-            ["duration_seconds"] = 0,
-            ["notes"] = $"weekly_plan:{blockId}"
-        });
+            var exists = await db.QueryAsync(
+                "SELECT id FROM weekly_plan_blocks WHERE id = $id;", ("$id", blockId));
+            if (exists.Count == 0) throw new InvalidOperationException("Blok bulunamadı.");
+
+            var open = await db.QueryAsync(
+                "SELECT id FROM study_sessions WHERE ended_at IS NULL AND notes = $notes ORDER BY id DESC LIMIT 1;",
+                ("$notes", $"weekly_plan:{blockId}"));
+            if (open.Count > 0) return open[0].Id;
+
+            var now = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+            return await db.InsertAsync("study_sessions", new Dictionary<string, object?>
+            {
+                ["subject_id"] = DBNull.Value,
+                ["topic_id"] = DBNull.Value,
+                ["started_at"] = now,
+                ["ended_at"] = DBNull.Value,
+                ["duration_seconds"] = 0,
+                ["notes"] = $"weekly_plan:{blockId}"
+            });
+        }, cancellationToken);
     }
 
     /// <summary>

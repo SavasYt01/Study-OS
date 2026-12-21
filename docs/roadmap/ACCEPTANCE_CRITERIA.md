@@ -1,13 +1,13 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** (bu commit) — Faz 0–21 tamamlandı (Faz 20: P20-01..03); şema v36, 766 test
+- **HEAD:** `85b8b02` + uncommitted P22-01 çalışma dosyaları — P22-01 tamamlandı; şema v37, 787 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (766/766)
-- [x] Mevcut veritabanı silinmez; migration eklemeli (v36'ya kadar eklemeli)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (787/787)
+- [x] Mevcut veritabanı silinmez; migration eklemeli (v37'ye kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
 - [x] Gerçek olmayan tamamlanma raporu yok
@@ -175,3 +175,17 @@
 - [x] Release build (0 hata / 0 uyarı)
 - [x] Test raporu (766/766 Debug + Release; `Phase20SoftwareTests` 10 test)
 - [ ] P20-04 kod çalıştırma (yalnız güvenli izolasyon sonrası) — **ertelendi (kullanıcı kararı, 2026-12-21)**: özellik hiç etkinleştirilmedi, "çalıştırıldı/test edildi" sonucu üretilmiyor, tamamlanmış gibi belgelenmiyor. Yeniden değerlendirme zorunlu koşulları (backlog): ayrıcalıkları azaltılmış ortam, host dosyası erişimi engelli, varsayılan ağ kapalı, CPU/RAM/süre/süreç sınırları, alt süreç kontrolü, geçici dosya temizliği, veri/anahtar koruması, güvenlik testleri + tehdit modeli (AppContainer/VM seçenekleri araştırılacak)
+
+## FAZ 22 — Eğitim Kaynakları Ekosistemi / P22-01
+
+- [x] Ortak `IEducationSourceProvider`, capability modeli ve registry; provider hatası diğer sağlayıcıları etkilemez, link-only sağlayıcı sahte import üretmez
+- [x] Kaynak metadata/lisans/hash/permission/provider/capabilities alanları; bilinmeyen lisans ve eksik açık onay fail-closed
+- [x] Duplicate kontrolü + resource insert + konu bağlantısı transaction’dır; normalized URL anlamlı query’yi korur
+- [x] PDF sayfa referansları, SHA-256 ve sayfa/citation kayıtları; taranmış PDF/OCR dürüst sınırıyla bildirilir
+- [x] TXT/MD kullanıcı dosyası ve metin taslağı; ders/konu önerisi yalnızca mevcut müfredattan üretilir
+- [x] AI taslağı JSON/citation doğrulaması, harici AI açık onayı, answer-key doğrulanmamış etiketi ve güvenli fallback
+- [x] Prompt-injection koruması; şüpheli kaynak/AI/metadata onayı engeller, AI öğretmen bağlamına şüpheli not alınmaz
+- [x] Pending → düzenle → onay/red; onaylanmadan konu notu/AI bağlamı değişmez, onay sonrası append-only not ve AI bağlamı
+- [x] v36→v37 eklemeli migration ve eski satır koruma testi
+- [x] Debug/Release build 0 uyarı/0 hata; **787/787 Release testi**
+- [ ] P22-02+ resmî API/site katalogları, OCR ve toplu scraping — **henüz kapsam dışında/pending**

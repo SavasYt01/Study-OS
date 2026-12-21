@@ -90,6 +90,21 @@ public sealed class ExamAnalyticsTests : IDisposable
     }
 
     [Fact]
+    public async Task GetNetTrendAsync_UsesLatestExams_InChronologicalOrder()
+    {
+        var entities = await CreateRepositoryAsync();
+        var service = new ExamAnalyticsService(entities);
+        await service.AddExamAsync("Eski", "tyt", new DateOnly(2026, 1, 1), 10, 0, 0, null);
+        await service.AddExamAsync("Orta", "tyt", new DateOnly(2026, 2, 1), 20, 0, 0, null);
+        await service.AddExamAsync("Yeni", "tyt", new DateOnly(2026, 3, 1), 30, 0, 0, null);
+
+        var trend = await service.GetNetTrendAsync(2);
+
+        Assert.Equal(new[] { "Orta", "Yeni" }, trend.Select(point => point.ExamName).ToArray());
+        Assert.Equal(new[] { "2026-02-01", "2026-03-01" }, trend.Select(point => point.ExamDate).ToArray());
+    }
+
+    [Fact]
     public async Task TargetCrud_PersistsCountdownFieldsAndDeletes()
     {
         var entities = await CreateRepositoryAsync();
