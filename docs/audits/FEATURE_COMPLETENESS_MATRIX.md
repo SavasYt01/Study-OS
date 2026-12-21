@@ -1,6 +1,6 @@
 # Feature Completeness Matrix
 
-- **HEAD:** bkz. `git log -1` — Faz 0–22 + Sorbil entegrasyonu; şema v38, 861 test
+- **HEAD:** bkz. `git log -1` — Faz 0–22 + Sorbil entegrasyonu; şema v38, 868 test
 - **Tarih:** 2026-12-21
 - **Kod:** kaynak dosyada sınıf/metot var mı
 - **UI:** ekran/buton bağlı mı

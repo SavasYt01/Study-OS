@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **861/861** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **868/868** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -310,7 +310,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 861 test |
+| Test | xUnit 2.9.2 | 868 test |
 
 ---
 
@@ -338,7 +338,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 861 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 868 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -420,7 +420,7 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **861/861 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **868/868 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
@@ -431,6 +431,7 @@ dotnet test -c Release
 - `ExternalEventUniquenessTests` (4 test) — P1-02/v39: koşullu UNIQUE indeks migration'ı, mükerrerde veri silmeden durdurma, NULL/boş kimlik özgürlüğü
 - `PdfAsyncAnalysisTests` (4 test) — P1-01: PDF çıkarımında iptal, sayfa ilerleme bildirimi, iptal edilen analizde taslak kaydedilmez
 - `AppServicesCompositionTests` (4 test) — P1-03: tek kompozisyon kökü servis örnekleri ve ViewModel enjeksiyonuyla yükleme
+- `LearningEnginePhase2Tests` (7 test) — Faz 2: birleşik tekrar projeksiyonu, geçmişte akademi aktiviteleri, plan tamamlama kaydı, akıllı plan öncelikleri
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz

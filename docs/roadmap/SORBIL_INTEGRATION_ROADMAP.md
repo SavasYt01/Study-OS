@@ -17,7 +17,7 @@
 | P6 | Plana ekle (`StudyPlanService` bloğu + resmî URL notu) + birleşik özet (harici süre / yerel süre / toplam ayrı) | ✅ Tamamlandı |
 | P7 | AI öğretmen bağlamına yalnızca kullanıcı tarafından bildirilen harici ilerleme metadata'sı (kurs, tür, süre, not); içerik/video/Billy konuşması eklenmez | ✅ Tamamlandı |
 | P8 | Şema v38 (eklemeli): `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings`; yedek/restore uyumlu | ✅ Tamamlandı |
-| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **861/861**; Debug + Release build 0 uyarı/0 hata |
+| P9 | Testler (`SorbilIntegrationTests`, 13 test, mock/ağ yok) + tam regresyon + dokümanlar | ✅ Tamamlandı — tam Release suite **868/868**; Debug + Release build 0 uyarı/0 hata |
 
 ## Sonraki aşama (kullanıcı onayı / dış koşul)
 

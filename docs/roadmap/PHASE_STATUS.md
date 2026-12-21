@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v39, 861 test)
+- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v39, 868 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
 - **Şema:** v38
-- **Test:** 861/861 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 868/868 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -235,3 +235,8 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - **P1-02 DB tekillik (v39):** `ux_external_events_provider_event` koşullu UNIQUE indeks; migration öncesi mükerrer denetimi (veri silmeden durdurma); UNIQUE çakışmasında mevcut kimlik iadesi. Test: `ExternalEventUniquenessTests` (4).
 - **P1-03 AppServices:** 11 servis tek kompozisyon köküne alındı; 8 ViewModel opsiyonel enjeksiyonla kullanıyor; `AppServicesCompositionTests` (4) enjeksiyonla yüklemeyi doğrular.
 - **P1-04 Hata yönetimi:** Sessiz catch denetimi (`docs/audits/TECHNICAL_DEBT.md`); Dashboard görev hatası merkezi kayıt defterine yazılıyor; iptal normal hata sayılmaz.
+
+### Faz 2 — Öğrenme Motoru
+- **P2-01:** `LearningProjectionService.GetReviewProjectionAsync` dört tekrar kaynağını tek görünümde birleştirir; eski tablolar silinmedi. Test: `LearningEnginePhase2Tests.ReviewProjection_UnifiesAllSources_WithoutDoubleCounting`.
+- **P2-02:** `LearningHistoryService` günlük/aylık geçmişe `learning_activities` akademi etkinliklerini de dahil etti (`Activities`/`ActivityMinutes` ayrı kolonlar; çift sayım yok; ay formatı korundu). Düşüş önerisi mevcut `BuildSuggestion`/`ActivityInsight.Delta` ile korunur.
+- **P2-03:** `StudyPlanService.ToggleDoneAsync` plan tamamlama/geri alma ile öğrenme geçmişini aynı transaction'da günceller; `SmartPlanService` önceliği tekrar → zayıf → yarım ders → yeni konu. Test: 7 Faz 2 testi.

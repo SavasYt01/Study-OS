@@ -14,12 +14,21 @@ public sealed record DayHistoryRow(
     int MissionsTotal)
 {
     public string CorrectLabel => Questions == 0 ? "soru yok" : $"{Correct}/{Questions} doğru";
+
+    // P2-02: tüm akademilerin birleşik etkinlik modeli (learning_activities).
+    // Ayrı kolonlarda tutulur; oturum/soru sayılarıyla çift sayılmaz.
+    public int Activities { get; init; }
+    public int ActivityMinutes { get; init; }
 }
 
 /// <summary>Aylık trend satırı; önceki ayla karşılaştırma bunun üzerinden yapılır.</summary>
 public sealed record MonthTrendRow(string Month, int Minutes, int Questions, int Correct)
 {
     public string Label => $"{Month}: {Minutes} dk · {Questions} soru ({Correct} doğru)";
+
+    // P2-02: ayın yalnızca akademi etkinliğinden oluştuğu durumlar da trendde görünür.
+    public int Activities { get; init; }
+    public int ActivityMinutes { get; init; }
 }
 
 /// <summary>
@@ -58,13 +67,18 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                    COALESCE(q.questions, 0) AS questions,
                    COALESCE(q.correct, 0) AS correct,
                    COALESCE(m.missions_done, 0) AS missions_done,
-                   COALESCE(m.missions_total, 0) AS missions_total
+                   COALESCE(m.missions_total, 0) AS missions_total,
+                   COALESCE(a.activities, 0) AS activities,
+                   COALESCE(a.activity_minutes, 0) AS activity_minutes
             FROM (
                 SELECT date(ss.started_at) AS day FROM study_sessions ss
                  WHERE ss.started_at >= datetime('now', 'localtime', '{$"-{clamped} days"}')
                 UNION
                 SELECT date(qa.attempted_at, 'localtime') FROM question_attempts qa
                  WHERE qa.attempted_at >= datetime('now', '{$"-{clamped} days"}')
+                UNION
+                SELECT date(la.occurred_at, 'localtime') FROM learning_activities la
+                 WHERE la.occurred_at >= datetime('now', '{$"-{clamped} days"}')
             ) AS d
             LEFT JOIN (
                 SELECT date(ss.started_at) AS day,
@@ -89,6 +103,14 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                 FROM daily_missions
                 GROUP BY mission_date
             ) AS m ON m.day = d.day
+            LEFT JOIN (
+                SELECT date(occurred_at, 'localtime') AS day,
+                       COUNT(*) AS activities,
+                       SUM(duration_seconds) / 60 AS activity_minutes
+                FROM learning_activities
+                WHERE occurred_at >= datetime('now', '{$"-{clamped} days"}')
+                GROUP BY date(occurred_at, 'localtime')
+            ) AS a ON a.day = d.day
             ORDER BY d.day DESC;
             """);
         return rows.Select(r => new DayHistoryRow(
@@ -98,7 +120,10 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
             Convert.ToInt32(r.Number("questions")),
             Convert.ToInt32(r.Number("correct")),
             Convert.ToInt32(r.Number("missions_done")),
-            Convert.ToInt32(r.Number("missions_total")))).ToList();
+            Convert.ToInt32(r.Number("missions_total"))) { 
+                Activities = Convert.ToInt32(r.Number("activities")),
+                ActivityMinutes = Convert.ToInt32(r.Number("activity_minutes"))
+            }).ToList();
     }
 
     /// <summary>Son N ayın (tam aylar) süre ve soru trendi; eskiden yeniye sıralı.</summary>
@@ -107,30 +132,58 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
         var clamped = Math.Clamp(months, 2, 24);
         var rows = await repository.QueryAsync(
             $"""
-            SELECT strftime('%Y-%m', s.month) AS month, s.minutes, s.sessions, q.questions, q.correct
-            FROM (
-                SELECT substr(ss.started_at, 1, 7) || '-01' AS month,
-                       SUM(CASE WHEN ss.ended_at IS NOT NULL THEN ss.duration_seconds ELSE 0 END) / 60 AS minutes,
+            WITH months AS (
+                SELECT substr(started_at, 1, 7) AS mk FROM study_sessions
+                 WHERE started_at >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
+                UNION
+                SELECT substr(occurred_at, 1, 7) AS mk FROM learning_activities
+                 WHERE occurred_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
+            ),
+            s AS (
+                SELECT substr(started_at, 1, 7) AS mk,
+                       SUM(CASE WHEN ended_at IS NOT NULL THEN duration_seconds ELSE 0 END) / 60 AS minutes,
                        COUNT(*) AS sessions
-                FROM study_sessions ss
-                WHERE ss.started_at >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
-                GROUP BY substr(ss.started_at, 1, 7)
-            ) AS s
-            LEFT JOIN (
-                SELECT substr(qa.attempted_at, 1, 7) || '-01' AS month,
+                FROM study_sessions
+                WHERE started_at >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
+                GROUP BY substr(started_at, 1, 7)
+            ),
+            q AS (
+                SELECT substr(attempted_at, 1, 7) AS mk,
                        COUNT(*) AS questions,
-                       SUM(qa.is_correct) AS correct
-                FROM question_attempts qa
-                WHERE qa.attempted_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
-                GROUP BY substr(qa.attempted_at, 1, 7)
-            ) AS q ON q.month = s.month
-            ORDER BY s.month;
+                       SUM(is_correct) AS correct
+                FROM question_attempts
+                WHERE attempted_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
+                GROUP BY substr(attempted_at, 1, 7)
+            ),
+            a AS (
+                SELECT substr(occurred_at, 1, 7) AS mk,
+                       COUNT(*) AS activities,
+                       SUM(duration_seconds) / 60 AS activity_minutes
+                FROM learning_activities
+                WHERE occurred_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
+                GROUP BY substr(occurred_at, 1, 7)
+            )
+            SELECT m.mk AS month,
+                   COALESCE(s.minutes, 0) AS minutes,
+                   COALESCE(s.sessions, 0) AS sessions,
+                   COALESCE(q.questions, 0) AS questions,
+                   COALESCE(q.correct, 0) AS correct,
+                   COALESCE(a.activities, 0) AS activities,
+                   COALESCE(a.activity_minutes, 0) AS activity_minutes
+            FROM months m
+            LEFT JOIN s ON s.mk = m.mk
+            LEFT JOIN q ON q.mk = m.mk
+            LEFT JOIN a ON a.mk = m.mk
+            ORDER BY m.mk;
             """);
         return rows.Select(r => new MonthTrendRow(
             r.Text("month") ?? "",
             Convert.ToInt32(r.Number("minutes")),
             Convert.ToInt32(r.Number("questions")),
-            Convert.ToInt32(r.Number("correct")))).ToList();
+            Convert.ToInt32(r.Number("correct"))) {
+                Activities = Convert.ToInt32(r.Number("activities")),
+                ActivityMinutes = Convert.ToInt32(r.Number("activity_minutes"))
+            }).ToList();
     }
 
     /// <summary>

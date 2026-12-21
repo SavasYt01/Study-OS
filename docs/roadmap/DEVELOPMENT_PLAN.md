@@ -1,7 +1,7 @@
 # Study OS — Geliştirme Yol Haritası (2026-12-21)
 
 - **Başlangıç commit'i:** `eb517dc` · **Başlangıç şeması:** v38 · **Başlangıç testi:** 849/849 Release yeşil
-- **Durum (2026-12-21):** Faz 0 + Faz 1 tamamlandı — şema **v39**, **861/861** Release testi yeşil
+- **Durum (2026-12-21):** Faz 0 + Faz 1 + Faz 2 tamamlandı — şema **v39**, **868/868** Release testi yeşil
 - **Teknoloji:** .NET 10 / WPF / SQLite / MVVM
 - **Strateji:** Yeni özellikten önce mevcut sistemi sağlamlaştırmak. **Bir fazın kabul kriterleri tamamlanmadan sonraki faza geçilmez.**
 

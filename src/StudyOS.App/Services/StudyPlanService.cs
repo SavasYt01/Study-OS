@@ -1,5 +1,6 @@
 using System.Globalization;
 using StudyOS.App.Data;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.Services;
 
@@ -157,10 +158,38 @@ public sealed class StudyPlanService(EntityRepository entities) : IPlanSummarySe
              ("$note", note?.Trim() ?? ""));
     }
 
+    /// <summary>
+    /// Blok tamamlama durumunu değiştirir. P2-03: tamamlama aynı transaction'da
+    /// birleşik öğrenme geçmişine de yazılır (source=planner, idempotent anahtar);
+    /// geri almada yalnızca bu bloğa ait projeksiyon kaydı kaldırılır — böylece
+    /// gerçekleşmeyen blok geçmişte tamamlanmış görünmez.
+    /// </summary>
     public async Task ToggleDoneAsync(long id, bool isDone, CancellationToken cancellationToken = default) =>
-        await entities.ExecuteAsync(
-            "UPDATE weekly_plan_blocks SET is_done = $done, updated_at = CURRENT_TIMESTAMP WHERE id = $id;",
-            ("$id", id), ("$done", isDone ? 1 : 0));
+        await entities.ExecuteInTransactionAsync(async db =>
+        {
+            await db.ExecuteAsync(
+                "UPDATE weekly_plan_blocks SET is_done = $done, updated_at = CURRENT_TIMESTAMP WHERE id = $id;",
+                ("$id", id), ("$done", isDone ? 1 : 0));
+
+            var activityKey = $"plan-block:{id}:done";
+            if (!isDone)
+            {
+                await db.ExecuteAsync(
+                    "DELETE FROM learning_activities WHERE activity_key = $k AND source = 'planner';",
+                    ("$k", activityKey));
+                return;
+            }
+
+            var rows = await db.QueryAsync(
+                "SELECT title, duration_minutes FROM weekly_plan_blocks WHERE id = $id;", ("$id", id));
+            var minutes = rows.Count > 0 ? Convert.ToInt32(rows[0].Number("duration_minutes")) : 0;
+            await new LearningActivityService(db).RecordAsync(new LearningActivityRecord(
+                activityKey,
+                "planner",
+                "plan_block_completed",
+                Detail: rows.Count > 0 ? rows[0].Text("title") ?? "" : "",
+                DurationSeconds: Math.Max(0, minutes) * 60), cancellationToken);
+        }, cancellationToken);
 
     public async Task DeleteBlockAsync(long id, CancellationToken cancellationToken = default) =>
         await entities.DeleteAsync("weekly_plan_blocks", id);

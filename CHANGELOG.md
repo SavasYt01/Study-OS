@@ -1,5 +1,13 @@
 # Study OS - Sürüm Geçmişi
 
+## Faz 2 — Öğrenme motoru
+
+- **P2-01 Birleşik tekrar projeksiyonu** - `LearningProjectionService.GetReviewProjectionAsync` ile SRS konu tekrarı + legacy yanlış defteri + kelime kartları + yanlış kelimeler tek görünümde; bağlı legacy kayıtlar çift sayılmaz (eski tablolar silinmedi, uyumluluk katmanı korundu)
+- **P2-02 Geçmiş tutarlılığı** - Günlük ve aylık öğrenme geçmişi artık tüm akademilerin birleşik etkinliğini (`learning_activities`) de kapsıyor: `DayHistoryRow.Activities/ActivityMinutes`, `MonthTrendRow.Activities/ActivityMinutes` ayrı kolonlarda; oturum/soru sayılarıyla çift sayılmaz; ay formatı (`yyyy-MM`) korundu
+- **P2-03 Plan → geçmiş** - `ToggleDoneAsync` artık blok tamamlama/geri alma ile `learning_activities` projeksiyonunu aynı transaction'da güncelliyor (source=planner, idempotent); gerçekleşmeyen blok geçmişte tamamlanmış görünmez
+- **P2-03 Akıllı plan öncelikleri** - `SmartPlanService` artık tekrar → zayıf konu → yarım kalan ders → yeni konu sırasıyla öneri üretir; müsaitlik/kapasite ve çakışma kuralları korunur
+- **7 yeni test** — `LearningEnginePhase2Tests`
+
 ## Faz 1 — Kalan maddeler: P1-01, P1-03, P1-04
 
 - **P1-01 PDF asenkron akış** - Hash + PdfPig çıkarımı + analiz `Task.Run` ile arka plana alındı; sayfa bazlı ilerleme ve `CancellationToken` eklendi; iptal bozuk PDF hatasına dönüştürülmez, yarım taslak kaydedilmez; PDF Workspace'e "İptal" düğmesi ve tek analiz guard'ı

@@ -1,7 +1,7 @@
 # DEPENDENCY MAP
 
 - **HEAD:** bkz. `git log -1`
-- **Güncel durum:** `docs/roadmap/PHASE_STATUS.md` (Faz 0–22 + Sorbil entegrasyonu tamam; şema v39, 861 test)
+- **Güncel durum:** `docs/roadmap/PHASE_STATUS.md` (Faz 0–22 + Sorbil entegrasyonu tamam; şema v39, 868 test)
 
 ## 1. Faz bağımlılıkları
 

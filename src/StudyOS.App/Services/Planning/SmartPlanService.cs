@@ -128,6 +128,40 @@ public sealed class SmartPlanService
                 $"'{weakTopics[0]}' konusu tekrar gerektiriyor; yeni konudan önce pekiştirilmeli."));
         }
 
+        // P2-03 öncelik sırası: tekrar → zayıf konu → yarım kalan ders → yeni konu.
+        var unfinished = await QueryListAsync(
+            """
+            SELECT ct.title AS title
+            FROM learning_sessions ls
+            JOIN content_topics ct ON ct.stable_key = ls.topic_key
+            WHERE ls.status = 'active'
+            ORDER BY ls.started_at DESC LIMIT 1;
+            """);
+        if (unfinished.Count > 0)
+        {
+            blocks.Add(new SuggestedBlock(
+                "Ders", $"Yarım kalan dersi tamamla: {unfinished[0]}", 20,
+                "Aktif ders oturumu yarım kalmış; yeni konudan önce kaldığın yerden tamamla."));
+        }
+
+        if (blocks.Count == 0)
+        {
+            var newTopic = await QueryListAsync(
+                """
+                SELECT ct.title AS title
+                FROM content_topics ct
+                LEFT JOIN topic_progress tp ON tp.topic_key = ct.stable_key
+                WHERE tp.topic_key IS NULL OR tp.status = 'not_started'
+                ORDER BY ct.sort_order, ct.id LIMIT 1;
+                """);
+            if (newTopic.Count > 0)
+            {
+                blocks.Add(new SuggestedBlock(
+                    "Yeni konu", $"Yeni konuya başla: {newTopic[0]}", 25,
+                    "Bekleyen tekrar, zayıf konu veya yarım ders yok; sıradaki başlamamış konudan ilerle."));
+            }
+        }
+
         if (blocks.Count == 0)
         {
             return new DailyPlanSuggestion(
@@ -142,6 +176,8 @@ public sealed class SmartPlanService
         var feasibility = await EvaluateFeasibilityAsync(date, blocks);
         var reason = $"Bu öneri gerçek kayıtlarından üretildi: {pendingReviews} bekleyen tekrar, {dueWords} vadesi gelen kelime" +
                      (weakTopics.Count > 0 ? $", {weakTopics.Count} tekrar gerektiren konu" : string.Empty) +
+                     (unfinished.Count > 0 ? ", 1 yarım kalan ders" : string.Empty) +
+                     (blocks.Any(b => b.Kind == "Yeni konu") ? ", 1 yeni konu önerisi" : string.Empty) +
                      $". Toplam {total} dakika" +
                      (existingBlocks > 0 ? $" (mevcut {existingBlocks} planlı blok korunur)." : ".") +
                      " " + feasibility.Summary;
