@@ -127,11 +127,15 @@ public partial class PlanViewModel : ObservableObject
     public ObservableCollection<PlanDayViewModel> Days { get; } = [];
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    public PlanViewModel(EntityRepository entities)
+    public PlanViewModel(
+        EntityRepository entities,
+        StudyPlanService? plans = null,
+        ExportService? export = null,
+        SmartPlanService? smartPlan = null)
     {
-        _service = new StudyPlanService(entities);
-        _export = new ExportService(entities);
-        _smartPlan = new SmartPlanService(entities, new EducationContentService(entities), _service);
+        _service = plans ?? new StudyPlanService(entities);
+        _export = export ?? new ExportService(entities);
+        _smartPlan = smartPlan ?? new SmartPlanService(entities, new EducationContentService(entities), _service);
         WeekStart = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Today));
     }
 

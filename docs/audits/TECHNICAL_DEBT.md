@@ -63,3 +63,16 @@
 - **TD-20 (yeni, P3):** AnkiConnect entegrasyonu ve Python öğrenme yolu yok; doğrulanamayan harici siteler (Testkolik, Matbaz, GGelingo, Kirelden vb.) kataloğa alınmadı — tekil doğrulama bekliyor (bkz. `EDUCATION_SOURCE_PROVIDER_MATRIX.md`).
 - **TD-16 notu:** `docs/archive/`, `docs/roadmap/phases/` ve eski `docs/audits/` raporları 2026-12-21'de tamamen silindi; güncel doküman haritası README'de.
 - TD-04 (kod çalıştırma) P20-04 kullanıcı kararıyla erteli kalıyor; TD-14/15 (OCR/altyazı) açık sınırlar olarak duruyor.
+
+## P1-04 Sessiz Catch Denetimi (2026-12-21)
+
+Denetim sonucu: kritik veri yollarında bilinçsiz sessiz catch kalmadı; kalanlar bilinçli fallback'lerdir ve korunmuştur:
+
+- `ErrorReporting.ReportAsync` içindeki catch: raporlamanın kendisinin uygulamayı kilitlememesi için son savunma hattı.
+- `BackupService` catch: temp dosya temizliği + yeniden fırlatma (hata gizlenmez).
+- `EducationSourceProviders` health yazımı catch: ana arama sonucunu bozmayan opsiyonel zenginleştirme.
+- `AiTutorProviders` DPAPI catch'leri: legacy anahtar okunabilirliği için bilinçli fallback.
+- `TutorOrchestrator` / `StudentMemoryService` / `ExternalLearningService` bağlam catch'leri: opsiyonel AI/harici bağlam zenginleştirmesi; ana sohbet akışını bozmaz.
+- VM `TryLogAsync` catch'leri: log yazımı başarısızsa akışı durdurmama kuralı.
+
+Düzeltme: `DashboardViewModel.LoadDailyMissionsAsync` artık görev üretimi hatasını merkezi kayıt defterine (`LogErrorAsync`) yazıyor. PDF analiz komutlarında iptal (`OperationCanceledException`) normal hata gibi gösterilmez ve yarım taslak kaydedilmez (P1-01).

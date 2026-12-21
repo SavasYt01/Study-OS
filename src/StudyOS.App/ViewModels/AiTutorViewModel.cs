@@ -38,16 +38,19 @@ public sealed partial class AiTutorViewModel : ObservableObject
         EducationContentService? content = null,
         IDeleteConfirmation? confirmation = null,
         AiProviderManager? manager = null,
-        ITutorOrchestrator? tutor = null)
+        ITutorOrchestrator? tutor = null,
+        StudentContextService? studentContext = null,
+        TeachingSessionService? teaching = null,
+        StudentMemoryService? memory = null)
     {
         _repository = repository;
         _content = content ?? new EducationContentService(repository);
         _confirmation = confirmation ?? new WpfDeleteConfirmation();
-        _studentContext = new StudentContextService(repository);
-        _teaching = new TeachingSessionService(repository);
+        _studentContext = studentContext ?? new StudentContextService(repository);
+        _teaching = teaching ?? new TeachingSessionService(repository);
         _manager = manager ?? new AiProviderManager(CreateProviderAsync);
         _tutor = tutor ?? new TutorOrchestrator(repository, _manager, _studentContext, _content, _teaching);
-        _memory = new StudentMemoryService(repository);
+        _memory = memory ?? new StudentMemoryService(repository);
         ProviderOptions = [ProviderOffline, ProviderOllama, ProviderExternal];
         TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }

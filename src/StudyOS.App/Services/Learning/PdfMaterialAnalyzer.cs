@@ -40,7 +40,13 @@ public sealed class PdfTextExtractionService
 
     /// <exception cref="FileNotFoundException">Dosya bulunamadığında.</exception>
     /// <exception cref="InvalidDataException">PDF açılamadığında veya bozuk olduğunda.</exception>
-    public PdfTextExtraction Extract(string filePath)
+    public PdfTextExtraction Extract(string filePath) => Extract(filePath, null, CancellationToken.None);
+
+    /// <summary>
+    /// Metin çıkarımı; sayfa bazlı ilerleme bildirimi ve iptal desteği ile.
+    /// İptal, bozuk PDF hatasına dönüştürülmez (OperationCanceledException propagate eder).
+    /// </summary>
+    public PdfTextExtraction Extract(string filePath, Action<int>? pageProgress, CancellationToken cancellationToken)
     {
         if (!File.Exists(filePath))
         {
@@ -63,14 +69,16 @@ public sealed class PdfTextExtractionService
 
             for (var i = 1; i <= pageCount; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var page = document.GetPage(i);
                 var text = page.Text ?? string.Empty;
                 pages.Add(new PdfExtractedPage(i, text));
+                pageProgress?.Invoke(i);
             }
 
             return new PdfTextExtraction((int)document.NumberOfPages, pages);
         }
-        catch (Exception ex) when (ex is not FileNotFoundException)
+        catch (Exception ex) when (ex is not FileNotFoundException and not OperationCanceledException)
         {
             throw new InvalidDataException($"PDF açılamadı veya bozuk olabilir: {ex.Message}", ex);
         }

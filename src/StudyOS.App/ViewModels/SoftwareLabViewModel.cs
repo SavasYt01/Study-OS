@@ -35,14 +35,15 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
         ModuleViewModel codingStepsViewModel,
         SoftwareProjectService projectService,
         SoftwareRouteService routeService,
-        EntityRepository? entities = null)
+        EntityRepository? entities = null,
+        StudentContextService? studentContext = null)
     {
         _service = service;
         _projects = projectService;
         _route = routeService;
         CodingSteps = codingStepsViewModel;
         _entities = entities;
-        _studentContext = entities is null ? null : new StudentContextService(entities);
+        _studentContext = studentContext ?? (entities is null ? null : new StudentContextService(entities));
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(750) };
         _timer.Tick += (_, _) => OnTimerTick();
     }

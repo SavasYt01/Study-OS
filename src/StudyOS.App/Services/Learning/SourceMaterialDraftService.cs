@@ -115,14 +115,25 @@ public sealed class SourceMaterialDraftService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var hashBeforeExtraction = HashFile(filePath);
-        var extraction = new PdfTextExtractionService().Extract(filePath);
-        var contentHash = HashFile(filePath);
+
+        // P1-01: Hash + PdfPig metin çıkarımı + ikinci hash UI iş parçacığını
+        // meşgul etmez; arka planda ve iptal edilebilir çalışır. Dosya analiz
+        // sırasında değişirse mevcut güvenlik kontrolü korunur.
+        var (hashBeforeExtraction, extraction, contentHash) = await Task.Run(() =>
+        {
+            var before = HashFile(filePath);
+            var extracted = new PdfTextExtractionService().Extract(filePath, null, cancellationToken);
+            var after = HashFile(filePath);
+            return (before, extracted, after);
+        }, cancellationToken);
         if (!string.Equals(hashBeforeExtraction, contentHash, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidDataException("PDF dosyası analiz sırasında değişti; taslak oluşturulmadı.");
         }
-        var analysis = new PdfMaterialAnalyzer().Analyze(request.Title, extraction);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var analysis = await Task.Run(
+            () => new PdfMaterialAnalyzer().Analyze(request.Title, extraction), cancellationToken);
         var license = ResolveLicense(request, contentHash, SourceCapabilities.UserFileImport);
         var security = EvaluateInput(request, extraction.FullText);
         var sourcePages = extraction.Pages.Select(page => new MaterialSourcePageInput(

@@ -21,6 +21,7 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     private long? _savedDraftId;
     private readonly PdfTextExtractionService _pdfText = new();
     private readonly PdfMaterialAnalyzer _materialAnalyzer = new();
+    private CancellationTokenSource? _analysisCts;
     private byte[]? _currentPagePngBytes;
     private string? _activeDocumentKey;
     private PdfLibraryDocument? _pendingDocument;
@@ -489,6 +490,11 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
             return;
         }
 
+        // P1-01: Aynı anda tek analiz (IsBusy guard'ı) + iptal edilebilir iş akışı.
+        _analysisCts?.Dispose();
+        _analysisCts = new CancellationTokenSource();
+        var analysisToken = _analysisCts.Token;
+
         MaterialAnalysisMessage = "PDF metni çıkarılıyor ve analiz ediliyor…";
         HasMaterialAnalysis = false;
         MaterialAnalysisMarkdown = null;
@@ -501,21 +507,21 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         PdfMaterialAnalysis analysis;
         if (_sourceDrafts is not null)
         {
-            var package = await _sourceDrafts.CreatePdfDraftAsync(doc.FilePath, draftRequest);
+            var package = await _sourceDrafts.CreatePdfDraftAsync(doc.FilePath, draftRequest, analysisToken);
             _activeMaterialPackage = package;
             analysis = package.Analysis ?? throw new InvalidOperationException("PDF analiz sonucu eksik.");
             MaterialAnalysisMarkdown = package.Body;
         }
         else
         {
-            var extraction = await Task.Run(() => _pdfText.Extract(doc.FilePath));
-            analysis = await Task.Run(() => _materialAnalyzer.Analyze(doc.Title, extraction));
+            var extraction = await Task.Run(() => _pdfText.Extract(doc.FilePath, null, analysisToken), analysisToken);
+            analysis = await Task.Run(() => _materialAnalyzer.Analyze(doc.Title, extraction), analysisToken);
             MaterialAnalysisMarkdown = StudyMaterialGenerator.ToMarkdown(analysis.Material);
         }
 
         if (_sourceDrafts is not null)
         {
-            var suggestions = await _sourceDrafts.SuggestTopicsAsync(draftRequest, analysis.Material.Summary);
+            var suggestions = await _sourceDrafts.SuggestTopicsAsync(draftRequest, analysis.Material.Summary, analysisToken);
             if (suggestions.Count > 0)
             {
                 SuggestedTopicLabel = "Önerilen konu (onay ekranından değiştirilebilir): " +
@@ -618,6 +624,13 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         }
     }
 
+    /// <summary>P1-01: Uzun PDF analizini iptal eder; yarım taslak/analiz sonucu kaydedilmez.</summary>
+    [RelayCommand]
+    private void CancelMaterialAnalysis()
+    {
+        _analysisCts?.Cancel();
+    }
+
     private async Task RunGuardedAsync(Func<Task> action, string context)
     {
         if (IsBusy) return;
@@ -626,6 +639,14 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         try
         {
             await action();
+        }
+        catch (OperationCanceledException)
+        {
+            // İptal normal hata gibi gösterilmez; yarım sonuç taslağa dönüşmez.
+            StatusMessage = "İşlem iptal edildi; yarım analiz/taslak kaydedilmedi.";
+            HasMaterialAnalysis = false;
+            _activeMaterialPackage = null;
+            _savedDraftId = null;
         }
         catch (Exception ex)
         {

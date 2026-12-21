@@ -1,5 +1,20 @@
 # Study OS - Sürüm Geçmişi
 
+## Faz 1 — Kalan maddeler: P1-01, P1-03, P1-04
+
+- **P1-01 PDF asenkron akış** - Hash + PdfPig çıkarımı + analiz `Task.Run` ile arka plana alındı; sayfa bazlı ilerleme ve `CancellationToken` eklendi; iptal bozuk PDF hatasına dönüştürülmez, yarım taslak kaydedilmez; PDF Workspace'e "İptal" düğmesi ve tek analiz guard'ı
+- **P1-03 AppServices merkezileştirmesi** - `EducationContent`, `AcademicCoach`, `ExamAnalytics`, `MaterialStudy`, `MaterialReview`, `Missions`, `Achievements`, `StudentMemory`, `StudyPlans`, `Export`, `SmartPlan` servisleri tek kompozisyon köküne alındı; Dashboard/Analytics/AiTutor/LearningHub/Plan/SoftwareLab/Sorbil/PdfWorkspace ViewModel'leri opsiyonel enjeksiyonla kullanıyor (testlerde varsayılan davranış korunur)
+- **P1-04 Hata yönetimi** - Sessiz catch denetimi tamamlandı; bilinçli fallback'ler korundu, `DashboardViewModel` günlük görev hatası artık merkezi kayıt defterine yazılıyor; iptal normal hata sayılmaz
+- **8 yeni test** — `PdfAsyncAnalysisTests` (4) + `AppServicesCompositionTests` (4)
+
+## Faz 0 + P1-02
+
+- **Faz 0 güvence:** `eb517dc` tabanında Debug + Release build 0 uyarı/0 hata ve **849/849** Release testi yeşil; yol haritası `docs/roadmap/DEVELOPMENT_PLAN.md` olarak kaydedildi.
+- **P1-02 — v39 DB seviyesi tekillik:** `ux_external_events_provider_event` koşullu UNIQUE indeks (`provider_id + external_event_id`, NULL/boş kimlikler hariç).
+- **Migration ön kontrolü:** v39 öncesi `(provider_id, external_event_id)` mükerreri varsa migration açık hata ile durdurulur; **hiçbir veri silinmez**, transaction geri alınır.
+- **Conflict iadesi:** UNIQUE çakışmasında (eşzamanlı istek) mevcut kayıt kimliği iade edilir; aynı gün ayrı çalışmalar ayrı kalır.
+- **4 yeni test** — `ExternalEventUniquenessTests` (v38→v39 migration + idempotency, mükerrerde durdurma + veri koruma, NULL/boş kimlik özgürlüğü, servis davranışı).
+
 ## Sorbil Faz 1+2 Düzeltmeleri (2026-12-21)
 
 ### Kritik hata ve veri doğruluğu (Faz 1)

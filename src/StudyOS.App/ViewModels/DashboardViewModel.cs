@@ -31,6 +31,9 @@ public partial class DashboardViewModel : ObservableObject
 
     private readonly EntityRepository _entities;
     private readonly AcademicCoachService? _coach;
+    private readonly MissionService _missions;
+    private readonly AchievementService _achievements;
+    private readonly ExternalLearningService _externalLearning;
     private readonly DispatcherTimer _sessionTimer;
 
     // study_sessions.started_at saniye hassasiyetinde yazılıyor. VM zamanını
@@ -177,10 +180,18 @@ public partial class DashboardViewModel : ObservableObject
     public int RemainingTaskCount => TotalTaskCount - CompletedTaskCount;
     public double CompletionPercent => TotalTaskCount == 0 ? 0 : CompletedTaskCount * 100d / TotalTaskCount;
 
-    public DashboardViewModel(EntityRepository entities, AcademicCoachService? coach = null)
+    public DashboardViewModel(
+        EntityRepository entities,
+        AcademicCoachService? coach = null,
+        MissionService? missions = null,
+        AchievementService? achievements = null,
+        ExternalLearningService? externalLearning = null)
     {
         _entities = entities;
         _coach = coach;
+        _missions = missions ?? new MissionService(entities);
+        _achievements = achievements ?? new AchievementService(entities);
+        _externalLearning = externalLearning ?? new ExternalLearningService(entities);
         _sessionTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _sessionTimer.Tick += (_, _) => RefreshActiveSessionDetail();
     }
@@ -197,7 +208,7 @@ public partial class DashboardViewModel : ObservableObject
     {
         try
         {
-            var missions = new StudyOS.App.Services.Learning.MissionService(_entities);
+            var missions = _missions;
             var rows = await missions.EnsureTodayMissionsAsync(cancellationToken);
             DailyMissions.Clear();
             foreach (var mission in rows)
@@ -206,11 +217,12 @@ public partial class DashboardViewModel : ObservableObject
             }
             HasDailyMissions = DailyMissions.Count > 0;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            // Görev üretimi başarısızsa pano çalışmaya devam eder; hata örtülmez
-            // ama öğrenme akışını da engellemez.
+            // Görev üretimi başarısızsa pano çalışmaya devam eder; hata artık
+            // merkezi kayıt defterine de yazılır (P1-04: sessiz catch kalmadı).
             HasDailyMissions = false;
+            await _entities.LogErrorAsync(exception.ToString(), "DashboardViewModel.LoadDailyMissionsAsync");
         }
     }
 
@@ -302,7 +314,7 @@ public partial class DashboardViewModel : ObservableObject
         // veya hata durumunda pano çalışmaya devam etsin; kart gizli kalır.
         try
         {
-            var external = new ExternalLearningService(_entities);
+            var external = _externalLearning;
             var externalSummary = await external.GetSummaryAsync("sorbil", cancellationToken);
             var internalStats = await external.GetInternalStudyStatsAsync(cancellationToken);
             InternalTotalMinutes = internalStats.Minutes;
@@ -589,7 +601,7 @@ public partial class DashboardViewModel : ObservableObject
             OnPropertyChanged(nameof(RemainingTaskCount));
             OnPropertyChanged(nameof(CompletionPercent));
 
-            var achievements = await new AchievementService(_entities).GetSnapshotAsync();
+            var achievements = await _achievements.GetSnapshotAsync();
             StreakDays = achievements.CurrentStreak;
             Level = achievements.Level.Level;
 

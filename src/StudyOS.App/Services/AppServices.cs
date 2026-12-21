@@ -1,6 +1,8 @@
 using StudyOS.App.Data;
 using StudyOS.App.Services.Integration.Sorbil;
 using StudyOS.App.Services.Learning;
+using StudyOS.App.Services.Learning.Tutor;
+using StudyOS.App.Services.Planning;
 
 namespace StudyOS.App.Services;
 
@@ -28,6 +30,17 @@ public sealed class AppServices
         LearningHistory = new LearningHistoryService(Entities);
         LearningActivity = new LearningActivityService(Entities);
         LearningProjection = new LearningProjectionService(Entities);
+        EducationContent = new EducationContentService(Entities);
+        AcademicCoach = new AcademicCoachService(Entities);
+        ExamAnalytics = new ExamAnalyticsService(Entities);
+        MaterialStudy = new MaterialStudyService();
+        MaterialReview = new MaterialReviewService(Entities);
+        Missions = new MissionService(Entities);
+        Achievements = new AchievementService(Entities);
+        StudentMemory = new StudentMemoryService(Entities);
+        StudyPlans = new StudyPlanService(Entities);
+        Export = new ExportService(Entities);
+        SmartPlan = new SmartPlanService(Entities, EducationContent, StudyPlans);
         Teaching = new TeachingSessionService(Entities);
         DailyEnglish = new DailyEnglishLessonService(Entities);
         EnglishListening = new EnglishListeningService(Entities);
@@ -118,6 +131,29 @@ public sealed class AppServices
 
     /// <summary>Faz 2: tekrar kuyruğu ve konu ustalığı için tek okuma noktası.</summary>
     public LearningProjectionService LearningProjection { get; }
+
+    // P1-03: ViewModel'lerin kendi `new` ile oluşturduğu servislerin tek merkezi.
+    public EducationContentService EducationContent { get; }
+
+    public AcademicCoachService AcademicCoach { get; }
+
+    public ExamAnalyticsService ExamAnalytics { get; }
+
+    public MaterialStudyService MaterialStudy { get; }
+
+    public MaterialReviewService MaterialReview { get; }
+
+    public MissionService Missions { get; }
+
+    public AchievementService Achievements { get; }
+
+    public StudentMemoryService StudentMemory { get; }
+
+    public StudyPlanService StudyPlans { get; }
+
+    public ExportService Export { get; }
+
+    public SmartPlanService SmartPlan { get; }
 
     /// <summary>Faz 3: rehberli AI öğretim oturumları.</summary>
     public TeachingSessionService Teaching { get; }

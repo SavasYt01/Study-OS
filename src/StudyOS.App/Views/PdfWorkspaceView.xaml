@@ -131,6 +131,12 @@
                                             Command="{Binding GenerateMaterialFromPdfCommand}"
                                             Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,7"
                                             AutomationProperties.AutomationId="PdfGenerateMaterial" />
+                                    <Button Content="İptal"
+                                            Command="{Binding CancelMaterialAnalysisCommand}"
+                                            Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
+                                            Margin="8,0,0,0"
+                                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"
+                                            AutomationProperties.AutomationId="PdfCancelMaterialAnalysis" />
                                     <Button Content="Markdown kopyala"
                                             Command="{Binding CopyGeneratedMaterialCommand}"
                                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"

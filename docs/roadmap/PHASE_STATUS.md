@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v38, 849 test)
+- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v39, 861 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
 - **Şema:** v38
-- **Test:** 849/849 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 861/861 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -221,7 +221,7 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - Resmî API/senkronizasyon yok (dış koşul: Sorbil izni).
 - Dashboard/Analytics harici öğrenme kartları eklendi; rota guard envanterinde yalnızca `ingilizce-a1` var, diğer rotalar UI'da "yalnızca tercih kaydı" olarak etiketli (bkz. `SORBIL_INTEGRATION_ROADMAP.md`).
 
-### Sorbil Faz 1+2 Düzeltmeleri (2026-12-21, çalışma ağacında)
+### Sorbil Faz 1+2 Düzeltmeleri
 - **Plan günü:** `AddToPlanAsync` artık sabit 0 yerine gerçek `dayOffset` (Pazartesi=0…Pazar=6) gönderir; onaylı eşleştirme varsa iç konu plan başlığına eklenir. 7 gün teorie + uçtan uca test.
 - **URL güvenliği:** Yalnızca `https` + `sorbil.org` (alt alan adları dahil) kabul edilir; harici/taklit alan adları reddedilir, `ResolveOpenUrl` güvenli ana sayfaya döner; provider `IsOfficial` alan adından türetilir (eski harici kayıtlar "DİKKAT" etiketli).
 - **Mükerrer etkinlik:** Manuel kayıtlara benzersiz olay kimliği verilir (form gönderim anahtarı + her kayıttan sonra rotasyon); aynı gönderim tekrarı engellenir, aynı gün iki ayrı çalışma ayrı saklanır. Geçmiş tarihli kayıt için tarih seçimi eklendi.
@@ -229,3 +229,9 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - **Öğretmen hafızası:** `StudentMemoryService.GetContextTextAsync` ile konu+genel notlar AI sohbet bağlamına eklenir; silinen notlar kullanılmaz; notlar "güvenilmez veri" olarak etiketli.
 - **Eşleştirme:** Konu artık müfredat seçim listesinden seçilir; servis konu varlığını ve rota tutarlılığını doğrular, rotayı konudan türetir. Onaylı eşleştirmeler AI bağlamına (`GetConfirmedMappingContextTextAsync`) ve plan başlığına yansır; yerel ustalık değişmez.
 - **Test:** `SorbilPhase12FixTests` (21 test: 7 gün teorie + 14 senaryo, eşzamanlılık dahil).
+
+### Faz 1 — Kritik Teknik Sorunlar
+- **P1-01 PDF performansı:** Hash + PdfPig çıkarımı + analiz arka plana (`Task.Run`), sayfa bazlı ilerleme + iptal (`CancellationToken`); iptal bozuk PDF hatasına dönüştürülmez, yarım taslak kaydedilmez; PDF Workspace "İptal" düğmesi + tek analiz guard'ı. Test: `PdfAsyncAnalysisTests` (4).
+- **P1-02 DB tekillik (v39):** `ux_external_events_provider_event` koşullu UNIQUE indeks; migration öncesi mükerrer denetimi (veri silmeden durdurma); UNIQUE çakışmasında mevcut kimlik iadesi. Test: `ExternalEventUniquenessTests` (4).
+- **P1-03 AppServices:** 11 servis tek kompozisyon köküne alındı; 8 ViewModel opsiyonel enjeksiyonla kullanıyor; `AppServicesCompositionTests` (4) enjeksiyonla yüklemeyi doğrular.
+- **P1-04 Hata yönetimi:** Sessiz catch denetimi (`docs/audits/TECHNICAL_DEBT.md`); Dashboard görev hatası merkezi kayıt defterine yazılıyor; iptal normal hata sayılmaz.

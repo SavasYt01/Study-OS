@@ -254,6 +254,13 @@ public sealed class DatabaseMigrationService
         {
             for (var i = 0; i < scripts.Count; i++)
             {
+                // v39 ön kontrolü: (provider_id, external_event_id) mükerreri varsa
+                // UNIQUE indeks kurulmaz; migration durdurulur ve transaction
+                // geri alınır. Hiçbir kullanıcı verisi silinmez.
+                if (string.Equals(scripts[i], DatabaseSchema.Version39Script, StringComparison.Ordinal))
+                {
+                    await EnsureNoDuplicateExternalEventIdsAsync(connection, transaction, cancellationToken);
+                }
                 await ExecuteScriptIdempotentAsync(connection, transaction, scripts[i], cancellationToken);
                 if (_migrationHook is not null)
                 {
@@ -403,6 +410,7 @@ public sealed class DatabaseMigrationService
         if (existingVersion < DatabaseSchema.Version36) scripts.Add(DatabaseSchema.Version36Script);
         if (existingVersion < DatabaseSchema.Version37) scripts.Add(DatabaseSchema.Version37Script);
         if (existingVersion < DatabaseSchema.Version38) scripts.Add(DatabaseSchema.Version38Script);
+        if (existingVersion < DatabaseSchema.Version39) scripts.Add(DatabaseSchema.Version39Script);
         return scripts;
     }
 
@@ -431,6 +439,38 @@ public sealed class DatabaseMigrationService
         }
 
         await ExecuteAsync(connection, transaction, DatabaseSchema.SubjectUniqueIndexScript, cancellationToken);
+    }
+
+    /// <summary>
+    /// v39 ön kontrolü: external_event_id için mükerrer grup varsa migration'ı
+    /// açık hata ile durdurur. Veri silme veya birleştirme yapılmaz; kullanıcı
+    /// mükerrer kayıtları kendisi çözdüğünde migration yeniden çalıştırılabilir.
+    /// </summary>
+    private static async Task EnsureNoDuplicateExternalEventIdsAsync(
+        SqliteConnection connection, SqliteTransaction? transaction, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            SELECT provider_id, external_event_id, COUNT(*) AS c
+            FROM external_learning_events
+            WHERE external_event_id IS NOT NULL AND external_event_id <> ''
+            GROUP BY provider_id, external_event_id
+            HAVING COUNT(*) > 1
+            LIMIT 5;
+            """;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var duplicates = new List<string>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            duplicates.Add($"{reader.GetString(0)}/{reader.GetString(1)} ({reader.GetInt32(2)} kayıt)");
+        }
+        if (duplicates.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "v39 migration durduruldu: external_event_id mükerrer kayıtlar var (" +
+                string.Join("; ", duplicates) + "). Veri silinmedi; mükerrerleri çözümledikten sonra tekrar deneyin.");
+        }
     }
 
     private static async Task VerifyDatabaseHealthAsync(

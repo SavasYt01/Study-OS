@@ -655,15 +655,20 @@ public sealed partial class LearningHubViewModel : ObservableObject
     private readonly HashSet<string> _visitedSteps = new(StringComparer.Ordinal);
     private long _generation;
 
-    public LearningHubViewModel(EducationContentService service, EntityRepository? entities = null)
+    public LearningHubViewModel(
+        EducationContentService service,
+        EntityRepository? entities = null,
+        LearningHistoryService? history = null,
+        LessonSessionService? lessonSessions = null,
+        RecommendationService? recommendations = null)
     {
         _service = service;
         _entities = entities;
         if (entities is not null)
         {
-            _lessonSessions = new LessonSessionService(entities);
-            _recommendations = new RecommendationService(entities);
-            _history = new LearningHistoryService(entities);
+            _lessonSessions = lessonSessions ?? new LessonSessionService(entities);
+            _recommendations = recommendations ?? new RecommendationService(entities);
+            _history = history ?? new LearningHistoryService(entities);
             _prerequisites = new PrerequisiteService(entities);
             _placement = new PlacementService(entities, service);
         }

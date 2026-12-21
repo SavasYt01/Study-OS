@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using StudyOS.App.Data;
 
 namespace StudyOS.App.Services.Learning;
@@ -159,21 +160,36 @@ public sealed class ExternalLearningService(EntityRepository repository)
                 draft = draft with { ExternalEventId = "manual-" + Guid.NewGuid().ToString("N") };
             }
 
-            return await db.InsertAsync("external_learning_events", new Dictionary<string, object?>
+            try
             {
-                ["provider_id"] = course.ProviderId,
-                ["course_id"] = draft.CourseId,
-                ["external_event_id"] = draft.ExternalEventId,
-                ["activity_type"] = draft.ActivityType,
-                ["activity_date_utc"] = dateUtc,
-                ["duration_minutes"] = draft.DurationMinutes,
-                ["completion_status"] = string.IsNullOrWhiteSpace(draft.CompletionStatus) ? "in_progress" : draft.CompletionStatus,
-                ["topic_mapping_key"] = draft.TopicMappingKey,
-                ["user_note"] = draft.UserNote,
-                ["data_origin"] = draft.DataOrigin,
-                ["created_at"] = now,
-                ["updated_at"] = now
-            });
+                return await db.InsertAsync("external_learning_events", new Dictionary<string, object?>
+                {
+                    ["provider_id"] = course.ProviderId,
+                    ["course_id"] = draft.CourseId,
+                    ["external_event_id"] = draft.ExternalEventId,
+                    ["activity_type"] = draft.ActivityType,
+                    ["activity_date_utc"] = dateUtc,
+                    ["duration_minutes"] = draft.DurationMinutes,
+                    ["completion_status"] = string.IsNullOrWhiteSpace(draft.CompletionStatus) ? "in_progress" : draft.CompletionStatus,
+                    ["topic_mapping_key"] = draft.TopicMappingKey,
+                    ["user_note"] = draft.UserNote,
+                    ["data_origin"] = draft.DataOrigin,
+                    ["created_at"] = now,
+                    ["updated_at"] = now
+                });
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19 &&
+                ex.SqliteExtendedErrorCode is 2067 or 1555)
+            {
+                // v39 UNIQUE indeks backstop'u: eşzamanlı istek zaten mevcut kaydı
+                // oluşturmuşsa hata vermek yerine mevcut kayıt kimliğini iade et.
+                // Farklı kimlikle aynı gün ayrı çalışma bu yola girmez.
+                var existing = await db.QueryAsync(
+                    "SELECT id FROM external_learning_events WHERE provider_id = $p AND external_event_id = $e;",
+                    ("$p", course.ProviderId), ("$e", draft.ExternalEventId));
+                if (existing.Count > 0) return existing[0].Id;
+                throw;
+            }
         }, cancellationToken);
     }
 

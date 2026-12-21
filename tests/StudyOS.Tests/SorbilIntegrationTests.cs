@@ -282,7 +282,7 @@ public sealed class SorbilIntegrationTests
 
         var repository = new EntityRepository(temp.Context);
         var versionRows = await repository.QueryAsync("SELECT version FROM schema_version ORDER BY rowid DESC LIMIT 1;");
-        Assert.Equal(38, Convert.ToInt32(versionRows[0].Number("version")));
+        Assert.Equal(DatabaseSchema.CurrentVersion, Convert.ToInt32(versionRows[0].Number("version")));
 
         foreach (var table in new[] { "external_courses", "external_learning_events", "external_course_mappings", "integration_settings" })
         {

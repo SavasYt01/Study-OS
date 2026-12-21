@@ -1,12 +1,12 @@
 # ACCEPTANCE CRITERIA
 
-- **HEAD:** bkz. `git log -1`; şema v38, 849 test
+- **HEAD:** bkz. `git log -1`; şema v38, 861 test
 - Her faz için ölçülebilir kabul kriterleri.
 
 ## Genel (her faz)
 
 - [x] `dotnet build -c Release` → 0 hata, 0 uyarı
-- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (849/849)
+- [x] `dotnet test -c Release` → tümü yeşil, yeni testler dahil (861/861)
 - [x] Mevcut veritabanı silinmez; migration eklemeli (v38'e kadar eklemeli)
 - [x] Mevcut ekranlar çalışır (WpfViewLoadTests / UiFlowRegressionTests)
 - [x] Dokümantasyon kodla tutarlı (`docs/roadmap/...` güncel)
@@ -202,7 +202,7 @@
 - [x] YKS akademisi ve yerel İngilizce/yazılım verileri korunuyor; veri silinmiyor
 - [x] Resmî API yoksa sahte senkronizasyon üretilmiyor; manuel kayıt sistemi çalışıyor
 - [x] Şema v37→v38 eklemeli migration + backup/restore testleri yeşil
-- [x] 13 yeni Sorbil testi + tam Release suite (849/849)
+- [x] 13 yeni Sorbil testi + tam Release suite (861/861)
 - [ ] Resmî Sorbil API/dışa aktarma ile otomatik senkronizasyon (dış koşul: Sorbil izni)
 - [x] Dashboard ve Analytics'e harici/yerel/birleşik süre kartları (yalnızca manuel kayıtlarla beslenir)
 - [ ] Diğer rotalar için pasifleştirme guard entegrasyonu ( guard envanterinde yalnızca `ingilizce-a1` var; diğerleri UI'da "yalnızca tercih kaydı" olarak etiketli)
@@ -216,7 +216,7 @@
 - [x] Öğretmen hafıza notları AI sohbet bağlamına alınır; silinen notlar kullanılmaz
 - [x] Kurs↔konu eşleştirmesi müfredat seçim listesinden yapılır; konu/rota validasyonu vardır
 - [x] Onaylı eşleştirmeler AI bağlamına ve plan başlığına yansır; yerel ustalık değişmez
-- [x] 21 yeni test + tam Release suite (849/849); Debug + Release build 0 uyarı/0 hata
+- [x] 21 yeni test + tam Release suite (861/861); Debug + Release build 0 uyarı/0 hata
 - [x] Eşzamanlı aynı kimlikli gönderim (çift tık) tek kayıt oluşturur; farklı kimlikler ayrı kayıt
 - [x] Mod anlamları: Disabled rota duraklatır, SorbilPrimary rota duraklatmaz (README mod tablosu)
 - [ ] Birleşik sürede zamanlayıcı + manuel kayıt çift sayım dedup'u (Faz 3)

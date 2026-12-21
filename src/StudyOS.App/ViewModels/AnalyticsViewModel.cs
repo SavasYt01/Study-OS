@@ -15,6 +15,10 @@ public sealed partial class AnalyticsViewModel : ObservableObject
 {
     private readonly EntityRepository _repository;
     private readonly EducationContentService _content;
+    private readonly LearningHistoryService _history;
+    private readonly LearningProjectionService _projection;
+    private readonly ExternalLearningService _externalLearning;
+    private readonly MaterialReviewService _materialReview;
 
     public AcademicCoachViewModel Coach { get; }
     public ExamAnalyticsViewModel Exams { get; }
@@ -25,15 +29,23 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         EducationContentService? content = null,
         AcademicCoachService? coach = null,
         ExamAnalyticsService? examAnalytics = null,
-        MaterialStudyService? material = null)
+        MaterialStudyService? material = null,
+        LearningHistoryService? history = null,
+        LearningProjectionService? projection = null,
+        ExternalLearningService? externalLearning = null,
+        MaterialReviewService? materialReview = null)
     {
         _repository = repository;
         _content = content ?? new EducationContentService(repository);
+        _history = history ?? new LearningHistoryService(repository);
+        _projection = projection ?? new LearningProjectionService(repository);
+        _externalLearning = externalLearning ?? new ExternalLearningService(repository);
+        _materialReview = materialReview ?? new MaterialReviewService(repository);
         Coach = new AcademicCoachViewModel(coach ?? new AcademicCoachService(repository));
         Exams = new ExamAnalyticsViewModel(examAnalytics ?? new ExamAnalyticsService(repository));
         Material = new MaterialStudyViewModel(
             material ?? new MaterialStudyService(),
-            new MaterialReviewService(repository),
+            _materialReview,
             _content);
     }
 
@@ -103,7 +115,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var history = new LearningHistoryService(_repository);
+            var history = _history;
             var days = await history.GetRecentDaysAsync(30);
             HistoryDays.Clear();
             foreach (var day in days) HistoryDays.Add(day);
@@ -117,7 +129,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             OnPropertyChanged(nameof(MonthComparisonLine));
 
             // Faz 12: birleşik etkinlik içgörüsü (learning_activities, gerçek veri).
-            var insight = await new LearningProjectionService(_repository).GetActivityInsightsAsync();
+            var insight = await _projection.GetActivityInsightsAsync();
             ActivityHeadline = insight.Headline;
             ActivityDetail = insight.Total == 0
                 ? "İçgörü yalnızca kayıtlı etkinliklerden üretilir; tahmin veya örnek veri kullanılmaz."
@@ -330,7 +342,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var hasExternalLearningData = false;
             try
             {
-                var external = new ExternalLearningService(_repository);
+                var external = _externalLearning;
                 var externalSummary = await external.GetSummaryAsync("sorbil");
                 var internalStats = await external.GetInternalStudyStatsAsync();
                 hasExternalLearningData = externalSummary.TotalEvents > 0 || externalSummary.ActiveCourses > 0;

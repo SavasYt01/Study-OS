@@ -57,7 +57,9 @@ public static class DatabaseSchema
     public const int Version37 = 37;
     /// <summary>Sorbil/harici öğrenme entegrasyonu: harici kurslar, kullanıcı onaylı eşleştirmeler, manuel ilerleme olayları ve entegrasyon ayarları.</summary>
     public const int Version38 = 38;
-    public const int CurrentVersion = Version38;
+    /// <summary>P1-02: provider_id + external_event_id için koşullu UNIQUE indeks (DB seviyesinde tekillik).</summary>
+    public const int Version39 = 39;
+    public const int CurrentVersion = Version39;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1673,6 +1675,19 @@ public static class DatabaseSchema
     public static readonly string[] Version38Tables =
         ["external_courses", "external_learning_events", "external_course_mappings", "integration_settings"];
 
+    /// <summary>
+    /// v39 (P1-02): (provider_id, external_event_id) için koşullu UNIQUE indeks.
+    /// Kısmi indeks NULL ve boş kimlikleri kapsamaz; böylece kimliksiz/kimliksiz
+    /// legacy satırlar ve aynı gün ayrı çalışmalar etkilenmez. İndeks öncesi
+    /// mükerrer denetimi migration servisinde yapılır; çakışma varsa migration
+    /// durdurulur, hiçbir veri silinmez.
+    /// </summary>
+    public const string Version39Script = """
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_external_events_provider_event
+            ON external_learning_events(provider_id, external_event_id)
+            WHERE external_event_id IS NOT NULL AND external_event_id <> '';
+        """;
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1723,6 +1738,7 @@ public static class DatabaseSchema
         "ix_lesson_quiz_topic", "ix_resource_catalog_subject", "ix_review_history_topic",
         "ix_review_items_due", "ix_review_items_topic", "ix_review_events_item",
         "ix_exercise_keys_topic", "ix_exercise_progress_solved", "ix_resource_watch_watched",
+        "ux_external_events_provider_event",
         "ux_topic_content_links_pair", "ix_topic_content_links_content",
         "ix_session_task_links_task", "ix_task_plan_details_priority",
         "ix_error_reviews_error_date", "ix_error_reviews_next_date", "ix_error_details_difficulty",

@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v38** · **849/849** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **861/861** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -77,7 +77,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 ### Teknik Özellikler
 
 - **SQLite veritabanı** — Yerel, WAL modu, foreign key
-- **Sürüm yönetimi** — Eklemeli migration (v1 → **v38**), veri silen migration yok
+- **Sürüm yönetimi** — Eklemeli migration (v1 → **v39**), veri silen migration yok
 - **Yedekleme** — `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
 - **Testler** — **809 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
 - **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
@@ -254,7 +254,7 @@ Mimari ve ürün kararlarının gerekçeleri: [DECISIONS.md](docs/roadmap/DECISI
 
 ## 🗄️ Veritabanı ve Migration
 
-SQLite, **eklemeli migration** yaklaşımı (v1 → **v38**). Mevcut kullanıcı verisi silinmez.
+SQLite, **eklemeli migration** yaklaşımı (v1 → **v39**). Mevcut kullanıcı verisi silinmez.
 
 | Sürüm | Önemli ekleme |
 |---|---|
@@ -268,6 +268,7 @@ SQLite, **eklemeli migration** yaklaşımı (v1 → **v38**). Mevcut kullanıcı
 | v36 | Yazılım 2.0: `code_attempts.analysis_stage` |
 | **v37** | **P22 kaynak ekosistemi:** `resource_catalog` lisans/metadata alanları, `material_source_pages`, `material_citations`, `source_provider_health` |
 | **v38** | **Sorbil entegrasyonu:** `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings` |
+| **v39** | **P1-02 DB tekillik:** `ux_external_events_provider_event` — `(provider_id, external_event_id)` için koşullu UNIQUE indeks (mükerrer varsa migration durur, veri silinmez) |
 
 ### Başlıca tablolar
 
@@ -309,7 +310,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 849 test |
+| Test | xUnit 2.9.2 | 861 test |
 
 ---
 
@@ -318,7 +319,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 ```text
 StudyOS_Starter/
 ├── src/StudyOS.App/
-│   ├── Data/              # SQLite, DatabaseSchema (v38), Migration, Repository
+│   ├── Data/              # SQLite, DatabaseSchema (v39), Migration, Repository
 │   ├── Models/            # Record tabanlı veri modelleri
 │   ├── Services/
 │   │   ├── Learning/      # PDF analyzer, taslak servisi, AI öğretmen, SRS
@@ -337,7 +338,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 849 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 861 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -419,14 +420,17 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **849/849 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **861/861 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
-- `MigrationTests` — v1→v38 eklemeli migration ve idempotency
+- `MigrationTests` — v1→v39 eklemeli migration ve idempotency
 - `SorbilIntegrationTests` (13 test) — Sorbil Merkezi kurs/etkinlik/eşleştirme, dedupe, rota modu, mastery korunumu, backup/restore, v37→v38 migration, TYT/AYT regresyonu
 - `SorbilDashboardAnalyticsTests` (6 test) — Dashboard/Analytics harici öğrenme kartları, ayrı/birleşik süre, "kayıt yok" durumu, mastery korunumu, rota guard envanteri
 - `SorbilPhase12FixTests` (21 test) — Faz 1+2: plan günü (7 gün teorie), URL alan adı güvenliği, manuel dedupe, geçmiş tarih, rota mod davranışları, öğretmen hafızası bağlamı, eşleştirme validasyonu ve AI/plan kullanımı
+- `ExternalEventUniquenessTests` (4 test) — P1-02/v39: koşullu UNIQUE indeks migration'ı, mükerrerde veri silmeden durdurma, NULL/boş kimlik özgürlüğü
+- `PdfAsyncAnalysisTests` (4 test) — P1-01: PDF çıkarımında iptal, sayfa ilerleme bildirimi, iptal edilen analizde taslak kaydedilmez
+- `AppServicesCompositionTests` (4 test) — P1-03: tek kompozisyon kökü servis örnekleri ve ViewModel enjeksiyonuyla yükleme
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz

@@ -91,8 +91,13 @@ public partial class MainViewModel : ObservableObject
         _entities = services?.Entities ?? new EntityRepository(databaseContext);
         _errors = services?.Errors ?? new AppErrorReporter(_entities);
         var entities = _entities;
-        var coachService = new AcademicCoachService(entities);
-        _dashboard = new DashboardViewModel(entities, coachService);
+        // P1-03: AppServices mevcutsa servisler tek kompozisyon kökünden paylaşılır;
+        // yoksa (test/yalın kurulum) mevcut davranış korunur.
+        var coachService = _services?.AcademicCoach ?? new AcademicCoachService(entities);
+        _dashboard = new DashboardViewModel(entities, coachService,
+            missions: _services?.Missions,
+            achievements: _services?.Achievements,
+            externalLearning: _services?.ExternalLearning);
 
         foreach (var definition in ModuleCatalog.All.Values)
         {
@@ -102,22 +107,40 @@ public partial class MainViewModel : ObservableObject
         _planner = new PlannerViewModel(
             _modules["planner"], new PlannerService(entities, repository));
 
-        _plan = new PlanViewModel(entities);
+        _plan = new PlanViewModel(entities,
+            plans: _services?.StudyPlans,
+            export: _services?.Export,
+            smartPlan: _services?.SmartPlan);
 
-        _analytics = new AnalyticsViewModel(entities);
-        _aiTutor = new AiTutorViewModel(entities);
-        _achievements = new AchievementsViewModel(entities, profiles: _repository);
+        _analytics = new AnalyticsViewModel(entities,
+            content: _services?.EducationContent,
+            coach: coachService,
+            examAnalytics: _services?.ExamAnalytics,
+            material: _services?.MaterialStudy,
+            history: _services?.LearningHistory as LearningHistoryService,
+            projection: _services?.LearningProjection,
+            externalLearning: _services?.ExternalLearning,
+            materialReview: _services?.MaterialReview);
+        _aiTutor = new AiTutorViewModel(entities,
+            content: _services?.EducationContent,
+            studentContext: _services?.StudentContext as StudentContextService,
+            teaching: _services?.Teaching,
+            memory: _services?.StudentMemory);
+        _achievements = new AchievementsViewModel(entities, achievements: _services?.Achievements, profiles: _repository);
         _focus = new FocusViewModel(
             entities,
             habitService: new HabitService(entities),
             reminderService: new ReminderService(entities),
             roomService: new FocusRoomService(entities));
-        var educationContent = new EducationContentService(entities);
-        _learning = new LearningHubViewModel(educationContent, entities);
+        var educationContent = _services?.EducationContent ?? new EducationContentService(entities);
+        _learning = new LearningHubViewModel(educationContent, entities,
+            history: _services?.LearningHistory as LearningHistoryService);
         _recommendationService = new RecommendationService(entities);
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);
         _sorbil = _services?.Sorbil is { } sorbilService
-            ? new SorbilCenterViewModel(sorbilService, new StudyPlanService(entities), new ExternalLearningService(entities))
+            ? new SorbilCenterViewModel(sorbilService,
+                _services.StudyPlans,
+                _services.ExternalLearning)
             : null;
         _courseCenter = new CourseCenterViewModel(new CourseCenterService(entities), entities);
         var wrongService = new WrongQuestionService(entities, new AttachmentStorageService());
@@ -127,8 +150,8 @@ public partial class MainViewModel : ObservableObject
             new VocabularyService(entities),
             skills: new EnglishSkillService(entities),
             tts: _tts,
-            dailyLesson: new DailyEnglishLessonService(entities),
-            listening: new EnglishListeningService(entities, _tts),
+            dailyLesson: _services?.DailyEnglish ?? new DailyEnglishLessonService(entities),
+            listening: _services?.EnglishListening ?? new EnglishListeningService(entities, _tts),
             entities: entities);
         var softwareProjects = new SoftwareProjectService(entities);
         _softwareLab = new SoftwareLabViewModel(
@@ -136,13 +159,14 @@ public partial class MainViewModel : ObservableObject
             _modules["coding"],
             softwareProjects,
             new SoftwareRouteService(entities, softwareProjects),
-            entities);
+            entities,
+            studentContext: _services?.StudentContext as StudentContextService);
         _pdfWorkspace = new PdfWorkspaceViewModel(
             new PdfDocumentService(),
             new PdfAnnotationService(entities, wrongService),
             wrongService,
             _modules["library"],
-            new MaterialReviewService(entities),
+            _services?.MaterialReview ?? new MaterialReviewService(entities),
             _services?.SourceDrafts ?? new SourceMaterialDraftService(entities));
         _settings = new SettingsViewModel(repository, backupService, exportService: new ExportService(entities), repository: entities);
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
