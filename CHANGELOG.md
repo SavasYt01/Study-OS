@@ -1,5 +1,14 @@
 # Study OS - Sürüm Geçmişi
 
+## Faz 3 — Eğitim içerik kalitesi (yol haritası)
+
+- **P3-01 Eksik branşlar** - `EducationContentCatalog` artık 20 rota / 106 konu: TYT Felsefe, TYT Din Kültürü, AYT Fizik, AYT Kimya, AYT Biyoloji ve AYT Edebiyat rotaları eklendi (her biri 3 özgün konu: amaç, ön koşul, anlatım, örnek, kural/hata, alıştırma, 2 quiz); tam MEB/YKS müfredat kapsamı değildir
+- **P3-03 Python başlangıcı** - `python-temel` rotası eklendi: değişkenler/veri tipleri, koşullar/döngüler, fonksiyonlar/modüller (3 konu); kod çalıştırma sandbox'ı açılmadı
+- **P3-02 İngilizce** - Mevcut A1 (18 konu) ve A2 (8 konu) içerikleri korundu; mikrofon/STT gelmeden sesli değerlendirme iddiası yok
+- **Stratejiler** - `SubjectStrategyCatalog` 7 yeni rota için rota-specific öğretim stratejisi ekledi; bilinmeyen rota varsayılan stratejiye düşer
+- **5 yeni test** — `Phase3ContentEcosystemTests`: rota/anahtar tekillik, kalite kapısı (zorunlu alanlar, en az 2 quiz + 1 alıştırma), tüm katalogda geçerli rota/kaynak anahtarları, idempotent seed + servis, stratejiler
+- **Doğrulama:** Debug + Release build 0 uyarı/0 hata; **873/873** Release testi geçti
+
 ## Faz 2 — Öğrenme motoru
 
 - **P2-01 Birleşik tekrar projeksiyonu** - `LearningProjectionService.GetReviewProjectionAsync` ile SRS konu tekrarı + legacy yanlış defteri + kelime kartları + yanlış kelimeler tek görünümde; bağlı legacy kayıtlar çift sayılmaz (eski tablolar silinmedi, uyumluluk katmanı korundu)

@@ -91,7 +91,42 @@ public static class SubjectStrategyCatalog
                 "web-temelleri", "Web Geliştirme dersi",
                 "HTML iskeleti, CSS görünümü ve JavaScript etkileşimi olarak üç katmanı ayırarak öğren.",
                 "Her etiketin/seçicinin sayfada nasıl sonuç ürettiğini tahmin ederek ilerle.",
-                "Örnek kod ve çıktı", true, false, true)
+                "Örnek kod ve çıktı", true, false, true),
+            ["tyt-felsefe"] = new(
+                "tyt-felsefe", "Felsefe dersi",
+                "Felsefede önce kavramı tanımla, ardından savunulan tezi ve gerekçesini ayır.",
+                "Tezin öncül ve sonucu arasında mantık ilişkisi kur; karşıt görüşü de dikkate al.",
+                "Tez-gerekçe analizi", true, false, false),
+            ["tyt-din-kulturu"] = new(
+                "tyt-din-kulturu", "Din Kültürü dersi",
+                "Din Kültürü dersinde önce kavramı ve bağlamını öğren, sonra ibadet veya kural ile günlük yaşam arasındaki ilişkiyi kur.",
+                "Kavramı kendi cümlelerinle açıkla; istisna ve ayrıntıları not et.",
+                "Kavram ve bağlam açıklaması", true, false, false),
+            ["ayt-fizik"] = new(
+                "ayt-fizik", "AYT Fizik dersi",
+                "AYT fizik sorularında verilenleri vektörel büyüklük ve birimleriyle yaz, sonra uygun yasayı seç.",
+                "Sonucu birim ve işaret açısından kontrol et; ara adımlarda varsayımları yaz.",
+                "Yasa ve vektör çözümü", true, false, false),
+            ["ayt-kimya"] = new(
+                "ayt-kimya", "AYT Kimya dersi",
+                "AYT kimyada türün yapısını ve bağ etkileşimini belirlemeden hesap veya özellik yorumu yapma.",
+                "Birimleri ve mol oranlarını yaz; seyreltme ve denge sorularında korunan niceliği kontrol et.",
+                "Mol ve denge çözümü", true, false, false),
+            ["ayt-biyoloji"] = new(
+                "ayt-biyoloji", "AYT Biyoloji dersi",
+                "AYT biyolojide yapı-görev ilişkisini kur; süreçleri adım adım sırala.",
+                "Kalıtım sorularında genotip ve fenotip ayrımını olasılıklarla birlikte yaz.",
+                "Biyolojik süreç çözümü", true, false, false),
+            ["ayt-edebiyat"] = new(
+                "ayt-edebiyat", "AYT Edebiyat dersi",
+                "AYT edebiyat metinlerinde önce tür ve bakış açısını belirle, sonra unsuru metindeki karşılığıyla göster.",
+                "Kafiye, redif veya bakış açısı gibi unsurları metinden örnekle kanıtla.",
+                "Metin kanıtı", true, false, false),
+            ["python-temel"] = new(
+                "python-temel", "Python dersi",
+                "Python dersinde kodu satır satır oku, çıktısını tahmin et, sonra gerekçeni yaz.",
+                "Girintileme, tür dönüşümü ve döngü koşullarını ayrı ayrı kontrol et; kodu kendi ortamında da deneyebilirsin.",
+                "Beklenen çıktı ve açıklaması", true, false, true)
         };
 
     /// <summary>Rota anahtarına göre strateji; eşleşme yoksa genel varsayılan (uydurma yok).</summary>

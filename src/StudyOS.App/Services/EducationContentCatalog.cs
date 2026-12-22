@@ -25,6 +25,13 @@ public static class EducationContentCatalog
         new("tyt-tarih", "TYT Tarih", "Tarih bilimi, ilk uygarlıklar ve Türk-İslam tarihi; neden-sonuç ilişkileri.", "TYT", "tr", "", 8),
         new("tyt-cografya", "TYT Coğrafya", "Coğrafi konum, harita bilgisi ve iklim elemanları.", "TYT", "tr", "", 9),
         new("ayt-matematik", "AYT Matematik", "Polinomlar, ikinci derece denklemler, parabol, logaritma, diziler ve limit temelleri.", "AYT", "tr", "", 10),
+        new("tyt-felsefe", "TYT Felsefe", "Felsefenin konusu ve yöntemi, bilgi ile varlık felsefesi; kavram analizi ve akıl yürütme.", "TYT", "tr", "", 11),
+        new("tyt-din-kulturu", "TYT Din Kültürü", "İslam'da ibadetlerin temeli, Kur'an ve Sünnet, Hz. Muhammed'in hayatı ve tebliği.", "TYT", "tr", "", 12),
+        new("ayt-fizik", "AYT Fizik", "Vektörler ve kuvvet, iş-enerji ilişkisi, elektrik alan ve potansiyel; adım adım problem çözme.", "AYT", "tr", "", 13),
+        new("ayt-kimya", "AYT Kimya", "Kimyasal bağlar, çözeltiler ve derişim, asit-baz dengesi.", "AYT", "tr", "", 14),
+        new("ayt-biyoloji", "AYT Biyoloji", "Hücre zarı ve madde taşınması, protein sentezi, kalıtımın temelleri.", "AYT", "tr", "", 15),
+        new("ayt-edebiyat", "AYT Edebiyat", "Şiir inceleme, roman ve hikâye unsurları, tiyatro unsurları.", "AYT", "tr", "", 16),
+        new("python-temel", "Python Başlangıç", "Python ile değişkenler ve veri tipleri, koşullar ve döngüler, fonksiyonlar ve modüller.", "Yazılım", "tr", "", 17),
     ];
 
     public static readonly IReadOnlyList<ResourceSeed> Resources =
@@ -1881,10 +1888,394 @@ public static class EducationContentCatalog
             [
                 E("İlk terimi 2, ortak çarpanı 3 olan geometrik dizinin 3. terimi kaçtır?", "a₃ = a₁ · r².", "18", "2 × 3² = 18."),
                 E("lim(x→4) (3x - 2) değerini bulunuz.", "Polinomda doğrudan yerine yaz.", "10", "3·4 - 2 = 10.")
+            ]),
+
+        // ---------------- TYT FELSEFE ----------------
+        Topic("tyt-fel-01", "tyt-felsefe", "Felsefenin Konusu ve Yöntemi",
+            "Felsefenin neyi incelediği, soruların niteliği ve akıl yürütme yöntemi.",
+            "Felsefi soruyu gündelik sorudan ayırt edersin; argümanın öncül ve sonucunu bulursun.",
+            "Mantık ve temel okuma becerisi.",
+            "Felsefe, varlık, bilgi, değer ve akıl hakkında temellendirilmiş sorular sorar. Gündelik soru 'ne yapmalıyım?' derken felsefi soru 'niçin ve hangi gerekçeyle?' diye devam eder.\n\nBir argümanda öncüller iddiayı destekler; sonuç bu öncüllerden çıkar. Öncülleri olmayan veya çelişen argüman zayıftır.",
+            "Örnek: 'Her canlı ölür; insan canlıdır; o hâlde insan da ölür' geçerli bir tümdengelimdir.\nÖrnek: 'Bu kalem mavi' gündelik bir gözlem cümlesidir, tek başına felsefi argüman değildir.",
+            "• Felsefi soru gerekçe ister.\n• Argümanda öncül → sonuç ilişkisi aranır.\n• Kavramlar tanımlandığında tartışma netleşir.",
+            "• Gündelik merak cümlesini felsefi argüman sanmak.\n• Öncül vermeden sonuç yazmak.\n• Kavramları tanımdan bağımsız kullanmak.",
+            "'Her insan ölümlüdür' önermesinin gerekçesini ve sonucunu argüman hâline getiriniz.", 1, 20,
+            ["ogm-materyal", "khan-tr", "eba"],
+            [
+                Q("Aşağıdakilerden hangisi felsefi bir soruya örnektir?", "Yarın hava nasıl olacak?", "İyi bir yaşam nedir?", "Bugün kaç sayfa okudun?", "Yemeğin tuzu yeterli mi?", "B", "İyi yaşam, gerekçelendirilmesi gereken bir değer yargısıdır."),
+                Q("'Bütün metaller iletkendir; bakır metaldir' argümanının sonucu nedir?", "Bakır da iletkendir", "Bakır değerlidir", "Metaller saydamdır", "Bakır katıdır", "A", "Bütün metaller iletken ve bakır metal olduğuna göre bakır da iletkendir.")
+            ],
+            [
+                E("'İnsan düşünen bir varlıktır' önermesinde kavram tanımının tartışmaya katkısını yazınız.", "Tartışmanın kavram üzerinde yoğunlaşıp yoğunlaşmadığını düşünün.", "Ortak kavram tanımı tartışmayı netleştirir.", "Tartışma 'düşünme' kavramının sınırları üzerinde yoğunlaşır; tanım ortaklaşınca akıl yürütme izlenebilir hâle gelir.")
+            ]),
+
+        Topic("tyt-fel-02", "tyt-felsefe", "Bilgi Felsefesi",
+            "Bilginin kaynağı, doğruluğu ve sınırları; akıl, deneyim ve sezginin rolü.",
+            "Bilgi kuramlarının temel yaklaşımlarını ayırt edersin; doğru bilginin ölçütünü değerlendirirsin.",
+            "Felsefenin konusu ve argüman yapısı.",
+            "Bilgi felsefesi, 'ne bilebiliriz ve bunu nasıl biliriz?' sorusunu sorar. Akılcılar bilginin aklın apaçık ilkelerine dayandığını, deneyciler ise duyum ve deneyime dayandığını savunur.\n\nDoğru bilgi, çelişmezlik ve gerekçelendirilebilirlik ölçütleriyle değerlendirilir; her kanaat bilgi sayılmaz.",
+            "Örnek: 'İki kere iki dört eder' akıl yürütmeyle doğrulanabilir.\nÖrnek: Duyumla algıladığımız nesnenin her koşulda aynı olduğu iddia edilemez; bu nedenle bilgi göreli hâle gelebilir.",
+            "• Bilgi, yalnızca inançtan ibaret değildir.\n• Doğruluk, gerekçeyle desteklenmelidir.\n• Akıl ve deneyim birlikte çalışır.",
+            "• Bilgiyi yalnızca otoriteye dayandırmak.\n• Duyumun her koşulda yanılmaz olduğunu sanmak.\n• Öznel kanaati nesnel bilgi sanmak.",
+            "Akılcı ve deneyci yaklaşımların bilgi kaynağına bakışını karşılaştırınız.", 2, 20,
+            ["ogm-materyal", "khan-tr"],
+            [
+                Q("Bilginin akla dayandığını savunan yaklaşım hangisidir?", "Deneycilik", "Akılcılık", "Öznelcilik", "Relativizm", "B", "Akılcılık, apaçık akıl ilkelerine dayanır."),
+                Q("Aşağıdakilerden hangisi bilgi için gerekli ölçütlerden değildir?", "Çelişmezlik", "Gerekçelendirilebilirlik", "Herkesin aynı fikirde olması", "Tutarlılık", "C", "Fikir birliği değil, gerekçe ve tutarlılık esastır.")
+            ],
+            [
+                E("'Ben böyle inanıyorum, o hâlde doğrudur' ifadesindeki hatayı açıklayınız.", "İnanç ile gerekçe arasındaki farkı düşünün.", "İnanç tek başına doğruluk ölçütü değildir.", "Kanaat ancak çelişmezlik ve gerekçeyle desteklendiğinde bilgi iddiası hâline gelir.")
+            ]),
+
+        Topic("tyt-fel-03", "tyt-felsefe", "Varlık Felsefesi ve Ahlak",
+            "Varlığın temel yapısı, özgürlük ve ahlaki sorumluluk; temel kavramlar.",
+            "Varlık ile ahlak arasındaki ilişkiyi kurarsın; özgür iradenin sorumluluk doğurduğunu açıklarsın.",
+            "Bilgi felsefesi ve kavram analizi.",
+            "Varlık felsefesi, 'ne vardır ve nasıl vardır?' sorusunu inceler. Ahlak felsefesi ise doğru-yanlış ve sorumluluk sorularına odaklanır.\n\nÖzgür irade, seçim yapabilme gücüdür; seçim, sonuçlarıyla birlikte sorumluluk doğurur.",
+            "Örnek: 'Var olan her şey maddedir' maddeci bir görüştür.\nÖrnek: Bir eylemin sonucunu öngörebilen özne, o sonuçtan sorumludur.",
+            "• Varlık tek bir başlıkta toplanamaz.\n• Sorumluluk, seçim özgürlüğüyle ilişkilidir.\n• Değer yargıları gerekçe ister.",
+            "• Varlığı yalnızca maddeyle sınırlamak.\n• Sorumluluğu iradeden bağımsız sanmak.\n• Ahlaki yargıyı kanıtsız kabul etmek.",
+            "Özgür irade ile ahlaki sorumluluk arasındaki ilişkiyi açıklayınız.", 3, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Ahlak felsefesinin temel ilgi alanı hangisidir?", "Maddenin yapısı", "Doğru ve yanlış ile sorumluluk", "Gök cisimlerinin hareketi", "Sayıların özellikleri", "B", "Ahlak felsefesi değer ve sorumluluk yargılarını inceler."),
+                Q("Özgür iradenin doğal sonucu hangisidir?", "Sorumluluktan muafiyet", "Seçim ve sonuç sorumluluğu", "Zorunlu itaat", "Değişmez kader", "B", "Seçim yapabilen özne, seçiminin sonuçlarından sorumludur.")
+            ],
+            [
+                E("'Her şey maddeden ibarettir' görüşünün temel iddiasını yazınız.", "Maddecilik yaklaşımını hatırlayın.", "Var olan her şeyin maddi olduğu iddiası.", "Bu görüş varlığı yalnızca maddi unsurlarla açıklar; diğer yaklaşımlarla tartışmaya açıktır.")
+            ]),
+
+        // ---------------- TYT DİN KÜLTÜRÜ ----------------
+        Topic("tyt-din-01", "tyt-din-kulturu", "İbadetlerin Temeli: Namaz ve Oruç",
+            "Namazın şartları ve orucun anlamı; ibadetin birey ve toplum üzerindeki etkisi.",
+            "Namaz ve orucun temel hükümlerini açıklarsın; ibadetin amaçlarını ilişkilendirirsin.",
+            "İslam dininin temel kavramları.",
+            "Namaz, İslam'ın temel ibadetlerinden biridir; abdest, vakit ve niyet gibi şartlarla yerine getirilir. Oruç ise belirlenen vakitte yeme içmeden uzak durmaktır.\n\nİbadetler yalnızca biçimsel kurallardan ibaret değildir; sabır, disiplin ve paylaşma bilincini geliştirmeyi amaçlar.",
+            "Örnek: Namazda abdestin geçerliliği, ibadetin sıhhati için temel şarttır.\nÖrnek: Oruç, açlık duygusunu hatırlatarak paylaşma bilincini güçlendirir.",
+            "• Namazın şartları ibadetin geçerliliğini belirler.\n• Oruç belirli zaman diliminde tutulur.\n• İbadetin amacı ahlaki gelişimdir.",
+            "• Şartları karıştırmak.\n• İbadeti yalnızca ritüel sanmak.\n• Zaman şartını göz ardı etmek.",
+            "Namaz ve orucun ortak ahlaki amacını yazınız.", 1, 20,
+            ["ogm-materyal", "eba", "meb-aol"],
+            [
+                Q("Orucun temel amacı aşağıdakilerden hangisiyle en iyi ilişkilendirilir?", "Yalnızca aç kalmak", "Sabır ve paylaşma bilinci", "Hızlı yemek", "Uyku düzeni", "B", "Oruç, irade ve empati bilincini geliştirmeyi amaçlar."),
+                Q("Namazın geçerliliği için temel şartlardan biri hangisidir?", "Abdest", "Hızlı okuma", "Yüksek ses", "Uzun süre", "A", "Abdest, namazın sıhhat şartlarındandır.")
+            ],
+            [
+                E("İbadetlerin bireysel disipline katkısını iki cümle ile açıklayınız.", "Düzen ve irade kavramlarını kullanın.", "Düzen ve irade bilinci kazandırır.", "Belirli vakitlere uymak disiplin; nefsini kontrol etmek irade bilinci kazandırır.")
+            ]),
+
+        Topic("tyt-din-02", "tyt-din-kulturu", "Kur'an ve Sünnet",
+            "Kur'an'ın kaynağı, Sünnet'in rolü ve ikisinin birlikte değerlendirilmesi.",
+            "Kur'an ve Sünnet kavramlarını ayırt edersin; birlikte nasıl başvurulduğunu açıklarsın.",
+            "İslam dininin temel kaynakları hakkında ön bilgi.",
+            "Kur'an, İslam inancına göre Allah'ın sözlerini içeren kutsal kitaptır. Sünnet, Hz. Muhammed'in söz, fiil ve onaylarını ifade eder.\n\nMüslümanlar ibadet ve ahlak hükümlerinde bu iki kaynağa birlikte başvurur; Sünnet, Kur'an'daki genel ilkelerin uygulanmasını açıklar.",
+            "Örnek: Namazın nasıl kılınacağı Sünnet ile ayrıntılanır.\nÖrnek: Kur'an'da geçen genel ahlak ilkeleri günlük hayata Sünnet örnekleriyle aktarılır.",
+            "• Kur'an temel kaynaktır.\n• Sünnet, uygulamanın örneğidir.\n• İki kaynak birlikte değerlendirilir.",
+            "• Kur'an ve Sünneti birbirinin yerine kullanmak.\n• Sünneti keyfi yorumlamak.\n• Kaynakları tarih bağlamından koparmak.",
+            "Kur'an ile Sünnet arasındaki ilişkiyi örnekle açıklayınız.", 2, 20,
+            ["ogm-materyal", "meb-aol"],
+            [
+                Q("Hz. Muhammed'in söz ve fiilleri hangi kavrama karşılık gelir?", "Sünnet", "Kur'an", "Tecvit", "Fıkıh", "A", "Söz, fiil ve onayları Sünnet kavramıyla ifade edilir."),
+                Q("İbadet hükümlerinde temel başvuru kaynakları hangileridir?", "Yalnızca gelenek", "Kur'an ve Sünnet", "Yalnızca örf", "Yalnızca akıl", "B", "Temel başvurular Kur'an ve Sünnet'tir.")
+            ],
+            [
+                E("Sünnetin ibadetlerdeki rolünü bir cümle ile yazınız.", "Uygulama örneği kavramını kullanın.", "Genel ilkeleri somut uygulama ile açıklar.", "Sünnet, Kur'an'daki genel ilkelerin nasıl uygulanacağını gösterir.")
+            ]),
+
+        Topic("tyt-din-03", "tyt-din-kulturu", "Hz. Muhammed'in Hayatı ve Tebliği",
+            "Peygamberlik görevi, Mekke ve Medine dönemi; tebliğ yöntemi ve ahlaki örneklik.",
+            "Peygamberlik görevini ve tebliğ sürecinin temel aşamalarını sıralarsın.",
+            "Temel İslam tarihi kavramları.",
+            "Hz. Muhammed, İslam inancına göre son peygamberdir; tebliğ görevi Mekke ve Medine dönemlerinde farklı koşullar altında yürütülmüştür.\n\nTebliğde sabır, dürüstlük ve ahlaki örneklik ön plandadır; Mekke'de baskıya rağmen mesaj korunmuş, Medine'de toplumsal düzen kurulmuştur.",
+            "Örnek: Mekke dönemi daha çok inanç ve ahlak mücadelesi ile anılır.\nÖrnek: Medine dönemi toplumsal sözleşme ve düzenli ibadetlerle ilişkilendirilir.",
+            "• Tebliğ sabır ve dürüstlükle yürütülmüştür.\n• Mekke ve Medine dönemleri farklı koşullara sahiptir.\n• Ahlaki örneklik merkezdedir.",
+            "• Dönemleri karıştırmak.\n• Tebliği yalnızca savaşla açıklamak.\n• Ahlaki örnekliği göz ardı etmek.",
+            "Mekke ve Medine dönemlerinin tebliğ açısından temel farkını yazınız.", 3, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Peygamberlik görevinin temel amacı hangisidir?", "Sadece kurallar koymak", "İnanç ve ahlakı tebliğ etmek", "Siyasi güç kazanmak", "Ticaret yapmak", "B", "Tebliğ, inanç ve ahlakın aktarılmasıdır."),
+                Q("Medine dönemiyle en çok ilişkilendirilen gelişme hangisidir?", "Toplumsal düzen ve sözleşmeler", "Yalnızca ticaret", "Yazının icadı", "Takvim değişikliği", "A", "Medine'de toplumsal düzen ve sözleşmeler ön plana çıkar.")
+            ],
+            [
+                E("Tebliğde ahlaki örnekliğin önemini açıklayınız.", "Söz ile davranış arasındaki uyumu düşünün.", "Davranış, sözün inandırıcılığını artırır.", "Peygamberin dürüst ve sabırlı tutumu, tebliğ edilen mesajın kabulünü güçlendirmiştir.")
+            ]),
+
+        // ---------------- AYT FİZİK ----------------
+        Topic("ayt-fiz-01", "ayt-fizik", "Vektörler ve Kuvvet",
+            "Vektörel büyüklükler, bileşke kuvvet ve denge; adım adım kuvvet analizi.",
+            "Vektörleri bileşenlerine ayırırsın; bileşke kuvveti hesaplarsın.",
+            "TYT fizik: kuvvet ve hareket temel bilgileri.",
+            "Kuvvet vektörel bir büyüklüktür; yönü ve doğrultusu vardır. Bileşenlerine ayırmak için cos ve sin kullanılır.\n\nBirden fazla kuvvetin bileşkesi, vektörlerin toplamıdır; denge durumunda bileşke sıfırdır.",
+            "Örnek: 3 N doğu ve 4 N kuzey kuvvetinin bileşkesi 5 N'dir (3-4-5 üçgeni).\nÖrnek: Aynı noktaya zıt yönlü eşit kuvvetler denge hâli oluşturur.",
+            "• Vektör toplamı skaler toplam değildir.\n• Bileşenler cos/sin ile bulunur.\n• Denge için bileşke sıfırdır.",
+            "• Yönü dikkate almadan toplamak.\n• Bileşenlerde cos/sin karıştırmak.\n• Birimi ihmal etmek.",
+            "5 N kuzey ve 5 N doğu kuvvetinin bileşkesini bulunuz.", 1, 25,
+            ["ogm-yks", "khan-tr", "eba"],
+            [
+                Q("3 N ve 4 N dik kuvvetlerin bileşkesinin büyüklüğü kaç N'dir?", "5", "7", "1", "12", "A", "Pisagor: √(3²+4²)=5."),
+                Q("Dengede olan bir cisme etki eden bileşke kuvvet kaçtır?", "Sıfır", "Ağırlık", "Sürtünme", "Bir", "A", "Denge, bileşkenin sıfır olması demektir.")
+            ],
+            [
+                E("6 N doğu ve 8 N kuzey kuvvetinin bileşkesini bulunuz.", "Dik bileşenleri düşünün.", "10 N", "√(6²+8²)=√100=10 N.")
+            ]),
+
+        Topic("ayt-fiz-02", "ayt-fizik", "İş ve Enerji",
+            "İş, kinetik ve potansiyel enerji; enerji korunumu.",
+            "İş-enerji teoremini uygularsın; enerji dönüşümlerini açıklarsın.",
+            "Kuvvet ve hareket; temel enerji kavramları.",
+            "İş, kuvvetin yer değiştirme doğrultusundaki bileşeniyle yapılan büyüklüktür: W = F·x·cosα. Kinetik enerji hareketle, potansiyel enerji konumla ilişkilidir.\n\nSürtünmesiz sistemlerde toplam mekanik enerji korunur; sürtünme varsa mekanik enerji ısıya dönüşür.",
+            "Örnek: 2 kg cisim 5 m/s hızla hareket ediyorsa kinetik enerji 25 J'dir.\nÖrnek: h yüksekliğindeki cismin potansiyel enerjisi mgh'dir.",
+            "• İş skaler büyüklüktür.\n• Enerji yoktan var edilemez, dönüşür.\n• Sürtünme mekanik enerjiyi azaltır.",
+            "• cosα'yı ihmal etmek.\n• Enerjiyi birim olmadan yazmak.\n• Kinetik ve potansiyeli karıştırmak.",
+            "10 kg cisim 3 m yükseklikten bırakıldığında potansiyel enerjisini hesaplayınız (g=10).", 2, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("2 kg cismin 5 m/s hızı için kinetik enerjisi kaç J'dir?", "25", "50", "10", "100", "A", "½·2·5²=25 J."),
+                Q("Sürtünmesiz sistemde toplam mekanik enerji için ne doğrudur?", "Korunur", "Her zaman artar", "Her zaman azalır", "Sıfırdır", "A", "Sürtünme yoksa mekanik enerji korunur.")
+            ],
+            [
+                E("1 kg cisim 4 m yükseklikteyken potansiyel enerjisini hesaplayınız (g=10).", "mgh formülünü kullanın.", "40 J", "1·10·4=40 J.")
+            ]),
+
+        Topic("ayt-fiz-03", "ayt-fizik", "Elektrik Alan ve Potansiyel",
+            "Noktasal yüklerin alanı, potansiyel ve iş ilişkisi.",
+            "Elektrik alan şiddetini ve potansiyel farkını hesaplarsın.",
+            "Temel elektrik yükü ve kuvvet bilgisi.",
+            "Noktasal yük çevresinde elektrik alan, birim yüke etki eden kuvvettir: E = k·Q/r². Elektrik potansiyeli ise birim yük başına potansiyel enerjidir.\n\nEş potansiyel yüzeylerde potansiyel sabittir; alan çizgileri yüksek potansiyelden düşük potansiyele doğrudur.",
+            "Örnek: r uzaklığı iki katına çıkarsa alan şiddeti dörtte birine iner.\nÖrnek: Pozitif yük alan çizgileri dışa doğrudur.",
+            "• Alan vektörel, potansiyel skaler büyüklüktür.\n• Uzaklık karesiyle ters orantı vardır.\n• Potansiyel referansa göre ölçülür.",
+            "• Uzaklığı kare almamak.\n• Alan ve potansiyeli karıştırmak.\n• İşaretleri ihmal etmek.",
+            "Noktasal yükten 2r uzaklıktaki alan şiddeti, r uzaklığındaki değerin kaçta kaçı olur?", 3, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Yükten uzaklık iki katına çıktığında elektrik alan şiddeti nasıl değişir?", "Dörtte bire iner", "İki katına çıkar", "Değişmez", "Yarıya iner", "A", "E ~ 1/r² olduğundan 2²=4 kat azalır."),
+                Q("Eş potansiyel yüzeylerde değişmeyen büyüklük hangisidir?", "Potansiyel", "Alan şiddeti", "Yük", "Masa", "A", "Eş potansiyel yüzeyde potansiyel sabittir.")
+            ],
+            [
+                E("Noktasal yükten 3r uzaklıktaki alanın r'deki alana oranını yazınız.", "1/r² kuralını uygulayın.", "1/9", "E(3r)/E(r) = r²/(3r)² = 1/9.")
+            ]),
+
+        // ---------------- AYT KİMYA ----------------
+        Topic("ayt-kim-01", "ayt-kimya", "Kimyasal Bağlar",
+            "İyonik, kovalent ve metalik bağların oluşumu; elektron paylaşımı.",
+            "Bağ türlerini elektron diziliminden tahmin edersin.",
+            "Atom yapısı ve periyodik sistem.",
+            "İyonik bağda elektron aktarımı ile metal-ametal arasında gerçekleşir; kovalent bağda elektron ortaklaşması ile ametal-ametal arasında görülür.\n\nBağların kutupluğu, elektronegatiflik farkıyla ilişkilidir; aynı atomlar arasında apolar kovalent bağ oluşur.",
+            "Örnek: NaCl iyonik bağlıdır; elektron aktarımı vardır.\nÖrnek: H₂ molekülünde elektronlar eşit paylaşılır, bağ apolar kovalenttir.",
+            "• İyonik bağ elektron aktarımıyla oluşur.\n• Kovalent bağ ortaklaşmayla oluşur.\n• Elektronegatiflik farkı kutupluğu belirler.",
+            "• Bağ türlerini yalnızca formülden tahmin etmek.\n• Elektron paylaşımını ihmal etmek.\n• Metal-metali iyonik sanmak.",
+            "HCl molekülündeki bağın türünü ve kutuplu olup olmadığını açıklayınız.", 1, 25,
+            ["ogm-yks", "khan-tr", "eba"],
+            [
+                Q("Na ve Cl arasında oluşan bağın türü hangisidir?", "İyonik", "Metallik", "Apolar kovalent", "Hidrojen", "A", "Metal-ametal elektron aktarımı ile iyonik bağ oluşur."),
+                Q("Aynı ametaller arasındaki kovalent bağ için ne doğrudur?", "Apolar olabilir", "Her zaman iyoniktir", "Elektron aktarılır", "Bağ oluşmaz", "A", "Aynı atomlar elektronu eşit paylaştığından apolar kovalent bağ oluşur.")
+            ],
+            [
+                E("O₂ molekülündeki bağın türünü yazınız.", "Aynı atomları düşünün.", "Apolar kovalent", "Aynı ametaller elektronu eşit paylaştığından apolar kovalent bağ oluşur.")
+            ]),
+
+        Topic("ayt-kim-02", "ayt-kimya", "Çözeltiler ve Derişim",
+            "Çözünme, derişim birimleri ve seyreltme; molarite temelleri.",
+            "Derişimi hesaplarsın; seyreltme ile yeni derişimi bulursun.",
+            "Temel kimya ve birim dönüşümü.",
+            "Çözelti, çözünen ve çözücünün homojen karışımıdır. Molarite, çözünenin mol sayısının çözücünün litresine oranıdır: M = n/V.\n\nSeyreltme sırasında çözünen mol sayısı değişmez; M₁V₁ = M₂V₂ bağıntısı kullanılır.",
+            "Örnek: 1 mol NaCl içeren 2 L çözelti 0,5 M'dir.\nÖrnek: Su eklemek derişimi azaltır, mol sayısını değiştirmez.",
+            "• Molarite mol/litre ile ölçülür.\n• Seyreltmede mol sayısı korunur.\n• Hacim litre cinsinden olmalıdır.",
+            "• Hacmi ml ile kullanmak.\n• Seyreltmede mol sayısını artırmak.\n• Çözücü ile çözüneni karıştırmak.",
+            "0,5 mol çözünen içeren 2 L çözelti derişimini hesaplayınız.", 2, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("1 mol çözünen içeren 2 L çözelti derişimi kaç M'dir?", "0,5", "2", "1", "0,25", "A", "M = n/V = 1/2 = 0,5 M."),
+                Q("Seyreltme sırasında değişmeyen nicelik hangisidir?", "Çözünen mol sayısı", "Hacim", "Derişim", "Renk", "A", "Yalnızca çözücü eklendiğinden mol sayısı sabit kalır.")
+            ],
+            [
+                E("2 mol çözünen içeren 4 L çözelti derişimini bulunuz.", "M = n/V.", "0,5 M", "2/4 = 0,5 M.")
+            ]),
+
+        Topic("ayt-kim-03", "ayt-kimya", "Asit-Baz Dengesi",
+            "Asit ve bazların özellikleri, pH ve nötralleşme.",
+            "Asit-baz çiftlerini ayırt edersin; pH yorumu yaparsın.",
+            "Temel asit-baz kavramları.",
+            "Asitler proton (H⁺) veren, bazlar proton alan maddelerdir. pH, hidrojen iyonu derişiminin negatif logaritmasıdır; pH 7'nin altı asidik, üstü bazik ortamı gösterir.\n\nNötralleşmede asit ve baz tepkimeye girerek tuz ve su oluşturur.",
+            "Örnek: pH 3 asidik, pH 11 bazik çözeltidir.\nÖrnek: HCl + NaOH → NaCl + H₂O nötralleşme tepkimesidir.",
+            "• pH logaritmik ölçekte çalışır.\n• Asit proton verir, baz alır.\n• Nötralleşme tuz ve su oluşturur.",
+            "• pH'ı doğrusal sanmak.\n• Asit-baz rollerini karıştırmak.\n• Nötralleşmede gaz çıktığını varsaymak.",
+            "pH 5 olan bir çözeltinin asidik mi bazik mi olduğunu açıklayınız.", 3, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("pH 3 olan çözelti için ne söylenebilir?", "Asidiktir", "Baziktir", "Nötrdür", "Tuzludur", "A", "pH 7'den küçük değerler asidik ortamı gösterir."),
+                Q("Asit ve bazın nötralleşme tepkimesi genellikle ne oluşturur?", "Tuz ve su", "Yalnızca gaz", "Yalnızca ısı", "Yalnızca çökelti", "A", "Nötralleşme tuz ve su ile sonuçlanır.")
+            ],
+            [
+                E("pH 11 olan çözeltinin özelliğini yazınız.", "pH ölçeğini hatırlayın.", "Baziktir", "pH 7'den büyük olduğundan çözelti baziktir.")
+            ]),
+
+        // ---------------- AYT BİYOLOJİ ----------------
+        Topic("ayt-biy-01", "ayt-biyoloji", "Hücre Zarı ve Madde Taşınması",
+            "Pasif ve aktif taşıma; difüzyon, ozmoz ve pompa mekanizmaları.",
+            "Madde taşınma biçimlerini ayırt edersin; enerji gereksinimini açıklarsın.",
+            "Hücre yapısı ve zarın bileşenleri.",
+            "Hücre zarı seçici geçirgen bir yapıdır. Difüzyon ve ozmoz enerji harcamadan yoğunluk farkıyla gerçekleşir; aktif taşımada ATP harcanır ve maddeler az yoğun ortamdan çok yoğun ortama taşınabilir.\n\nZardaki proteinler taşıma ve iletişimde görev alır.",
+            "Örnek: Oksijenin hücre içine difüzyonu pasif taşımadır.\nÖrnek: Sodyum-potasyum pompasının çalışması ATP gerektirir.",
+            "• Pasif taşıma enerji harcamaz.\n• Aktif taşıma ATP kullanır.\n• Ozmoz suyun seçici geçişidir.",
+            "• Pasif ve aktif taşımayı karıştırmak.\n• Ozmozu yalnızca suda düşünmek.\n• Zar proteinlerini ihmal etmek.",
+            "Aktif taşımada neden ATP harcandığını açıklayınız.", 1, 25,
+            ["ogm-yks", "khan-tr", "eba"],
+            [
+                Q("Difüzyon için hangisi doğrudur?", "Enerji harcanmaz", "ATP gereklidir", "Her zaman aktif taşımadır", "Zar proteinsiz çalışır", "A", "Difüzyon yoğunluk farkıyla kendiliğinden gerçekleşir."),
+                Q("Aktif taşımada doğrudan harcanan enerji hangisidir?", "ATP", "Isı", "Işık", "Basınç", "A", "Aktif taşıma ATP enerjisiyle çalışır.")
+            ],
+            [
+                E("Difüzyon ile aktif taşıma arasındaki temel farkı yazınız.", "Enerji gereksinimini düşünün.", "Aktif taşımada ATP harcanır.", "Difüzyon enerji harcamadan, aktif taşıma ATP harcayarak gerçekleşir.")
+            ]),
+
+        Topic("ayt-biy-02", "ayt-biyoloji", "Protein Sentezi",
+            "Transkripsiyon ve translasyon; DNA, RNA ve ribozom ilişkisi.",
+            "Protein sentezinin aşamalarını sıralarsın; nükleik asit rollerini açıklarsın.",
+            "Hücre yapısı ve nükleik asitler.",
+            "Protein sentezi transkripsiyon ile başlar: DNA'daki bilgi mRNA'ya aktarılır. Translasyonda ribozom, mRNA'daki kodonları okuyarak amino asitleri birleştirir.\n\ntRNA, amino asitleri ribozoma taşır; kodon-antikodon eşleşmesi ile doğru amino asit seçilir.",
+            "Örnek: DNA → mRNA transkripsiyondur.\nÖrnek: mRNA → protein translasyonudur.",
+            "• Transkripsiyon çekirdekte, translasyon ribozomda gerçekleşir.\n• Kodonlar üçlü nükleotit gruplarıdır.\n• tRNA amino asit taşır.",
+            "• Transkripsiyon ve translasyonu karıştırmak.\n• Kodon sayısını tek nükleotit sanmak.\n• tRNA'yı ihmal etmek.",
+            "Transkripsiyon ile translasyon arasındaki farkı yazınız.", 2, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("DNA'dan mRNA sentezi hangi olaydır?", "Transkripsiyon", "Translasyon", "Replikasyon", "Fermantasyon", "A", "DNA bilgisinin mRNA'ya aktarımı transkripsiyondur."),
+                Q("Protein sentezinde amino asitleri taşıyan molekül hangisidir?", "tRNA", "mRNA", "DNA", "Ribozom", "A", "tRNA amino asitleri ribozoma taşır.")
+            ],
+            [
+                E("Kodon nedir ve ne işe yarar?", "Üçlü nükleotit grubunu düşünün.", "mRNA'daki üçlü şifre birimidir.", "Kodon, ribozomda okunan ve amino asit seçimini belirleyen üçlü nükleotit dizisidir.")
+            ]),
+
+        Topic("ayt-biy-03", "ayt-biyoloji", "Kalıtımın Temelleri",
+            "Gen, alel, dominant ve resesif; basit çaprazlamalar.",
+            "Dominant ve resesif alelleri ayırt edersin; basit kalıtım oranlarını hesaplarsın.",
+            "Hücre bölünmesi ve DNA yapısı.",
+            "Kalıtım, karakterlerin genlerle nesilden nesile aktarılmasıdır. Dominant alel fenotipte baskın çıkar; resesif alelin etkisi ancak homozigot hâlinde görülür.\n\nBasit monohibrit çaprazlamada genotip ve fenotip oranları Punnett karesiyle bulunur.",
+            "Örnek: Aa × Aa çaprazlamasında 1/4 aa (resesif fenotip) beklenir.\nÖrnek: AA ve aa bireylerin çaprazında tüm döller Aa'dır.",
+            "• Dominant alel her zaman görülür.\n• Resesif özellik homozigotta görünür.\n• Genotip ile fenotipi karıştırmamak gerekir.",
+            "• Dominant ve resesifi karıştırmak.\n• Fenotip oranını genotip sanmak.\n• Çaprazlamayı eksik yapmak.",
+            "Aa × aa çaprazlamasında resesif fenotip oranı nedir?", 3, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Aa × Aa çaprazlamasında resesif fenotip oranı nedir?", "1/4", "1/2", "3/4", "0", "A", "Yalnızca aa genotipi resesif fenotip verir: 1/4."),
+                Q("AA ile aa çaprazlamasının tüm dölleri için ne doğrudur?", "Hepsi Aa'dır", "Hepsi AA'dır", "Hepsi aa'dır", "Yarı Aa yarı aa", "A", "Her döle bir A ve bir a aleli geçer.")
+            ],
+            [
+                E("Aa × aa çaprazlamasında genotip oranlarını yazınız.", "Punnett karesi çizin.", "1/2 Aa, 1/2 aa", "Olasılıklar: Aa ve aa eşit orandadır.")
+            ]),
+
+        // ---------------- AYT EDEBİYAT ----------------
+        Topic("ayt-edeb-01", "ayt-edebiyat", "Şiir İnceleme: Ölçü ve Uyak",
+            "Hece ve aruz ölçüsü, kafiye ve redif; şiir çözümleme.",
+            "Şiirdeki ölçü ve uyak unsurlarını bulursun.",
+            "Temel edebiyat terimleri.",
+            "Şiir incelemede hece sayısı, kafiye ve redif temel unsurlardır. Hece ölçüsü dizelerdeki hece sayısına, aruz ise hece kalıplarına dayanır.\n\nKafiye, dizelerin sonundaki ses benzerliğidir; redif ise aynı görevli ek veya kelimelerin tekrarıdır.",
+            "Örnek: 'geldi-gider' gibi ek tekrarları redif oluşturabilir.\nÖrnek: Dize sonlarındaki '-ar' ses benzerliği kafiyedir.",
+            "• Kafiye ses benzerliğidir.\n• Redif aynı görevli tekrarlardır.\n• Hece ölçüsü hece sayısıyla ilişkilidir.",
+            "• Kafiye ve redifi karıştırmak.\n• Hece sayısını sözcük sayısı sanmak.\n• Aruz ve heceyi birbirine karıştırmak.",
+            "Kafiye ile redif arasındaki farkı örnekle açıklayınız.", 1, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("Dize sonlarındaki aynı görevli eklerin tekrarı hangi unsurdur?", "Redif", "Kafiye", "Ölçü", "Nazım", "A", "Aynı görevli ek/kelime tekrarı rediftir."),
+                Q("Hece ölçüsünde temel alınan hangisidir?", "Dizedeki hece sayısı", "Sözcük sayısı", "Harf sayısı", "Sayfa düzeni", "A", "Hece ölçüsü hece sayısına dayanır.")
+            ],
+            [
+                E("Bir dizede redif ve kafiyeyi ayrı ayrı gösteriniz.", "Ses benzerliği ve ek tekrarını ayırın.", "Kafiye ses, redif ek/kelime tekrarıdır.", "Dize sonundaki ses benzerliği kafiye; aynı görevli eklerin yinelemesi rediftir.")
+            ]),
+
+        Topic("ayt-edeb-02", "ayt-edebiyat", "Roman ve Hikâye Unsurları",
+            "Olay örgüsü, kişi, zaman ve mekân; anlatıcı bakış açısı.",
+            "Roman/hikâye unsurlarını metinde bulursun; bakış açısını değerlendirirsin.",
+            "Temel anlatı kavramları.",
+            "Roman ve hikâyede olay örgüsü, kişiler, zaman ve mekân temel unsurlardır. Anlatıcı bakış açısı, olayın kim tarafından ve nasıl aktarıldığını belirler.\n\nBirinci tekil anlatıcı ile üçüncü tekil anlatıcı farklı bilgi sınırlarına sahiptir.",
+            "Örnek: 'Ben' diyen anlatıcı birinci tekil bakıştır.\nÖrnek: 'O' diyen ve her şeyi bilen anlatıcı üçüncü tekil, ilahi bakıştır.",
+            "• Olay örgüsü bağlantılı olaylar dizisidir.\n• Bakış açısı anlatıcının bilgi sınırını belirler.\n• Mekân olayların geçtiği yerdir.",
+            "• Bakış açısını yalnızca zamana indirgemek.\n• Olay örgüsünü tek olay sanmak.\n• Anlatıcıyı yazarla karıştırmak.",
+            "Bir metinde üçüncü tekil ilahi bakış açısını nasıl tanırsınız?", 2, 20,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Anlatıcının 'ben' dediği bakış açısı hangisidir?", "Birinci tekil", "İkinci tekil", "İlahi", "Gözlemci", "A", "'Ben' birinci tekil anlatıcıyı gösterir."),
+                Q("Her şeyi bilen ve her yere girebilen anlatıcı hangi bakış açısıdır?", "İlahi (üçüncü tekil)", "Birinci tekil", "Gözlemci", "İkinci tekil", "A", "Her şeyi bilen anlatıcı ilahi bakıştır.")
+            ],
+            [
+                E("Birinci tekil ve ilahi bakış açısının bilgi sınırını karşılaştırınız.", "Anlatıcının bildiği ve görmediği şeyleri düşünün.", "Birinci tekil sınırlı, ilahi her şeyi bilir.", "Birinci tekil yalnızca kendi yaşantısını, ilahi ise her karakterin duygu ve düşüncesini bilir.")
+            ]),
+
+        Topic("ayt-edeb-03", "ayt-edebiyat", "Tiyatro Unsurları",
+            "Diyalog, sahne, çatışma ve dekor; tiyatro metninin çözümlenmesi.",
+            "Tiyatro metnindeki diyalog ve sahne unsurlarını ayırt edersin.",
+            "Temel edebiyat terimleri.",
+            "Tiyatro metni diyalog ve monologlarla ilerler; sahne talimatları dekor, kostüm ve hareketi belirler. Çatışma, karakterler arasındaki karşıtlık üzerine kurulur.\n\nTiyatroda olaylar sahnede canlandırılır; metin yalnızca okunacak metin değildir.",
+            "Örnek: Karakterlerin karşılıklı konuşması diyalogdur.\nÖrnek: 'Sahne: oda, akşam' ibaresi sahne talimatıdır.",
+            "• Diyalog karşılıklı konuşmadır.\n• Sahne talimatları sahne düzenini belirler.\n• Çatışma tiyatronun motorudur.",
+            "• Diyalog ve monologu karıştırmak.\n• Sahne talimatını olay örgüsü sanmak.\n• Çatışmayı ihmal etmek.",
+            "Diyalog ile monolog arasındaki farkı yazınız.", 3, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("Karakterlerin karşılıklı konuşması hangi unsurdur?", "Diyalog", "Monolog", "Dekor", "Prolog", "A", "Karşılıklı konuşma diyalogdur."),
+                Q("Sahnedeki eşya ve düzeni belirten talimatlar nasıl adlandırılır?", "Sahne talimatları", "Diyalog", "Kafiye", "Redif", "A", "Dekor ve düzen sahne talimatlarında verilir.")
+            ],
+            [
+                E("Tiyatro metninde çatışmanın rolünü açıklayınız.", "Karakterler arası karşıtlığı düşünün.", "Olayı ve gerilimi taşır.", "Çatışma, karakterler arasındaki karşıtlıkla olayın ilerlemesini ve gerilimi sağlar.")
+            ]),
+
+        // ---------------- PYTHON ----------------
+        Topic("py-tem-01", "python-temel", "Değişkenler ve Veri Tipleri",
+            "Python'da değişken tanımlama, sayısal ve metinsel veri tipleri; tür dönüşümü.",
+            "Değişkenlere değer atarsın; int, float, str ve bool tiplerini kullanırsın.",
+            "Programlama temel kavramları; daha önce varsa C# değişken bilgileri yardımcı olur.",
+            "Python'da değişkenlere değer atamak için = operatörü kullanılır; tür bildirimi gerekmez. int tam sayıyı, float ondalıklı sayıyı, str metni, bool doğruluk değerini temsil eder.\n\nTür dönüşümü için int(), float(), str() fonksiyonları kullanılır; uygun olmayan dönüşüm hata verir.",
+            "Örnek: yas = 17 satırı yas değişkenine 17 tam sayısını atar.\nÖrnek: ad = \"Barış\" metin değişkeni oluşturur.",
+            "• = atama, == karşılaştırma operatörüdür.\n• Python'da tür bildirimi zorunlu değildir.\n• int() ve str() tür dönüşümü sağlar.",
+            "• = ve == operatörlerini karıştırmak.\n• Metin ile sayı arasında dönüşüm yapmadan işlem denemek.\n• Girintilemeyi ihmal etmek.",
+            "Yaş bilgisini kullanarak bir sonraki yıla ait yaşı hesaplayan kısa kod yazınız.", 1, 25,
+            ["yazbel", "w3schools", "btk-akademi"],
+            [
+                Q("Python'da tam sayı tipi hangisidir?", "int", "float", "str", "bool", "A", "Tam sayılar int tipi ile temsil edilir."),
+                Q("= ve == operatörleri için ne doğrudur?", "= atama, == karşılaştırmadır", "Her ikisi de atamadır", "Her ikisi de karşılaştırmadır", "= karşılaştırma, == atamadır", "A", "Python'da = atama, == eşitlik karşılaştırmasıdır.")
+            ],
+            [
+                E("str(5) ile 5 sayısını metne çevirdiğinde ortaya çıkan değerin tipini yazınız.", "Tür dönüşümü sonucunu düşünün.", "str", "str() fonksiyonu değeri metin (str) tipine çevirir.")
+            ]),
+
+        Topic("py-tem-02", "python-temel", "Koşullar ve Döngüler",
+            "if/elif/else koşulları, for ve while döngüleri; girintileme.",
+            "Koşullara göre karar veren ve tekrar eden kod yazarsın.",
+            "Değişkenler ve veri tipleri; karşılaştırma operatörleri.",
+            "Python'da kod blokları girintileme ile belirlenir. if/elif/else ile koşullar değerlendirilir; for koleksiyon üzerinde, while koşul sağlandığı sürece tekrar eder.\n\nbreak döngüyü bitirir, continue mevcut turu atlar.",
+            "Örnek: for i in range(3): bloğu üç kez çalışır.\nÖrnek: if yas >= 18: koşulu yaşın 18 ve üzeri olduğunu denetler.",
+            "• Girintileme kod bloğunu belirler.\n• for belirli yineleme, while koşullu yineleme sağlar.",
+            "• Girintilemeyi karıştırmak.\n• while döngüsünde koşul güncellemeyi unutmak.",
+            "1'den 5'e kadar sayıları yazdıran bir for döngüsü yazınız.", 2, 25,
+            ["yazbel", "w3schools"],
+            [
+                Q("Python'da kod bloğunu belirleyen unsur hangisidir?", "Girintileme", "Noktalı virgül", "Parantez", "Tırnak", "A", "Python'da bloklar girintileme ile oluşturulur."),
+                Q("Koşul sağlandığı sürece çalışan döngü hangisidir?", "while", "for", "if", "range", "A", "while döngüsü koşul doğru olduğu sürece çalışır.")
+            ],
+            [
+                E("for i in range(3): bloğu kaç kez çalışır?", "range(3) değerlerini düşünün.", "3 kez", "range(3) 0,1,2 değerlerini üretir; blok 3 kez çalışır.")
+            ]),
+
+        Topic("py-tem-03", "python-temel", "Fonksiyonlar ve Modüller",
+            "def ile fonksiyon tanımlama, parametre ve return; modül import etme.",
+            "Yeniden kullanılabilir fonksiyonlar tanımlarsın; hazır modülleri kullanırsın.",
+            "Koşullar ve döngüler; temel fonksiyon kavramı.",
+            "Fonksiyonlar def anahtar sözcüğüyle tanımlanır; parametreler dışarıdan değer alır, return ile sonuç döndürür. Modüller import ile programa eklenir; math gibi standart modüller hazır hesaplamalar sunar.",
+            "Örnek: def topla(a, b): return a + b fonksiyonu iki sayıyı toplar.\nÖrnek: import math satırı math modülünü programa ekler.",
+            "• Fonksiyonlar def ile başlar.\n• return sonuç döndürür.\n• Modüller import ile yüklenir.",
+            "• return değerini ihmal etmek.\n• Parametre sırasını karıştırmak.\n• Modülü import etmeden kullanmak.",
+            "İki sayının ortalamasını döndüren bir fonksiyon yazınız.", 3, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("Python'da fonksiyon tanımlamak için kullanılan anahtar sözcük hangisidir?", "def", "function", "func", "define", "A", "Python'da fonksiyon def ile tanımlanır."),
+                Q("Fonksiyondan sonuç döndürmek için kullanılan ifade hangisidir?", "return", "print", "echo", "yield tek başına", "A", "return fonksiyonun sonucunu döndürür.")
+            ],
+            [
+                E("return ile print arasındaki farkı yazınız.", "Çıktı ile döndürülen değeri ayırın.", "print ekrana yazar, return değeri döndürür.", "print sonucu ekrana basar; return ise değeri fonksiyonun çağırdığı yere verir.")
             ])
 
     ];
-
     private static ResourceSeed R(
         string key, string title, string description, string provider, string url,
         string subject, string topic, string examType, string language, string cefr,

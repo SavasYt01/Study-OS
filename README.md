@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **868/868** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **873/873** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -35,7 +35,7 @@ Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu 
 Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleştirir:
 
 - **Ders yönetimi** — Okul, TYT, AYT, İngilizce, yazılım dersleri; CRUD ve arşivleme
-- **Konu öğrenimi** — 13 öğrenme yolu, 85 konu: adım adım anlatım, örnekler, alıştırmalar, mini testler
+- **Konu öğrenimi** — 20 öğrenme yolu, 106 konu: adım adım anlatım, örnekler, alıştırmalar, mini testler
 - **Soru çözümü** — Soru bankası, yanlış defteri (fotoğraf + hata nedeni), aralıklı tekrar
 - **Deneme sınavları** — TYT/AYT simülasyonu, ders bazında doğru/yanlış/boş/net ve kırılım
 - **Çalışma planlaması** — Haftalık plan blokları, öneri → uygulanabilirlik kontrolü → onay akışı, süre takibi
@@ -79,7 +79,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 - **SQLite veritabanı** — Yerel, WAL modu, foreign key
 - **Sürüm yönetimi** — Eklemeli migration (v1 → **v39**), veri silen migration yok
 - **Yedekleme** — `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
-- **Testler** — **809 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
+- **Testler** — **873 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
 - **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
 - **WPF** — .NET 10, koyu tema, virtualization ve tasarım tokenları
 
@@ -229,7 +229,7 @@ Katmanlar: **View (XAML) → ViewModel (MVVM Toolkit) → Service (iş mantığ�
 |---|---|
 | `AppServices` | Tüm servislerin tek kompozisyon kökü |
 | `EntityRepository` | Parametreli SQLite erişim katmanı; transaction desteği |
-| `EducationContentCatalog` / `EducationContentSeedService` | 13 yol / 85 konu / 41 kaynak tohumu; idempotent, transaction'lı seed |
+| `EducationContentCatalog` / `EducationContentSeedService` | 20 yol / 106 konu / 41 kaynak tohumu; idempotent, transaction'lı seed |
 | `EducationContentService` | Katalog, konu, quiz, ilerleme ve kaynak okuma/yazma |
 | `IEducationSourceProvider` + `EducationSourceProviderRegistry` | Ortak kaynak sağlayıcı sözleşmesi; hata izolasyonu ve health |
 | `FreeCodeCampCurriculumProvider` | freeCodeCamp GraphQL metadata (yalnızca metaverisi) |
@@ -310,7 +310,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 868 test |
+| Test | xUnit 2.9.2 | 873 test |
 
 ---
 
@@ -324,7 +324,7 @@ StudyOS_Starter/
 │   ├── Services/
 │   │   ├── Learning/      # PDF analyzer, taslak servisi, AI öğretmen, SRS
 │   │   ├── Integration/   # YouTube, OpenLibrary, keşif servisleri, DPAPI ayarlar
-│   │   ├── EducationContentCatalog.cs      # 13 yol / 85 konu / 41 kaynak tohumu
+│   │   ├── EducationContentCatalog.cs      # 20 yol / 106 konu / 41 kaynak tohumu
 │   │   ├── EducationSourceProviders.cs     # Provider sözleşmesi + registry
 │   │   ├── FreeCodeCampCurriculumProvider.cs # GraphQL metadata sağlayıcısı
 │   │   ├── EducationSourceCatalogService.cs  # Lisans/izin/duplicate akışı
@@ -338,7 +338,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 868 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 873 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -420,7 +420,7 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **868/868 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **873/873 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
@@ -431,7 +431,8 @@ dotnet test -c Release
 - `ExternalEventUniquenessTests` (4 test) — P1-02/v39: koşullu UNIQUE indeks migration'ı, mükerrerde veri silmeden durdurma, NULL/boş kimlik özgürlüğü
 - `PdfAsyncAnalysisTests` (4 test) — P1-01: PDF çıkarımında iptal, sayfa ilerleme bildirimi, iptal edilen analizde taslak kaydedilmez
 - `AppServicesCompositionTests` (4 test) — P1-03: tek kompozisyon kökü servis örnekleri ve ViewModel enjeksiyonuyla yükleme
-- `LearningEnginePhase2Tests` (7 test) — Faz 2: birleşik tekrar projeksiyonu, geçmişte akademi aktiviteleri, plan tamamlama kaydı, akıllı plan öncelikleri
+- `LearningEnginePhase2Tests` (7 test)
+- `Phase3ContentEcosystemTests` (5 test) — Faz 3: yeni TYT/AYT branşları (Felsefe, Din Kültürü, AYT Fizik/Kimya/Biyoloji/Edebiyat) + Python Başlangıç rotası; kalite kapısı, anahtar bütünlüğü, idempotent seed ve rota stratejileri — Faz 2: birleşik tekrar projeksiyonu, geçmişte akademi aktiviteleri, plan tamamlama kaydı, akıllı plan öncelikleri
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz

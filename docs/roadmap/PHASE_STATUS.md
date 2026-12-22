@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Sorbil entegrasyonu + denetim düzeltmeleri (şema v39, 868 test)
+- **HEAD:** bkz. `git log -1` — Yol haritası Faz 3: yeni TYT/AYT branşları + Python rotası (şema v39, 873 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
-- **Şema:** v38
-- **Test:** 868/868 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Şema:** v39
+- **Test:** 873/873 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -240,3 +240,10 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - **P2-01:** `LearningProjectionService.GetReviewProjectionAsync` dört tekrar kaynağını tek görünümde birleştirir; eski tablolar silinmedi. Test: `LearningEnginePhase2Tests.ReviewProjection_UnifiesAllSources_WithoutDoubleCounting`.
 - **P2-02:** `LearningHistoryService` günlük/aylık geçmişe `learning_activities` akademi etkinliklerini de dahil etti (`Activities`/`ActivityMinutes` ayrı kolonlar; çift sayım yok; ay formatı korundu). Düşüş önerisi mevcut `BuildSuggestion`/`ActivityInsight.Delta` ile korunur.
 - **P2-03:** `StudyPlanService.ToggleDoneAsync` plan tamamlama/geri alma ile öğrenme geçmişini aynı transaction'da günceller; `SmartPlanService` önceliği tekrar → zayıf → yarım ders → yeni konu. Test: 7 Faz 2 testi.
+
+### Yol haritası Faz 3 — Eğitim İçerik Kalitesi (2026-12-21)
+
+- **Kapsam:** 7 yeni rota (TYT Felsefe, TYT Din Kültürü, AYT Fizik/Kimya/Biyoloji/Edebiyat, Python Başlangıç), her biri 3 özgün konu; katalog artık 20 rota / 106 konu / 298 quiz / 165 alıştırma.
+- **P3-02 İngilizce:** A1/A2 mevcut içerikleri korundu; sesli/telaffuz değerlendirmesi hâlâ yok.
+- **Sınır:** Yeni branşlar başlangıç içeriğidir; tam müfredat kapsamı `KNOWN_LIMITATIONS` içinde.
+- **Kanıt:** Debug + Release build 0 uyarı/0 hata; **873/873** Release testi; `Phase3ContentEcosystemTests` (5 test).
