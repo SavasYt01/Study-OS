@@ -50,3 +50,9 @@
 | P4-06 Kalite ölçümü | Ders raporuna retry sayısı, ilk deneme doğruluğu, yeniden anlatım sonucu eklenir | Rapor alanlarının gerçek kayıtlardan üretildiği test |
 
 **Genel kural:** Bu paketlerde de kesin doğruluk/ustalık kararı deterministik çekirdekte kalır; LLM yalnızca açıklayıcı metin üretir. Yeni özellik build + tam test + regresyon geçmeden commit edilmez.
+
+## Uygulama notu (2026-12-22)
+
+- **P4-01 ve P4-02 implement edildi.** `TutorOrchestrator` oturum izolasyonu ve `TeachingSessionService` deterministik retry eklendi.
+- **Test:** `Phase4TutorRetryTests` (P4-01 + P4-02 senaryoları tek izole testte). Tam Release suite **874/874** geçti; Debug + Release build 0 uyarı/0 hata.
+- **Kalan:** P4-03 otomatik hafıza notları, P4-04 offline bağlam dürüstlüğü, P4-05 kaynak sadakati, P4-06 kalite metrikleri.

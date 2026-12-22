@@ -285,13 +285,20 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
 
     public async Task<TutorChatSession> GetOrCreateActiveSessionAsync(        string? topicKey, string mode, string providerPreference)
     {
+        // P4-01: aktif oturum yalnızca aynı konu + mod içinde yeniden kullanılır.
+        // Farklı konuya/moda geçişte önceki oturumun bağlamı karışmaz.
+        var storedMode = mode == TutorRequest.ModeReview ? "review" : "chat";
+        var topic = string.IsNullOrWhiteSpace(topicKey) ? null : topicKey;
         var rows = await _repository.QueryAsync(
             """
             SELECT id, session_key, topic_key, mode, status, provider_preference, started_at
             FROM ai_chat_sessions
             WHERE status = 'active'
+              AND mode = $mode
+              AND (($topic IS NULL AND topic_key IS NULL) OR topic_key = $topic)
             ORDER BY id DESC LIMIT 1;
-            """);
+            """,
+            ("$mode", storedMode), ("$topic", topic));
         if (rows.Count > 0)
         {
             return MapSession(rows[0]);
@@ -302,13 +309,13 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         {
             ["session_key"] = sessionKey,
             ["topic_key"] = string.IsNullOrWhiteSpace(topicKey) ? null : topicKey,
-            ["mode"] = mode == TutorRequest.ModeReview ? "review" : "chat",
+            ["mode"] = storedMode,
             ["status"] = "active",
             ["provider_preference"] = providerPreference,
             ["started_at"] = Now()
         });
         return new TutorChatSession(id, sessionKey, topicKey,
-            mode == TutorRequest.ModeReview ? "review" : "chat", "active", providerPreference, Now());
+            storedMode, "active", providerPreference, Now());
     }
 
     public async Task EndSessionAsync(long sessionId)

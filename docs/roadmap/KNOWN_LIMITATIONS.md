@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v39, 873 test
+- **HEAD:** bkz. `git log -1` — şema v39, 874 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -100,11 +100,16 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v39, 873 test, Sorbil entegrasyonu `ed02d8f`).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v39, 874 test, Sorbil entegrasyonu `ed02d8f`).
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v39) / test (873) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v39) / test (874) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
 
 ## İçerik kapsamı (Faz 3)
 
 - **Yeni branşlar başlangıç içeriğidir:** TYT Felsefe, TYT Din Kültürü, AYT Fizik, AYT Kimya, AYT Biyoloji, AYT Edebiyat ve Python Başlangıç rotaları her biri 3 konu ile başlar; tam MEB/YKS müfredatını veya tam Python müfredatını temsil etmez.
 - **İngilizce sesli değerlendirme:** Mikrofon/STT olmadığından konuşma/telaffuz puanı üretilmez.
+
+## AI öğretmen (Faz 4)
+
+- **P4-02 retry sınırı:** Yanlış serbest metin alıştırmasında ilk yanlışta ipucu ile aynı adımda kalınır; ikinci yanlışta doğru cevap gösterilir ve ders ilerler. Quiz akışı retry'a girmez.
+- **Deterministik çekirdek:** LLM quiz doğruluğu, ustalık ve mastery kararına karışmaz; offline mod kural tabanlı olarak etiketli kalır.

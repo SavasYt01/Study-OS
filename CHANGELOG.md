@@ -1,5 +1,13 @@
 # Study OS - Sürüm Geçmişi
 
+## Faz 4 — AI öğretmen doğruluğu (P4-01 + P4-02)
+
+- **P4-01 Oturum izolasyonu** - `TutorOrchestrator.GetOrCreateActiveSessionAsync` aktif sohbeti yalnızca aynı `topicKey + mode` içinde yeniden kullanır; farklı konu/mod/genel sohbet yeni oturum açar; açık `SessionId` devam eder
+- **P4-02 Yeniden öğretme** - `TeachingSessionService.SubmitAnswerAsync`: yanlış serbest metin alıştırmasında ilk yanlışta ipucu ile aynı adımda kalır; ikinci yanlışta doğru cevap gösterilir ve ders ilerler; quiz akışı değişmez, ustalık deterministik kanıta bağlıdır
+- **1 yeni test** — `Phase4TutorRetryTests` (P4-01 + P4-02 izole senaryoları tek testte; her senaryoda öğrenme tabloları temizlenir)
+- **Doğrulama:** Debug + Release build 0 uyarı/0 hata; **874/874** Release testi geçti
+
+
 ## Faz 3 — Eğitim içerik kalitesi (yol haritası)
 
 - **P3-01 Eksik branşlar** - `EducationContentCatalog` artık 20 rota / 106 konu: TYT Felsefe, TYT Din Kültürü, AYT Fizik, AYT Kimya, AYT Biyoloji ve AYT Edebiyat rotaları eklendi (her biri 3 özgün konu: amaç, ön koşul, anlatım, örnek, kural/hata, alıştırma, 2 quiz); tam MEB/YKS müfredat kapsamı değildir

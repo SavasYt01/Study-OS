@@ -1,10 +1,10 @@
 # PHASE STATUS
 
 - **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Yol haritası Faz 3: yeni TYT/AYT branşları + Python rotası (şema v39, 873 test)
+- **HEAD:** bkz. `git log -1` — Faz 4 P4-01 + P4-02: AI öğretmen oturum izolasyonu + retry (şema v39, 874 test)
 - **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
 - **Şema:** v39
-- **Test:** 873/873 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 874/874 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -247,3 +247,9 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - **P3-02 İngilizce:** A1/A2 mevcut içerikleri korundu; sesli/telaffuz değerlendirmesi hâlâ yok.
 - **Sınır:** Yeni branşlar başlangıç içeriğidir; tam müfredat kapsamı `KNOWN_LIMITATIONS` içinde.
 - **Kanıt:** Debug + Release build 0 uyarı/0 hata; **873/873** Release testi; `Phase3ContentEcosystemTests` (5 test).
+
+### Faz 4 — AI Öğretmen Doğruluğu (P4-01 + P4-02, 2026-12-22)
+
+- **P4-01:** Aktif sohbet oturumu `topicKey + mode` filtresiyle seçilir; konu/mod değişimi bağlam karışmasını önler.
+- **P4-02:** Yanlış alıştırmada deterministik retry (ipucu → ikinci deneme → doğru cevabı gösterip ilerleme); quiz ve mastery kararı değişmez.
+- **Kanıt:** Debug + Release build 0 uyarı/0 hata; **874/874** Release testi; `Phase4TutorRetryTests` (1 izole senaryo testi).

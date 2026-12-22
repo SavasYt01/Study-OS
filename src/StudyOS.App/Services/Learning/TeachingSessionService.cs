@@ -353,7 +353,57 @@ public sealed class TeachingSessionService
                 state.TopicKey, IsCorrect: correct, Detail: step.Kind));
         }
 
-        return await MoveNextAsync(state, step, evaluation.IsCorrect, evaluation.Feedback, evaluation.Misconception);
+        // P4-02: yanlış serbest metin alıştırmasında deterministik retry.
+        // Quiz akışı değişmez; iki yanlış denemeden sonra doğru cevap açıklanır
+        // ve ders ilerler. Ustalık kararı yine deterministik kanıtlara bağlıdır.
+        var finalFeedback = evaluation.Feedback;
+        if (evaluation.IsCorrect == false && step.Kind == TeachingContextBuilder.KindExercise)
+        {
+            var wrongAttempts = await CountWrongAnswersAfterLatestTeacherTurnAsync(state.Id);
+            if (wrongAttempts < MaxExerciseRetries)
+            {
+                return new TeachingStepResult(
+                    false, BuildRetryFeedback(step, wrongAttempts),
+                    evaluation.Misconception, state, step);
+            }
+
+            finalFeedback = "Bu cevap tam olmadı. Doğru cevap: " + step.Expected +
+                       ". Bu yanlış kanıt olarak kaydedildi; konuyu kısa bir tekrarla pekiştir.";
+        }
+
+        return await MoveNextAsync(state, step, evaluation.IsCorrect, finalFeedback, evaluation.Misconception);
+    }
+
+    /// <summary>Alıştırma adımında retry öncesi izin verilen yanlış deneme sayısı (P4-02).</summary>
+    public const int MaxExerciseRetries = 2;
+
+    /// <summary>
+    /// Son öğretmen adımından bu yana kaydedilmiş yanlış öğrenci cevapları.
+    /// Retry sırasında öğretmen turu eklenmediği için sayaç aynı adımda birikir.
+    /// </summary>
+    private async Task<int> CountWrongAnswersAfterLatestTeacherTurnAsync(long sessionId)
+    {
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT COUNT(*) AS n
+            FROM teaching_evaluations e
+            JOIN teaching_turns t ON t.id = e.turn_id
+            WHERE t.session_id = $id AND t.role = 'student' AND e.is_correct = 0
+              AND t.turn_index > COALESCE((
+                    SELECT MAX(turn_index) FROM teaching_turns
+                    WHERE session_id = $id AND role = 'teacher'), -1);
+            """,
+            ("$id", sessionId));
+        return rows.Count == 0 ? 0 : Convert.ToInt32(rows[0].Number("n"));
+    }
+
+    private static string BuildRetryFeedback(TeachingStep step, int wrongAttempts)
+    {
+        var hint = string.IsNullOrWhiteSpace(step.Hint)
+            ? "Adımdaki kuralı ve örneği yeniden oku; cevabı kendi cümlelerinle kur."
+            : step.Hint;
+        return $"Tam olmadı ({wrongAttempts}. deneme). İpucu: {hint} " +
+               "Aynı alıştırmayı yeniden dene; iki yanlış denemeden sonra doğru cevabı gösterip ilerleyeceğim.";
     }
 
     /// <summary>Oturumu kullanıcı isteğiyle kapatır ve raporu üretir.</summary>
