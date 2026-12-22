@@ -92,11 +92,7 @@ public sealed class SourceMaterialDraftService
             manager,
             studentContext: new StudentContextService(repository),
             preferredProviderResolver: async _ =>
-            {
-                var stored = await AiSettingsStore.GetAsync(repository, AiSettingsStore.ProviderKey);
-                return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
-                    ? stored : OfflineTutorProvider.KindName;
-            });
+                await AiProviderPreference.ResolvePreferredKindAsync(repository));
     }
 
     public Task<IReadOnlyList<SourceTopicSuggestion>> SuggestTopicsAsync(

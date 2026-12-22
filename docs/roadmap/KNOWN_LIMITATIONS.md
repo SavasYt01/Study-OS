@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v39, 874 test
+- **HEAD:** bkz. `git log -1` — şema v39, 877 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -18,8 +18,10 @@
 - **Offline öğretmen LLM değildir.** Anahtar kelime + gerçek veri sayılarıyla kısa yanıt üretir.
   Rehberli ders adımları (`TeachingSessionService`) ve cevap değerlendirmesi
   (`TeachingAnswerEvaluator`) kural tabanlıdır; LLM gibi serbest ders anlatmaz.
-- **Ollama** yalnızca yerel model çalışıyorsa ve model yüklüyse çalışır. Model yoksa yanıt gelmez.
-- **Harici sağlayıcı** API anahtarı ve ücret/kota gerektirir. Ücretsiz garanti yoktur.
+- **Groq/Gemini bulut sağlayıcıları** gerçek API anahtarı, ağ ve sağlayıcı kotası gerektirir; ücretsiz/sınırsız garanti yoktur. Testler sahte HTTP handler kullanır; gerçek API çağrısı yapılmamıştır.
+- **Gemini ücretsiz katmanı** girdi verilerini ürün geliştirmede kullanabilir; etkinleştirmeden önce ayrı gizlilik onayı gerekir.
+- **Legacy Ollama/Harici** ayarları geriye dönük uyumluluk için kodda/testlerde korunsa da Ayarlar ekranında aktif seçenek/alan olarak gösterilmez. Offline Basic hâlâ kural tabanlıdır, LLM değildir.
+- **Gizlilik varsayılanı:** Hafıza notları ve harici eğitim metadata'sı AI bağlamına yalnız açık onay ile eklenir.
 - **AI sohbeti** `ai_interactions`'a yazılır ve birleşik öğrenme akışına da kaydedilir
   (`learning_activities`, `ai_answer`); ancak doğrudan mastery hesabına katkı vermez.
 - **Streaming yok** (`stream=false`).
@@ -100,9 +102,9 @@
 
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v39, 874 test, Sorbil entegrasyonu `ed02d8f`).
+- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v39, 877 test, Sorbil entegrasyonu `ed02d8f`).
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v39) / test (874) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v39) / test (877) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
 
 ## İçerik kapsamı (Faz 3)
 

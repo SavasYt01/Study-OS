@@ -477,10 +477,7 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     private async Task<string> ResolveCoachProviderAsync()
     {
         if (_entities is null) return OfflineTutorProvider.KindName;
-        var stored = await AiSettingsStore.GetAsync(_entities, AiSettingsStore.ProviderKey);
-        return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
-            ? stored
-            : OfflineTutorProvider.KindName;
+        return await AiProviderPreference.ResolvePreferredKindAsync(_entities);
     }
 
     private static string? ProviderLabel(string? providerKind) => providerKind switch

@@ -46,6 +46,8 @@ public sealed record TutorResponse(
     {
         "ollama" => "[Yerel AI]",
         "external" => "[Harici AI]",
+        "groq" => string.IsNullOrWhiteSpace(Model) ? "[Groq]" : $"[Groq · {Model}]",
+        "gemini" => string.IsNullOrWhiteSpace(Model) ? "[Gemini]" : $"[Gemini · {Model}]",
         _ => "[Çevrimdışı kural tabanlı]"
     };
 }

@@ -64,7 +64,7 @@
                                   Margin="0,0,0,14">
                 <controls:SectionCard.InnerContent>
                     <StackPanel>
-                        <TextBlock Text="Çevrimdışı öğretmen her zaman çalışır. Yerel AI (Ollama) bilgisayarında çalışır, veri göndermez. Harici sağlayıcı anahtarını cihazda şifreli saklar; sağlayıcı kullanılamazsa öğretmen çevrimdışıya döner."
+                        <TextBlock Text="Çevrimdışı öğretmen kural tabanlı çalışır ve kendini LLM olarak göstermez. Groq varsayılan bulut sağlayıcıdır; Gemini için ayrı gizlilik onayı gerekir. Eski Ollama/Harici ayarları geriye dönük uyumluluk için korunur ancak aktif seçenek olarak gösterilmez."
                                    FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}">
                             <TextBlock Text="Mod:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
@@ -72,62 +72,79 @@
                             <ComboBox ItemsSource="{Binding AiProviderOptions}" SelectedItem="{Binding AiProvider}"
                                       Width="200" AutomationProperties.AutomationId="AiProviderSelect" />
                         </StackPanel>
-                        <Grid Margin="{StaticResource SpacingTop8}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="Ollama uç:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
-                                       Foreground="{StaticResource TextSecondaryBrush}" />
-                            <TextBox Grid.Column="1" Text="{Binding OllamaEndpoint, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource FieldTextBoxStyle}" ToolTip="Boşsa http://localhost:11434 kullanılır"
-                                     AutomationProperties.AutomationId="OllamaEndpointInput" />
-                            <TextBlock Grid.Column="2" Text="Model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
-                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,8,0" />
-                        </Grid>
-                        <TextBox Text="{Binding OllamaModel, UpdateSourceTrigger=PropertyChanged}"
-                                 Style="{StaticResource FieldTextBoxStyle}" ToolTip="Boşsa llama3.2:3b kullanılır"
-                                 Margin="{StaticResource SpacingTop4}"
-                                 AutomationProperties.AutomationId="OllamaModelInput" />
+                        <TextBlock Text="Bulut sağlayıcıları (Groq / Gemini)" FontSize="{StaticResource FontSizeLabel}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="{StaticResource SpacingTop8}" />
+                        <TextBlock Text="Groq varsayılan bulut sağlayıcıdır. Gemini ücretsiz katmanında girdi verileri ürün geliştirmede kullanılabilir; Gemini'yi yalnızca ayrı gizlilik onayı ile aç."
+                                   FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <Grid Margin="{StaticResource SpacingTop8}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Harici uç:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                            <TextBlock Text="Groq model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
                                        Foreground="{StaticResource TextSecondaryBrush}" />
-                            <TextBox Grid.Column="1" Text="{Binding ExternalEndpoint, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource FieldTextBoxStyle}" ToolTip="OpenAI-uyumlu uç nokta (örn. https://api.openai.com/v1)" />
+                            <TextBox Grid.Column="1" Text="{Binding GroqModel, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" AutomationProperties.AutomationId="GroqModelInput" />
                         </Grid>
                         <Grid Margin="{StaticResource SpacingTop4}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="Model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                            <TextBlock Text="Groq API anahtarı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
                                        Foreground="{StaticResource TextSecondaryBrush}" />
-                            <TextBox Grid.Column="1" Text="{Binding ExternalModel, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource FieldTextBoxStyle}" />
+                            <TextBox Grid.Column="1" Text="{Binding NewGroqApiKey, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" AutomationProperties.AutomationId="GroqApiKeyInput" />
+                            <Button Grid.Column="2" Content="Bağlantıyı test et" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="8,0,0,0" Command="{Binding TestGroqConnectionCommand}"
+                                    AutomationProperties.AutomationId="TestGroqConnection" />
                         </Grid>
+                        <TextBlock Text="{Binding GroqKeyStatus}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
                         <Grid Margin="{StaticResource SpacingTop8}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Gemini model:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBox Grid.Column="1" Text="{Binding GeminiModel, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" AutomationProperties.AutomationId="GeminiModelInput" />
+                        </Grid>
+                        <Grid Margin="{StaticResource SpacingTop4}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="API anahtarı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                            <TextBlock Text="Gemini API anahtarı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
                                        Foreground="{StaticResource TextSecondaryBrush}" />
-                            <TextBox Grid.Column="1" Text="{Binding NewApiKey, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{StaticResource FieldTextBoxStyle}"
-                                     ToolTip="DPAPI ile şifrelenerek saklanır; kaydettikten sonra alan temizlenir"
-                                     AutomationProperties.AutomationId="ExternalApiKeyInput" />
-                            <Button Grid.Column="2" Content="Kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Margin="8,0,0,0" Command="{Binding SaveAiSettingsCommand}"
-                                    AutomationProperties.AutomationId="SaveAiSettings" />
+                            <TextBox Grid.Column="1" Text="{Binding NewGeminiApiKey, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource FieldTextBoxStyle}" AutomationProperties.AutomationId="GeminiApiKeyInput" />
+                            <Button Grid.Column="2" Content="Bağlantıyı test et" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Margin="8,0,0,0" Command="{Binding TestGeminiConnectionCommand}"
+                                    AutomationProperties.AutomationId="TestGeminiConnection" />
                         </Grid>
-                        <TextBlock Text="{Binding ApiKeyStatus}" FontSize="{StaticResource FontSizeLabel}"
+                        <TextBlock Text="{Binding GeminiKeyStatus}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}">
+                            <TextBlock Text="İkinci sağlayıcı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
+                            <ComboBox ItemsSource="{Binding CloudProviderOptions}" SelectedItem="{Binding SecondaryProvider}"
+                                      Width="200" AutomationProperties.AutomationId="SecondaryProviderSelect" />
+                        </StackPanel>
+                        <CheckBox Content="Otomatik geçişe izin ver" IsChecked="{Binding FailoverEnabled}"
+                                  AutomationProperties.AutomationId="FailoverEnabledCheck" Margin="{StaticResource SpacingTop4}" />
+                        <CheckBox Content="İkinci sağlayıcıya öğrenme bağlamı göndermeye izin ver"
+                                  IsChecked="{Binding CrossProviderConsent}" AutomationProperties.AutomationId="CrossProviderConsentCheck" />
+                        <CheckBox Content="Hafıza notları ve harici eğitim metadata'sını AI bağlamına dahil et (varsayılan kapalı)"
+                                  IsChecked="{Binding ShareLearningContext}" AutomationProperties.AutomationId="ShareLearningContextCheck" />
+                        <TextBlock Text="{Binding UsageSummary}" FontSize="{StaticResource FontSizeLabel}"
                                    Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" Margin="{StaticResource SpacingTop4}" />
+                        <Button Content="Bulut AI ayarlarını kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
+                                Margin="{StaticResource SpacingTop8}" Command="{Binding SaveMultiCloudAiSettingsCommand}"
+                                AutomationProperties.AutomationId="SaveMultiCloudAiSettings" />
                     </StackPanel>
                 </controls:SectionCard.InnerContent>
             </controls:SectionCard>

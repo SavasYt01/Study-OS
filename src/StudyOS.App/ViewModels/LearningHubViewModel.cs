@@ -952,10 +952,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
     /// <summary>Koç için kayıtlı sağlayıcı tercihi; offline/boş ise çevrimdışı.</summary>
     private async Task<string> ResolveCoachProviderAsync()
     {
-        var stored = await AiSettingsStore.GetAsync(_entities!, AiSettingsStore.ProviderKey);
-        return stored is OllamaTutorProvider.KindName or ExternalTutorProvider.KindName
-            ? stored
-            : OfflineTutorProvider.KindName;
+        if (_entities is null) return OfflineTutorProvider.KindName;
+        return await AiProviderPreference.ResolvePreferredKindAsync(_entities);
     }
 
     /// <summary>Mini test cevabından öğrenme kanıtı (Faz 3).</summary>

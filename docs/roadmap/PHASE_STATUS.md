@@ -1,10 +1,10 @@
 # PHASE STATUS
 
-- **Son güncelleme:** 2026-12-21
-- **HEAD:** bkz. `git log -1` — Faz 4 P4-01 + P4-02: AI öğretmen oturum izolasyonu + retry (şema v39, 874 test)
-- **Önceki:** `f507d3c` — P22-01 + P22-02 tamamlandı ve push edildi
+- **Son güncelleme:** 2026-12-22
+- **HEAD:** bkz. `git log -1` — Faz B Multi-Cloud AI: Groq + Gemini + onaylı Auto failover (şema v39, 877 test)
+- **Önceki:** `61dc165` — Faz 4 P4-01 + P4-02 tamamlandı
 - **Şema:** v39
-- **Test:** 874/874 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
+- **Test:** 877/877 Release (0 hata); Debug ve Release build 0 uyarı/0 hata
 
 | Faz | Ad | Durum | Build | Test | Not |
 |---|---|---|---|---|---|
@@ -253,3 +253,13 @@ Kod yazılmış olması tek başına `COMPLETED` değildir. Test + doğrulama + 
 - **P4-01:** Aktif sohbet oturumu `topicKey + mode` filtresiyle seçilir; konu/mod değişimi bağlam karışmasını önler.
 - **P4-02:** Yanlış alıştırmada deterministik retry (ipucu → ikinci deneme → doğru cevabı gösterip ilerleme); quiz ve mastery kararı değişmez.
 - **Kanıt:** Debug + Release build 0 uyarı/0 hata; **874/874** Release testi; `Phase4TutorRetryTests` (1 izole senaryo testi).
+
+### Faz B — Multi-Cloud AI (2026-12-22)
+
+- **Sağlayıcılar:** `GroqTutorProvider` (OpenAI uyumlu, varsayılan bulut) ve `GeminiTutorProvider` (resmî `generateContent`); `AutoTutorProvider` yalnızca kullanıcı failover + çapraz veri onayı verirse ikincil sağlayıcıya geçer, aksi halde Offline Basic.
+- **Ayarlar:** Groq/Gemini model ve API anahtarları ayrı DPAPI kayıtlarında; `AiProviderPreference` sağlayıcı/gizlilik tercihlerini merkezileştirir; legacy `ai_provider` önceliği korunur.
+- **Gizlilik:** Hafıza notları, onaylı kurs eşleştirmeleri ve harici eğitim metadata'sı yalnız `ai.privacy.share_learning_context=true` ise AI bağlamına eklenir; varsayılan kapalı. Gemini ücretsiz katman veri kullanımı uyarısı arayüzde.
+- **Kullanım:** `AiUsageService` günlük aggregate sayaç tutar; kişisel içerik/API anahtarı saklanmaz. 429/Retry-After hataları kaydedilir, sonsuz retry yok.
+- **Arayüz:** Ayarlar → Yapay zekâ öğretmeni aktif seçenekleri Groq/Gemini/Otomatik/Çevrimdışı; legacy Ollama/Harici giriş alanları kaldırıldı, eski ayarlar/tests geriye dönük uyumluluk için korundu.
+- **Sorbil:** İzin talebi `docs/integrations/SORBIL_PERMISSION_REQUEST.md` taslağıdır; durum `NotRequested`, mesaj gönderilmedi. Canlı scraping/Companion/Native Messaging yok.
+- **Kanıt:** Debug + Release build 0 uyarı/0 hata; **877/877** Release testi; `MultiCloudAiTests` (3 test). Gerçek bulut API çağrısı testlerde yapılmadı (sahte HTTP handler).

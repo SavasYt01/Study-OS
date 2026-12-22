@@ -185,25 +185,33 @@ public sealed class OllamaTutorProvider : ITutorChatProvider
 /// günlüklere yazılmaz. Kota/bitmeyen ücretsiz erişim durumunda öğretmen
 /// çevrimdışı moda döner.
 /// </summary>
-public sealed class ExternalTutorProvider : ITutorChatProvider
+public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
 {
     public const string KindName = "external";
-    private readonly HttpClient _http;
-    private readonly string _endpoint;
-    private readonly string _model;
-    private readonly string? _apiKey;
+    protected readonly HttpClient _http;
+    protected readonly string _endpoint;
+    protected readonly string _model;
+    protected readonly string? _apiKey;
+    private readonly AiUsageService? _usageService;
 
-    public ExternalTutorProvider(HttpClient? httpClient = null, string? endpoint = null, string? model = null, string? apiKey = null)
+    public ExternalTutorProvider(
+        HttpClient? httpClient = null,
+        string? endpoint = null,
+        string? model = null,
+        string? apiKey = null,
+        AiUsageService? usageService = null)
     {
         _http = httpClient ?? new HttpClient();
         _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "https://api.openai.com/v1" : endpoint.TrimEnd('/');
         _model = string.IsNullOrWhiteSpace(model) ? "gpt-4o-mini" : model!;
         _apiKey = apiKey;
+        _usageService = usageService;
     }
 
-    public string Kind => KindName;
+    public virtual string Kind => KindName;
+    public AiTokenUsage? LastUsage { get; private set; }
 
-    public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
+    public virtual Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
@@ -214,9 +222,10 @@ public sealed class ExternalTutorProvider : ITutorChatProvider
 
     public async Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default)
     {
+        LastUsage = null;
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
-            throw new InvalidOperationException("API anahtarı yok.");
+            throw new AiProviderError("API anahtarı yok.");
         }
 
         var systemPrompt =
@@ -253,34 +262,40 @@ public sealed class ExternalTutorProvider : ITutorChatProvider
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
             response.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {
-            throw new InvalidOperationException("API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+            var error = CreateError(response, "API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
         }
         if ((int)response.StatusCode == 429)
         {
-            throw new InvalidOperationException("Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+            var error = CreateError(response, "Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
         }
         response.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        LastUsage = ReadUsage(doc.RootElement);
         var text = doc.RootElement.TryGetProperty("choices", out var choices) &&
                    choices.GetArrayLength() > 0 &&
                    choices[0].TryGetProperty("message", out var message) &&
                    message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
+        await RecordAsync(true, null, cancellationToken);
         return string.IsNullOrWhiteSpace(text)
             ? "Harici model boş yanıt döndürdü."
             : text.Trim();
     }
 
-    /// <summary>Faz 18-D: çok turlu sohbet — önceki turlar messages olarak gönderilir.</summary>
     public async Task<(string Text, string Model)> ChatAsync(
         string systemPrompt, IReadOnlyList<ChatTurn> turns, StudentContext context,
         CancellationToken cancellationToken = default)
     {
+        LastUsage = null;
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
-            throw new InvalidOperationException("API anahtarı yok.");
+            throw new AiProviderError("API anahtarı yok.");
         }
 
         var messages = new List<object> { new { role = "system", content = systemPrompt } };
@@ -310,22 +325,66 @@ public sealed class ExternalTutorProvider : ITutorChatProvider
         if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized ||
             response.StatusCode == System.Net.HttpStatusCode.Forbidden)
         {
-            throw new InvalidOperationException("API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+            var error = CreateError(response, "API anahtarı reddedildi (401/403). Ayarlar'dan anahtarı kontrol et.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
         }
         if ((int)response.StatusCode == 429)
         {
-            throw new InvalidOperationException("Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+            var error = CreateError(response, "Sağlayıcı kota sınırına ulaştı (429). Öğretmen çevrimdışı moda döndü.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
         }
         response.EnsureSuccessStatusCode();
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
+        LastUsage = ReadUsage(doc.RootElement);
         var text = doc.RootElement.TryGetProperty("choices", out var choices) &&
                    choices.GetArrayLength() > 0 &&
                    choices[0].TryGetProperty("message", out var message) &&
                    message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
+        await RecordAsync(true, null, cancellationToken);
         return (string.IsNullOrWhiteSpace(text) ? "Harici model boş yanıt döndürdü." : text.Trim(), _model);
+    }
+
+    private static AiTokenUsage? ReadUsage(JsonElement root)
+    {
+        if (!root.TryGetProperty("usage", out var usage)) return null;
+        int? Prompt() => usage.TryGetProperty("prompt_tokens", out var value) && value.TryGetInt32(out var number) ? number : null;
+        int? Completion() => usage.TryGetProperty("completion_tokens", out var value) && value.TryGetInt32(out var number) ? number : null;
+        int? Total() => usage.TryGetProperty("total_tokens", out var value) && value.TryGetInt32(out var number) ? number : null;
+        return new AiTokenUsage(Prompt(), Completion(), Total());
+    }
+
+    private static AiProviderError CreateError(HttpResponseMessage response, string message)
+    {
+        TimeSpan? retryAfter = null;
+        var header = response.Headers.RetryAfter;
+        if (header is not null)
+        {
+            if (header.Delta is { } delta) retryAfter = delta;
+            else if (header.Date is { } date)
+            {
+                var remaining = date - DateTimeOffset.UtcNow;
+                retryAfter = remaining < TimeSpan.Zero ? TimeSpan.Zero : remaining;
+            }
+        }
+        return new AiProviderError(message, response.StatusCode, retryAfter);
+    }
+
+    private async Task RecordAsync(bool success, AiProviderError? error, CancellationToken cancellationToken)
+    {
+        if (_usageService is null) return;
+        try
+        {
+            await _usageService.RecordAsync(Kind, success, LastUsage, error, cancellationToken);
+        }
+        catch
+        {
+            // Usage kaydı ana yanıtı bozmaz.
+        }
     }
 }
 
@@ -348,7 +407,22 @@ public static class AiTutorProviderFactory
                 return new ExternalTutorProvider(
                     endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalEndpointKey)),
                     model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalModelKey)),
-                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalKeyEncKey)));
+                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalKeyEncKey)),
+                    usageService: new AiUsageService(repository));
+            case GroqTutorProvider.KindName:
+                return new GroqTutorProvider(
+                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqEndpointKey)),
+                    model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqModelKey)),
+                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqKeyEncKey)),
+                    usageService: new AiUsageService(repository));
+            case GeminiTutorProvider.KindName:
+                return new GeminiTutorProvider(
+                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiEndpointKey)),
+                    model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiModelKey)),
+                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiKeyEncKey)),
+                    usageService: new AiUsageService(repository));
+            case AutoTutorProvider.KindName:
+                return new AutoTutorProvider(repository, kind => CreateAsync(repository, kind));
             default:
                 return new OfflineTutorProvider();
         }
@@ -381,6 +455,14 @@ public sealed class AiProviderManager
         if (preferredKind == OfflineTutorProvider.KindName)
         {
             return new TutorAnswer(await offline.AnswerAsync(question, context, cancellationToken), OfflineTutorProvider.KindName, null);
+        }
+
+        if (preferredKind == AutoTutorProvider.KindName)
+        {
+            if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
+                throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
+            var autoAnswer = await auto.AnswerAsync(question, context, cancellationToken);
+            return new TutorAnswer(autoAnswer, auto.LastProviderKind ?? OfflineTutorProvider.KindName, auto.LastFallbackReason);
         }
 
         var provider = await _providerFactory(preferredKind);
@@ -419,7 +501,7 @@ public sealed class AiProviderManager
     }
 
     /// <summary>Faz 18-D — Çok turlu öğretmen sohbeti sonucu.</summary>
-    public sealed record ChatAnswer(string Answer, string ProviderKind, string? FallbackReason, string? Model);
+    public sealed record ChatAnswer(string Answer, string ProviderKind, string? FallbackReason, string? Model, AiTokenUsage? Usage = null);
 
     /// <summary>
     /// Çok turlu sohbet: sistem prompt'u + önceki turlar birlikte gönderilir.
@@ -440,6 +522,15 @@ public sealed class AiProviderManager
         {
             var (text, _) = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
             return new ChatAnswer(text, OfflineTutorProvider.KindName, null, null);
+        }
+
+        if (preferredKind == AutoTutorProvider.KindName)
+        {
+            if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
+                throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
+            var (autoText, autoModel) = await auto.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            return new ChatAnswer(autoText, auto.LastProviderKind ?? OfflineTutorProvider.KindName,
+                auto.LastFallbackReason, autoModel, auto.LastUsage);
         }
 
         var provider = await _providerFactory(preferredKind);
@@ -473,7 +564,8 @@ public sealed class AiProviderManager
                     var (text, model) = await chat.ChatAsync(systemPrompt, turns, context, cancellationToken);
                     return new ChatAnswer(text, provider.Kind,
                         attempt > 0 ? "İlk deneme zaman aşımına uğradı; ikinci deneme başarılı." : null,
-                        string.IsNullOrWhiteSpace(model) ? null : model);
+                        string.IsNullOrWhiteSpace(model) ? null : model,
+                        (provider as ITutorUsageChatProvider)?.LastUsage);
                 }
 
                 // Uyumluluk yolu: sohbet sözleşmesini uygulamayan sağlayıcı
@@ -514,6 +606,17 @@ public static class AiSettingsStore
     public const string ExternalEndpointKey = "ai_external_endpoint";
     public const string ExternalModelKey = "ai_external_model";
     public const string ExternalKeyEncKey = "ai_external_key_enc";
+    public const string PrimaryProviderKey = "ai.provider.primary";
+    public const string SecondaryProviderKey = "ai.provider.secondary";
+    public const string FailoverEnabledKey = "ai.provider.failover_enabled";
+    public const string CrossProviderConsentKey = "ai.provider.cross_provider_consent";
+    public const string ShareLearningContextKey = "ai.privacy.share_learning_context";
+    public const string GroqEndpointKey = "ai.groq.endpoint";
+    public const string GroqModelKey = "ai.groq.model";
+    public const string GroqKeyEncKey = "ai.groq.api_key_enc";
+    public const string GeminiEndpointKey = "ai.gemini.endpoint";
+    public const string GeminiModelKey = "ai.gemini.model";
+    public const string GeminiKeyEncKey = "ai.gemini.api_key_enc";
     public const string YouTubeApiKeyEncKey = "youtube_api_key_enc";
     public const string LegacyYouTubeApiKeyKey = "youtube_api_key";
 

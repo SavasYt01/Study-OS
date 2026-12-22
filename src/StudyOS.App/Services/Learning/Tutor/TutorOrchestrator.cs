@@ -362,6 +362,13 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             await BuildGoalNoteAsync());
 
         var context = TutorContextBuilder.Build(input);
+        // Gizlilik varsayılanı: hafıza notları, kurs eşleştirmeleri ve harici
+        // eğitim metadata'ları ancak kullanıcı açıkça paylaşımı onaylarsa bağlama eklenir.
+        if (!await AiProviderPreference.IsLearningContextSharingAllowedAsync(_repository))
+        {
+            return context;
+        }
+
         // Faz 2: kayıtlı öğrenci hafıza notları (güvenilmez veri olarak etiketli)
         // ve kullanıcı onaylı harici kurs↔konu eşleştirmeleri bağlama eklenir.
         var memory = await new StudentMemoryService(_repository).GetContextTextAsync(topicKey);

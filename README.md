@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **874/874** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
+> **Güncel durum (2026-12-21):** Veritabanı şeması **v39** · **877/877** Release testi geçti · Debug ve Release build **0 uyarı / 0 hata**.
 
 ## 📋 İçindekiler
 
@@ -79,7 +79,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 - **SQLite veritabanı** — Yerel, WAL modu, foreign key
 - **Sürüm yönetimi** — Eklemeli migration (v1 → **v39**), veri silen migration yok
 - **Yedekleme** — `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
-- **Testler** — **874 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
+- **Testler** — **877 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
 - **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
 - **WPF** — .NET 10, koyu tema, virtualization ve tasarım tokenları
 
@@ -310,7 +310,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 874 test |
+| Test | xUnit 2.9.2 | 877 test |
 
 ---
 
@@ -338,7 +338,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 874 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 877 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -420,7 +420,7 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **874/874 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **877/877 Release testi geçti**; Debug ve Release build **0 uyarı / 0 hata**. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
@@ -436,6 +436,7 @@ dotnet test -c Release
 - `Phase4TutorRetryTests` (1 test) — Faz 4 P4-01/P4-02: oturum konu/mod izolasyonu + yanlış alıştırmada deterministik retry senaryoları — Faz 3: yeni TYT/AYT branşları (Felsefe, Din Kültürü, AYT Fizik/Kimya/Biyoloji/Edebiyat) + Python Başlangıç rotası; kalite kapısı, anahtar bütünlüğü, idempotent seed ve rota stratejileri — Faz 2: birleşik tekrar projeksiyonu, geçmişte akademi aktiviteleri, plan tamamlama kaydı, akıllı plan öncelikleri
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
+- `MultiCloudAiTests` (3 test) — Faz B: Groq/Gemini istek dönüşümü, kullanım sayacı, 429/Retry-After, onaylı Auto failover, gizlilik varsayılanı ve ayrı DPAPI anahtarları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
 - `Phase19EnglishTests` — A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog
 - `Phase18AiTutorTests` — öğretmen orkestratörü, fallback, hafıza

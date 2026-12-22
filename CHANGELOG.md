@@ -1,5 +1,15 @@
 # Study OS - Sürüm Geçmişi
 
+## Faz B — Multi-Cloud AI (Groq + Gemini)
+
+- **Sağlayıcılar** - `GroqTutorProvider` (OpenAI uyumlu) ve `GeminiTutorProvider` (resmî `generateContent`); `AutoTutorProvider` yalnızca failover + çapraz veri onayı ile ikincil sağlayıcıya geçer, aksi halde Offline Basic'e döner
+- **Ayarlar/gizlilik** - Groq/Gemini model ve API anahtarları ayrı DPAPI kayıtlarında; Auto/failover/consent/privacy ayarları; Gemini ücretsiz katman veri kullanımı uyarısı; hafıza notları ve harici eğitim metadata'sı varsayılan olarak AI bağlamına eklenmez
+- **Kullanım** - `AiUsageService` sağlayıcı bazında günlük aggregate sayaç tutar; istek/yanıt metni veya API anahtarı saklanmaz
+- **Arayüz** - Ayarlar → Yapay zekâ öğretmeni aktif seçenekler Groq/Gemini/Otomatik/Çevrimdışı; legacy Ollama/Harici alanları kaldırıldı, eski ayarlar geriye dönük uyumluluk için korundu
+- **3 yeni test** — `MultiCloudAiTests`
+- **Doğrulama:** Debug + Release build 0 uyarı/0 hata; **877/877** Release testi geçti. Gerçek bulut API çağrısı testlerde yapılmadı (sahte HTTP handler).
+
+
 ## Faz 4 — AI öğretmen doğruluğu (P4-01 + P4-02)
 
 - **P4-01 Oturum izolasyonu** - `TutorOrchestrator.GetOrCreateActiveSessionAsync` aktif sohbeti yalnızca aynı `topicKey + mode` içinde yeniden kullanır; farklı konu/mod/genel sohbet yeni oturum açar; açık `SessionId` devam eder

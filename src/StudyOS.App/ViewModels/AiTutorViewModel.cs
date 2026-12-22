@@ -11,9 +11,9 @@ namespace StudyOS.App.ViewModels;
 
 /// <summary>
 /// Katmanlı öğretmen yardımcısı. Mod 1 (çevrimdışı kural tabanlı) her zaman
-/// çalışır; Mod 2 (yerel Ollama) ve Mod 3 (OpenAI-uyumlu harici sağlayıcı)
-/// isteğe bağlıdır ve kullanılamazsa çevrimdışı moda geri döner. Yanıtın hangi
-/// moddan geldiği etiketle bildirilir.
+/// çalışır; Groq/Gemini bulut sağlayıcıları ve onaylı Auto modu isteğe bağlıdır
+/// ve kullanılamazsa çevrimdışı moda geri döner. Yanıtın hangi moddan geldiği
+/// etiketle bildirilir; Offline Basic kendini LLM olarak göstermez.
 ///
 /// Faz 18-A: öğretmen iş mantığı (oturum, bağlam, sağlayıcı, kayıt) servis
 /// katmanındaki <see cref="ITutorOrchestrator"/>'a taşındı; bu sınıf yalnızca
@@ -51,7 +51,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
         _manager = manager ?? new AiProviderManager(CreateProviderAsync);
         _tutor = tutor ?? new TutorOrchestrator(repository, _manager, _studentContext, _content, _teaching);
         _memory = memory ?? new StudentMemoryService(repository);
-        ProviderOptions = [ProviderOffline, ProviderOllama, ProviderExternal];
+        ProviderOptions = [ProviderGroq, ProviderGemini, ProviderAuto, ProviderOffline];
         TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }
 
@@ -80,6 +80,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private const string ProviderOffline = "Çevrimdışı öğretmen";
     private const string ProviderOllama = "Yerel AI (Ollama)";
     private const string ProviderExternal = "Harici sağlayıcı";
+    private const string ProviderGroq = "Groq";
+    private const string ProviderGemini = "Gemini";
+    private const string ProviderAuto = "Otomatik (onaylı)";
 
     private const string DifficultyEasy = "Kolay";
     private const string DifficultyStandard = "Standart";
@@ -142,6 +145,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
     {
         ProviderOllama => OllamaTutorProvider.KindName,
         ProviderExternal => ExternalTutorProvider.KindName,
+        ProviderGroq => GroqTutorProvider.KindName,
+        ProviderGemini => GeminiTutorProvider.KindName,
+        ProviderAuto => AutoTutorProvider.KindName,
         _ => OfflineTutorProvider.KindName
     };
 
@@ -720,16 +726,19 @@ public sealed partial class AiTutorViewModel : ObservableObject
     {
         if (_providerPreferenceLoaded) return;
         _providerPreferenceLoaded = true;
-        var stored = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ProviderKey);
+        var kind = await AiProviderPreference.ResolvePreferredKindAsync(_repository);
         if (_providerSelectionTouched) return;
 
         _suppressProviderSelectionChange = true;
         try
         {
-            SelectedProvider = stored switch
+            SelectedProvider = kind switch
             {
                 OllamaTutorProvider.KindName => ProviderOllama,
                 ExternalTutorProvider.KindName => ProviderExternal,
+                GroqTutorProvider.KindName => ProviderGroq,
+                GeminiTutorProvider.KindName => ProviderGemini,
+                AutoTutorProvider.KindName => ProviderAuto,
                 _ => ProviderOffline
             };
         }
