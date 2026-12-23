@@ -31,14 +31,6 @@ public sealed class StudyPlanService(EntityRepository entities) : IPlanSummarySe
         string? BlockKind = null,
         string? Status = null);
 
-    /// <summary>Görev türleri; plan analizi ve AI önerisi bu türleri kullanır.</summary>
-    public static readonly string[] BlockKinds =
-    [
-        "Yeni konu", "Konu tekrarı", "Soru çözme", "Deneme",
-        "İngilizce kelime", "İngilizce dinleme", "İngilizce konuşma", "İngilizce gramer",
-        "Yazılım teorisi", "Kodlama pratiği", "Proje", "PDF/Video", "Yanlış analizi"
-    ];
-
     public static string WeekKey(DateOnly weekStart) =>
         weekStart.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

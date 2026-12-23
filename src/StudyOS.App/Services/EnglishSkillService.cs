@@ -16,13 +16,6 @@ public static class EnglishSkills
         [Listening, Speaking, Reading, Writing, Grammar, Vocabulary];
 }
 
-/// <summary>Tek bir beceri olayının kaydı.</summary>
-public sealed record EnglishSkillEvent(
-    string Skill,
-    string EventType,
-    string Detail,
-    string CreatedAt);
-
 /// <summary>Bir becerinin özeti; yalnızca gerçek kayıtlardan üretilir.</summary>
 public sealed record EnglishSkillSummary(
     string Skill,

@@ -32,7 +32,6 @@ public sealed record CoachReport(
 /// </summary>
 public sealed class AcademicCoachService(EntityRepository repository)
 {
-    private const int StaleTopicDays = 14;
     private const int MinAttemptsPerSubject = 5;
 
     public async Task<CoachReport> GetReportAsync()

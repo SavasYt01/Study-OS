@@ -145,15 +145,15 @@ public class LearningSessionTests
     }
 
     [Fact]
-    public async Task AcademicCoach_ReportsInsufficientData_ThenCollectsReadOnlySnapshot()
+    public async Task AcademicCoach_ReportsInsufficientData_ThenCollectsReadOnlyReport()
     {
         using var temp = new TempDatabase();
         var (_, repository) = await CreateSeededAsync(temp);
-        var coach = new AcademicCoachDataService(repository);
+        var coach = new AcademicCoachService(repository);
 
-        var empty = await coach.GetSnapshotAsync();
+        var empty = await coach.GetReportAsync();
         Assert.False(empty.HasEnoughData);
-        Assert.False(string.IsNullOrWhiteSpace(empty.InsufficientDataMessage));
+        Assert.False(string.IsNullOrWhiteSpace(empty.InsufficientMessage));
 
         await repository.InsertAsync("study_sessions", new Dictionary<string, object?>
         {
@@ -178,13 +178,13 @@ public class LearningSessionTests
             ["net_score"] = 28.75
         });
 
-        var snapshot = await coach.GetSnapshotAsync();
-        Assert.True(snapshot.HasEnoughData);
-        Assert.Equal(2, snapshot.StudyDayCount);
-        Assert.Equal(30, snapshot.TotalStudyMinutes);
-        Assert.Equal(1, snapshot.ExamCount);
-        Assert.Equal(28.75, snapshot.AverageNet, 2);
-        Assert.Contains("30 dk", snapshot.StudyTimeLabel, StringComparison.Ordinal);
+        // 2 çalışma günü tek başına yetersizdir; deneme kaydı eşiği karşılar.
+        var report = await coach.GetReportAsync();
+        Assert.True(report.HasEnoughData);
+        Assert.NotNull(report.NextStepSummary);
+        var examCard = Assert.Single(report.Cards, c => c.Title == "Son deneme değerlendirmesi");
+        Assert.True(examCard.HasData);
+        Assert.Contains($"net {28.75:0.##}", string.Join(' ', examCard.Items), StringComparison.Ordinal);
     }
 
     private static async Task<(EducationContentService Service, EntityRepository Repository)> CreateSeededAsync(

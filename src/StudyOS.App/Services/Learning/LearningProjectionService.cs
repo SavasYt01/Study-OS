@@ -88,10 +88,6 @@ public sealed class LearningProjectionService
         return _lessons.ComputeMasteryAsync(topicKey);
     }
 
-    /// <summary>Son N günün birleşik etkinlik özeti (yeni çekirdekten).</summary>
-    public Task<IReadOnlyList<LearningActivitySourceSummary>> GetActivitySummaryAsync(int days = 30) =>
-        new LearningActivityService(_repository).GetSourceSummaryAsync(days);
-
     /// <summary>
     /// Faz 12 — birleşik etkinlik içgörüsü. Son 7 gün ile bir önceki 7 gün
     /// karşılaştırılır; oran yalnızca sonuç (is_correct) taşıyan kayıtlardan
@@ -173,36 +169,4 @@ public sealed class LearningProjectionService
     public Task<IReadOnlyList<MisconceptionSummary>> GetMisconceptionsAsync(
         string? topicKey = null, int days = 90) =>
         new TeachingSessionService(_repository).GetMisconceptionsAsync(topicKey, days);
-
-    /// <summary>Bir konunun son etkinlikleri; AI/planlayıcı bağlamı için.</summary>
-    public async Task<IReadOnlyList<LearningActivityRow>> GetTopicActivitiesAsync(
-        string topicKey, int limit = 20)
-    {
-        if (string.IsNullOrWhiteSpace(topicKey)) return [];
-        var rows = await _repository.QueryAsync(
-            """
-            SELECT id, activity_key, source, activity_type, topic_key, subject_key,
-                   is_correct, score, duration_seconds, detail, occurred_at
-            FROM learning_activities
-            WHERE topic_key = $topic
-            ORDER BY occurred_at DESC, id DESC
-            LIMIT $limit;
-            """,
-            ("$topic", topicKey),
-            ("$limit", Math.Clamp(limit, 1, 200)));
-        return rows.Select(r => new LearningActivityRow(
-            Convert.ToInt64(r.Number("id")),
-            r.Text("activity_key") ?? "",
-            r.Text("source") ?? "",
-            r.Text("activity_type") ?? "",
-            r.Text("topic_key"),
-            r.Text("subject_key"),
-            r.Values.TryGetValue("is_correct", out var c) && c is not null and not DBNull
-                ? Convert.ToInt64(c) != 0 : null,
-            r.Values.TryGetValue("score", out var s) && s is not null and not DBNull
-                ? Convert.ToDouble(s) : null,
-            Convert.ToInt32(r.Number("duration_seconds")),
-            r.Text("detail") ?? "",
-            r.Text("occurred_at") ?? "")).ToList();
-    }
 }

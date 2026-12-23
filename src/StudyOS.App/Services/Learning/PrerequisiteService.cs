@@ -92,26 +92,6 @@ public sealed class PrerequisiteService(EntityRepository entities)
         return states;
     }
 
-    /// <summary>Tek bir konu için önkoşul durumu; konu bulunamazsa null.</summary>
-    public async Task<TopicPrerequisiteState?> ResolveAsync(string topicKey)
-    {
-        if (string.IsNullOrWhiteSpace(topicKey))
-        {
-            return null;
-        }
-
-        var rows = await entities.QueryAsync(
-            "SELECT track_key FROM content_topics WHERE stable_key = $key;",
-            ("$key", topicKey));
-        if (rows.Count == 0)
-        {
-            return null;
-        }
-
-        var states = await ResolveTrackAsync(rows[0].Text("track_key") ?? "");
-        return states.TryGetValue(topicKey, out var state) ? state : null;
-    }
-
     private static (IReadOnlyList<string> Keys, string Rule) ResolveRequired(
         IReadOnlyList<TopicRow> topics, int index)
     {

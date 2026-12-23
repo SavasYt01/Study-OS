@@ -152,13 +152,6 @@ public sealed class EducationSourceProviderRegistry
         }
     }
 
-    public bool Unregister(string providerId)
-    {
-        var removed = _providers.TryRemove(providerId, out _);
-        _health.TryRemove(providerId, out _);
-        return removed;
-    }
-
     public IEducationSourceProvider? Get(string providerId) =>
         _providers.TryGetValue(providerId, out var provider) ? provider : null;
 

@@ -71,14 +71,6 @@ public sealed record CourseOverview(
     public string LastStudiedLabel => DateTime.TryParse(LastStudiedAt, out var date)
         ? $"Son çalışma: {date:dd.MM.yyyy HH:mm}"
         : "Henüz çalışılmadı";
-
-    public string ReviewLabel => ReviewPendingCount == 0
-        ? "Bekleyen tekrar yok"
-        : $"{ReviewPendingCount} bekleyen tekrar";
-
-    public string NextTaskLabel => NextTaskTitle is null
-        ? "Sıradaki görev yok"
-        : $"Sıradaki görev: {NextTaskTitle}";
 }
 
 /// <summary>Bir ünite (üst düzey, alt konusu olan konu) veya düz konu satırı.</summary>

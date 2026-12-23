@@ -6,9 +6,6 @@ public static class DatabaseInitializer
 {
     public static string DatabasePath { get; } = BuildDatabasePath();
 
-    public static string BackupsDirectory { get; } = Path.Combine(
-        Path.GetDirectoryName(DatabasePath)!, "backups");
-
     private static string BuildDatabasePath()
     {
         // Yalnızca açıkça ayarlanırsa kullanılır; gerçek kullanımda varsayılan

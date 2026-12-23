@@ -108,8 +108,6 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         _ => "Gezinme"
     };
 
-    public byte[]? CurrentPagePngBytes => _currentPagePngBytes;
-
     public event Func<string?>? RequestPdfFile;
     public event Action? AnnotationsChanged;
 

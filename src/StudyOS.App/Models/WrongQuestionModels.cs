@@ -41,7 +41,6 @@ public sealed partial class WrongQuestionItem : ObservableObject
         ? WrongQuestionMetadata.TypeUnspecified
         : QuestionType;
     public string MasteryLabel => IsMastered ? "Ustalaşıldı" : "Açık";
-    public string LastResultLabel => WrongQuestionMetadata.ResultLabel(LastResult);
     public string ReviewStatusLabel => IsMastered
         ? "Bakım tekrarı"
         : $"Sonraki tekrar: {FormatDate(NextReviewAt)}";

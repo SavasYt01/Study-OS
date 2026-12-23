@@ -122,10 +122,7 @@ public sealed partial class ReplanSuggestion : ObservableObject
 public sealed record ReplanPreviewModel(
     IReadOnlyList<ReplanSuggestion> Suggestions,
     string Message,
-    bool HasSuggestions)
-{
-    public bool HasApplicableSuggestions => Suggestions.Any(s => s.CanApply);
-}
+    bool HasSuggestions);
 
 /// <summary>Planlanan ve gerçekleşen süre; açık oturum gerçek süreye dahil edilmez.</summary>
 public sealed record DurationComparison(

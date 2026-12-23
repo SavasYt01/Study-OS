@@ -92,10 +92,6 @@ public sealed record TopicProgressInfo(
     public string StageDescription => LearningProgressPolicy.Description(LearningStage);
     public string NextAction => LearningProgressPolicy.NextAction(LearningStage);
 
-    public double QuizAccuracy => TotalQuizAttempts == 0
-        ? 0
-        : (double)CorrectQuizAttempts / TotalQuizAttempts;
-
     public string NextReviewLabel => DateTime.TryParse(NextReviewAt, out var date)
         ? $"Sonraki tekrar: {date:dd.MM.yyyy HH:mm}"
         : "Planlanmış tekrar yok";

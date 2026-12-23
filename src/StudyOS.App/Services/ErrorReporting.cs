@@ -46,13 +46,3 @@ public sealed class AppErrorReporter(EntityRepository repository) : IErrorReport
         return userMessage ?? DefaultUserMessage;
     }
 }
-
-/// <summary>Testlerde ve UI dışı senaryolarda kullanılan, hiçbir yere yazmayan raporlayıcı.</summary>
-public sealed class NullErrorReporter : IErrorReporter
-{
-    public Task<string> ReportAsync(Exception exception, string source, string? userMessage = null) =>
-        Task.FromResult(userMessage ?? "İşlem tamamlanamadı.");
-
-    public Task<string> ReportAsync(string message, string source, string? userMessage = null) =>
-        Task.FromResult(userMessage ?? "İşlem tamamlanamadı.");
-}

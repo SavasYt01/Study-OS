@@ -122,15 +122,6 @@ public sealed class LessonSessionService(EntityRepository entities)
         }
     }
 
-    public async Task AbandonSessionAsync(long sessionId)
-    {
-        // Ders yarıda bırakıldıysa suçluluk yok (kural 3.5); sadece 'abandoned' işaretlenir.
-        await entities.ExecuteAsync(
-            "UPDATE learning_sessions SET status = 'abandoned', completed_at = $now WHERE id = $id AND status = 'active';",
-            ("$now", DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)),
-            ("$id", sessionId));
-    }
-
     // --- Kanıt ---
 
     /// <summary>Öğrenme kanıtı kaydeder. weight pozitif olmalı (yanlış cevap da weight 1 ile 'wrong' olarak kaydedilir).</summary>

@@ -33,7 +33,6 @@ public sealed record EnglishWrongWordItem(
 public sealed class EnglishWrongWordService(EntityRepository repository)
 {
     public const string SourcePractice = "practice";
-    public const string SourceReview = "review";
     public const string ItemKeyPrefix = "wrongword:";
 
     /// <summary>Yanlış kelimeyi kaydeder (aynı kelime tekrar yanlışsa sayaç artar, kayıt yeniden açılır).</summary>

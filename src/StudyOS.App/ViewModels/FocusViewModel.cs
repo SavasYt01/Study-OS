@@ -163,9 +163,6 @@ public sealed partial class FocusViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task RefreshRoomAsync() => await LoadRoomAsync();
-
-    [RelayCommand]
     private void StartPause()
     {
         if (IsRunning)

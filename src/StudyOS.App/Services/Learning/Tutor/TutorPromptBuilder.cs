@@ -207,9 +207,4 @@ public static class TutorPromptBuilder
         builder.Append(UntrustedContentGuard.WrapAsUntrustedData(value));
         builder.AppendLine();
     }
-
-    /// <summary>Yapılandırılmış JSON yanıtı isteyen sohbet kuyruğu (kuyruğun sonunda).</summary>
-    public static string BuildStructuredChatInstruction() =>
-        "Yanıtını şu alanlı JSON ile ver: " +
-        """{"answer":"...","followUp":"...","misconception":"...","nextAction":"continue|hint|review","confidence":"low|medium|high"}""";
 }

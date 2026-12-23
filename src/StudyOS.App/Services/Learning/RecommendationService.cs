@@ -9,15 +9,7 @@ public sealed record LearningRecommendation(
     string TopicTitle,
     string Reason,
     string Style,
-    string? TrackKey)
-{
-    public string StyleLabel => Style switch
-    {
-        "quick" => "Kısa ders (5-10 dk)",
-        "deep" => "Derin öğrenme (30-45 dk)",
-        _ => "Standart ders (15-25 dk)"
-    };
-}
+    string? TrackKey);
 
 /// <summary>
 /// Sıradaki öğrenme etkinliğini önerir (Faz 3 çekirdeği). Öncelik:

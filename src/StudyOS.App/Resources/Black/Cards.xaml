@@ -20,11 +20,4 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{StaticResource BlackTextPrimaryBrush}" />
     </Style>
-    <Style x:Key="BlackStatusBadgeStyle" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource BlackActiveBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BlackBorderBrush}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource BlackRadiusPill}" />
-        <Setter Property="Padding" Value="10,4" />
-    </Style>
 </ResourceDictionary>

@@ -88,13 +88,6 @@ public sealed class ExternalLearningService(EntityRepository repository)
         return rows.Count > 0 ? MapCourse(rows[0]) : null;
     }
 
-    public async Task<bool> RemoveCourseAsync(long id, CancellationToken cancellationToken = default)
-    {
-        // Kurs silindiğinde bağlı olaylar/eşleştirmeler ON DELETE CASCADE ile kalkar.
-        var affected = await repository.ExecuteAsync("DELETE FROM external_courses WHERE id = $id;", ("$id", id));
-        return affected > 0;
-    }
-
     private static ExternalCourseItem MapCourse(EntityRow row) => new(
         row.Id,
         row.Text("provider_id") ?? "",

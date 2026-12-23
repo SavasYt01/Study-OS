@@ -35,12 +35,6 @@ public sealed partial class MindPathStatus : ObservableObject
     public MindPath Path { get; }
     public int TodayMinutes { get; private set; }
     public string TodayLabel => TodayMinutes > 0 ? $"bugün {TodayMinutes} dk" : "bugün kayıt yok";
-
-    public void SetToday(int minutes)
-    {
-        TodayMinutes = minutes;
-        OnPropertyChanged(nameof(TodayLabel));
-    }
 }
 
 public partial class MindGymViewModel : ObservableObject

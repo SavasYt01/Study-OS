@@ -36,10 +36,6 @@ public sealed record OpenLibrarySearchOutcome(bool Succeeded, bool WasOffline, s
 public sealed class OpenLibraryService
 {
     private const string SearchUrl = "https://openlibrary.org/search.json";
-    private const string VerificationDate = "2026-12-12";
-    public static string VerificationNote =>
-        $"Open Library arama API'si {VerificationDate} tarihinde doğrulandı: ücretsiz, anahtar gerektirmez. " +
-        "Sonuçlar Open Library'den gelir; Study OS içerik üretmez.";
 
     private readonly HttpClient _client;
     private readonly ConcurrentDictionary<string, IReadOnlyList<OpenLibraryBook>> _cache = new(StringComparer.OrdinalIgnoreCase);

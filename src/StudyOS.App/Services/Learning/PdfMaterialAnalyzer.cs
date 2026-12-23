@@ -104,7 +104,6 @@ public sealed record PdfMaterialAnalysis(
     public IReadOnlyList<GeneratedSourcePageReference> PageReferences =>
         Material.SourcePages ?? [];
     public string ExtractorVersion => PdfTextExtractionService.ExtractorVersion;
-    public int AnalyzedPageCount => AnalyzedPages ?? TextPages;
 }
 
 public sealed class PdfMaterialAnalyzer
