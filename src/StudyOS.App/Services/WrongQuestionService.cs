@@ -12,6 +12,11 @@ namespace StudyOS.App.Services;
 /// </summary>
 public sealed class WrongQuestionService
 {
+    // Kayıtlı zorluk olmayan satırlarda uydurma 'normal' yerine dürüst
+    // "belirtilmedi" etiketi kullanılır (question_type'teki Belirtilmedi
+    // deseniyle aynı felsefe).
+    private const string UnspecifiedDifficulty = "Belirtilmedi";
+
     private readonly EntityRepository _repository;
     private readonly AttachmentStorageService _attachments;
 
@@ -59,8 +64,10 @@ public sealed class WrongQuestionService
         }
         if (!string.IsNullOrWhiteSpace(filter.Difficulty) && filter.Difficulty != "Tümü")
         {
-            conditions.Add("COALESCE(d.difficulty, 'normal') = $difficulty");
-            parameters.Add(("$difficulty", WrongQuestionMetadata.DifficultyValue(filter.Difficulty)));
+            // Zorluğu olmayan kayıt "normal" sayılmaz; filtre yalnızca gerçekten
+            // kaydedilmiş zorluk değeriyle eşleşir (sessiz COALESCE varsayılanı yok).
+            conditions.Add("d.difficulty = $difficulty");
+            parameters.Add(("$difficulty", NormalizeDifficulty(filter.Difficulty)));
         }
         if (!string.IsNullOrWhiteSpace(filter.QuestionType) && filter.QuestionType != "Tümü")
         {
@@ -88,7 +95,7 @@ public sealed class WrongQuestionService
                     e.review_interval_days, e.is_mastered, e.created_at,
                     COALESCE(s.name, '') AS subject_name,
                     COALESCE(t.name, '') AS topic_name,
-                    COALESCE(d.difficulty, 'normal') AS difficulty,
+                    d.difficulty,
                     d.solution_image_path, d.source,
                     COALESCE(d.question_type, '') AS question_type,
                     (SELECT COUNT(*) FROM question_error_reviews r WHERE r.error_id = e.id) AS review_count,
@@ -106,10 +113,15 @@ public sealed class WrongQuestionService
         var items = new List<WrongQuestionItem>(rows.Count);
         foreach (var row in rows)
         {
-            var interval = row.Text("review_interval_days") is { Length: > 0 } intervalText &&
-                           int.TryParse(intervalText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
-                ? parsed
-                : 1;
+            // Eksik/bozuk kaydedilmiş aralık sessizce 1 varsayılmaz; açık hata
+            // verilir (uydurma SRS değeri listede görünmesin).
+            var intervalText = row.Text("review_interval_days");
+            if (!int.TryParse(intervalText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var interval) ||
+                interval < 1)
+            {
+                throw new InvalidOperationException(
+                    $"Kayıt #{row.Id} için tekrar aralığı okunamıyor; kaydı düzenleyip aralığı yeniden girin.");
+            }
             var questionImage = row.Text("image_path");
             var solutionImage = row.Text("solution_image_path");
             items.Add(new WrongQuestionItem
@@ -124,7 +136,9 @@ public sealed class WrongQuestionService
                 SolutionNote = row.Text("solution_note") ?? "",
                 ImagePath = questionImage,
                 SolutionImagePath = solutionImage,
-                Difficulty = row.Text("difficulty") ?? WrongQuestionMetadata.Normal,
+                Difficulty = row.Text("difficulty") is { Length: > 0 } storedDifficulty
+                    ? storedDifficulty
+                    : UnspecifiedDifficulty,
                 Source = row.Text("source"),
                 QuestionType = row.Text("question_type") ?? "",
                 NextReviewAt = row.Text("next_review_at") ?? "",
@@ -269,7 +283,8 @@ public sealed class WrongQuestionService
         CancellationToken cancellationToken = default)
     {
         Validate(draft);
-        var values = BuildErrorValues(draft);
+        var normalizedDue = NormalizedDue(draft.NextReviewAt);
+        var values = BuildErrorValues(draft, normalizedDue);
         values["created_at"] = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         values["image_path"] = DBNull.Value;
 
@@ -278,7 +293,7 @@ public sealed class WrongQuestionService
         {
             newId = await db.InsertAsync("question_errors", values);
             await UpsertDetailsAsync(db, newId, draft, null, null);
-            await SyncLegacyScheduleAsync(db, newId, draft.IsMastered, draft.NextReviewAt, draft.ReviewIntervalDays);
+            await SyncLegacyScheduleAsync(db, newId, draft.IsMastered, normalizedDue, draft.ReviewIntervalDays);
         }, cancellationToken);
 
         var savedFiles = new List<string>();
@@ -324,6 +339,7 @@ public sealed class WrongQuestionService
         CancellationToken cancellationToken = default)
     {
         Validate(draft);
+        var normalizedDue = NormalizedDue(draft.NextReviewAt);
         var existing = await GetRowAsync(id) ?? throw new InvalidOperationException("Soru bulunamadı.");
         var oldQuestionImage = existing.Text("image_path");
         var detailRows = await _repository.QueryAsync(
@@ -346,7 +362,7 @@ public sealed class WrongQuestionService
                 createdFiles.Add(newSolutionPath);
             }
 
-            var values = BuildErrorValues(draft);
+            var values = BuildErrorValues(draft, normalizedDue);
             var imageValue = removeQuestionImage
                 ? null
                 : newQuestionPath ?? oldQuestionImage;
@@ -357,7 +373,7 @@ public sealed class WrongQuestionService
                 await db.UpdateAsync("question_errors", id, values);
                 await UpsertDetailsAsync(db, id, draft, newSolutionPath,
                     removeSolutionImage ? null : oldSolutionImage);
-                await SyncLegacyScheduleAsync(db, id, draft.IsMastered, draft.NextReviewAt, draft.ReviewIntervalDays);
+                await SyncLegacyScheduleAsync(db, id, draft.IsMastered, normalizedDue, draft.ReviewIntervalDays);
             }, cancellationToken);
 
             if ((newQuestionPath is not null || removeQuestionImage) &&
@@ -473,14 +489,14 @@ public sealed class WrongQuestionService
         return rows.Count == 0 ? null : rows[0];
     }
 
-    private static Dictionary<string, object?> BuildErrorValues(WrongQuestionDraft draft) => new(StringComparer.Ordinal)
+    private static Dictionary<string, object?> BuildErrorValues(WrongQuestionDraft draft, string normalizedDue) => new(StringComparer.Ordinal)
     {
         ["subject_id"] = draft.SubjectId is > 0 ? draft.SubjectId : DBNull.Value,
         ["topic_id"] = draft.TopicId is > 0 ? draft.TopicId : DBNull.Value,
         ["question_text"] = NullIfBlank(draft.QuestionText),
         ["mistake_reason"] = NullIfBlank(draft.MistakeReason),
         ["solution_note"] = NullIfBlank(draft.SolutionNote),
-        ["next_review_at"] = NormalizedDue(draft.NextReviewAt),
+        ["next_review_at"] = normalizedDue,
         ["review_interval_days"] = Math.Clamp(draft.ReviewIntervalDays, 1, 365),
         ["is_mastered"] = draft.IsMastered ? 1 : 0
     };
@@ -518,7 +534,7 @@ public sealed class WrongQuestionService
     private static async Task SyncLegacyScheduleAsync(
         EntityRepository db, long id, bool mastered, string due, int interval)
     {
-        var dueText = string.IsNullOrWhiteSpace(due) ? NormalizedDue("") : due;
+        var dueText = NormalizedDue(due);
         var links = await db.QueryAsync(
             "SELECT review_item_key FROM question_error_review_links " +
             "WHERE question_error_id = $id AND review_item_key IS NOT NULL;", ("$id", id));
@@ -578,15 +594,29 @@ public sealed class WrongQuestionService
         _ => throw new InvalidOperationException("Tekrar sonucu Başarılı, Kısmi veya Başarısız olmalı.")
     };
 
-    private static string NormalizeDifficulty(string? difficulty) =>
-        difficulty is WrongQuestionMetadata.Easy or WrongQuestionMetadata.Normal or WrongQuestionMetadata.Hard
-            ? difficulty
-            : WrongQuestionMetadata.DifficultyValue(difficulty);
+    private static string NormalizeDifficulty(string? difficulty)
+    {
+        if (string.IsNullOrWhiteSpace(difficulty))
+        {
+            // Sessiz 'normal' varsayılanı uydurma zorluk üretir; zorluk açıkça
+            // belirtilmelidir (Validate üzerinden Create/Update'te zorunlu kılınır).
+            throw new InvalidOperationException("Zorluk belirtilmeli (Kolay, Orta veya Zor).");
+        }
+        var normalized = difficulty.Trim().ToLower(new CultureInfo("tr-TR"));
+        return normalized switch
+        {
+            WrongQuestionMetadata.Easy or "kolay" => WrongQuestionMetadata.Easy,
+            WrongQuestionMetadata.Normal or "orta" => WrongQuestionMetadata.Normal,
+            WrongQuestionMetadata.Hard or "zor" => WrongQuestionMetadata.Hard,
+            _ => throw new InvalidOperationException("Zorluk Kolay, Orta veya Zor olmalı.")
+        };
+    }
 
     private static int ParseInterval(string? value) =>
         int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) && parsed > 0
             ? parsed
-            : 1;
+            : throw new InvalidOperationException(
+                "Kayıtlı tekrar aralığı okunamıyor; kaydı düzenleyip aralığı yeniden girin.");
 
     private static int RepetitionsFor(int interval)
     {
@@ -599,11 +629,18 @@ public sealed class WrongQuestionService
 
     private static string NormalizedDue(string? value)
     {
-        if (DateTime.TryParse(value, out var date))
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            // Sessiz "yarın" varsayılanı yerine açık hata: tekrar tarihi
+            // kullanıcı tarafından belirtilmelidir.
+            throw new InvalidOperationException("Tekrar tarihi zorunlu; boş bırakılamaz.");
+        }
+        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out var date) ||
+            DateTime.TryParse(value, new CultureInfo("tr-TR"), DateTimeStyles.AllowWhiteSpaces, out date))
         {
             return date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         }
-        return DateTime.Now.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        throw new InvalidOperationException("Geçerli bir tekrar tarihi gir (gg.aa.yyyy ss:dd veya yyyy-MM-dd ss:dd).");
     }
 
     /// <summary>Yerel zaman metnini learning_review_items.due_at'ın UTC standardına çevirir.</summary>

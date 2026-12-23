@@ -73,6 +73,7 @@
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Konular" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
                     <ListBox Grid.Row="1" ItemsSource="{Binding Topics}" SelectedItem="{Binding SelectedTopic}"
+                             IsEnabled="{Binding CanInteract}"
                              Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
@@ -267,6 +268,7 @@
                                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,7,0,0"
                                                        Visibility="{Binding IsAnswerable, Converter={StaticResource BoolToVisibility}}" />
                                             <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
                                                      Background="Transparent" BorderThickness="0" MaxHeight="200" Margin="0,7,0,6"
                                                      Foreground="{StaticResource TextPrimaryBrush}"
                                                      Visibility="{Binding IsAnswerable, Converter={StaticResource BoolToVisibility}}"
@@ -637,6 +639,7 @@
                                             </DockPanel>
                                             <!-- Eski Choices[0].Text / Choices[1].Text sabit indeksleri yerine Choices ItemsSource kullanılır. -->
                                             <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice, Mode=TwoWay}"
+                                                     IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}"
                                                      Background="Transparent" BorderThickness="0" MaxHeight="220" Margin="0,8,0,6"
                                                      Foreground="{StaticResource TextPrimaryBrush}"
                                                      AutomationProperties.AutomationId="QuizChoices">

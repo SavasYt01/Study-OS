@@ -32,6 +32,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private TeachingStep? _currentStep;
     private long? _sessionId;
     private CancellationTokenSource? _askCts;
+    private int _topicContextGeneration;
+    private string? _contextTopicKey;
 
     public AiTutorViewModel(
         EntityRepository repository,
@@ -51,7 +53,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
         _manager = manager ?? new AiProviderManager(CreateProviderAsync);
         _tutor = tutor ?? new TutorOrchestrator(repository, _manager, _studentContext, _content, _teaching);
         _memory = memory ?? new StudentMemoryService(repository);
-        ProviderOptions = [ProviderGroq, ProviderGemini, ProviderAuto, ProviderOffline];
+        ProviderOptions = [ProviderGroq, ProviderGemini, ProviderOllama, ProviderExternal, ProviderAuto, ProviderOffline];
         TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }
 
@@ -106,12 +108,26 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [ObservableProperty] private bool isTeachingBusy;
 
     public bool CanStartTeaching => !IsTeachingBusy && !IsTeachingActive && SelectedTeachingTopic is not null;
-    public bool CanContinueTeaching => !IsTeachingBusy && IsTeachingActive;
+    public bool CanContinueTeaching => !IsTeachingBusy && IsTeachingActive && !TeachingExpectsAnswer;
+    public bool CanStopTeaching => !IsTeachingBusy && IsTeachingActive;
     public bool CanSubmitTeachingAnswer => !IsTeachingBusy && IsTeachingActive && TeachingExpectsAnswer
                                            && !string.IsNullOrWhiteSpace(Prompt);
 
-    partial void OnSelectedTeachingTopicChanged(TeachingTopicOption? value) =>
+    partial void OnSelectedTeachingTopicChanged(TeachingTopicOption? value)
+    {
         StartTeachingCommand.NotifyCanExecuteChanged();
+        // Aktif derste seçili konu bağlamı belirlemez; aksi halde kullanıcı
+        // elle farklı konu seçtiğinde konu bağlamı değişir: bekleyen Ask
+        // yanıtı eski konuya ait olamaz, oturum sıfırlanır.
+        if (_teachingState is { IsActive: true }) return;
+        var key = value?.Key;
+        if (!string.Equals(_contextTopicKey, key, StringComparison.Ordinal))
+        {
+            _contextTopicKey = key;
+            _topicContextGeneration++;
+            _sessionId = null;
+        }
+    }
 
     partial void OnIsTeachingBusyChanged(bool value)
     {
@@ -126,10 +142,14 @@ public sealed partial class AiTutorViewModel : ObservableObject
         StartTeachingCommand.NotifyCanExecuteChanged();
         ContinueTeachingCommand.NotifyCanExecuteChanged();
         SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
+        StopTeachingCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnTeachingExpectsAnswerChanged(bool value) =>
+    partial void OnTeachingExpectsAnswerChanged(bool value)
+    {
+        ContinueTeachingCommand.NotifyCanExecuteChanged();
         SubmitTeachingAnswerCommand.NotifyCanExecuteChanged();
+    }
 
     [ObservableProperty] private string selectedProvider = ProviderOffline;
     private bool _providerPreferenceLoaded;
@@ -174,11 +194,12 @@ public sealed partial class AiTutorViewModel : ObservableObject
     public async Task LoadHistoryAsync(int take = 20)
     {
         if (IsBusy) return;
-        ErrorMessage = null;
-        await EnsureProviderPreferenceLoadedAsync();
+        // Ask ile overlap'ı önlemek için busy işaretini İLK await'dan önce koy.
         IsBusy = true;
         try
         {
+            ErrorMessage = null;
+            await EnsureProviderPreferenceLoadedAsync();
             var rows = await _repository.QueryAsync(
                 "SELECT prompt, response FROM ai_interactions ORDER BY id DESC LIMIT $take;",
                 ("$take", Math.Clamp(take, 1, 100)));
@@ -199,7 +220,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
             if (TeachingTopics.Count == 0)
             {
                 var topics = await _teaching.GetTopicsAsync();
-                foreach (var topic in topics) TeachingTopics.Add(topic);
+                foreach (var teachingTopic in topics) TeachingTopics.Add(teachingTopic);
                 SelectedTeachingTopic ??= TeachingTopics.FirstOrDefault();
             }
 
@@ -228,6 +249,11 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [RelayCommand]
     private async Task ClearHistoryAsync()
     {
+        if (IsBusy)
+        {
+            StatusOrError("Başka bir işlem devam ediyor; sohbet geçmişini sonra temizleyebilirsiniz.");
+            return;
+        }
         if (History.Count == 0 && Response.StartsWith("Yerel öğretmen hazır", StringComparison.Ordinal))
         {
             StatusOrError("Silinecek sohbet geçmişi yok.");
@@ -237,6 +263,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
         {
             return;
         }
+
+        // Silme sırasında Ask başlayamasın diye busy işaretle (race guard).
+        IsBusy = true;
         ErrorMessage = null;
         try
         {
@@ -249,6 +278,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
         {
             ErrorMessage = "Geçmiş silinemedi: " + ex.Message;
             await TryLogAsync(ex, "ai.clear-history");
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
@@ -334,13 +367,23 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private async Task CheckProviderAsync()
     {
         ErrorMessage = null;
-        await EnsureProviderPreferenceLoadedAsync();
-        var provider = await CreateProviderAsync(SelectedKind);
-        var (available, message) = await provider.CheckAvailabilityAsync();
-        ProviderStatusMessage = message;
-        if (!available && SelectedKind != OfflineTutorProvider.KindName)
+        try
         {
-            FallbackNotice = "Bu sağlayıcı şu anda kullanılamıyor; sorular çevrimdışı öğretmene yönlenir.";
+            await EnsureProviderPreferenceLoadedAsync();
+            var provider = await CreateProviderAsync(SelectedKind);
+            var (available, message) = await provider.CheckAvailabilityAsync();
+            ProviderStatusMessage = message;
+            if (!available && SelectedKind != OfflineTutorProvider.KindName)
+            {
+                FallbackNotice = "Bu sağlayıcı şu anda kullanılamıyor; sorular çevrimdışı öğretmene yönlenir.";
+            }
+        }
+        catch (Exception ex)
+        {
+            // Bozuk anahtar blob'u/Geçersiz uç nokta gibi yapısal hatalar
+            // komutu çökertmesin; açık hata mesajı göstersin.
+            ErrorMessage = "Sağlayıcı denetlenemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.provider-check");
         }
     }
 
@@ -428,7 +471,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanContinueTeaching))]
     private async Task ContinueTeachingAsync()
     {
-        if (_teachingState is not { IsActive: true } state) return;
+        if (_teachingState is not { IsActive: true } state || TeachingExpectsAnswer) return;
         ErrorMessage = null;
         IsTeachingBusy = true;
         try
@@ -523,7 +566,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     }
 
     /// <summary>Faz 3: açık dersi kullanıcı isteğiyle kapatır ve raporu gösterir.</summary>
-    [RelayCommand(CanExecute = nameof(CanContinueTeaching))]
+    [RelayCommand(CanExecute = nameof(CanStopTeaching))]
     private async Task StopTeachingAsync()
     {
         if (_teachingState is not { IsActive: true } state) return;
@@ -533,6 +576,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
         {
             var stopped = await _teaching.AbandonAsync(state.Id);
             _teachingState = stopped;
+            // Ders kapatıldığında aktif bağlam konusu değişir (ders konusu →
+            // seçili konu); bekleyen Ask yanıtı eski konuya ait olamaz.
+            if (!string.Equals(state.TopicKey, SelectedTeachingTopic?.Key, StringComparison.Ordinal))
+            {
+                _topicContextGeneration++;
+                _sessionId = null;
+            }
             TeachingReport = stopped.Report;
             TeachingFeedback = "Ders durduruldu.";
             TeachingStepLabel = "Ders durduruldu";
@@ -553,8 +603,19 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
     private void ApplyStep(TeachingSessionState state, TeachingStep? step)
     {
+        var previousContextTopic = _teachingState is { IsActive: true } previous
+            ? previous.TopicKey
+            : SelectedTeachingTopic?.Key;
         _teachingState = state;
         _currentStep = step;
+        var newContextTopic = state.IsActive ? state.TopicKey : SelectedTeachingTopic?.Key;
+        if (!string.Equals(previousContextTopic, newContextTopic, StringComparison.Ordinal))
+        {
+            // Aktif bağlam konusu değişti: bekleyen Ask yanıtı eski konuya ait
+            // olamaz; generation'ı büyüt ve oturumu sıfırla.
+            _topicContextGeneration++;
+            _sessionId = null;
+        }
         IsTeachingActive = state.IsActive;
         TeachingEnrichmentNotice = null;
         TeachingProgress = state.TotalSteps == 0
@@ -573,6 +634,128 @@ public sealed partial class AiTutorViewModel : ObservableObject
             ? step.Prompt
             : step.TeacherContent + "\n\n" + step.Prompt;
         TeachingExpectsAnswer = step.ExpectsAnswer;
+    }
+
+    /// <summary>
+    /// Ders ekranından gelen konu bağlamını, öğretmen oturumu başlatmadan ayarlar.
+    /// Bu yöntem yalnızca salt okunur UI bağlamını günceller; sağlayıcı veya
+    /// harici veri aktarımı yapmaz.
+    /// </summary>
+    public async Task SetTopicContextAsync(string topicKey, string? topicTitle = null)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey)) return;
+
+        try
+        {
+            ErrorMessage = null;
+            // Konu değişikliğini ve generation yakalamasını await'dan ÖNCE
+            // senkron yap: aksi halde EndSessionAsync pending iken paralel
+            // konu değişimi newer generation'ı capture edip eski konuyu
+            // yeniden populate edebilir. Aynı konuysa oturum korunur
+            // ("aynı konuysa hiçbir şey yapmaz").
+            var oldSessionId = BeginTopicContextChange(topicKey, force: false);
+            var generation = _topicContextGeneration;
+            if (oldSessionId is long endingSessionId)
+            {
+                await EndSessionQuietlyAsync(endingSessionId);
+                if (generation != _topicContextGeneration) return;
+            }
+
+            // Ders değiştikçe en güncel konu kazanır. Geçmiş yüklemesi bu salt
+            // okunur bağlam güncellemesini engellememeli; aksi halde AI isteği
+            // sürerken ders bağlamı sessizce eski konuya bağlı kalır.
+            if (TeachingTopics.Count == 0)
+            {
+                var topics = await _teaching.GetTopicsAsync();
+                if (generation != _topicContextGeneration) return;
+                foreach (var teachingTopic in topics) TeachingTopics.Add(teachingTopic);
+            }
+
+            var detail = await _content.GetTopicAsync(topicKey);
+            if (generation != _topicContextGeneration) return;
+
+            var topic = TeachingTopics.FirstOrDefault(item => item.Key == topicKey);
+            if (topic is not null) SelectedTeachingTopic = topic;
+            ContextSummary = detail is null
+                ? $"Ders bağlamı: {topicTitle ?? topicKey}"
+                : $"Ders bağlamı: {detail.Title} · {detail.Summary}";
+            SessionLabel = detail is null ? "Ders bağlamlı sohbet" : $"Ders: {detail.Title}";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Ders bağlamı yüklenemedi: " + ex.Message;
+            await TryLogAsync(ex, "ai.topic-context");
+        }
+    }
+
+    /// <summary>
+    /// Konu bağlamı değişimini senkron uygular: generation'ı büyütür, açık
+    /// oturum kimliğini sıfırlar ve kapatılacak eski oturum kimliğini döner.
+    /// Dönen null, oturum kapatılması gerekmediği anlamına gelir.
+    /// <paramref name="force"/> true olduğunda konu aynı kalsa bile (null→null
+    /// dahil) oturum kapatılır ve bekleyen istekler geçersiz kılınır; aksi
+    /// halde erken dönüş açık oturumu ve generation invalidation'ı atlar.
+    /// Generation'ın await'dan ÖNCE yakalanabilmesi için bu metod senkron
+    /// çalışmalıdır.
+    /// </summary>
+    private long? BeginTopicContextChange(string? topicKey, bool force)
+    {
+        var normalized = string.IsNullOrWhiteSpace(topicKey) ? null : topicKey;
+        var changed = !string.Equals(_contextTopicKey, normalized, StringComparison.Ordinal);
+        if (!changed && (!force || _sessionId is null)) return null;
+
+        _contextTopicKey = normalized;
+        _topicContextGeneration++;
+        var oldSessionId = _sessionId;
+        _sessionId = null;
+        return oldSessionId;
+    }
+
+    /// <summary>Açık sohbet oturumunu sessizce kapatır; hata UI'ı bozmaz.</summary>
+    private async Task EndSessionQuietlyAsync(long sessionId)
+    {
+        try
+        {
+            await _tutor.EndSessionAsync(sessionId);
+        }
+        catch
+        {
+            // Oturum veritabanında açık kalabilir; orkestratör konu+mod
+            // eşleşmesini kontrol ettiği için yine de yeni oturum açar.
+        }
+    }
+
+    /// <summary>
+    /// Ders seçimi kaldırıldığında öğretmen konu bağlamını temizler: seçili
+    /// öğretim konusu, bağlam özeti ve açık oturum sıfırlanır; bekleyen Ask
+    /// yanıtının eski konuya yazması generation ile engellenir. Null→null
+    /// geçişte bile açık oturum kapatılır; EndSessionAsync await'ı sırasında
+    /// yeni bir konu seçildiyse clear o seçimi silmesin diye generation
+    /// kontrolü yapılır.
+    /// </summary>
+    public async Task ClearTopicContextAsync()
+    {
+        var oldSessionId = BeginTopicContextChange(null, force: true);
+        var generation = _topicContextGeneration;
+        if (oldSessionId is long endingSessionId)
+        {
+            await EndSessionQuietlyAsync(endingSessionId);
+            // Bu arada yeni bir konu bağlamı set edildiyse clear onu silmesin.
+            if (generation != _topicContextGeneration) return;
+        }
+
+        SelectedTeachingTopic = null;
+        ContextSummary = null;
+        SessionLabel = "Yeni sohbet";
+    }
+
+    /// <summary>Hızlı öğretmen istekleri için promptu hazırlar ve mevcut Ask akışını kullanır.</summary>
+    [RelayCommand]
+    public async Task QuickAskAsync(string? text)
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(text)) return;
+        Prompt = text.Trim();
+        await AskAsync();
     }
 
     /// <summary>Aktif ders varsa onun konusu; yoksa seçili konu (bağlam için).</summary>
@@ -601,6 +784,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
         IsBusy = true;
         _askCts = new CancellationTokenSource();
         var askToken = _askCts.Token;
+        var requestTopicKey = ActiveTopicKey;
+        var requestSessionId = _sessionId;
+        var requestStep = _currentStep;
+        var requestContextGeneration = _topicContextGeneration;
         try
         {
             // Faz 6: kaynak arama niyeti — YouTube araması AI zincirine bağlanır.
@@ -608,11 +795,11 @@ public sealed partial class AiTutorViewModel : ObservableObject
             string? searchNotice = null;
             if (IsVideoSearchRequest(question))
             {
-                if (await TryAnswerWithVideoSearchAsync(question, askToken))
+                if (await TryAnswerWithVideoSearchAsync(question, askToken, requestContextGeneration))
                 {
                     return;
                 }
-                searchNotice = FallbackNotice;
+                if (requestContextGeneration == _topicContextGeneration) searchNotice = FallbackNotice;
             }
 
             // Faz 18-A/D: bağlam, oturum, sağlayıcı seçimi, fallback ve
@@ -624,15 +811,27 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 TutorRequest.ModeChat,
                 preferredKind,
                 context,
-                TopicKey: ActiveTopicKey,
-                SessionId: _sessionId,
-                ActiveStep: _currentStep);
+                TopicKey: requestTopicKey,
+                SessionId: requestSessionId,
+                ActiveStep: requestStep);
             var answer = await _tutor.AskAsync(request, askToken);
+
+            // Konu bağlamı isteğin ortasında değiştiyse (ders ekranından konu
+            // değişimi, ders başlatma/durdurma vb.) bu yanıt eski konuya
+            // aittir: yeni konu UI'sına ve history'e yazılmaz.
+            if (requestContextGeneration != _topicContextGeneration) return;
+
             _sessionId = answer.SessionId;
 
+            var label = answer.ProviderLabel;
             if (answer.FallbackReason is not null)
             {
-                FallbackNotice = $"Seçili sağlayıcı kullanılamadı, çevrimdışı öğretmen yanıtladı: {answer.FallbackReason}";
+                // Fallback reason yalnızca çevrimdışı fallback'te "çevrimdışı
+                // öğretmen yanıtladı" diye yorumlanır; bulut sağlayıcının
+                // başarılı yanıtı (retry/ikincil sağlayıcı) böyle etiketlenmez.
+                FallbackNotice = answer.IsRuleBased
+                    ? $"Seçili sağlayıcı kullanılamadı, çevrimdışı öğretmen yanıtladı: {answer.FallbackReason}"
+                    : $"Yanıt {label} sağlayıcıdan geldi. Not: {answer.FallbackReason}";
             }
             else
             {
@@ -640,7 +839,6 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 FallbackNotice = searchNotice;
             }
 
-            var label = answer.ProviderLabel;
             var shown = answer.Text;
             if (!string.IsNullOrWhiteSpace(answer.FollowUp))
             {
@@ -651,7 +849,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
             ContextSummary = answer.ContextSummary;
             SessionLabel = _sessionId is null ? "Yeni sohbet" : "Sohbet oturumu · " + label;
             History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {shown}");
-            Prompt = string.Empty;
+            if (string.Equals(Prompt, question, StringComparison.Ordinal)) Prompt = string.Empty;
         }
         catch (OperationCanceledException)
         {
@@ -661,7 +859,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ErrorMessage = "Yanıt üretilemedi: " + ex.Message;
+            if (requestContextGeneration == _topicContextGeneration)
+            {
+                ErrorMessage = "Yanıt üretilemedi: " + ex.Message;
+            }
             await TryLogAsync(ex, "ai.ask");
         }
         finally
@@ -684,13 +885,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
     /// sonucu yanıt olarak kaydedip true döner; anahtar/kota/çevrimdışı
     /// durumunda nedeni FallbackNotice'a yazıp false döner (sahte sonuç yok).
     /// </summary>
-    private async Task<bool> TryAnswerWithVideoSearchAsync(string question, CancellationToken token)
+    private async Task<bool> TryAnswerWithVideoSearchAsync(string question, CancellationToken token, int contextGeneration)
     {
         var apiKey = await AiSettingsStore.GetYouTubeApiKeyAsync(_repository);
         var outcome = await new YouTubeService().SearchAsync(question, apiKey, token);
         if (!outcome.Succeeded)
         {
-            FallbackNotice = outcome.ErrorMessage;
+            if (contextGeneration == _topicContextGeneration) FallbackNotice = outcome.ErrorMessage;
             return false;
         }
 
@@ -703,6 +904,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
             ["response"] = answer,
             ["context_key"] = "youtube"
         });
+        // Konu bağlamı arama sırasında değişmişse veritabanı kaydı kalır ama
+        // yeni konu UI'sına/history'e yazılmaz.
+        if (contextGeneration != _topicContextGeneration) return true;
         Response = answer;
         History.Insert(0, "Sen: " + question + "\n\u00D6\u011Fretmen [Kaynak]: " + answer);
         Prompt = string.Empty;

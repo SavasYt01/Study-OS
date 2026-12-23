@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using System.Windows.Media.Imaging;
 using StudyOS.App.Models;
 using Windows.Data.Pdf;
@@ -47,7 +48,11 @@ public sealed class PdfDocumentService : IPdfDocumentRenderer
         var fullPath = ValidatePdfPath(filePath);
         var clampedZoom = Math.Clamp(zoom, 0.5, 2.5);
         var scaleBucket = Math.Round(clampedZoom * 1.4, 2);
-        var cacheKey = $"{fullPath}|{pageOneBased}|{scaleBucket:0.00}";
+        // Aynı yolda farklı içerik önbellekte eski sayfa olarak dönmesin:
+        // mtime, boyut ve içerik hash'i dosya sürümünü birlikte taşır.
+        // Hash büyük PDF'lerde UI thread'i bloke etmesin diye arka planda hesaplanır.
+        var fileVersion = await Task.Run(() => GetFileVersion(fullPath), cancellationToken);
+        var cacheKey = $"{fullPath}|{fileVersion}|{pageOneBased}|{scaleBucket:0.00}";
 
         await _cacheGate.WaitAsync(cancellationToken);
         try
@@ -161,6 +166,15 @@ public sealed class PdfDocumentService : IPdfDocumentRenderer
         using var output = new MemoryStream();
         encoder.Save(output);
         return output.ToArray();
+    }
+
+    private static string GetFileVersion(string fullPath)
+    {
+        var info = new FileInfo(fullPath);
+        using var stream = new FileStream(
+            fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var hash = SHA256.HashData(stream);
+        return $"{info.LastWriteTimeUtc.Ticks:x}-{info.Length:x}-{Convert.ToHexString(hash)}";
     }
 
     private static string ValidatePdfPath(string filePath)

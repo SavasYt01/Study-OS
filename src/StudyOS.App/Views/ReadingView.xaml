@@ -8,6 +8,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <converters:InverseBoolToVisibilityConverter xmlns:converters="clr-namespace:StudyOS.App.Converters"
                                                      x:Key="InverseBoolToVisibility" />
+        <converters:NullToVisibilityConverter x:Key="NullToVisibility" />
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch" Margin="0,0,4,24">
@@ -170,7 +171,7 @@
                                     AutomationProperties.AutomationId="LogReading" />
                             <Button Command="{Binding ToggleFinishedCommand}" Padding="12,7" Margin="8,0,0,0"
                                     Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Visibility="{Binding SelectedBook, Converter={StaticResource BoolToVisibility}}"
+                                    Visibility="{Binding SelectedBook, Converter={StaticResource NullToVisibility}}"
                                     AutomationProperties.AutomationId="ToggleFinished">
                                 <Button.Content>
                                     <TextBlock>
@@ -189,7 +190,7 @@
                             </Button>
                             <Button Content="Kitabı sil" Command="{Binding DeleteBookCommand}" Padding="12,7" Margin="8,0,0,0"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Foreground="{StaticResource DangerBrush}"
-                                    Visibility="{Binding SelectedBook, Converter={StaticResource BoolToVisibility}}"
+                                    Visibility="{Binding SelectedBook, Converter={StaticResource NullToVisibility}}"
                                     AutomationProperties.AutomationId="DeleteBook" />
                         </StackPanel>
                     </StackPanel>

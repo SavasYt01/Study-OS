@@ -88,6 +88,13 @@ public sealed partial class ModuleViewModel : ObservableObject
         }
     }
 
+    /// <summary>Arama sonucundaki stabil kayıt kimliğiyle listede seçim yapar.</summary>
+    public bool SelectItemById(long id)
+    {
+        var item = Items.FirstOrDefault(candidate => candidate.Id == id);
+        return item is not null && TrySelectItem(item);
+    }
+
     public bool TrySelectItem(ModuleItem? item)
     {
         if (ReferenceEquals(_selectedItem, item)) return true;

@@ -57,6 +57,24 @@ public sealed class StringEqualsToVisibilityConverter : IValueConverter
         Binding.DoNothing;
 }
 
+/// <summary>Geçerli adım anahtarını pipe ayrılmış izin listesine göre karşılaştırır.</summary>
+public sealed class StepVisibilityConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values.Length == 0) return Visibility.Collapsed;
+        var current = values[0] as string;
+        var allowed = parameter as string ?? string.Empty;
+        var visible = !string.IsNullOrWhiteSpace(current)
+            && allowed.Split('|', StringSplitOptions.RemoveEmptyEntries)
+                .Contains(current, StringComparer.Ordinal);
+        return visible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        [Binding.DoNothing];
+}
+
 public sealed class ActiveNavConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)

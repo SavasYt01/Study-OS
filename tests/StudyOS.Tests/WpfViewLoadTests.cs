@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-using System.Threading;
 using System.Windows;
 using StudyOS.App;
 using StudyOS.App.Views;
@@ -7,56 +5,55 @@ using Xunit;
 
 namespace StudyOS.Tests;
 
+[Collection("WPF")]
 public sealed class WpfViewLoadTests
 {
     [Fact]
     public void CriticalViews_LoadXamlWithApplicationResourcesOnStaThread()
     {
-        Exception? failure = null;
-        var thread = new Thread(() =>
+        WpfTestRuntime.Run(() =>
         {
-            try
-            {
-                var app = new StudyOS.App.App();
-                app.InitializeComponent();
-                FrameworkElement[] views =
-                [
-                    new MainWindow(),
-                    new DashboardView(),
-                    new ModuleView(),
-                    new PlannerView(),
-                    new PlanView(),
-                    new AnalyticsView(),
-                    new AiTutorView(),
-                    new ResourceCatalogView(),
-                    new AchievementsView(),
-                    new FocusView(),
-                    new WrongBookView(),
-                    new EnglishHubView(),
-                    new SoftwareLearningView(),
-                    new PdfWorkspaceView(),
-                    new CourseCenterView(),
-                    new NotesView(),
-                    new ReadingView(),
-                    new MindGymView(),
-                    new HabitsPanelView(),
-                    new RemindersPanelView(),
-                    new OnboardingWindow()
-                ];
+            FrameworkElement[] views =
+            [
+                new MainWindow(),
+                new DashboardView(),
+                new LearningHubView(),
+                new SettingsView(),
+                new SorbilCenterView(),
+                new ModuleView(),
+                new PlannerView(),
+                new PlanView(),
+                new AnalyticsView(),
+                new AiTutorView(),
+                new ResourceCatalogView(),
+                new AchievementsView(),
+                new FocusView(),
+                new WrongBookView(),
+                new EnglishHubView(),
+                new SoftwareLearningView(),
+                new PdfWorkspaceView(),
+                new CourseCenterView(),
+                new NotesView(),
+                new ReadingView(),
+                new LearningHomeView(),
+                new CourseCatalogView(),
+                new CourseDetailView(),
+                new LessonView(),
+                new BillyView(),
+                new SearchView(),
+                new HelpView(),
+                new ToolsView(),
+                new MindGymView(),
+                new HabitsPanelView(),
+                new RemindersPanelView(),
+                new OnboardingWindow()
+            ];
 
-                Assert.Equal(21, views.Length);
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
+            Assert.Equal(32, views.Length);
+            var cardStyle = (Style)Application.Current.Resources["CardStyle"];
+            Assert.NotNull(cardStyle.BasedOn);
+            var heroStyle = (Style)Application.Current.Resources["HeroCardStyle"];
+            Assert.NotNull(heroStyle.BasedOn);
         });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        if (failure is not null)
-            ExceptionDispatchInfo.Capture(failure).Throw();
     }
 }

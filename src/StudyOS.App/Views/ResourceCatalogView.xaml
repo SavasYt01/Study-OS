@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:StudyOS.App.Controls"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
              xmlns:views="clr-namespace:StudyOS.App.Views"
              Background="Transparent">
     <UserControl.Resources>
@@ -29,98 +30,82 @@
                                   Margin="{StaticResource SpacingBottom12}">
                 <controls:SectionCard.InnerContent>
                     <StackPanel>
-                        <Grid IsEnabled="{Binding CanInteract}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*" MinWidth="180" />
-                                <ColumnDefinition Width="*" MinWidth="110" />
-                                <ColumnDefinition Width="*" MinWidth="110" />
-                                <ColumnDefinition Width="*" MinWidth="110" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
+                        <StackPanel IsEnabled="{Binding CanInteract}">
+                            <UniformGrid Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='4,2,1'}"
+                                         Margin="0,0,0,8">
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="ARA" Style="{StaticResource FieldLabelStyle}" />
+                                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                             Style="{StaticResource FieldTextBoxStyle}" Margin="0"
+                                             AutomationProperties.AutomationId="ResourceSearch" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="DERS" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}"
+                                              AutomationProperties.AutomationId="ResourceSubjectFilter" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="KONU" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding Topics}" SelectedItem="{Binding Topic}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,10">
+                                    <TextBlock Text="SINAV" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding ExamTypes}" SelectedItem="{Binding ExamType}" />
+                                </StackPanel>
 
-                            <StackPanel Grid.Column="0" Grid.Row="0" Margin="0,0,10,10">
-                                <TextBlock Text="ARA" Style="{StaticResource FieldLabelStyle}" />
-                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                         Style="{StaticResource FieldTextBoxStyle}" Margin="0"
-                                         AutomationProperties.AutomationId="ResourceSearch" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="0" Margin="0,0,10,10">
-                                <TextBlock Text="DERS" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding Subjects}" SelectedItem="{Binding Subject}"
-                                          AutomationProperties.AutomationId="ResourceSubjectFilter" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Grid.Row="0" Margin="0,0,10,10">
-                                <TextBlock Text="KONU" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding Topics}" SelectedItem="{Binding Topic}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="3" Grid.Row="0" Margin="0,0,0,10">
-                                <TextBlock Text="SINAV" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding ExamTypes}" SelectedItem="{Binding ExamType}" />
-                            </StackPanel>
+                                <StackPanel Margin="0,0,10,10"
+                                            Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="DİL" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10"
+                                            Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="CEFR" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding CefrLevels}" SelectedItem="{Binding CefrLevel}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10"
+                                            Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="KAYNAK TÜRÜ" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding ResourceTypes}" SelectedItem="{Binding ResourceType}" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,0,10"
+                                            Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="ERİŞİM" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox ItemsSource="{Binding AccessTypes}" SelectedItem="{Binding AccessType}" />
+                                </StackPanel>
+                            </UniformGrid>
 
-                            <StackPanel Grid.Column="0" Grid.Row="1" Margin="0,0,10,10"
-                                        Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="DİL" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Grid.Row="1" Margin="0,0,10,10"
-                                        Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="CEFR" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding CefrLevels}" SelectedItem="{Binding CefrLevel}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2" Grid.Row="1" Margin="0,0,10,10"
-                                        Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="KAYNAK TÜRÜ" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding ResourceTypes}" SelectedItem="{Binding ResourceType}" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="3" Grid.Row="1" Margin="0,0,0,10"
-                                        Visibility="{Binding ShowAdvancedFilters, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="ERİŞİM" Style="{StaticResource FieldLabelStyle}" />
-                                <ComboBox ItemsSource="{Binding AccessTypes}" SelectedItem="{Binding AccessType}" />
-                            </StackPanel>
-
-                            <controls:Toolbar Grid.Column="0" Grid.Row="2" Label="Kaynak filtre eylemleri" VerticalAlignment="Center">
-                                <controls:Toolbar.InnerContent>
-                                    <StackPanel Orientation="Horizontal">
-                                        <CheckBox Content="Yalnızca favoriler" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Center"
-                                                  Margin="0,0,14,0" AutomationProperties.AutomationId="FavoritesOnly" />
-                                        <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="{StaticResource SpacingRight8}"
-                                                Command="{Binding ToggleAdvancedFiltersCommand}"
-                                                AutomationProperties.AutomationId="ToggleAdvancedFilters">
-                                            <Button.Content>
-                                                <TextBlock>
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="Gelişmiş filtreler" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding ShowAdvancedFilters}" Value="True">
-                                                                    <Setter Property="Text" Value="Gelişmiş filtreleri gizle" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Button.Content>
-                                        </Button>
-                                        <Button Content="Filtrele" Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
-                                                Command="{Binding ApplyFiltersCommand}" Margin="{StaticResource SpacingRight8}"
-                                                AutomationProperties.AutomationId="ApplyResourceFilters" />
-                                        <Button Content="Temizle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
-                                                Command="{Binding ClearFiltersCommand}"
-                                                AutomationProperties.AutomationId="ClearResourceFilters" />
-                                    </StackPanel>
-                                </controls:Toolbar.InnerContent>
-                            </controls:Toolbar>
-                            <StackPanel Grid.Column="1" Grid.ColumnSpan="3" Grid.Row="2" HorizontalAlignment="Right"
-                                        Margin="10,0,0,0">
-                                <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
-                                           TextWrapping="Wrap" TextAlignment="Right" />
-                            </StackPanel>
-                        </Grid>
+                            <WrapPanel>
+                                <CheckBox Content="Yalnızca favoriler" IsChecked="{Binding FavoritesOnly}" VerticalAlignment="Center"
+                                          Margin="0,0,14,8" AutomationProperties.AutomationId="FavoritesOnly" />
+                                <Button Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
+                                        Command="{Binding ToggleAdvancedFiltersCommand}" Margin="0,0,8,8"
+                                        AutomationProperties.AutomationId="ToggleAdvancedFilters">
+                                    <Button.Content>
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Gelişmiş filtreler" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ShowAdvancedFilters}" Value="True">
+                                                            <Setter Property="Text" Value="Gelişmiş filtreleri gizle" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button.Content>
+                                </Button>
+                                <Button Content="Filtrele" Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,7"
+                                        Command="{Binding ApplyFiltersCommand}" Margin="0,0,8,8"
+                                        AutomationProperties.AutomationId="ApplyResourceFilters" />
+                                <Button Content="Temizle" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7"
+                                        Command="{Binding ClearFiltersCommand}" Margin="0,0,8,8"
+                                        AutomationProperties.AutomationId="ClearResourceFilters" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding StatusMessage}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
                         <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,8,0,0" />
                     </StackPanel>
                 </controls:SectionCard.InnerContent>
@@ -142,7 +127,7 @@
                                     <StackPanel Orientation="Horizontal">
                                         <controls:Pill Text="{Binding AccessLabel}"
                                                        Background="{StaticResource AccentSoftBrush}"
-                                                       Foreground="{StaticResource AccentBrush}"
+                                                       Foreground="{StaticResource AccentSecondaryBrush}"
                                                        FontSize="{StaticResource FontSizeCaption}"
                                                        Margin="0,0,6,0" />
                                         <controls:Pill Text="Resmî"
@@ -212,13 +197,17 @@
                         <StackPanel>
                             <TextBlock Text="Open Library arama API'si 2026-12-12 tarihinde doğrulandı: ücretsiz, anahtar gerektirmez. Çevrimdışıyken bu bölüm çalışmaz; çekirdek öğrenme deneyimi bağımsızdır."
                                        FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <WrapPanel Margin="0,10,0,0">
                                 <TextBox Text="{Binding BookSearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                          Style="{StaticResource FieldTextBoxStyle}" Width="260" VerticalAlignment="Center"
+                                         IsEnabled="{Binding CanBookSearch}"
                                          AutomationProperties.Name="Kitap arama" />
                                 <Button Content="Kitap ara" Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" Margin="8,0,0,0"
-                                        Command="{Binding SearchBooksCommand}" AutomationProperties.AutomationId="SearchOpenLibrary" />
-                            </StackPanel>
+                                        Command="{Binding SearchBooksCommand}" IsEnabled="{Binding CanBookSearch}"
+                                        AutomationProperties.AutomationId="SearchOpenLibrary" />
+                            </WrapPanel>
+                            <controls:Skeleton Label="Open Library'de aranıyor…" Margin="0,8,0,0"
+                                               Visibility="{Binding IsBookSearchBusy, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Text="{Binding BookSearchMessage}" FontSize="{StaticResource FontSizeMeta}"
                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
                                        AutomationProperties.LiveSetting="Polite" />

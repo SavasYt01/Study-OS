@@ -5,8 +5,7 @@
              Focusable="False"
              KeyboardNavigation.TabNavigation="Local"
              AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource Self}}">
-    <WrapPanel Orientation="Horizontal"
-               Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+    <WrapPanel Orientation="Horizontal">
         <ContentPresenter Content="{Binding InnerContent, RelativeSource={RelativeSource AncestorType=UserControl}}" />
     </WrapPanel>
 </UserControl>

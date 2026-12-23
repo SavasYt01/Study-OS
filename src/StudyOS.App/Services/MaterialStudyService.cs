@@ -133,7 +133,7 @@ public sealed partial class MaterialStudyService
             var options = new List<string> { concept };
             options.AddRange(distractors);
             // Deterministik karıştır: metin uzunluğu tohumlu; doğruluk testi sabit kalır.
-            var correctIndex = Math.Abs((concept + host.Length).GetHashCode()) % 4;
+            var correctIndex = StableCorrectIndex(concept + host.Length);
             options.RemoveAt(0);
             options.Insert(correctIndex, concept);
             miniTest.Add(new MaterialTestQuestion(
@@ -156,6 +156,18 @@ public sealed partial class MaterialStudyService
             miniTest,
             reviewQuestions,
             sourceLabel ?? "Yapıştırılan metin");
+    }
+
+    private static int StableCorrectIndex(string seed)
+    {
+        // FNV-1a: process-randomized string.GetHashCode yerine kararlı tohum.
+        // uint aritmetiği int.MinValue/Math.Abs sorununu da ortadan kaldırır.
+        uint hash = 2166136261;
+        foreach (var value in Encoding.UTF8.GetBytes(seed))
+        {
+            hash = unchecked((hash ^ value) * 16777619);
+        }
+        return (int)(hash % 4);
     }
 
     private static double ScoreSentence(string sentence, Dictionary<string, int> wordCounts)

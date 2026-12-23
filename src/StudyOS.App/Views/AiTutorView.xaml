@@ -2,24 +2,42 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
              Background="Transparent">
     <UserControl.Resources>
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:InverseBoolConverter x:Key="InverseBool" />
     </UserControl.Resources>
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="320" />
+            <ColumnDefinition Width="*" MinWidth="0" />
+            <ColumnDefinition Width="Auto" MinWidth="0" MaxWidth="320" />
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer Grid.Column="0" Margin="0,0,18,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.Row" Value="0" />
+                    <Setter Property="Margin" Value="0,0,18,0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                            <Setter Property="Grid.ColumnSpan" Value="2" />
+                            <Setter Property="Margin" Value="0,0,0,14" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ScrollViewer.Style>
             <StackPanel Margin="0,0,4,24">
                 <Border Style="{StaticResource HeroCardStyle}" Margin="{StaticResource SpacingBottom16}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" MinWidth="0" />
                         </Grid.ColumnDefinitions>
                         <Border Width="52" Height="52" CornerRadius="14" Background="{StaticResource OnHeroSurfaceBrush}" VerticalAlignment="Center">
                             <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeMetric}" Foreground="{StaticResource OnHeroTextBrush}"
@@ -43,25 +61,44 @@
                                    TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}" />
                         <StackPanel Visibility="{Binding IsTeachingActive, Converter={StaticResource InverseBoolToVisibility}}">
                             <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" MinWidth="0" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <ComboBox ItemsSource="{Binding TeachingTopics}" SelectedItem="{Binding SelectedTeachingTopic}"
                                           DisplayMemberPath="Title" AutomationProperties.Name="Ders konusu seçimi"
+                                          MinWidth="0"
                                           IsEnabled="{Binding IsTeachingBusy, Converter={StaticResource InverseBool}}" />
                                 <ComboBox Grid.Column="1" ItemsSource="{Binding TeachingDifficultyOptions}"
                                           SelectedItem="{Binding SelectedTeachingDifficulty}" Width="120" Margin="8,0,0,0"
                                           AutomationProperties.Name="Ders zorluğu" />
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <WrapPanel Orientation="Horizontal">
+                                    <WrapPanel.Style>
+                                        <Style TargetType="WrapPanel">
+                                            <Setter Property="Grid.Column" Value="2" />
+                                            <Setter Property="Grid.Row" Value="0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                                    <Setter Property="Grid.Column" Value="0" />
+                                                    <Setter Property="Grid.Row" Value="1" />
+                                                    <Setter Property="Grid.ColumnSpan" Value="3" />
+                                                    <Setter Property="Margin" Value="0,8,0,0" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </WrapPanel.Style>
                                     <Button Content="Dersi başlat" Command="{Binding StartTeachingCommand}"
                                             Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6" />
                                     <Button Content="Hızlı tekrar" Command="{Binding StartQuickReviewCommand}"
                                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,0"
                                             ToolTip="Aynı konuyu tekrar modunda başlatır (önceki hatalarına odaklanır)"
                                             AutomationProperties.Name="Hızlı tekrar dersi başlat" />
-                                </StackPanel>
+                                </WrapPanel>
                             </Grid>
                         </StackPanel>
 
@@ -70,12 +107,12 @@
                                    Visibility="{Binding TeachingRecommendation, Converter={StaticResource StringToVisibility}}" />
 
                         <StackPanel Visibility="{Binding IsTeachingActive, Converter={StaticResource BoolToVisibility}}">
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+                            <WrapPanel Orientation="Horizontal" Margin="0,10,0,6">
                                 <TextBlock Text="{Binding TeachingProgress}" FontWeight="SemiBold"
                                            Foreground="{StaticResource AccentBrush}" FontSize="{StaticResource FontSizeLabel}" />
                                 <TextBlock Text="{Binding TeachingStepLabel}" Margin="8,0,0,0"
-                                           FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}" />
-                            </StackPanel>
+                                           FontWeight="SemiBold" FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" />
+                            </WrapPanel>
                             <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                                 <TextBlock Text="{Binding TeachingStepContent}" TextWrapping="Wrap" LineHeight="22"
                                            FontSize="{StaticResource FontSizeBody}" Foreground="{StaticResource TextPrimaryBrush}" />
@@ -88,14 +125,14 @@
                                        TextWrapping="Wrap" Margin="0,8,0,0" />
                             <TextBlock Text="{Binding TeachingFeedback}" FontSize="{StaticResource FontSizeLabel}"
                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <WrapPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="Devam" Command="{Binding ContinueTeachingCommand}"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" />
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="0,0,0,6" />
                                 <Button Content="Cevabı gönder" Command="{Binding SubmitTeachingAnswerCommand}"
-                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,0" />
+                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,6" />
                                 <Button Content="Dersi durdur" Command="{Binding StopTeachingCommand}"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,0" />
-                            </StackPanel>
+                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,6" Margin="8,0,0,6" />
+                            </WrapPanel>
                         </StackPanel>
 
                         <TextBlock Text="{Binding TeachingReport}" FontSize="{StaticResource FontSizeLabel}"
@@ -107,7 +144,7 @@
                 <Border Style="{StaticResource CardStyle}">
                     <StackPanel>
                         <TextBlock Text="ÖĞRETMEN MODU" Style="{StaticResource FieldLabelStyle}" />
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                        <WrapPanel Margin="{StaticResource SpacingBottom8}">
                             <ComboBox ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}"
                                       Width="200" AutomationProperties.Name="Öğretmen modu seçimi" />
                             <Button Content="Bağlantıyı test et" Command="{Binding CheckProviderCommand}"
@@ -119,7 +156,7 @@
                             <Button Content="Geçmişi temizle" Command="{Binding ClearHistoryCommand}"
                                     Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,6" Margin="8,0,0,0"
                                     ToolTip="Tüm öğretmen konuşma geçmişini (ai_interactions) onayınızla siler" />
-                        </StackPanel>
+                        </WrapPanel>
                         <TextBlock Text="{Binding SessionLabel}" FontSize="{StaticResource FontSizeMeta}"
                                    FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}"
                                    TextWrapping="Wrap" Margin="{StaticResource SpacingBottom4}" />
@@ -145,7 +182,7 @@
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" MinWidth="0" />
                             </Grid.ColumnDefinitions>
                             <Button Command="{Binding AskCommand}" Style="{StaticResource PrimaryActionButtonStyle}"
                                     AutomationProperties.Name="Sor">
@@ -174,7 +211,7 @@
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" MinWidth="0" />
                         </Grid.ColumnDefinitions>
                         <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top">
                             <TextBlock Text="&#xE99A;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIconLarge}"
@@ -190,7 +227,25 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+        <Border>
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource CardStyle}">
+                    <Setter Property="Grid.Column" Value="1" />
+                    <Setter Property="Grid.Row" Value="0" />
+                    <Setter Property="Width" Value="320" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                            <Setter Property="Grid.Column" Value="0" />
+                            <Setter Property="Grid.Row" Value="1" />
+                            <Setter Property="Grid.ColumnSpan" Value="2" />
+                            <Setter Property="Width" Value="Auto" />
+                            <Setter Property="MaxHeight" Value="360" />
+                            <Setter Property="Margin" Value="0,0,0,0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -236,7 +291,7 @@
                                TextWrapping="Wrap" Margin="{StaticResource SpacingBottom8}" />
                     <Grid Margin="{StaticResource SpacingBottom8}">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" MinWidth="0" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox Text="{Binding MemoryNoteInput, UpdateSourceTrigger=PropertyChanged}"
@@ -259,7 +314,7 @@
                             <DataTemplate>
                                 <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" MinWidth="0" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>

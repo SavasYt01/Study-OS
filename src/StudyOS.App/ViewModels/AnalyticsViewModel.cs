@@ -93,6 +93,13 @@ public sealed partial class AnalyticsViewModel : ObservableObject
     [ObservableProperty] private string historyEmptyMessage = "";
     [ObservableProperty] private string activityHeadline = "";
     [ObservableProperty] private string activityDetail = "";
+    [ObservableProperty] private long? historyActivityId;
+    [ObservableProperty] private HistoryActivityRow? selectedHistoryActivity;
+
+    public bool HasSelectedHistoryActivity => SelectedHistoryActivity is not null;
+
+    partial void OnSelectedHistoryActivityChanged(HistoryActivityRow? value) =>
+        OnPropertyChanged(nameof(HasSelectedHistoryActivity));
 
     public string? MonthComparisonLine
     {
@@ -101,12 +108,26 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             if (MonthTrend.Count < 2) return null;
             var last = MonthTrend[^1];
             var prev = MonthTrend[^2];
+            // "Geçen aya göre" etiketi yalnızca son satır cari ay VE önceki
+            // satır gerçekten bir önceki takvim ayıysa anlamlıdır; aksi halde
+            // karşılaştırma satırı gösterilmez (uydurma/yanlış karşılaştırma yok).
+            var currentMonth = DateTime.Now.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            if (!string.Equals(last.Month, currentMonth, StringComparison.Ordinal) ||
+                !IsPreviousCalendarMonth(prev.Month, last.Month))
+            {
+                return null;
+            }
             var diff = last.Minutes - prev.Minutes;
             var direction = diff > 0 ? "arttı" : diff < 0 ? "azaldı" : "aynı kaldı";
             return $"Geçen aya göre çalışma süresi {Math.Abs(diff)} dk {direction}" +
                    $" ({prev.Month}: {prev.Minutes} dk → {last.Month}: {last.Minutes} dk).";
         }
     }
+
+    private static bool IsPreviousCalendarMonth(string? previous, string? current) =>
+        DateOnly.TryParseExact(previous, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var prevMonth) &&
+        DateOnly.TryParseExact(current, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var currentMonth) &&
+        prevMonth.AddMonths(1) == currentMonth;
 
     private async Task LoadHistoryAsync()
     {
@@ -122,6 +143,16 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var months = await history.GetMonthlyTrendAsync(3);
             MonthTrend.Clear();
             foreach (var month in months) MonthTrend.Add(month);
+            if (HistoryActivityId is { } activityId)
+            {
+                SelectedHistoryActivity = await history.GetActivityAsync(activityId);
+                if (SelectedHistoryActivity is null)
+                    ErrorMessage = "Seçili öğrenme etkinliği bulunamadı.";
+            }
+            else
+            {
+                SelectedHistoryActivity = null;
+            }
             HasHistory = HistoryDays.Count > 0 || MonthTrend.Count > 0;
             HistoryEmptyMessage = HasHistory
                 ? ""
@@ -201,17 +232,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
 
             // İçerik merkezi birincil kaynak; kullanıcı konuları yalnızca içerik
             // konusu yoksa geri dönüş olarak gösterilir. İsim benzerliği kullanılmaz.
-            var contentMastery = await OptionalNumberAsync("""
-                SELECT AVG((
-                    CASE WHEN COALESCE(p.resource_opened, 0) <> 0 THEN 1 ELSE 0 END +
-                    CASE WHEN COALESCE(p.video_watched, 0) <> 0 THEN 1 ELSE 0 END +
-                    CASE WHEN COALESCE(p.quiz_solved, 0) <> 0 THEN 1 ELSE 0 END +
-                    CASE WHEN COALESCE(p.exercise_solved, 0) <> 0 THEN 1 ELSE 0 END
-                ) / 4.0) AS v
-                FROM content_topics c
-                LEFT JOIN topic_progress p ON p.topic_key = c.stable_key;
-                """);
-            var authoredMastery = await OptionalNumberAsync("SELECT AVG(mastery_percent) AS v FROM topics");
+            var (masteryPercent, hasMasteryEvidence) = await GetCatalogMasteryPercentAsync(contentTopics);
 
             var weeklyPlanned = await CountAsync(
                 "SELECT COUNT(*) AS n FROM study_tasks WHERE planned_start BETWEEN $start AND $end;",
@@ -226,6 +247,16 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 WHERE ended_at IS NOT NULL AND date(started_at) BETWEEN $start AND $end;
                 """,
                 ("$start", start), ("$end", end)));
+
+            var weeklyAttempts = await CountAsync(
+                "SELECT COUNT(*) AS n FROM question_attempts WHERE date(attempted_at) BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
+            var weeklyCorrect = await CountAsync(
+                "SELECT COUNT(*) AS n FROM question_attempts WHERE is_correct = 1 AND date(attempted_at) BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
+            var weeklyExams = await CountAsync(
+                "SELECT COUNT(*) AS n FROM exam_results WHERE date(exam_date) BETWEEN $start AND $end;",
+                ("$start", start), ("$end", end));
 
             var linkedPlanned = (int)(await FirstNumberAsync(
                 """
@@ -279,12 +310,12 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             else
             {
                 Metrics.Add(new MetricRow("Konu", authoredTopics == 0 ? "—" : authoredTopics.ToString(),
-                    0, ShowBar: authoredTopics > 0));
+                    0, ShowBar: false));
             }
             Metrics.Add(new MetricRow("Görev tamamlama", tasks == 0 ? "—" : $"{doneTasks}/{tasks}",
-                tasks == 0 ? 0 : doneTasks * 100d / tasks));
+                tasks == 0 ? 0 : doneTasks * 100d / tasks, ShowBar: tasks > 0));
             Metrics.Add(new MetricRow("Soru doğruluğu", attempts == 0 ? "—" : $"{correct}/{attempts}",
-                attempts == 0 ? 0 : correct * 100d / attempts));
+                attempts == 0 ? 0 : correct * 100d / attempts, ShowBar: attempts > 0));
             Metrics.Add(new MetricRow("Deneme", exams.ToString(), 0, ShowBar: false));
             Metrics.Add(new MetricRow("Bekleyen tekrar", pendingReviews.ToString(), 0, ShowBar: false));
 
@@ -298,6 +329,7 @@ public sealed partial class AnalyticsViewModel : ObservableObject
             var planSummaryRows = await FirstNumberAsync(
                 "SELECT COUNT(*) AS v FROM weekly_plan_blocks WHERE week_start = $week;",
                 ("$week", start));
+            var weekSummary = new List<string>();
             if (planSummaryRows > 0)
             {
                 var blockDone = await CountAsync(
@@ -315,19 +347,23 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                     WHERE b.week_start = $week;
                     """,
                     ("$week", start)));
-                WeekSummaryLines =
-                [
-                    $"• Bloklar: {blockDone}/{blockTotal} tamamlandı",
-                    $"• Süre: planlanan {plannedMin} dk, kaydedilen {recordedMin} dk",
-                    $"• Soru denemesi: {attempts}",
-                    exams > 0 ? $"• Deneme: {exams}" : "• Deneme: bu hafta yok"
-                ];
+                weekSummary.Add($"• Bloklar: {blockDone}/{blockTotal} tamamlandı");
+                weekSummary.Add($"• Süre: planlanan {plannedMin} dk, kaydedilen {recordedMin} dk");
             }
             else
             {
-                WeekSummaryLines = ["Bu hafta için haftalık plan bloğu yok."];
+                weekSummary.Add("• Plan bloğu: bu hafta yok");
             }
 
+            // Plan bloğu olmasa bile gerçek hafta sayaçları kullanıcıya gösterilmeli;
+            // aksi halde yalnız planlı haftalarda soru/deneme verisi kaybolur.
+            weekSummary.Add($"• Soru denemesi: {weeklyAttempts}");
+            weekSummary.Add(weeklyExams > 0 ? $"• Deneme: {weeklyExams}" : "• Deneme: bu hafta yok");
+            if (weeklyAttempts > 0)
+            {
+                weekSummary.Add($"• Bu hafta doğruluk: {weeklyCorrect}/{weeklyAttempts} (%{weeklyCorrect * 100 / weeklyAttempts})");
+            }
+            WeekSummaryLines = weekSummary;
             OnPropertyChanged(nameof(WeekSummaryLines));
             Metrics.Add(new MetricRow(
                 "Bağlı görev süre farkı",
@@ -371,21 +407,6 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 await _repository.LogErrorAsync(exception.ToString(), "AnalyticsViewModel.LoadExternalLearning");
             }
 
-            // Akıllı özet: yalnızca gerçek kayıtlardan üretilir; yeterli veri yoksa
-            // satır üretilmez veya açıkça "veri yok" denir (sahte istatistik yok).
-            var weeklyAttempts = await CountAsync(
-                "SELECT COUNT(*) AS n FROM question_attempts WHERE date(attempted_at) BETWEEN $start AND $end;",
-                ("$start", start), ("$end", end));
-            var weeklyCorrect = await CountAsync(
-                "SELECT COUNT(*) AS n FROM question_attempts WHERE is_correct = 1 AND date(attempted_at) BETWEEN $start AND $end;",
-                ("$start", start), ("$end", end));
-            if (weeklyAttempts > 0)
-            {
-                WeekSummaryLines = [.. WeekSummaryLines,
-                    $"• Bu hafta doğruluk: {weeklyCorrect}/{weeklyAttempts} (%{weeklyCorrect * 100 / weeklyAttempts})"];
-                OnPropertyChanged(nameof(WeekSummaryLines));
-            }
-
             var avgSeconds = await OptionalNumberAsync(
                 "SELECT AVG(duration_seconds) AS v FROM question_attempts WHERE duration_seconds IS NOT NULL AND duration_seconds > 0;");
             if (avgSeconds.HasValue)
@@ -398,13 +419,16 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                     0, ShowBar: false));
             }
 
-            var mastery = contentTopics > 0 ? contentMastery : authoredMastery;
-            var hasMasterySource = contentTopics > 0 || authoredTopics > 0;
-            if (mastery.HasValue && hasMasterySource)
+            var hasMasterySource = contentTopics > 0;
+            if (hasMasterySource)
             {
-                // B22: ortalama başlanmamış konuları da %0 olarak katar (katalog geneli);
-                // metrik adı bu anlamı açıkça yansıtır ki kullanıcı yanılgısı olmasın.
-                Metrics.Add(new MetricRow("Ustalık (katalog geneli)", $"%{mastery.Value:0}", mastery.Value));
+                // Yalnız kaynak/video/quiz etkileşim bayrakları ustalık sayılmaz.
+                // Kanıt yoksa ComputeMasteryAsync'ın NotStarted sonucu olan %0
+                // ve çubuksuz boş durum; kanıt varsa Öğrenildi konularının
+                // katalogdaki gerçek payı gösterilir.
+                Metrics.Add(new MetricRow(
+                    "Ustalık (katalog geneli)", $"%{masteryPercent:0}", masteryPercent,
+                    ShowBar: hasMasteryEvidence));
             }
 
             Notes.Clear();
@@ -439,7 +463,11 @@ public sealed partial class AnalyticsViewModel : ObservableObject
                 Notes.Add($"Zorlandığın konu: {weakest.Title} (%{weakest.Accuracy} doğru, {weakest.Attempts} deneme). Yeni konuya geçmeden önce kısa bir tekrar öneriyorum.");
             }
 
-            Notes.Add("Konu ilerlemesi İçerik Merkezi kayıtlarından, ustalık kayıtlı adımlardan gelir.");
+            Notes.Add("Ustalık metriği yalnız mastery_evidence kanıtıyla ComputeMasteryAsync sonucundan gelir; kaynak/video etkileşim bayrakları ustalık sayılmaz.");
+            if (hasMasterySource && !hasMasteryEvidence)
+            {
+                Notes.Add("Ustalık kanıtı yok; %0 NotStarted boş durumudur, etkileşim puanı değildir ve çubuk gösterilmez.");
+            }
             Notes.Add("Planlanan/gerçek süre farkı yalnızca bir göreve bağlanan tamamlanmış oturumları kullanır; bağlantısız oturumlar genel sürede kalır.");
             Notes.Add("Kullanıcı konuları ile içerik konuları yalnızca açık eşleştirme varsa ilişkilendirilir; isim benzerliğinden sonuç çıkarılmaz.");
             HasLoaded = true;
@@ -453,6 +481,37 @@ public sealed partial class AnalyticsViewModel : ObservableObject
         {
             IsLoading = false;
         }
+    }
+
+    private async Task<(double Percent, bool HasEvidence)> GetCatalogMasteryPercentAsync(long contentTopics)
+    {
+        if (contentTopics <= 0) return (0, false);
+        var topics = await _repository.QueryAsync("SELECT stable_key FROM content_topics;");
+        if (topics.Count == 0) return (0, false);
+        var topicKeys = topics
+            .Select(row => row.Text("stable_key"))
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Select(key => key!)
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Kanıtsız konular NotStarted sayılır; etkileşim bayraklarından puan
+        // üretilmez. Yalnız kanıtı olan konularda ComputeMasteryAsync çalışır.
+        var evidenceTopics = await _repository.QueryAsync(
+            "SELECT DISTINCT topic_key FROM mastery_evidence;");
+        if (evidenceTopics.Count == 0) return (0, false);
+
+        var lessonSessions = new LessonSessionService(_repository);
+        var mastered = 0;
+        var hasEvidence = false;
+        foreach (var row in evidenceTopics)
+        {
+            var topicKey = row.Text("topic_key");
+            if (string.IsNullOrWhiteSpace(topicKey) || !topicKeys.Contains(topicKey)) continue;
+            hasEvidence = true;
+            var result = await lessonSessions.ComputeMasteryAsync(topicKey);
+            if (result.State == MasteryState.Mastered) mastered++;
+        }
+        return (mastered * 100d / topics.Count, hasEvidence);
     }
 
     private async Task<long> CountAsync(

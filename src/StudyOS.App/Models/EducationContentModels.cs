@@ -11,7 +11,15 @@ public sealed record ContentTrackItem(
     string Language,
     string CefrLevel,
     int TopicCount,
-    int LearnedCount);
+    int LearnedCount,
+    int StartedCount = 0)
+{
+    /// <summary>Kartlarda tek binding ile gerçek ilerleme özeti.</summary>
+    public string Meta => $"{TopicCount} konu · {LearnedCount} öğrenildi";
+
+    /// <summary>0–100 aralığında, kayıtlı konu ilerlemesinden türetilmiş gerçek yüzdelik.</summary>
+    public double ProgressPercent => TopicCount == 0 ? 0 : Math.Round(100d * LearnedCount / TopicCount);
+}
 
 public sealed record TopicListItem(
     string Key,

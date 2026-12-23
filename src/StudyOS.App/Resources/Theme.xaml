@@ -26,22 +26,22 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Premium dark palette: derin lacivert zemin, mor ana vurgu, camgöbeği ikincil vurgu -->
-    <Color x:Key="AppBackgroundColor">#0B0D17</Color>
-    <Color x:Key="SidebarColor">#0E1120</Color>
-    <Color x:Key="SurfaceColor">#141929</Color>
-    <Color x:Key="SurfaceRaisedColor">#1B2136</Color>
-    <Color x:Key="SurfaceHoverColor">#232A44</Color>
-    <Color x:Key="BorderColor">#2A3152</Color>
-    <Color x:Key="BorderSoftColor">#1F2640</Color>
-    <Color x:Key="TextPrimaryColor">#EEF0FA</Color>
-    <Color x:Key="TextSecondaryColor">#A3A9C7</Color>
-    <Color x:Key="TextMutedColor">#8A90B2</Color>
-    <Color x:Key="AccentColor">#8B7CFF</Color>
-    <Color x:Key="AccentSecondaryColor">#22D3EE</Color>
-    <Color x:Key="SuccessColor">#34D399</Color>
-    <Color x:Key="WarningColor">#FBBF24</Color>
-    <Color x:Key="DangerColor">#F87171</Color>
+    <!-- Sorbil-inspired OLED black learning platform palette. -->
+    <Color x:Key="AppBackgroundColor">#08090B</Color>
+    <Color x:Key="SidebarColor">#0A0B0D</Color>
+    <Color x:Key="SurfaceColor">#12151A</Color>
+    <Color x:Key="SurfaceRaisedColor">#191D24</Color>
+    <Color x:Key="SurfaceHoverColor">#191D24</Color>
+    <Color x:Key="BorderColor">#242932</Color>
+    <Color x:Key="BorderSoftColor">#242932</Color>
+    <Color x:Key="TextPrimaryColor">#F4F5F7</Color>
+    <Color x:Key="TextSecondaryColor">#A0A6B1</Color>
+    <Color x:Key="TextMutedColor">#858D99</Color>
+    <Color x:Key="AccentColor">#4C7DFF</Color>
+    <Color x:Key="AccentSecondaryColor">#6EA3FF</Color>
+    <Color x:Key="SuccessColor">#39B982</Color>
+    <Color x:Key="WarningColor">#E7A94B</Color>
+    <Color x:Key="DangerColor">#E56C73</Color>
 
     <SolidColorBrush x:Key="AppBackgroundBrush" Color="{StaticResource AppBackgroundColor}" />
     <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource SidebarColor}" />
@@ -58,16 +58,16 @@
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
     <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
-    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#0F1324" />
-    <SolidColorBrush x:Key="InputFocusBrush" Color="#141932" />
-    <SolidColorBrush x:Key="SelectionBrush" Color="#3B3570" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="#228B7CFF" />
-    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#2234D399" />
-    <SolidColorBrush x:Key="WarningSoftBrush" Color="#22FBBF24" />
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="#0D0F12" />
+    <SolidColorBrush x:Key="InputFocusBrush" Color="#1B2230" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="#1B2230" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#294C7DFF" />
+    <SolidColorBrush x:Key="SuccessSoftBrush" Color="#2239B982" />
+    <SolidColorBrush x:Key="WarningSoftBrush" Color="#22E7A94B" />
     <SolidColorBrush x:Key="WarningBorderBrush" Color="#5C4A1E" />
-    <SolidColorBrush x:Key="DangerSoftBrush" Color="#22F87171" />
-    <SolidColorBrush x:Key="CyanSoftBrush" Color="#2222D3EE" />
-    <SolidColorBrush x:Key="RingTrackBrush" Color="#232A44" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="#22E56C73" />
+    <SolidColorBrush x:Key="CyanSoftBrush" Color="#286EA3FF" />
+    <SolidColorBrush x:Key="RingTrackBrush" Color="#242932" />
 
     <!-- Hero (gradyan kart) üzeri metin ve yüzeyler.
          Gradyanın her noktasında beyaz metin AA (>= 4.5:1) kalacak şekilde seçildi. -->
@@ -80,15 +80,15 @@
     <SolidColorBrush x:Key="OnHeroErrorTextBrush" Color="#FFF3F3" />
 
     <!-- Yüzey varyantları -->
-    <SolidColorBrush x:Key="SurfaceTintBrush" Color="#171C31" />
-    <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#11152A" />
-    <SolidColorBrush x:Key="BorderAccentBrush" Color="#3A3278" />
+    <SolidColorBrush x:Key="SurfaceTintBrush" Color="#191D24" />
+    <SolidColorBrush x:Key="SurfaceSunkenBrush" Color="#0D0F12" />
+    <SolidColorBrush x:Key="BorderAccentBrush" Color="#4C7DFF" />
 
     <!-- Isı haritası -->
-    <SolidColorBrush x:Key="HeatmapLevel1Brush" Color="#3A2F7A" />
-    <SolidColorBrush x:Key="HeatmapLevel2Brush" Color="#5A47C2" />
-    <SolidColorBrush x:Key="HeatmapLevel3Brush" Color="#7C5CFF" />
-    <SolidColorBrush x:Key="HeatmapLevel4Brush" Color="#22D3EE" />
+    <SolidColorBrush x:Key="HeatmapLevel1Brush" Color="#1B2230" />
+    <SolidColorBrush x:Key="HeatmapLevel2Brush" Color="#24406E" />
+    <SolidColorBrush x:Key="HeatmapLevel3Brush" Color="#4C7DFF" />
+    <SolidColorBrush x:Key="HeatmapLevel4Brush" Color="#2E7D6B" />
 
     <!-- Ders renkleri -->
     <SolidColorBrush x:Key="SubjectBlueBrush" Color="#5B8CFF" />
@@ -98,35 +98,13 @@
     <SolidColorBrush x:Key="SubjectAmberBrush" Color="#FBBF24" />
     <SolidColorBrush x:Key="SubjectVioletBrush" Color="#A78BFA" />
 
-    <!-- Gradyanlar -->
-    <!-- Beyaz metin/ikon taşıyan vurgu gradyanı: tüm duraklarda AA. -->
-    <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#6D4CFF" Offset="0" />
-        <GradientStop Color="#2F5BD0" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="AccentGradientHoverBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#7355F0" Offset="0" />
-        <GradientStop Color="#2F63D6" Offset="1" />
-    </LinearGradientBrush>
-    <!-- Hero: lacivert-mor -> derin mavi. Beyaz metin en açık noktada 5.09:1. -->
-    <LinearGradientBrush x:Key="HeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#5B3FE8" Offset="0" />
-        <GradientStop Color="#6D4CFF" Offset="0.45" />
-        <GradientStop Color="#2F5BD0" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="FocusCardBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2A2160" Offset="0" />
-        <GradientStop Color="#16304A" Offset="1" />
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="CardSheenBrush" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#171C2E" Offset="0" />
-        <GradientStop Color="#131828" Offset="1" />
-    </LinearGradientBrush>
-    <!-- Yardımcı ekranların üst giriş bandı: hero kadar baskın olmayan ince vurgu. -->
-    <LinearGradientBrush x:Key="PageIntroGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1E2540" Offset="0" />
-        <GradientStop Color="#151B2E" Offset="1" />
-    </LinearGradientBrush>
+    <!-- Controlled solid surfaces replace decorative gradients in the black UI. -->
+    <SolidColorBrush x:Key="AccentGradientBrush" Color="#4C7DFF" />
+    <SolidColorBrush x:Key="AccentGradientHoverBrush" Color="#6EA3FF" />
+    <SolidColorBrush x:Key="HeroGradientBrush" Color="#12151A" />
+    <SolidColorBrush x:Key="FocusCardBrush" Color="#1B2230" />
+    <SolidColorBrush x:Key="CardSheenBrush" Color="#12151A" />
+    <SolidColorBrush x:Key="PageIntroGradientBrush" Color="#0D0F12" />
 
     <!-- Ikonlar: Windows 11 Segoe Fluent Icons, Windows 10'da Segoe MDL2 Assets -->
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -168,6 +146,7 @@
     <Thickness x:Key="SpacingBottom8">0,0,0,8</Thickness>
     <Thickness x:Key="SpacingBottom12">0,0,0,12</Thickness>
     <Thickness x:Key="SpacingBottom16">0,0,0,16</Thickness>
+    <Thickness x:Key="SpacingTop4">0,4,0,0</Thickness>
     <Thickness x:Key="SpacingTop8">0,8,0,0</Thickness>
     <Thickness x:Key="SpacingRight8">0,0,8,0</Thickness>
 
@@ -251,13 +230,13 @@
         <Setter Property="Height" Value="38" />
         <Setter Property="CornerRadius" Value="11" />
         <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource AccentSecondaryBrush}" />
     </Style>
     <Style x:Key="PillStyle" TargetType="Border">
         <Setter Property="CornerRadius" Value="{StaticResource RadiusPill}" />
         <Setter Property="Padding" Value="10,4" />
         <Setter Property="Background" Value="{StaticResource AccentSoftBrush}" />
-        <Setter Property="TextElement.Foreground" Value="{StaticResource AccentBrush}" />
+        <Setter Property="TextElement.Foreground" Value="{StaticResource AccentSecondaryBrush}" />
         <Setter Property="TextElement.FontSize" Value="{StaticResource FontSizeCaption}" />
         <Setter Property="TextElement.FontWeight" Value="SemiBold" />
         <Setter Property="HorizontalAlignment" Value="Left" />
@@ -345,10 +324,10 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{StaticResource SurfaceHoverBrush}" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A4270" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4C7DFF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#2A3254" />
+                            <Setter TargetName="Bd" Property="Background" Value="#1B2230" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
@@ -366,7 +345,7 @@
     <!-- Gradyan kart üzerinde koyu cam buton: beyaz metin her gradyan noktasında okunur. -->
     <Style x:Key="OnHeroButtonStyle" TargetType="Button">
         <Setter Property="Foreground" Value="{StaticResource OnHeroTextBrush}" />
-        <Setter Property="Background" Value="#33000000" />
+        <Setter Property="Background" Value="#12151A" />
         <Setter Property="BorderBrush" Value="{StaticResource OnHeroBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="16,10" />
@@ -382,10 +361,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#40000000" />
+                            <Setter TargetName="Bd" Property="Background" Value="#191D24" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1A000000" />
+                            <Setter TargetName="Bd" Property="Background" Value="#0D0F12" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource OnHeroTextBrush}" />
@@ -401,7 +380,7 @@
     </Style>
     <!-- Gradyan kart üzerinde beyaz birincil buton: koyu metin + kendi hover durumu. -->
     <Style x:Key="OnHeroPrimaryButtonStyle" TargetType="Button">
-        <Setter Property="Foreground" Value="#2A1D7A" />
+        <Setter Property="Foreground" Value="#08090B" />
         <Setter Property="Background" Value="#FFFFFF" />
         <Setter Property="BorderBrush" Value="#FFFFFF" />
         <Setter Property="BorderThickness" Value="1" />
@@ -419,11 +398,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#EDEBFF" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#EDEBFF" />
+                            <Setter TargetName="Bd" Property="Background" Value="#F4F5F7" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#F4F5F7" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#DAD5FF" />
+                            <Setter TargetName="Bd" Property="Background" Value="#E4E7EC" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="#FFFFFF" />
@@ -463,15 +442,15 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#161B30" />
+                            <Setter TargetName="Bd" Property="Background" Value="#191D24" />
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#1C2240" />
+                            <Setter TargetName="Bd" Property="Background" Value="#191D24" />
                         </Trigger>
                         <Trigger Property="Tag" Value="Active">
-                            <Setter TargetName="Bd" Property="Background" Value="#211C48" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A3278" />
+                            <Setter TargetName="Bd" Property="Background" Value="#1B2230" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4C7DFF" />
                             <Setter TargetName="Indicator" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
                         </Trigger>
@@ -509,7 +488,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#3A4270" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#4C7DFF" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
@@ -521,7 +500,7 @@
                             <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
                         </Trigger>
                         <Trigger Property="IsReadOnly" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#11152A" />
+                            <Setter TargetName="Bd" Property="Background" Value="#0D0F12" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -608,14 +587,14 @@
     </Style>
     <Style TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="#141929" />
+        <Setter Property="Background" Value="#191D24" />
         <Setter Property="Padding" Value="10,7" />
         <Style.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
-                <Setter Property="Background" Value="#232A44" />
+                <Setter Property="Background" Value="#1B2230" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="#2E2766" />
+                <Setter Property="Background" Value="#1B2230" />
                 <Setter Property="Foreground" Value="#FFFFFF" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
@@ -656,7 +635,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Border x:Name="Box" Width="19" Height="19" CornerRadius="6" VerticalAlignment="Center"
-                                Background="{StaticResource InputBackgroundBrush}" BorderBrush="#3A4270" BorderThickness="1.5">
+                                Background="{StaticResource InputBackgroundBrush}" BorderBrush="#4C7DFF" BorderThickness="1.5">
                             <Path x:Name="Mark" Data="M 3.5 9.5 L 7.5 13 L 14.5 5.5" Stroke="#FFFFFF" StrokeThickness="2"
                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
                         </Border>
@@ -716,11 +695,11 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#161B30" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#2A3152" />
+                            <Setter TargetName="Bd" Property="Background" Value="#191D24" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#242932" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#211C48" />
+                            <Setter TargetName="Bd" Property="Background" Value="#1B2230" />
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
                             <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
                         </Trigger>
@@ -740,46 +719,12 @@
     <!-- Progress / misc -->
     <Style TargetType="ProgressBar">
         <Setter Property="Foreground" Value="{StaticResource AccentGradientBrush}" />
-        <Setter Property="Background" Value="#1E2440" />
+        <Setter Property="Background" Value="#191D24" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Height" Value="8" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ProgressBar">
-                    <Grid x:Name="TemplateRoot" ClipToBounds="True" SnapsToDevicePixels="True">
-                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4" />
-                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4"
-                                HorizontalAlignment="Left" />
-                        <Border x:Name="IndeterminateBar" Width="44" CornerRadius="4" HorizontalAlignment="Left"
-                                Background="{TemplateBinding Foreground}" Visibility="Collapsed">
-                            <Border.RenderTransform>
-                                <TranslateTransform x:Name="IndeterminateShift" X="-44" />
-                            </Border.RenderTransform>
-                        </Border>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsIndeterminate" Value="True">
-                            <Setter TargetName="PART_Indicator" Property="Visibility" Value="Collapsed" />
-                            <Setter TargetName="IndeterminateBar" Property="Visibility" Value="Visible" />
-                            <Trigger.EnterActions>
-                                <BeginStoryboard x:Name="IndeterminateStoryboard">
-                                    <Storyboard RepeatBehavior="Forever">
-                                        <DoubleAnimation Storyboard.TargetName="IndeterminateShift" Storyboard.TargetProperty="X"
-                                                         From="-44" To="160" Duration="0:0:1.2" />
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="IndeterminateStoryboard" />
-                            </Trigger.ExitActions>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
     </Style>
     <Style TargetType="ToolTip">
-        <Setter Property="Background" Value="#1B2136" />
+        <Setter Property="Background" Value="#12151A" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource BorderBrushStrong}" />
         <Setter Property="Padding" Value="10,6" />
@@ -790,10 +735,10 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="ThumbBd" Background="#2A3152" CornerRadius="4" />
+                    <Border x:Name="ThumbBd" Background="#242932" CornerRadius="4" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ThumbBd" Property="Background" Value="#3A4270" />
+                            <Setter TargetName="ThumbBd" Property="Background" Value="#4C7DFF" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

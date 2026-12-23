@@ -251,6 +251,41 @@ public sealed class WrongQuestionTests : IDisposable
         Assert.Empty(viewModel.Items);
     }
 
+    [Fact]
+    public async Task ViewModel_PreservesPrintSelection_AndKeepsSuccessMessagesAfterReload()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var entities = new EntityRepository(temp.Context);
+        var service = new WrongQuestionService(entities, new AttachmentStorageService(_attachmentsRoot));
+        var viewModel = new WrongBookViewModel(service, new AcceptingDeleteConfirmation());
+        await viewModel.LoadAsync();
+
+        viewModel.QuestionText = "Seçim korunan soru";
+        await viewModel.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("Yeni soru eklendi.", viewModel.StatusMessage);
+        var item = Assert.Single(viewModel.Items);
+        item.IsSelectedForPrint = true;
+        Assert.Equal(1, viewModel.SelectedForPrintCount);
+
+        await viewModel.LoadAsync();
+
+        var reloaded = Assert.Single(viewModel.Items);
+        Assert.True(reloaded.IsSelectedForPrint);
+        Assert.Equal(1, viewModel.SelectedForPrintCount);
+
+        viewModel.QuestionText = "Güncellenen soru";
+        await viewModel.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("Soru güncellendi.", viewModel.StatusMessage);
+        Assert.True(Assert.Single(viewModel.Items).IsSelectedForPrint);
+
+        viewModel.ReviewResult = "Kısmi";
+        await viewModel.AddReviewCommand.ExecuteAsync(null);
+        Assert.Contains("Tekrar kaydedildi", viewModel.StatusMessage);
+        Assert.True(Assert.Single(viewModel.Items).IsSelectedForPrint);
+    }
+
     private sealed class AcceptingDeleteConfirmation : IDeleteConfirmation
     {
         public bool Confirm(string title, string message) => true;

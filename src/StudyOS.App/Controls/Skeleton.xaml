@@ -10,7 +10,7 @@
             BorderThickness="1"
             CornerRadius="{StaticResource RadiusMedium}"
             Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}"
-            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+>
         <StackPanel>
             <TextBlock Text="{Binding Label, RelativeSource={RelativeSource AncestorType=UserControl}}"
                        Style="{StaticResource TextCaptionStyle}"

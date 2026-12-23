@@ -1,0 +1,331 @@
+<UserControl x:Class="StudyOS.App.Views.LessonView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
+             Background="Transparent">
+    <UserControl.Resources>
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+        <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
+        <converters:StepVisibilityConverter x:Key="StepVisibility" />
+    </UserControl.Resources>
+    <DockPanel LastChildFill="True">
+        <Border DockPanel.Dock="Left" Margin="0,0,12,0">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource BlackCardStyle}">
+                    <Setter Property="Width" Value="220" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                            <Setter Property="Width" Value="200" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="EĞİTİM YOLLARI" Style="{StaticResource BlackFieldLabelStyle}" />
+                <ItemsControl Grid.Row="1" ItemsSource="{Binding Learning.Tracks}" Margin="0,10,0,14">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{Binding DataContext.Learning.SelectTrackCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" Style="{StaticResource BlackGhostButtonStyle}"
+                                    HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="10,8">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Meta}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Grid.Row="2" Text="KONULAR" Style="{StaticResource BlackFieldLabelStyle}" />
+                <ListBox Grid.Row="2" ItemsSource="{Binding Learning.Topics}" SelectedItem="{Binding Learning.SelectedTopic}"
+                         Margin="0,28,0,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource BlackTextPrimaryBrush}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,7">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,5,0,0" />
+                                    <TextBlock Text="{Binding EstimatedMinutes, StringFormat={}{0} dk}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                    <Button Content="{Binding Learning.ReviewButtonLabel}" Command="{Binding Learning.ShowReviewCommand}"
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding Learning.StatusMessage}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Right" Margin="12,0,0,0"
+                Visibility="{Binding IsBillyVisible, Converter={StaticResource BoolToVisibility}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Width" Value="300" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                            <Setter Property="Width" Value="280" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <controls:BillyPanel DataContext="{Binding Billy}" />
+        </Border>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14" Padding="16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <Button Content="Eğitim detayına dön" Command="{Binding BackToCourseCommand}" Style="{StaticResource BlackGhostButtonStyle}" Padding="0" HorizontalAlignment="Left" />
+                        <TextBlock Text="{Binding Learning.SelectedTrack.Title}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,8,0,0" />
+                        <TextBlock Text="{Binding Learning.SelectedTopic.Title}" Style="{StaticResource BlackTextTitleStyle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Learning.StepProgressLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,6,0,0" />
+                    </StackPanel>
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Button Content="Billy panelini gizle/göster" Command="{Binding ToggleBillyCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                        <Button Content="Billy'yi büyüt" Command="{Binding OpenFullBillyCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,0,8" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,0,0,12"
+                                 Visibility="{Binding Learning.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14"
+                            Visibility="{Binding HasSelectedTopic, Converter={StaticResource InverseBoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="Bir ders seç" Style="{StaticResource BlackTextTitleStyle}" />
+                            <TextBlock Text="Soldaki eğitim yollarından bir konu seçtiğinde içerik burada açılır." Style="{StaticResource BlackTextBodyStyle}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Visibility="{Binding HasSelectedTopic, Converter={StaticResource BoolToVisibility}}">
+                        <Border Style="{StaticResource BlackHeroCardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Learning.CurrentStep.Title}" Style="{StaticResource BlackTextSectionStyle}" />
+                                <TextBlock Text="{Binding Learning.CurrentStep.Description}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,7,0,0" />
+                                <TextBlock Text="{Binding Learning.LearningStateLabel}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackAccentBrush}" Margin="0,10,0,0" />
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="Önceki adım" Command="{Binding Learning.PreviousStepCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                                    <Button Content="Sonraki adım" Command="{Binding Learning.NextStepCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <controls:SectionHeader Title="{Binding Learning.CurrentStepContentTitle}" Subtitle="Veritabanındaki gerçek ders içeriği; adımlar arasında içerik değişir." Glyph="&#xE8FD;" Margin="0,0,0,10" />
+                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,10">
+                            <TextBlock Text="{Binding Learning.CurrentStepContent}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" />
+                        </Border>
+
+                        <StackPanel>
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource StepVisibility}" ConverterParameter="practice">
+                                    <Binding Path="Learning.CurrentStepKey" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                        <controls:SectionHeader Title="Alıştırmalar" Subtitle="Cevabını yaz, değerlendir ve çözüldü durumunu kaydet." Glyph="&#xE943;" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding Learning.Exercises}" Margin="0,0,0,14">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Exercise.Prompt}" Style="{StaticResource BlackTextSectionStyle}" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding UserAnswer, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}" Margin="0,10,0,8" AcceptsReturn="True" MinHeight="60" />
+                                            <WrapPanel>
+                                                <Button Content="Cevabı değerlendir" Command="{Binding CheckAnswerCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8" />
+                                                <Button Content="İpucu" Command="{Binding ToggleHintCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8"
+                                                        Visibility="{Binding HasHint, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Çözümü göster/gizle" Command="{Binding ToggleAnswerCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8"
+                                                        Visibility="{Binding HasSolution, Converter={StaticResource BoolToVisibility}}" />
+                                                <Button Content="Çözüldü olarak işaretle" Command="{Binding DataContext.Learning.ToggleExerciseSolvedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource BlackGhostButtonStyle}" Margin="0,0,0,8" />
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding CoachMessage}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackAccentBrush}" Margin="0,8,0,0" Visibility="{Binding HasCoachMessage, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{Binding Exercise.Hint}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,8,0,0" Visibility="{Binding IsHintVisible, Converter={StaticResource BoolToVisibility}}" />
+                                            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsAnswerVisible, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="{Binding Exercise.Answer}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap"
+                                                           Visibility="{Binding Exercise.Answer, Converter={StaticResource StringToVisibility}}" />
+                                                <TextBlock Text="{Binding Exercise.Solution}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                                           Visibility="{Binding Exercise.Solution, Converter={StaticResource StringToVisibility}}" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding AnswerStateLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,8,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel>
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource StepVisibility}" ConverterParameter="quiz">
+                                    <Binding Path="Learning.CurrentStepKey" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                        <controls:SectionHeader Title="Mini test" Subtitle="Yanıtların ve hata nedenleri gerçek kayıtlara işlenir." Glyph="&#xE897;" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding Learning.QuizQuestions}" Margin="0,0,0,14">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,10">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Question.Prompt}" Style="{StaticResource BlackTextSectionStyle}" TextWrapping="Wrap" />
+                                            <ListBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" Background="Transparent" BorderThickness="0" Margin="0,10,0,0">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,6">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Letter}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackAccentBrush}" />
+                                                                <TextBlock Text="{Binding Text}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" Margin="0,4,0,0" />
+                                                                <TextBlock Text="{Binding StateLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,5,0,0" />
+                                                                <TextBlock Text="{Binding Feedback}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <Button Content="Cevabı kontrol et" Command="{Binding CheckQuizCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                                            <TextBlock Text="{Binding Feedback}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,8,0,0" />
+                                            <StackPanel Visibility="{Binding ShowReasonPicker, Converter={StaticResource BoolToVisibility}}" Margin="0,10,0,0">
+                                                <ComboBox ItemsSource="{Binding ErrorReasons}" SelectedItem="{Binding SelectedErrorReason}" Style="{StaticResource BlackComboBoxStyle}" />
+                                                <Button Content="Hata nedenini kaydet" Command="{Binding SaveReasonCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,8,0,0" HorizontalAlignment="Left" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        </StackPanel>
+
+                        <StackPanel>
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource StepVisibility}" ConverterParameter="practice|status|review">
+                                    <Binding Path="Learning.CurrentStepKey" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                        <controls:SectionHeader Title="Not ve ilerleme" Subtitle="Notunu kaydet; konu durumunu gerçek ilerleme kayıtlarına işle." Glyph="&#xE70B;" Margin="0,0,0,10" />
+                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBox Text="{Binding Learning.Note, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}" AcceptsReturn="True" MinHeight="80" AutomationProperties.AutomationId="TopicNote" />
+                                <Button Content="Notu kaydet" Command="{Binding Learning.SaveNoteCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Left" Margin="0,10,0,0" AutomationProperties.AutomationId="SaveTopicNote" />
+                                <WrapPanel Margin="0,12,0,0">
+                                    <Button Content="Öğreniliyor" Command="{Binding Learning.SetStatusCommand}" CommandParameter="in_progress" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                                    <Button Content="Tekrar gerekiyor" Command="{Binding Learning.SetStatusCommand}" CommandParameter="needs_review" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                                    <Button Content="İyi öğrenildi" Command="{Binding Learning.SetStatusCommand}" CommandParameter="learned" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Learning.StatusMessage}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <controls:SectionHeader Title="Kaynaklar" Subtitle="Derse bağlı gerçek kaynak kayıtları." Glyph="&#xE8F1;" Margin="0,0,0,10" />
+                        <ItemsControl ItemsSource="{Binding Learning.Detail.Resources}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,8">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextSectionStyle}" />
+                                            <TextBlock Text="{Binding Description}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,6,0,0" />
+                                            <WrapPanel Margin="0,10,0,0">
+                                                <Button Content="Kaynağı aç" Command="{Binding DataContext.Learning.OpenResourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8" />
+                                                <Button Content="{Binding FavoriteButtonLabel}" Command="{Binding DataContext.Learning.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                                                <Button Content="{Binding WatchButtonLabel}" Command="{Binding DataContext.Learning.MarkVideoWatchedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" Style="{StaticResource BlackGhostButtonStyle}" Margin="0,0,0,8" Visibility="{Binding IsVideo, Converter={StaticResource BoolToVisibility}}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14"
+                                Visibility="{Binding Learning.ShowReviewPanel, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <controls:SectionHeader Title="Tekrar listesi" Subtitle="Yanlışların ve bekleyen tekrar kayıtları." Glyph="&#xE895;" Margin="0,0,0,10" />
+                                <ItemsControl ItemsSource="{Binding Learning.DueReviews}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource BlackCardStyle}" Padding="12" Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Item.TopicTitle}" Style="{StaticResource BlackTextSectionStyle}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding Item.Prompt}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                                    <Button Content="Cevabı göster" Command="{Binding RevealAnswerCommand}" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                                            HorizontalAlignment="Left" Margin="0,8,0,0" Visibility="{Binding CanRevealAnswer, Converter={StaticResource BoolToVisibility}}" />
+                                                    <TextBlock Text="{Binding Item.Answer}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackAccentBrush}"
+                                                               Margin="0,6,0,0" TextWrapping="Wrap" Visibility="{Binding IsAnswerRevealed, Converter={StaticResource BoolToVisibility}}" />
+                                                    <ItemsControl ItemsSource="{Binding Choices}" Margin="0,8,0,0" Visibility="{Binding CanAnswerQuestion, Converter={StaticResource BoolToVisibility}}">
+                                                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Content="{Binding Text}" Command="{Binding DataContext.AnswerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        CommandParameter="{Binding Letter}" IsEnabled="{Binding DataContext.CanAnswer, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                        Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,6,6" />
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                    <WrapPanel Margin="0,8,0,0" Visibility="{Binding ShowRatings, Converter={StaticResource BoolToVisibility}}">
+                                                        <Button Content="Tekrar edemedim" Command="{Binding RateCommand}" CommandParameter="0" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,6,6" />
+                                                        <Button Content="Zorlandım" Command="{Binding RateCommand}" CommandParameter="1" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,6,6" />
+                                                        <Button Content="Hatırladım" Command="{Binding RateCommand}" CommandParameter="2" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,6,6" />
+                                                        <Button Content="Kolay hatırladım" Command="{Binding RateCommand}" CommandParameter="3" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,6,6" />
+                                                    </WrapPanel>
+                                                    <TextBlock Text="{Binding Feedback}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Tekrar bekleyen kayıt yok." Style="{StaticResource BlackTextBodyStyle}" Margin="0,8,0,0">
+                                    <TextBlock.Visibility>
+                                        <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                            <Binding Path="Learning.DueCount" />
+                                            <Binding Path="Learning.IsBusy" />
+                                        </MultiBinding>
+                                    </TextBlock.Visibility>
+                                </TextBlock>
+                                <controls:SectionHeader Title="Tekrar geçmişi" Subtitle="Gerçek tekrar hareketleri." Glyph="&#xE81C;" Margin="0,14,0,10" />
+                                <ItemsControl ItemsSource="{Binding Learning.ReviewHistory}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,7">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}" />
+                                                    <TextBlock Text="{Binding Action}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding CreatedAt}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,3,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Henüz kayıtlı tekrar geçmişi yok." Style="{StaticResource BlackTextBodyStyle}" Margin="0,8,0,0">
+                                    <TextBlock.Visibility>
+                                        <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                            <Binding Path="Learning.ReviewHistory" />
+                                            <Binding Path="Learning.IsBusy" />
+                                        </MultiBinding>
+                                    </TextBlock.Visibility>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
+</UserControl>

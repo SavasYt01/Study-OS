@@ -347,14 +347,24 @@ public class BackupTests
         {
             WriteIndented = true
         };
-        var staleBytes = new byte[] { 9, 8, 7, 6 };
+        // Yetim ek raporlamasını test ederken de geçerli PNG kullan; içerik
+        // doğrulaması ayrı bir güvenlik kuralıdır.
+        var staleBytes = File.ReadAllBytes(img);
         var staleHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(staleBytes));
+        var badBytes = new byte[] { 9, 8, 7, 6 };
+        var badHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(badBytes));
         using (var archive = System.IO.Compression.ZipFile.Open(zipPath, System.IO.Compression.ZipArchiveMode.Update))
         {
             var staleEntry = archive.CreateEntry("attachments/stale/old.png");
             await using (var staleStream = staleEntry.Open())
             {
                 await staleStream.WriteAsync(staleBytes);
+            }
+
+            var badEntry = archive.CreateEntry("attachments/stale/bad.png");
+            await using (var badStream = badEntry.Open())
+            {
+                await badStream.WriteAsync(badBytes);
             }
 
             var manifestEntry = archive.GetEntry("manifest.json")!;
@@ -367,7 +377,11 @@ public class BackupTests
             var updated = manifest with
             {
                 Attachments = manifest.Attachments.Concat(
-                    new[] { new BackupAttachmentEntry("stale/old.png", staleBytes.Length, staleHash) }).ToArray()
+                    new[]
+                    {
+                        new BackupAttachmentEntry("stale/old.png", staleBytes.Length, staleHash),
+                        new BackupAttachmentEntry("stale/bad.png", badBytes.Length, badHash)
+                    }).ToArray()
             };
             manifestEntry.Delete();
             var newManifestEntry = archive.CreateEntry("manifest.json");
@@ -377,7 +391,8 @@ public class BackupTests
 
         var report = await backupService.RestoreWithReportAsync(zipPath, storage);
         Assert.Equal(2, report.RestoredAttachments);
-        Assert.Empty(report.MissingAttachments);
+        var missing = Assert.Single(report.MissingAttachments);
+        Assert.Contains("stale/bad.png", missing, StringComparison.Ordinal);
         var unreferenced = Assert.Single(report.UnreferencedAttachments);
         Assert.Equal("stale/old.png", unreferenced);
     }

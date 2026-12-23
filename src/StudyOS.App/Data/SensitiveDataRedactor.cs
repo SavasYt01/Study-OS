@@ -19,9 +19,20 @@ public static partial class SensitiveDataRedactor
     [GeneratedRegex(@"\b(Bearer|Basic)\s+[A-Za-z0-9._\-+/=]{6,}", RegexOptions.Compiled | RegexOptions.IgnoreCase)]
     private static partial Regex AuthorizationValue();
 
-    // key=..., token: ..., password=..., secret=... (değer en az 4 karakter)
+    // JSON ve boşluklu tırnaklı değerler: "api_key":"..." / password: "a b".
+    // Tırnaklı alternatif ayrı tutulur; düz değer kuralı boşlukları parçalayıp
+    // secret'ın bir kısmını logda bırakmasın.
     [GeneratedRegex(
-        @"\b(api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|password|pwd|secret|client[_-]?secret)\s*[=:]\s*[""']?[^\s""';,]{4,}",
+        @"(?<prefix>\b(?:api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|password|pwd|secret|client[_-]?secret)\b\s*[""']?\s*[=:]\s*)(?<quote>[""'])(?!\*\*\*[""'])(?<value>(?:\\[\s\S]|(?!\k<quote>)[^\\])*)\k<quote>",
+        RegexOptions.Compiled | RegexOptions.IgnoreCase)]
+    private static partial Regex QuotedKeyValue();
+
+    // Tırnaklı olmayan key=value biçimlerinde değer uzunluğu önemli değildir:
+    // password=my; detay veya password=my secret gibi değerlerin tamamı maske
+    //lenir. ;, virgül ve satır sonu değerin bitişini belirler; zaten maskelenmiş
+    // *** değer ile tırnaklı değer bu kurala yeniden uygulanmaz.
+    [GeneratedRegex(
+        @"\b(api[_-]?key|apikey|access[_-]?token|refresh[_-]?token|token|password|pwd|secret|client[_-]?secret)\b\s*[""']?\s*[=:]\s*(?![""'])(?!\*\*\*)[^\r\n;,]+",
         RegexOptions.Compiled | RegexOptions.IgnoreCase)]
     private static partial Regex KeyValue();
 
@@ -37,6 +48,8 @@ public static partial class SensitiveDataRedactor
         if (string.IsNullOrEmpty(text)) return text ?? string.Empty;
 
         var result = ConnectionString().Replace(text, "[bağlantı metni maskelendi]");
+        result = QuotedKeyValue().Replace(result, static match =>
+            match.Groups["prefix"].Value + match.Groups["quote"].Value + "***" + match.Groups["quote"].Value);
         result = KeyValue().Replace(result, static match =>
         {
             var separatorIndex = match.Value.IndexOfAny(['=', ':']);
@@ -55,5 +68,6 @@ public static partial class SensitiveDataRedactor
     public static bool ContainsSecret(string text) =>
         OpenAiStyleKey().IsMatch(text) ||
         AuthorizationValue().IsMatch(text) ||
+        QuotedKeyValue().IsMatch(text) ||
         KeyValue().IsMatch(text);
 }

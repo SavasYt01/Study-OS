@@ -6,7 +6,6 @@
              KeyboardNavigation.TabNavigation="Local"
              AutomationProperties.Name="{Binding Header, RelativeSource={RelativeSource Self}}">
     <Border Style="{StaticResource CardStyle}"
-            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}"
             Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}">
         <StackPanel>
             <Grid Margin="0,0,0,12"
@@ -19,7 +18,7 @@
 
                 <Border Style="{StaticResource IconTileStyle}" VerticalAlignment="Top" Margin="0,0,12,0"
                         Background="{Binding IconBackground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource AccentSoftBrush}}"
-                        TextElement.Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource AccentBrush}}"
+                        TextElement.Foreground="{Binding IconForeground, RelativeSource={RelativeSource AncestorType=UserControl}, TargetNullValue={StaticResource AccentSecondaryBrush}}"
                         Visibility="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource StringToVisibility}}">
                     <TextBlock Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                FontFamily="{StaticResource IconFont}"

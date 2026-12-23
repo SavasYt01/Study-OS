@@ -90,7 +90,10 @@ public sealed class EducationContentService(EntityRepository repository)
                    (SELECT COUNT(*) FROM content_topics c WHERE c.track_key = t.stable_key) AS topic_count,
                    (SELECT COUNT(*) FROM topic_progress p
                       JOIN content_topics c ON c.stable_key = p.topic_key
-                     WHERE c.track_key = t.stable_key AND p.status = 'learned') AS learned_count
+                     WHERE c.track_key = t.stable_key AND p.status = 'learned') AS learned_count,
+                   (SELECT COUNT(*) FROM topic_progress p
+                      JOIN content_topics c ON c.stable_key = p.topic_key
+                     WHERE c.track_key = t.stable_key) AS started_count
             FROM content_tracks t
             ORDER BY t.sort_order, t.id;
             """);
@@ -102,7 +105,8 @@ public sealed class EducationContentService(EntityRepository repository)
             r.Text("language") ?? "tr",
             r.Text("cefr_level") ?? "",
             Convert.ToInt32(r.Number("topic_count")),
-            Convert.ToInt32(r.Number("learned_count")))).ToList();
+            Convert.ToInt32(r.Number("learned_count")),
+            Convert.ToInt32(r.Number("started_count")))).ToList();
     }
 
     public async Task<IReadOnlyList<TopicListItem>> GetTopicsAsync(string trackKey)
@@ -959,7 +963,10 @@ public sealed class EducationContentService(EntityRepository repository)
             UPDATE learning_review_items SET interval_days = $interval,
                 repetitions = $repetitions, due_at = $due, last_quality = $quality,
                 last_reviewed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
-                is_mastered = CASE WHEN $mastered = 1 THEN 1 ELSE is_mastered END
+                is_mastered = CASE
+                    WHEN $quality = 0 THEN 0
+                    WHEN $mastered = 1 THEN 1
+                    ELSE is_mastered END
             WHERE item_key = $key;
             """,
             ("$key", itemKey), ("$interval", interval), ("$repetitions", repetitions),
@@ -977,6 +984,10 @@ public sealed class EducationContentService(EntityRepository repository)
             ["action"] = markMastered ? "quiz_retry_correct" : "srs_reviewed",
             ["note"] = markMastered ? $"{prompt} • {label} • {interval} gün" : $"{label} • {interval} gün"
         });
+        if (quality == 0)
+        {
+            await ReopenLinkedWrongBookAsync(db, itemKey);
+        }
     }
 
     /// <summary>
@@ -1319,6 +1330,39 @@ public sealed class EducationContentService(EntityRepository repository)
     /// <summary>Boş metin SQL'e NULL yazılır; yalnızca dolu değer saklanır.</summary>
     private static object? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? DBNull.Value : value.Trim();
+
+    private static async Task ReopenLinkedWrongBookAsync(EntityRepository db, string itemKey)
+    {
+        var rows = await db.QueryAsync(
+            "SELECT prompt, interval_days, due_at FROM learning_review_items WHERE item_key = $key;",
+            ("$key", itemKey));
+        if (rows.Count == 0) return;
+
+        var interval = Convert.ToInt32(rows[0].Number("interval_days"));
+        var dueLocal = ToLocalText(rows[0].Text("due_at") ?? "");
+        var ids = await FindQuestionErrorIdsAsync(
+            db, QuestionIdFromItemKey(itemKey), itemKey, rows[0].Text("prompt") ?? "");
+        if (ids.Count == 0) return;
+
+        var (placeholders, parameters) = BuildInClause(ids);
+        var all = parameters.ToList();
+        all.Add(("$due", dueLocal));
+        all.Add(("$interval", interval));
+        await db.ExecuteAsync(
+            $"""
+            UPDATE question_errors SET is_mastered = 0,
+                next_review_at = $due, review_interval_days = $interval
+            WHERE id IN ({placeholders});
+            """,
+            all.ToArray());
+        await db.ExecuteAsync(
+            $"""
+            UPDATE legacy_review_schedule SET is_open = 1,
+                due_at = $due, interval_days = $interval
+            WHERE source_table = 'question_errors' AND source_id IN ({placeholders});
+            """,
+            all.ToArray());
+    }
 
     private async Task MasterReviewItemAsync(EntityRepository db, string itemKey)
     {

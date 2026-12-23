@@ -157,11 +157,16 @@ public sealed partial class ExamAnalyticsViewModel : ObservableObject
     public void AddSubjectRow()
     {
         if (string.IsNullOrWhiteSpace(NewSubjectName)) return;
+        if (!TryParseCount(NewSubjectCorrect, out var correct) ||
+            !TryParseCount(NewSubjectWrong, out var wrong) ||
+            !TryParseCount(NewSubjectBlank, out var blank))
+        {
+            ErrorMessage = "Ders doğru, yanlış ve boş değerleri 0 veya daha büyük geçerli sayılar olmalı.";
+            return;
+        }
+        ErrorMessage = null;
         NewExamSubjects.Add(new ExamSubjectInput(
-            NewSubjectName.Trim(),
-            ParseDouble(NewSubjectCorrect),
-            ParseDouble(NewSubjectWrong),
-            ParseDouble(NewSubjectBlank)));
+            NewSubjectName.Trim(), correct, wrong, blank));
         NewSubjectName = string.Empty;
         NewSubjectCorrect = "0";
         NewSubjectWrong = "0";
@@ -191,11 +196,26 @@ public sealed partial class ExamAnalyticsViewModel : ObservableObject
                 ErrorMessage = "Deneme tarihi biçimi anlaşılmadı (gg.aa.yyyy kullan).";
                 return;
             }
+            if (!TryParseCount(NewSubjectCorrect, out var correct) ||
+                !TryParseCount(NewSubjectWrong, out var wrong) ||
+                !TryParseCount(NewSubjectBlank, out var blank) ||
+                NewExamSubjects.Any(row => !IsValidCount(row.Correct) ||
+                    !IsValidCount(row.Wrong) || !IsValidCount(row.Blank)))
+            {
+                ErrorMessage = "Deneme doğru, yanlış ve boş değerleri 0 veya daha büyük geçerli sayılar olmalı.";
+                return;
+            }
             var subjects = NewExamSubjects.Count > 0 ? NewExamSubjects.ToList() : null;
+            if (subjects is not null)
+            {
+                // Formda ayrı toplam alanı yerine ders satırları kaynak: toplamları
+                // açıkça aynı kırılımdan türet, servis de tutarlılığı doğrulasın.
+                correct = subjects.Sum(subject => subject.Correct);
+                wrong = subjects.Sum(subject => subject.Wrong);
+                blank = subjects.Sum(subject => subject.Blank);
+            }
             await _service.AddExamAsync(
-                NewExamName, NewExamType, examDate,
-                ParseDouble(NewSubjectCorrect), ParseDouble(NewSubjectWrong), ParseDouble(NewSubjectBlank),
-                subjects);
+                NewExamName, NewExamType, examDate, correct, wrong, blank, subjects);
             NewExamName = string.Empty;
             NewExamSubjects.Clear();
             await LoadAsync();
@@ -267,8 +287,12 @@ public sealed partial class ExamAnalyticsViewModel : ObservableObject
         }
     }
 
-    private static double ParseDouble(string text) =>
-        double.TryParse(text?.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out var value)
-        || double.TryParse(text?.Trim(), NumberStyles.Any, new CultureInfo("tr-TR"), out value)
-            ? value : 0;
+    private static bool TryParseCount(string? text, out double value)
+    {
+        var parsed = double.TryParse(text?.Trim(), NumberStyles.Any, CultureInfo.InvariantCulture, out value)
+            || double.TryParse(text?.Trim(), NumberStyles.Any, new CultureInfo("tr-TR"), out value);
+        return parsed && IsValidCount(value);
+    }
+
+    private static bool IsValidCount(double value) => double.IsFinite(value) && value >= 0;
 }

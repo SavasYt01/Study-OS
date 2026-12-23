@@ -17,7 +17,7 @@ public sealed class StudentMemoryService(EntityRepository repository)
     private static readonly string[] NoteTypes = ["mistake", "preference", "goal", "fact"];
     private static readonly string[] SourceTypes = [SourceEvaluation, SourceActivity, SourceUser];
 
-    /// <summary>Notları konu filtresiyle okur (yeni → eski).</summary>
+    /// <summary>Notları konu filtresiyle okur (yeni → eski). Süresi dolan (expires_at geçmişte) notlar bağlama girmez.</summary>
     public async Task<IReadOnlyList<MemoryNote>> GetAsync(string? topicKey = null, int take = 50)
     {
         var rows = await repository.QueryAsync(
@@ -25,11 +25,13 @@ public sealed class StudentMemoryService(EntityRepository repository)
             SELECT id, note_type, topic_key, note_text, source_type, source_ref, created_at
             FROM student_memory_notes
             WHERE ($topic IS NULL OR topic_key = $topic)
+              AND (expires_at IS NULL OR datetime(expires_at) > datetime($now))
             ORDER BY id DESC
             LIMIT $take;
             """,
             ("$topic", string.IsNullOrWhiteSpace(topicKey) ? null : topicKey),
-            ("$take", Math.Clamp(take, 1, 200)));
+            ("$take", Math.Clamp(take, 1, 200)),
+            ("$now", Now()));
         return rows.Select(Map).ToList();
     }
 
@@ -94,7 +96,7 @@ public sealed class StudentMemoryService(EntityRepository repository)
         }
     }
 
-    /// <summary>Konusu olmayan (genel) hafıza notları; yeni → eski.</summary>
+    /// <summary>Konusu olmayan (genel) hafıza notları; yeni → eski. Süresi dolan notlar dahil edilmez.</summary>
     public async Task<IReadOnlyList<MemoryNote>> GetGeneralNotesAsync(int take = 10)
     {
         var rows = await repository.QueryAsync(
@@ -102,10 +104,12 @@ public sealed class StudentMemoryService(EntityRepository repository)
             SELECT id, note_type, topic_key, note_text, source_type, source_ref, created_at
             FROM student_memory_notes
             WHERE topic_key IS NULL
+              AND (expires_at IS NULL OR datetime(expires_at) > datetime($now))
             ORDER BY id DESC
             LIMIT $take;
             """,
-            ("$take", Math.Clamp(take, 1, 200)));
+            ("$take", Math.Clamp(take, 1, 200)),
+            ("$now", Now()));
         return rows.Select(Map).ToList();
     }
 

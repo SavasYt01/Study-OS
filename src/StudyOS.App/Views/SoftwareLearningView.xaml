@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:StudyOS.App.Controls"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
              xmlns:views="clr-namespace:StudyOS.App.Views"
              Background="Transparent">
     <UserControl.Resources>
@@ -58,19 +59,16 @@
         </StackPanel>
 
         <!-- Sekme 1: Etkileşimli Laboratuvar -->
-        <Grid Grid.Row="1"
-              Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=lab}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="300" MinWidth="230" MaxWidth="360" />
-                <ColumnDefinition Width="*" MinWidth="360" />
-            </Grid.ColumnDefinitions>
+        <UniformGrid Grid.Row="1"
+                     Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='2,2,1'}"
+                     Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=lab}">
 
             <controls:SectionCard Grid.Column="0" Overline="MODÜLLER" Header="Veri yapıları ve algoritmalar"
                                   Glyph="&#xE8FD;" Margin="0,0,14,0">
                 <controls:SectionCard.HeaderActions>
                     <controls:Pill Text="{Binding CompletedSummaryLabel}"
                                    Background="{StaticResource AccentSoftBrush}"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{StaticResource AccentSecondaryBrush}"
                                    FontSize="{StaticResource FontSizeCaption}" />
                 </controls:SectionCard.HeaderActions>
                 <controls:SectionCard.InnerContent>
@@ -128,20 +126,15 @@
                                                Margin="{StaticResource SpacingRight8}" />
                                 <controls:Pill Text="{Binding StepCounterLabel}"
                                                Background="{StaticResource AccentSoftBrush}"
-                                               Foreground="{StaticResource AccentBrush}"
+                                               Foreground="{StaticResource AccentSecondaryBrush}"
                                                FontSize="{StaticResource FontSizeCaption}" />
                             </StackPanel>
                         </controls:SectionCard.HeaderActions>
                         <controls:SectionCard.InnerContent>
                             <StackPanel>
                                 <!-- Veri girişi & hız -->
-                                <Grid Margin="{StaticResource SpacingBottom8}">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="2*" />
-                                        <ColumnDefinition Width="90" />
-                                        <ColumnDefinition Width="110" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                                <UniformGrid Margin="{StaticResource SpacingBottom8}"
+                                             Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='4,2,1'}">
                                     <StackPanel Grid.Column="0" Margin="0,0,8,0">
                                         <TextBlock Text="DİZİ / VERİ GİRİŞİ" Style="{StaticResource FieldLabelStyle}" />
                                         <TextBox Text="{Binding CustomInputText, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
@@ -164,12 +157,14 @@
                                             Command="{Binding ApplyCustomInputCommand}"
                                             Style="{StaticResource SecondaryActionButtonStyle}" Padding="10,7"
                                             VerticalAlignment="Bottom" />
-                                </Grid>
+                                </UniformGrid>
 
                                 <!-- Adım Görselleştirme Alanı -->
                                 <Border Style="{StaticResource SlotBorderStyle}" Padding="14" MinHeight="175"
                                         Margin="{StaticResource SpacingBottom8}">
-                                    <ItemsControl ItemsSource="{Binding VisualCells}" HorizontalAlignment="Center"
+                                    <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding VisualCells}" HorizontalAlignment="Left"
                                                   VerticalAlignment="Bottom">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
@@ -217,6 +212,7 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    </ScrollViewer>
                                 </Border>
 
                                 <!-- Oynatma Kontrolleri -->
@@ -344,22 +340,19 @@
                     </controls:SectionCard>
                 </StackPanel>
             </ScrollViewer>
-        </Grid>
+        </UniformGrid>
 
         <!-- Sekme 2: Proje Laboratuvarı -->
-        <Grid Grid.Row="1"
-              Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=projects}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320" MinWidth="260" MaxWidth="400" />
-                <ColumnDefinition Width="*" MinWidth="400" />
-            </Grid.ColumnDefinitions>
+        <UniformGrid Grid.Row="1"
+                     Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='2,2,1'}"
+                     Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=projects}">
 
             <controls:SectionCard Grid.Column="0" Overline="PROJELER" Header="Yazılım projeleri"
                                   Glyph="&#xE9D5;" Margin="0,0,14,0">
                 <controls:SectionCard.HeaderActions>
                     <controls:Pill Text="{Binding ProjectSummaryLabel}"
                                    Background="{StaticResource AccentSoftBrush}"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{StaticResource AccentSecondaryBrush}"
                                    FontSize="{StaticResource FontSizeCaption}" />
                 </controls:SectionCard.HeaderActions>
                 <controls:SectionCard.InnerContent>
@@ -419,7 +412,7 @@
                         <controls:SectionCard.HeaderActions>
                             <controls:Pill Text="{Binding RouteProgressLabel}"
                                            Background="{StaticResource AccentSoftBrush}"
-                                           Foreground="{StaticResource AccentBrush}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
                                            FontSize="{StaticResource FontSizeCaption}" />
                         </controls:SectionCard.HeaderActions>
                         <controls:SectionCard.InnerContent>
@@ -626,7 +619,7 @@
                     </controls:SectionCard>
                 </StackPanel>
             </ScrollViewer>
-        </Grid>
+        </UniformGrid>
 
         <!-- Sekme 3: Mevcut C# Öğrenme Adımları -->
         <Grid Grid.Row="1"

@@ -40,9 +40,10 @@ public static class TeachingAnswerEvaluator
 
         var normalizedAnswer = Normalize(answer);
         var normalizedExpected = Normalize(expected);
-        var isCorrect = normalizedAnswer == normalizedExpected ||
-                        (normalizedExpected.Length >= 2 && normalizedAnswer.Contains(normalizedExpected, StringComparison.Ordinal)) ||
-                        (normalizedAnswer.Length >= 2 && normalizedExpected.Contains(normalizedAnswer, StringComparison.Ordinal));
+        // Alt-dize eşleşmesi eksik/yanlış cevapları doğru sayabiliyor
+        // (142/42, maliye/ali, ca/cat). Yalnız normalize tam eşleşme veya
+        // iki metin de sayısalsa aynı sayı kabul edilir.
+        var isCorrect = normalizedAnswer == normalizedExpected || AreNumericallyEqual(normalizedAnswer, normalizedExpected);
 
         if (isCorrect)
         {
@@ -99,6 +100,21 @@ public static class TeachingAnswerEvaluator
         var collapsed = Whitespace.Replace(lowered, " ");
         return TrailingPunctuation.Replace(collapsed, "");
     }
+
+    private static bool AreNumericallyEqual(string answer, string expected)
+    {
+        if (!TryParseNumber(answer, out var answerNumber) ||
+            !TryParseNumber(expected, out var expectedNumber))
+        {
+            return false;
+        }
+        return answerNumber.Equals(expectedNumber);
+    }
+
+    private static bool TryParseNumber(string value, out double number) =>
+        (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) ||
+         double.TryParse(value, NumberStyles.Float, new CultureInfo("tr-TR"), out number)) &&
+        double.IsFinite(number);
 
     private static string ClassifyMistake(string answer, string expected)
     {

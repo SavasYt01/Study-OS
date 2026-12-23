@@ -619,6 +619,10 @@ public sealed partial class CourseCenterViewModel : ObservableObject
 
     public bool HasDiscoverVideos => DiscoverVideos.Count > 0;
     public bool HasWikiResults => WikiResults.Count > 0;
+    public bool HasDiscoverMessage => !string.IsNullOrWhiteSpace(DiscoverMessage);
+
+    partial void OnDiscoverMessageChanged(string value) =>
+        OnPropertyChanged(nameof(HasDiscoverMessage));
 
     partial void OnDiscoverVideosChanged(IReadOnlyList<YouTubeVideo> value) =>
         OnPropertyChanged(nameof(HasDiscoverVideos));

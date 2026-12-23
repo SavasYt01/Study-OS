@@ -58,7 +58,9 @@ public sealed class ExportService(EntityRepository entities)
     {
         directory = await ResolveDirectoryAsync(directory);
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, $"yanlis_defteri_{DateTime.Now:yyyyMMdd_HHmm}.csv");
+        // Aynı dakikadaki iki dışa aktarma birbirinin üzerine yazmasın.
+        var path = Path.Combine(directory,
+            $"yanlis_defteri_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.csv");
 
         var rows = await entities.QueryAsync(
             """
@@ -109,7 +111,10 @@ public sealed class ExportService(EntityRepository entities)
     {
         directory = await ResolveDirectoryAsync(directory);
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, $"haftalik_plan_{StudyPlanService.WeekKey(weekStart)}.md");
+        // Aynı hafta için ikinci dışa aktarma önceki dosyayı ezmesin:
+        // dosya adına zaman damgası + GUID eklenir (yanlış defteri ile aynı kural).
+        var path = Path.Combine(directory,
+            $"haftalik_plan_{StudyPlanService.WeekKey(weekStart)}_{DateTime.Now:yyyyMMdd_HHmmss_fff}_{Guid.NewGuid():N}.md");
 
         var sb = new StringBuilder();
         sb.AppendLine($"# Haftalık Plan — {weekStart:dd.MM.yyyy} – {weekStart.AddDays(6):dd.MM.yyyy}");
@@ -136,6 +141,19 @@ public sealed class ExportService(EntityRepository entities)
     private static string Csv(string? value)
     {
         value ??= "";
+        // Excel/CSV açılışında formül olarak çalıştırılabilecek ön ekleri
+        // apostrof ile nötralize et; kullanıcı metni korunur. Boşluk/sekme
+        // DIŞINDA CR/LF de atlanır: "\\r\\n=2+2" gibi satır başıyla gelen
+        // formül yükleri de nötralize edilir.
+        var firstSignificant = 0;
+        while (firstSignificant < value.Length && value[firstSignificant] is ' ' or '\t' or '\r' or '\n')
+        {
+            firstSignificant++;
+        }
+        if (firstSignificant < value.Length && value[firstSignificant] is '=' or '+' or '-' or '@')
+        {
+            value = "'" + value;
+        }
         var needsQuotes = value.Contains(';') || value.Contains('"') || value.Contains('\n') || value.Contains('\r');
         return needsQuotes ? $"\"{value.Replace("\"", "\"\"")}\"" : value;
     }

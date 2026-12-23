@@ -157,6 +157,49 @@ public sealed class AnalyticsSmartSummaryTests : IDisposable
         Assert.DoesNotContain(analytics.Notes, n => n.Contains("Zorlandığın konu"));
     }
 
+    [Fact]
+    public async Task Analytics_WeekSummary_KeepsRealCountersWithoutPlanBlocks()
+    {
+        await DatabaseInitializer.InitializeAsync(_temp.DatabasePath, _temp.BackupDirectory);
+        var repo = new EntityRepository(_temp.Context);
+        var questionId = await SeedQuestionAsync(repo);
+        var weekStart = PlannerService.StartOfWeek(DateOnly.FromDateTime(DateTime.Today));
+        var weekKey = weekStart.ToString("yyyy-MM-dd");
+        var previousWeekKey = weekStart.AddDays(-7).ToString("yyyy-MM-dd");
+
+        await repo.InsertAsync("question_attempts", new Dictionary<string, object?>
+        {
+            ["question_id"] = questionId, ["chosen_option"] = "A", ["is_correct"] = 1,
+            ["attempted_at"] = $"{weekKey} 10:00:00"
+        });
+        await repo.InsertAsync("question_attempts", new Dictionary<string, object?>
+        {
+            ["question_id"] = questionId, ["chosen_option"] = "B", ["is_correct"] = 0,
+            ["attempted_at"] = $"{weekKey} 11:00:00"
+        });
+        await repo.InsertAsync("question_attempts", new Dictionary<string, object?>
+        {
+            ["question_id"] = questionId, ["chosen_option"] = "A", ["is_correct"] = 1,
+            ["attempted_at"] = $"{previousWeekKey} 10:00:00"
+        });
+        await repo.InsertAsync("exam_results", new Dictionary<string, object?>
+        {
+            ["exam_name"] = "Haftalık deneme", ["exam_type"] = "tyt",
+            ["exam_date"] = weekKey, ["correct_count"] = 10,
+            ["wrong_count"] = 2, ["blank_count"] = 1, ["net_score"] = 9.5
+        });
+
+        var analytics = new AnalyticsViewModel(repo, new EducationContentService(repo));
+        await analytics.LoadAsync();
+
+        Assert.Null(analytics.ErrorMessage);
+        Assert.Contains("• Plan bloğu: bu hafta yok", analytics.WeekSummaryLines);
+        Assert.Contains("• Soru denemesi: 2", analytics.WeekSummaryLines);
+        Assert.Contains("• Deneme: 1", analytics.WeekSummaryLines);
+        Assert.Contains("• Bu hafta doğruluk: 1/2 (%50)", analytics.WeekSummaryLines);
+        Assert.DoesNotContain(analytics.WeekSummaryLines, line => line.Contains("3", StringComparison.Ordinal));
+    }
+
     // ------------------------------------------------------------ yardımcılar
 
     private static async Task<long> SeedQuestionAsync(EntityRepository repo)

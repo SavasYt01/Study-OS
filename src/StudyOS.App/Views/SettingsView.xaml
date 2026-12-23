@@ -128,6 +128,10 @@
                         </Grid>
                         <TextBlock Text="{Binding GeminiKeyStatus}" FontSize="{StaticResource FontSizeLabel}"
                                    Foreground="{StaticResource TextMutedBrush}" TextWrapping="Wrap" />
+                        <CheckBox Content="Gemini için ayrı gizlilik onayı (ücretsiz katmanda girdi verileri ürün geliştirmede kullanılabilir; onaysız Gemini API anahtarı/provider/test bağlantısı etkinleştirilemez)"
+                                  IsChecked="{Binding GeminiPrivacyConsent}"
+                                  AutomationProperties.AutomationId="GeminiPrivacyConsentCheck"
+                                  Margin="{StaticResource SpacingTop4}" />
                         <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}">
                             <TextBlock Text="İkinci sağlayıcı:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"
                                        Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,8,0" />
@@ -215,7 +219,7 @@
                                        Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         </Border>
                         <controls:Pill Text="{Binding AppVersion, StringFormat=Study OS sürümü: {0}}"
-                                       Background="{StaticResource AccentSoftBrush}" Foreground="{StaticResource AccentBrush}"
+                                       Background="{StaticResource AccentSoftBrush}" Foreground="{StaticResource AccentSecondaryBrush}"
                                        FontSize="{StaticResource FontSizeCaption}" Margin="0,6,0,0" />
                         <TextBlock Text="Kişisel veriler bu cihazda saklanır. Uygulama içi öneriler çevrimdışı üretilir; dış kaynak bağlantıları yalnızca tarayıcıda açılır."
                                    FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,10,0,0" />

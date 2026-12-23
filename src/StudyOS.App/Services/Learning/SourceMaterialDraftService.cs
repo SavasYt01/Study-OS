@@ -296,8 +296,11 @@ public sealed class SourceMaterialDraftService
             var user = BuildAiUserPrompt(request, sourceText);
             var answer = await _aiManager.AskChatAsync(
                 preferredProvider, system, [ChatTurn.User(user)], context, cancellationToken);
+            // Bug 2: offline_fallback YALNIZCA gerçek offline durumda (ProviderKind=offline)
+            // veya boş yanıt olduğunda üretilir. Başarılı cloud failover sonrası
+            // FallbackReason dolu olsa bile geçerli AI taslağı atılmaz.
             if (answer.ProviderKind == OfflineTutorProvider.KindName ||
-                !string.IsNullOrWhiteSpace(answer.FallbackReason) || string.IsNullOrWhiteSpace(answer.Answer))
+                string.IsNullOrWhiteSpace(answer.Answer))
             {
                 return Package(kind, request, material, deterministicBody, ruleQuestions, license,
                     security, OfflineTutorProvider.KindName, answer.Model, "offline_fallback",

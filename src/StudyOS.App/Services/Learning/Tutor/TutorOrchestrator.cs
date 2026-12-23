@@ -45,10 +45,19 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         if (string.IsNullOrWhiteSpace(request.UserMessage))
             throw new ArgumentException("Soru metni boş olamaz.", nameof(request));
 
-        var session = request.SessionId is long existing
-            ? await GetSessionAsync(existing)
-              ?? await GetOrCreateActiveSessionAsync(request.TopicKey, request.Mode, request.PreferredProvider)
-            : await GetOrCreateActiveSessionAsync(request.TopicKey, request.Mode, request.PreferredProvider);
+        // P4-01 genişletmesi: kullanıcı açık bir oturum ID'si verse bile, oturumun
+        // konu ve modu isteğin konu/modu ile eşleşmeli; aksi halde eski konu
+        // turları yeni konuya karışmasın diye yeni oturum açılır.
+        TutorChatSession? session = null;
+        if (request.SessionId is long existing)
+        {
+            var stored = await GetSessionAsync(existing);
+            if (stored is { Status: "active" } && SessionMatches(stored, request.TopicKey, request.Mode))
+            {
+                session = stored;
+            }
+        }
+        session ??= await GetOrCreateActiveSessionAsync(request.TopicKey, request.Mode, request.PreferredProvider);
 
         var recent = await GetRecentTurnsAsync(session.Id, TutorContextBuilder.MaxRecentTurns);
         var contextText = await BuildContextTextAsync(request.TopicKey, request.ActiveStep, request.Student, recent, request.Mode);
@@ -76,7 +85,10 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             $"ai-chat:{session.Id}:{turnIndex}", "ai", "ai_answer", request.TopicKey,
             Detail: answer.ProviderKind));
 
-        var summary = BuildSummary(request.TopicKey, request.Student, recent.Count, contextText.Length, answer.ProviderKind);
+        var topicTitle = string.IsNullOrWhiteSpace(request.TopicKey)
+            ? null
+            : (await _content.GetTopicAsync(request.TopicKey))?.Title;
+        var summary = BuildSummary(topicTitle, request.Student, recent.Count, contextText.Length, answer.ProviderKind);
 
         return new TutorResponse(
             text,
@@ -497,6 +509,15 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         return rows.Count == 0 ? null : MapSession(rows[0]);
     }
 
+    /// <summary>Oturumun konu + modu, isteğin konu/modu ile eşleşiyor mu?</summary>
+    private static bool SessionMatches(TutorChatSession session, string? topicKey, string mode)
+    {
+        var topic = string.IsNullOrWhiteSpace(topicKey) ? null : topicKey;
+        var storedMode = mode == TutorRequest.ModeReview ? "review" : "chat";
+        return string.Equals(session.TopicKey, topic, StringComparison.Ordinal)
+               && string.Equals(session.Mode, storedMode, StringComparison.Ordinal);
+    }
+
     private async Task<int> NextTurnIndexAsync(long sessionId)
     {
         var rows = await _repository.QueryAsync(
@@ -518,11 +539,16 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         parts.Add(TutorContextBuilder.BuildStudentLine(student));
         if (providerKind is not null)
         {
+            // Groq/Gemini bulut LLM'lerini "çevrimdışı kural tabanlı" diye
+            // etiketleme; bilinmeyen sağlayıcılar da offline gibi gösterilmesin.
             parts.Add(providerKind switch
             {
-                "ollama" => "yanıt: yerel LLM",
-                "external" => "yanıt: harici LLM",
-                _ => "yanıt: çevrimdışı kural tabanlı (LLM değil)"
+                OfflineTutorProvider.KindName => "yanıt: çevrimdışı kural tabanlı (LLM değil)",
+                OllamaTutorProvider.KindName => "yanıt: yerel LLM (Ollama)",
+                ExternalTutorProvider.KindName => "yanıt: harici LLM",
+                GroqTutorProvider.KindName => "yanıt: Groq bulut LLM",
+                GeminiTutorProvider.KindName => "yanıt: Gemini bulut LLM",
+                _ => $"yanıt: {providerKind} sağlayıcı"
             });
         }
         return string.Join(" · ", parts);

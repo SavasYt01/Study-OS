@@ -53,7 +53,7 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <controls:Pill Text="{Binding ItemCountLabel}"
                                        Background="{StaticResource AccentSoftBrush}"
-                                       Foreground="{StaticResource AccentBrush}"
+                                       Foreground="{StaticResource AccentSecondaryBrush}"
                                        FontSize="{StaticResource FontSizeCaption}"
                                        Margin="{StaticResource SpacingRight8}" />
                         <controls:Pill Text="{Binding SelectedCountLabel}"
@@ -189,11 +189,8 @@
             </controls:SectionCard>
         </StackPanel>
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="360" MinWidth="260" MaxWidth="460" />
-                <ColumnDefinition Width="*" MinWidth="360" />
-            </Grid.ColumnDefinitions>
+        <UniformGrid Grid.Row="1"
+                     Columns="{Binding Source={x:Static services:LayoutState.Current}, Path=Breakpoint, Converter={StaticResource BreakpointColumns}, ConverterParameter='2,2,1'}">
 
             <!-- Sol: konu grupları + soru listesi -->
             <controls:SectionCard Grid.Column="0" Overline="SORU LİSTESİ" Header="Kayıtlı sorular"
@@ -267,7 +264,7 @@
                                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                                                     <controls:Pill Text="Soru görseli"
                                                                    Background="{StaticResource AccentSoftBrush}"
-                                                                   Foreground="{StaticResource AccentBrush}"
+                                                                   Foreground="{StaticResource AccentSecondaryBrush}"
                                                                    FontSize="{StaticResource FontSizeCaption}"
                                                                    Margin="0,0,6,0"
                                                                    Visibility="{Binding HasQuestionImage, Converter={StaticResource BoolToVisibility}}" />
@@ -528,6 +525,6 @@
                     </controls:SectionCard>
                 </StackPanel>
             </ScrollViewer>
-        </Grid>
+        </UniformGrid>
     </Grid>
 </UserControl>

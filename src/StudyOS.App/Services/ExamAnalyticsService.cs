@@ -210,24 +210,51 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
             .ToList();
     }
 
-    /// <summary>Deneme + ders kırılımı kaydı. Kırılım opsiyoneldir; toplam net kırılım varsa
-    /// kırılımdan, yoksa verilen değerden yazılır. Ders kırılımı girildiyse net tutarlılığı
-    /// korunur: toplam satırı kırılım ortalamasıyla değil, kırılım netlerinin toplamıyla değil,
-    /// kullanıcının girdiği toplamla yazılır (kırılım bilgilendirme amaçlı).</summary>
+    /// <summary>Deneme + ders kırılımı kaydı. Kırılım varsa toplam sayılar ve net,
+    /// ders satırlarının toplamından türetilir. Arayüzün 0/boş toplam alanları
+    /// "kırılımdan türet" anlamına gelir; sıfırdan farklı toplam girilirse kırılımla
+    /// tam olarak eşleşmek zorundadır, aksi halde açık argüman hatası verilir.</summary>
     public async Task<long> AddExamAsync(
         string examName, string examType, DateOnly examDate,
         double correct, double wrong, double blank,
         IReadOnlyList<ExamSubjectInput>? subjectInputs)
     {
+        if (!IsValidCount(correct) || !IsValidCount(wrong) || !IsValidCount(blank))
+            throw new ArgumentOutOfRangeException(nameof(correct), "Deneme sayıları 0 veya daha büyük sonlu değerler olmalı.");
+        if (subjectInputs is not null && subjectInputs.Any(subject =>
+                !IsValidCount(subject.Correct) || !IsValidCount(subject.Wrong) || !IsValidCount(subject.Blank)))
+            throw new ArgumentOutOfRangeException(nameof(subjectInputs), "Ders kırılımı sayıları 0 veya daha büyük sonlu değerler olmalı.");
+
         var name = string.IsNullOrWhiteSpace(examName) ? "Deneme" : examName.Trim();
         var type = examType?.Trim().ToLowerInvariant() == "ayt" ? "ayt" : "tyt";
         var validSubjects = subjectInputs?
             .Where(subject => !string.IsNullOrWhiteSpace(subject.SubjectName))
             .ToList() ?? [];
         var hasSubjects = validSubjects.Count > 0;
-        var net = hasSubjects
-            ? validSubjects.Sum(s => s.Net)
-            : correct - wrong / 4.0;
+        var subjectCorrect = validSubjects.Sum(s => s.Correct);
+        var subjectWrong = validSubjects.Sum(s => s.Wrong);
+        var subjectBlank = validSubjects.Sum(s => s.Blank);
+        if (hasSubjects && (!IsValidCount(subjectCorrect) || !IsValidCount(subjectWrong) || !IsValidCount(subjectBlank)))
+        {
+            throw new ArgumentOutOfRangeException(nameof(subjectInputs), "Ders kırılımı toplamları sonlu değerler olmalı.");
+        }
+
+        // UI kırılım satırlarını 0 toplam alanlarıyla kullanır; bunu açık bir
+        // türetme durumu sayıyoruz. Çağırıcı sıfırdan farklı toplam verirse
+        // sessizce üzerine yazmak yerine tutarlılık kontrolü yapılır.
+        var totalsUnspecified = correct == 0 && wrong == 0 && blank == 0;
+        if (hasSubjects && !totalsUnspecified &&
+            (!SameCount(correct, subjectCorrect) || !SameCount(wrong, subjectWrong) || !SameCount(blank, subjectBlank)))
+        {
+            throw new ArgumentException(
+                "Deneme toplamları, ders kırılımının doğru/yanlış/boş toplamlarıyla eşleşmeli.",
+                nameof(subjectInputs));
+        }
+
+        var effectiveCorrect = hasSubjects ? subjectCorrect : correct;
+        var effectiveWrong = hasSubjects ? subjectWrong : wrong;
+        var effectiveBlank = hasSubjects ? subjectBlank : blank;
+        var net = effectiveCorrect - effectiveWrong / 4.0;
 
         // Deneme + ders kırılımı tek transaction'da yazılır; kırılım yarıda kalırsa
         // kırılımsız deneme kaydı kalmaz.
@@ -238,9 +265,9 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
                 ["exam_name"] = name,
                 ["exam_type"] = type,
                 ["exam_date"] = examDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["correct_count"] = hasSubjects ? validSubjects.Sum(s => s.Correct) : correct,
-                ["wrong_count"] = hasSubjects ? validSubjects.Sum(s => s.Wrong) : wrong,
-                ["blank_count"] = hasSubjects ? validSubjects.Sum(s => s.Blank) : blank,
+                ["correct_count"] = effectiveCorrect,
+                ["wrong_count"] = effectiveWrong,
+                ["blank_count"] = effectiveBlank,
                 ["net_score"] = net,
             });
 
@@ -321,6 +348,10 @@ public sealed class ExamAnalyticsService(EntityRepository repository)
     }
 
     public async Task DeleteGoalAsync(long id) => await repository.DeleteAsync("weekly_goals", id);
+
+    private static bool IsValidCount(double value) => double.IsFinite(value) && value >= 0;
+
+    private static bool SameCount(double left, double right) => Math.Abs(left - right) < 0.000001;
 
     private static WeeklyGoalRow MapGoal(EntityRow row)
     {

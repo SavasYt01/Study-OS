@@ -15,6 +15,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
+        <StackPanel Grid.Row="0">
         <controls:PageHeader Overline="GELİŞİM ANALİZİ"
                              Title="Analiz, akademik koç, YKS ve materyal"
                              Subtitle="Çalışma süresi tek başına başarı değildir. Koç, gerçek kayıtlardan sonraki adımı önerir."
@@ -26,7 +27,7 @@
             </controls:PageHeader.Actions>
         </controls:PageHeader>
 
-        <controls:Toolbar Label="Gelişim analizi sekmeleri" Grid.Row="0" Margin="0,0,0,12">
+        <controls:Toolbar Label="Gelişim analizi sekmeleri" Margin="0,0,0,12">
             <controls:Toolbar.InnerContent>
                 <WrapPanel Orientation="Horizontal">
                     <Button Content="Analiz"
@@ -56,6 +57,7 @@
                 </WrapPanel>
             </controls:Toolbar.InnerContent>
         </controls:Toolbar>
+        </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Visibility="{Binding IsAnalysisTab, Converter={StaticResource BoolToVisibility}}">
@@ -247,39 +249,47 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Margin="0,8,0,0">
-                            <Grid Margin="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-                                <ComboBox SelectedValue="{Binding TargetExamType}" SelectedValuePath="Tag" Width="90" Margin="{StaticResource SpacingRight8}"
-                                          AutomationProperties.AutomationId="ExamTargetType">
-                                    <ComboBoxItem Content="TYT" Tag="tyt" IsSelected="True" />
-                                    <ComboBoxItem Content="AYT" Tag="ayt" />
-                                </ComboBox>
-                                <TextBox Text="{Binding TargetYearText, UpdateSourceTrigger=PropertyChanged}" Width="80"
-                                         Tag="Yıl"
-                                         AutomationProperties.AutomationId="ExamTargetYear" Margin="{StaticResource SpacingRight8}" />
-                                <TextBox Text="{Binding TargetDateText, UpdateSourceTrigger=PropertyChanged}" Width="100"
-                                         Tag="Tarih (gg.aa.yyyy)"
-                                         AutomationProperties.AutomationId="ExamTargetDate" Margin="{StaticResource SpacingRight8}" />
-                                <TextBox Text="{Binding TargetNetText, UpdateSourceTrigger=PropertyChanged}" Width="80"
-                                         Tag="Hedef net"
-                                         AutomationProperties.AutomationId="ExamTargetNet" Margin="{StaticResource SpacingRight8}" />
-                                <TextBox Text="{Binding TargetDepartment, UpdateSourceTrigger=PropertyChanged}" Width="140"
-                                         Tag="Hedef bölüm"
-                                         AutomationProperties.AutomationId="ExamTargetDepartment" Margin="{StaticResource SpacingRight8}" />
-                                <TextBox Text="{Binding TargetUniversity, UpdateSourceTrigger=PropertyChanged}" Width="140"
-                                         Tag="Hedef üniversite"
-                                         AutomationProperties.AutomationId="ExamTargetUniversity" Margin="{StaticResource SpacingRight8}" />
-                                <Button Content="Hedef ekle" Style="{StaticResource SecondaryActionButtonStyle}"
-                                        Command="{Binding SaveTargetCommand}"
-                                        AutomationProperties.AutomationId="ExamTargetSave" />
+                        <WrapPanel Margin="0,8,0,0">
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="SINAV" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox SelectedValue="{Binding TargetExamType}" SelectedValuePath="Tag" Width="90"
+                                          AutomationProperties.AutomationId="ExamTargetType"
+                                          AutomationProperties.Name="Hedef sınav" />
                             </StackPanel>
-                        </Grid>
-                        </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="YIL" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding TargetYearText, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                                         AutomationProperties.AutomationId="ExamTargetYear"
+                                         AutomationProperties.Name="Hedef yıl" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="TARİH (GG.AA.YYYY)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding TargetDateText, UpdateSourceTrigger=PropertyChanged}" Width="110"
+                                         AutomationProperties.AutomationId="ExamTargetDate"
+                                         AutomationProperties.Name="Hedef tarih" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="HEDEF NET" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding TargetNetText, UpdateSourceTrigger=PropertyChanged}" Width="80"
+                                         AutomationProperties.AutomationId="ExamTargetNet"
+                                         AutomationProperties.Name="Hedef net" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="HEDEF BÖLÜM" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding TargetDepartment, UpdateSourceTrigger=PropertyChanged}" Width="160"
+                                         AutomationProperties.AutomationId="ExamTargetDepartment"
+                                         AutomationProperties.Name="Hedef bölüm" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="HEDEF ÜNİVERSİTE" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding TargetUniversity, UpdateSourceTrigger=PropertyChanged}" Width="160"
+                                         AutomationProperties.AutomationId="ExamTargetUniversity"
+                                         AutomationProperties.Name="Hedef üniversite" />
+                            </StackPanel>
+                            <Button Content="Hedef ekle" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Command="{Binding SaveTargetCommand}" VerticalAlignment="Bottom"
+                                    AutomationProperties.AutomationId="ExamTargetSave" />
+                        </WrapPanel>
                     
 </StackPanel></controls:SectionCard.InnerContent>
                 </controls:SectionCard>
@@ -347,26 +357,51 @@
                     <controls:SectionCard.InnerContent>
 <StackPanel>
                         <WrapPanel Margin="{StaticResource SpacingBottom8}">
-                            <TextBox Text="{Binding NewExamName, UpdateSourceTrigger=PropertyChanged}" Width="160" Tag="Deneme adı"
-                                     AutomationProperties.AutomationId="ExamNameInput" Margin="{StaticResource SpacingRight8}" />
-                            <ComboBox SelectedValue="{Binding NewExamType}" SelectedValuePath="Tag" Width="90" Margin="{StaticResource SpacingRight8}">
-                                <ComboBoxItem Content="TYT" Tag="tyt" IsSelected="True" />
-                                <ComboBoxItem Content="AYT" Tag="ayt" />
-                            </ComboBox>
-                            <TextBox Text="{Binding NewExamDate, UpdateSourceTrigger=PropertyChanged}" Width="110" Tag="Tarih (gg.aa.yyyy)"
-                                     AutomationProperties.AutomationId="ExamDateInput" Margin="{StaticResource SpacingRight8}" />
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="DENEME ADI" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewExamName, UpdateSourceTrigger=PropertyChanged}" Width="180"
+                                         AutomationProperties.AutomationId="ExamNameInput"
+                                         AutomationProperties.Name="Deneme adı" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="SINAV" Style="{StaticResource FieldLabelStyle}" />
+                                <ComboBox SelectedValue="{Binding NewExamType}" SelectedValuePath="Tag" Width="90"
+                                          AutomationProperties.Name="Deneme sınavı">
+                                    <ComboBoxItem Content="TYT" Tag="tyt" IsSelected="True" />
+                                    <ComboBoxItem Content="AYT" Tag="ayt" />
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="TARİH (GG.AA.YYYY)" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewExamDate, UpdateSourceTrigger=PropertyChanged}" Width="120"
+                                         AutomationProperties.AutomationId="ExamDateInput"
+                                         AutomationProperties.Name="Deneme tarihi" />
+                            </StackPanel>
                             <Button Content="Ders satırı ekle" Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Command="{Binding AddSubjectRowCommand}" AutomationProperties.AutomationId="ExamAddSubject" />
+                                    Command="{Binding AddSubjectRowCommand}" VerticalAlignment="Bottom"
+                                    AutomationProperties.AutomationId="ExamAddSubject" />
                         </WrapPanel>
                         <WrapPanel Margin="{StaticResource SpacingBottom8}">
-                            <TextBox Text="{Binding NewSubjectName, UpdateSourceTrigger=PropertyChanged}" Width="130" Tag="Ders"
-                                     Margin="{StaticResource SpacingRight8}" />
-                            <TextBox Text="{Binding NewSubjectCorrect, UpdateSourceTrigger=PropertyChanged}" Width="70" Tag="Doğru"
-                                     Margin="{StaticResource SpacingRight8}" />
-                            <TextBox Text="{Binding NewSubjectWrong, UpdateSourceTrigger=PropertyChanged}" Width="70" Tag="Yanlış"
-                                     Margin="{StaticResource SpacingRight8}" />
-                            <TextBox Text="{Binding NewSubjectBlank, UpdateSourceTrigger=PropertyChanged}" Width="70" Tag="Boş"
-                                     Margin="{StaticResource SpacingRight8}" />
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="DERS" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewSubjectName, UpdateSourceTrigger=PropertyChanged}" Width="150"
+                                         AutomationProperties.Name="Deneme ders adı" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="DOĞRU" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewSubjectCorrect, UpdateSourceTrigger=PropertyChanged}" Width="70"
+                                         AutomationProperties.Name="Deneme ders doğru" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="YANLIŞ" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewSubjectWrong, UpdateSourceTrigger=PropertyChanged}" Width="70"
+                                         AutomationProperties.Name="Deneme ders yanlış" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="BOŞ" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewSubjectBlank, UpdateSourceTrigger=PropertyChanged}" Width="70"
+                                         AutomationProperties.Name="Deneme ders boş" />
+                            </StackPanel>
                         </WrapPanel>
                         <ItemsControl ItemsSource="{Binding NewExamSubjects}" Margin="{StaticResource SpacingBottom8}">
                             <ItemsControl.ItemTemplate>
@@ -422,14 +457,23 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <WrapPanel>
-                            <TextBox Text="{Binding NewGoalTitle, UpdateSourceTrigger=PropertyChanged}" Width="200" Tag="Hedef başlığı"
-                                     Margin="{StaticResource SpacingRight8}" />
-                            <TextBox Text="{Binding NewGoalMinutes, UpdateSourceTrigger=PropertyChanged}" Width="90" Tag="Dakika"
-                                     Margin="{StaticResource SpacingRight8}" />
-                            <TextBox Text="{Binding NewGoalCount, UpdateSourceTrigger=PropertyChanged}" Width="90" Tag="Görev sayısı"
-                                     Margin="{StaticResource SpacingRight8}" />
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="HEDEF BAŞLIĞI" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewGoalTitle, UpdateSourceTrigger=PropertyChanged}" Width="200"
+                                         AutomationProperties.Name="Haftalık hedef başlığı" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="DAKİKA" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewGoalMinutes, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                                         AutomationProperties.Name="Haftalık hedef dakika" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="GÖREV SAYISI" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding NewGoalCount, UpdateSourceTrigger=PropertyChanged}" Width="90"
+                                         AutomationProperties.Name="Haftalık hedef görev sayısı" />
+                            </StackPanel>
                             <Button Content="Hedef ekle" Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Command="{Binding SaveGoalCommand}" />
+                                    Command="{Binding SaveGoalCommand}" VerticalAlignment="Bottom" />
                         </WrapPanel>
                     
 </StackPanel></controls:SectionCard.InnerContent>
@@ -453,24 +497,32 @@
                     <controls:SectionCard.InnerContent>
 <StackPanel>
                         <WrapPanel Margin="{StaticResource SpacingBottom8}">
-                            <TextBox Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}" Width="220" Tag="Materyal başlığı"
-                                     Margin="{StaticResource SpacingRight8}" />
+                            <StackPanel Margin="0,0,8,8">
+                                <TextBlock Text="MATERYAL BAŞLIĞI" Style="{StaticResource FieldLabelStyle}" />
+                                <TextBox Text="{Binding MaterialTitle, UpdateSourceTrigger=PropertyChanged}" Width="220"
+                                         AutomationProperties.Name="Materyal başlığı" />
+                            </StackPanel>
                             <Button Content="TXT/MD dosyası yükle" Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Command="{Binding LoadFileCommand}" Margin="{StaticResource SpacingRight8}" />
+                                    Command="{Binding LoadFileCommand}" Margin="{StaticResource SpacingRight8}"
+                                    VerticalAlignment="Bottom" />
                             <Button Content="İçerik üret" Style="{StaticResource SecondaryActionButtonStyle}"
-                                    Command="{Binding GenerateCommand}" AutomationProperties.AutomationId="MaterialGenerate" />
+                                    Command="{Binding GenerateCommand}" AutomationProperties.AutomationId="MaterialGenerate"
+                                    VerticalAlignment="Bottom" />
                             <Button Content="İçeriği taslak olarak kaydet" Style="{StaticResource SecondaryActionButtonStyle}"
                                     Command="{Binding SaveDraftCommand}"
                                     Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}"
-                                    Margin="{StaticResource SpacingRight8}" />
+                                    Margin="{StaticResource SpacingRight8}" VerticalAlignment="Bottom" />
                         </WrapPanel>
                         <TextBlock Text="{Binding LimitsNotice}" FontSize="{StaticResource FontSizeSmall}"
                                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="{StaticResource SpacingBottom8}"
                                    Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="ÇALIŞMA METNİ" Style="{StaticResource FieldLabelStyle}" />
                         <TextBox Text="{Binding MaterialText, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140" MaxHeight="320"
-                                 VerticalScrollBarVisibility="Auto" Tag="Metni buraya yapıştır…"
+                                 VerticalScrollBarVisibility="Auto"
+                                 ToolTip="Metni buraya yapıştır veya TXT/MD dosyası yükle"
+                                 AutomationProperties.Name="Çalışma metni"
                                  AutomationProperties.AutomationId="MaterialTextInput" />
                     
 </StackPanel></controls:SectionCard.InnerContent>
@@ -575,19 +627,27 @@
                                         Margin="{StaticResource SpacingRight8}" />
                             </WrapPanel>
                             <WrapPanel Margin="{StaticResource SpacingBottom8}">
-                                <ComboBox Width="220" Margin="{StaticResource SpacingRight8}"
-                                          ItemsSource="{Binding DraftTracks}"
-                                          SelectedItem="{Binding SelectedDraftTrack}"
-                                          DisplayMemberPath="Title" Tag="İçerik merkezi dersi"
-                                          AutomationProperties.AutomationId="MaterialDraftTrack" />
-                                <ComboBox Width="220" Margin="{StaticResource SpacingRight8}"
-                                          ItemsSource="{Binding DraftTopics}"
-                                          SelectedItem="{Binding SelectedDraftTopic}"
-                                          DisplayMemberPath="Title" Tag="Bağlanacak konu (isteğe bağlı)"
-                                          AutomationProperties.AutomationId="MaterialDraftTopic" />
+                                <StackPanel Margin="0,0,8,8">
+                                    <TextBlock Text="İÇERİK MERKEZİ DERSİ" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox Width="220"
+                                              ItemsSource="{Binding DraftTracks}"
+                                              SelectedItem="{Binding SelectedDraftTrack}"
+                                              DisplayMemberPath="Title"
+                                              AutomationProperties.AutomationId="MaterialDraftTrack"
+                                              AutomationProperties.Name="İçerik merkezi dersi" />
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,8">
+                                    <TextBlock Text="BAĞLANACAK KONU (İSTEĞE BAĞLI)" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox Width="220"
+                                              ItemsSource="{Binding DraftTopics}"
+                                              SelectedItem="{Binding SelectedDraftTopic}"
+                                              DisplayMemberPath="Title"
+                                              AutomationProperties.AutomationId="MaterialDraftTopic"
+                                              AutomationProperties.Name="Bağlanacak konu" />
+                                </StackPanel>
                                 <TextBlock Text="Konu seçimi onaylanan içeriği içerik merkezi konu notuna işler."
                                            FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}"
-                                           VerticalAlignment="Center" TextWrapping="Wrap" />
+                                           VerticalAlignment="Bottom" TextWrapping="Wrap" />
                             </WrapPanel>
 
                             <controls:EmptyState Text="Henüz taslak yok. Üretilen bir çalışma setini 'İçeriği taslak olarak kaydet' ile buraya gönder."
@@ -663,6 +723,25 @@
                         </MultiBinding>
                     </controls:EmptyState.Visibility>
                 </controls:EmptyState>
+                <controls:InlineError Text="{Binding ErrorMessage}" Margin="{StaticResource SpacingBottom8}" />
+
+                <controls:SectionCard Overline="SEÇİLİ ETKİNLİK" Header="{Binding SelectedHistoryActivity.Title}"
+                                      Glyph="&#xE895;" Margin="0,0,0,14"
+                                      Visibility="{Binding HasSelectedHistoryActivity, Converter={StaticResource BoolToVisibility}}">
+                    <controls:SectionCard.InnerContent>
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedHistoryActivity.ActivityType}" FontSize="{StaticResource FontSizeLabel}"
+                                       FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding SelectedHistoryActivity.OccurredAt}" FontSize="{StaticResource FontSizeSmall}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding SelectedHistoryActivity.DurationLabel}" FontSize="{StaticResource FontSizeSmall}"
+                                       Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding SelectedHistoryActivity.TopicKey, TargetNullValue='Konu bağlantısı yok', FallbackValue='Konu bağlantısı yok'}"
+                                       FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </controls:SectionCard.InnerContent>
+                </controls:SectionCard>
 
                 <TextBlock Text="{Binding MonthComparisonLine}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold"
                            Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,12"
@@ -704,8 +783,13 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource SlotBorderStyle}" Margin="0,0,0,6" Padding="12,8">
-                                        <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontSizeLabel}"
-                                                   Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Label}" FontSize="{StaticResource FontSizeLabel}"
+                                                       Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ActivityLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                       Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"
+                                                       Visibility="{Binding HasActivities, Converter={StaticResource BoolToVisibility}}" />
+                                        </StackPanel>
                                     </Border>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -739,6 +823,9 @@
                                                 </TextBlock>
                                                 <TextBlock Text="{Binding CorrectLabel}" FontSize="{StaticResource FontSizeMeta}"
                                                            Foreground="{StaticResource TextMutedBrush}" />
+                                                <TextBlock Text="{Binding ActivityLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                           Foreground="{StaticResource TextMutedBrush}"
+                                                           Visibility="{Binding HasActivities, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
                                             <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="{StaticResource FontSizeMeta}"
                                                        Foreground="{StaticResource TextMutedBrush}">

@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style x:Key="BlackProgressBarStyle" TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+        <Setter Property="Foreground" Value="{StaticResource BlackAccentBrush}" />
+        <Setter Property="Background" Value="{StaticResource BlackActiveBrush}" />
+        <Setter Property="Height" Value="6" />
+    </Style>
+</ResourceDictionary>

@@ -1,0 +1,66 @@
+<UserControl x:Class="StudyOS.App.Views.CourseCatalogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             Background="Transparent">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,16">
+            <TextBlock Text="{Binding HeaderTitle, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource BlackTextDisplayStyle}" />
+            <TextBlock Text="{Binding HeaderDescription, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,6,0,0" />
+            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackSearchBoxStyle}"
+                     Margin="0,14,0,10" AutomationProperties.Name="Eğitim kataloğunda ara" />
+            <WrapPanel>
+                <ItemsControl ItemsSource="{Binding Categories}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding}" Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}" Style="{StaticResource BlackFilterChipStyle}" Margin="0,0,8,8">
+                                <Button.Tag>
+                                    <MultiBinding Converter="{StaticResource ActiveNav}">
+                                        <Binding Path="DataContext.SelectedCategory" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                                        <Binding Path="." RelativeSource="{RelativeSource Self}" />
+                                    </MultiBinding>
+                                </Button.Tag>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </WrapPanel>
+            <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SortOption}" Style="{StaticResource BlackComboBoxStyle}"
+                      Width="220" HorizontalAlignment="Left" AutomationProperties.Name="Eğitim sıralama" />
+            <WrapPanel Margin="0,10,0,0" Visibility="{Binding ShowYksActions, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="Denemeler" Command="{Binding OpenExamsCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                <Button Content="Konu testleri" Command="{Binding OpenLearningCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                <Button Content="Yanlışlarım" Command="{Binding OpenWrongBookCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
+                <Button Content="Sınav gelişimim" Command="{Binding OpenAnalyticsCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,0,8" />
+            </WrapPanel>
+            <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackDangerBrush}"
+                       TextWrapping="Wrap" Margin="0,10,0,0" Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,0,0,12"
+                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding VisibleTracks}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <controls:CourseCard Title="{Binding Title}" Description="{Binding Description}"
+                                                 Meta="{Binding Meta}" Glyph="&#xE8F1;"
+                                                 Progress="{Binding ProgressPercent}" Command="{Binding DataContext.SelectTrackCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                 CommandParameter="{Binding}" Margin="0,0,14,14" Width="340" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="Bu filtrelerle eğitim bulunamadı." Style="{StaticResource BlackTextBodyStyle}"
+                           Visibility="{Binding HasVisibleTracks, Converter={StaticResource InverseBoolToVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

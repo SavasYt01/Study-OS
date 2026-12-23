@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <Thickness x:Key="BlackSpacingPage">28,20,28,20</Thickness>
+    <Thickness x:Key="BlackSpacingPageCompact">16,14,16,14</Thickness>
+    <Thickness x:Key="BlackCardPadding">20</Thickness>
+    <Thickness x:Key="BlackSectionSpacing">0,0,0,16</Thickness>
+    <Thickness x:Key="BlackTopBarPadding">20,12</Thickness>
+    <CornerRadius x:Key="BlackRadiusSmall">8</CornerRadius>
+    <CornerRadius x:Key="BlackRadiusMedium">12</CornerRadius>
+    <CornerRadius x:Key="BlackRadiusLarge">16</CornerRadius>
+    <CornerRadius x:Key="BlackRadiusPill">999</CornerRadius>
+    <sys:Double x:Key="BlackContentMaxWidth">1200</sys:Double>
+</ResourceDictionary>

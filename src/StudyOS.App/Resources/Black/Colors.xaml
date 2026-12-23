@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="BlackAppBackgroundColor">#08090B</Color>
+    <Color x:Key="BlackSecondaryBackgroundColor">#0D0F12</Color>
+    <Color x:Key="BlackSidebarColor">#0A0B0D</Color>
+    <Color x:Key="BlackCardColor">#12151A</Color>
+    <Color x:Key="BlackHoverColor">#191D24</Color>
+    <Color x:Key="BlackActiveColor">#1B2230</Color>
+    <Color x:Key="BlackBorderColor">#242932</Color>
+    <Color x:Key="BlackTextPrimaryColor">#F4F5F7</Color>
+    <Color x:Key="BlackTextSecondaryColor">#A0A6B1</Color>
+    <Color x:Key="BlackTextMutedColor">#858D99</Color>
+    <Color x:Key="BlackAccentColor">#4C7DFF</Color>
+    <Color x:Key="BlackAccentSecondaryColor">#6EA3FF</Color>
+    <Color x:Key="BlackSuccessColor">#39B982</Color>
+    <Color x:Key="BlackWarningColor">#E7A94B</Color>
+    <Color x:Key="BlackDangerColor">#E56C73</Color>
+
+    <SolidColorBrush x:Key="BlackAppBackgroundBrush" Color="{StaticResource BlackAppBackgroundColor}" />
+    <SolidColorBrush x:Key="BlackSecondaryBackgroundBrush" Color="{StaticResource BlackSecondaryBackgroundColor}" />
+    <SolidColorBrush x:Key="BlackSidebarBrush" Color="{StaticResource BlackSidebarColor}" />
+    <SolidColorBrush x:Key="BlackCardBrush" Color="{StaticResource BlackCardColor}" />
+    <SolidColorBrush x:Key="BlackHoverBrush" Color="{StaticResource BlackHoverColor}" />
+    <SolidColorBrush x:Key="BlackActiveBrush" Color="{StaticResource BlackActiveColor}" />
+    <SolidColorBrush x:Key="BlackBorderBrush" Color="{StaticResource BlackBorderColor}" />
+    <SolidColorBrush x:Key="BlackTextPrimaryBrush" Color="{StaticResource BlackTextPrimaryColor}" />
+    <SolidColorBrush x:Key="BlackTextSecondaryBrush" Color="{StaticResource BlackTextSecondaryColor}" />
+    <SolidColorBrush x:Key="BlackTextMutedBrush" Color="{StaticResource BlackTextMutedColor}" />
+    <SolidColorBrush x:Key="BlackAccentBrush" Color="{StaticResource BlackAccentColor}" />
+    <SolidColorBrush x:Key="BlackAccentSecondaryBrush" Color="{StaticResource BlackAccentSecondaryColor}" />
+    <SolidColorBrush x:Key="BlackSuccessBrush" Color="{StaticResource BlackSuccessColor}" />
+    <SolidColorBrush x:Key="BlackWarningBrush" Color="{StaticResource BlackWarningColor}" />
+    <SolidColorBrush x:Key="BlackDangerBrush" Color="{StaticResource BlackDangerColor}" />
+    <SolidColorBrush x:Key="BlackInputBrush" Color="#0D0F12" />
+    <SolidColorBrush x:Key="BlackAccentSoftBrush" Color="#294C7DFF" />
+    <SolidColorBrush x:Key="BlackSuccessSoftBrush" Color="#2239B982" />
+    <SolidColorBrush x:Key="BlackWarningSoftBrush" Color="#22E7A94B" />
+    <SolidColorBrush x:Key="BlackDangerSoftBrush" Color="#22E56C73" />
+</ResourceDictionary>

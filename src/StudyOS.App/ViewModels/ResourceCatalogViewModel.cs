@@ -9,11 +9,16 @@ namespace StudyOS.App.ViewModels;
 public sealed partial class ResourceCatalogViewModel : ObservableObject
 {
     private readonly EducationContentService _service;
-    private readonly OpenLibraryService _openLibrary = new();
+    private readonly OpenLibraryService _openLibrary;
+    // Catalog busy iken gelen deep-link istekleri sessizce düşmesin ve FIFO
+    // sırayla açılsın diye kuyrukta bekler. Tek slot olsaydı resource1 ardından
+    // resource2 gelirse resource1 kaybolurdu; kuyrukta ikisi de korunur.
+    private readonly Queue<long> _pendingOpenResourceIds = new();
 
-    public ResourceCatalogViewModel(EducationContentService service)
+    public ResourceCatalogViewModel(EducationContentService service, OpenLibraryService? openLibrary = null)
     {
         _service = service;
+        _openLibrary = openLibrary ?? new OpenLibraryService();
     }
 
     [ObservableProperty] private string searchText = "";
@@ -31,8 +36,16 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
     [ObservableProperty] private string statusMessage = "";
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private bool isBusy;
+    [ObservableProperty] private bool isBookSearchBusy;
 
     public bool CanInteract => !IsBusy;
+    public bool CanBookSearch => !IsBookSearchBusy;
+
+    partial void OnIsBookSearchBusyChanged(bool value)
+    {
+        SearchBooksCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanBookSearch));
+    }
 
     partial void OnIsBusyChanged(bool value)
     {
@@ -63,6 +76,15 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            if (_pendingOpenResourceIds.Count > 0)
+            {
+                // Busy sırasında kuyruğa alınan deep-link'i FIFO sırayla aç.
+                // Açılış kendi finally'sinde bir sonraki kuyruk kaydını
+                // tetiklediği için tüm istekler sırayla işlenir; hiçbiri
+                // overwrite edilmeden kaybolmaz.
+                var pendingId = _pendingOpenResourceIds.Dequeue();
+                _ = RunGuardedAsync(() => OpenResourceByIdCoreAsync(pendingId), "Kaynak açılamadı");
+            }
         }
     }
 
@@ -126,6 +148,32 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         await LoadCoreAsync();
     }
 
+    /// <summary>Genel arama sonucundaki stabil kaynak kimliğini açar.</summary>
+    public Task OpenResourceByIdAsync(long id)
+    {
+        if (IsBusy)
+        {
+            // Catalog busy iken deep-link sessizce düşmesin: kuyruğa al;
+            // güncel komut bittiğinde FIFO sırayla açılsın.
+            _pendingOpenResourceIds.Enqueue(id);
+            StatusMessage = "Katalog meşgul; kaynak açılışı kuyruğa alındı.";
+            return Task.CompletedTask;
+        }
+        return RunGuardedAsync(() => OpenResourceByIdCoreAsync(id), "Kaynak açılamadı");
+    }
+
+    private async Task OpenResourceByIdCoreAsync(long id)
+    {
+        if (Resources.All(resource => resource.Id != id)) await ClearFiltersCoreAsync();
+        var resource = Resources.FirstOrDefault(candidate => candidate.Id == id);
+        if (resource is null)
+        {
+            StatusMessage = "Aradığınız kaynak kataloğda bulunamadı.";
+            return;
+        }
+        await OpenResourceCoreAsync(resource);
+    }
+
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task OpenResourceAsync(ResourceItem resource) =>
         RunGuardedAsync(() => OpenResourceCoreAsync(resource), "Bağlantı açılamadı");
@@ -156,13 +204,15 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
     partial void OnBookResultsChanged(IReadOnlyList<OpenLibraryBook> value) =>
         OnPropertyChanged(nameof(HasBookResults));
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBookSearch))]
     private async Task SearchBooksAsync()
     {
+        if (!CanBookSearch) return;
         _bookSearchCts?.Cancel();
-        _bookSearchCts = new CancellationTokenSource();
-        var token = _bookSearchCts.Token;
-        IsBusy = true;
+        using var searchCts = new CancellationTokenSource();
+        _bookSearchCts = searchCts;
+        var token = searchCts.Token;
+        IsBookSearchBusy = true;
         BookSearchFailed = false;
         try
         {
@@ -192,7 +242,13 @@ public sealed partial class ResourceCatalogViewModel : ObservableObject
         }
         finally
         {
-            IsBusy = false;
+            // Eski arama tamamlanırken yeni bir aramanın busy bayrağını
+            // temizlemesin; yalnızca mevcut operasyon sahipliğini kapatır.
+            if (ReferenceEquals(_bookSearchCts, searchCts))
+            {
+                _bookSearchCts = null;
+                IsBookSearchBusy = false;
+            }
         }
     }
 

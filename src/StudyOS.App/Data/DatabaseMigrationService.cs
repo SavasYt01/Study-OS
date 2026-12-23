@@ -67,6 +67,17 @@ public sealed class DatabaseMigrationService
 
         if (existingVersion == DatabaseSchema.CurrentVersion)
         {
+            // Güncel sürüm dosyasında v39 indeksi eksikse onar. Mükerrer veri
+            // UNIQUE indeks kurulmasını engelliyorsa veri silmeden açık hata
+            // ver: sessiz hoşgörü, uygulamanın tekillik garantisini kaldırır.
+            var indexRepaired = await EnsureExternalEventsProviderEventIndexAsync(context, cancellationToken);
+            if (!indexRepaired)
+            {
+                throw new InvalidOperationException(
+                    "external_learning_events tablosunda mükerrer (provider_id, external_event_id) kayıtları " +
+                    "bulunduğu için ux_external_events_provider_event UNIQUE indeksi kurulamadı. " +
+                    "Kayıtlar silinmedi; önce mükerrerleri çözüp migration'ı yeniden çalıştır.");
+            }
             await EnsureUniqueIndexAsync(context, cancellationToken);
             await VerifyCurrentSchemaAsync(context, null, cancellationToken);
             await EnableWalAsync(_databasePath, cancellationToken);
@@ -261,7 +272,16 @@ public sealed class DatabaseMigrationService
                 {
                     await EnsureNoDuplicateExternalEventIdsAsync(connection, transaction, cancellationToken);
                 }
-                await ExecuteScriptIdempotentAsync(connection, transaction, scripts[i], cancellationToken);
+                if (string.Equals(scripts[i], DatabaseSchema.Version25Script, StringComparison.Ordinal))
+                {
+                    // v25 rebuild'i sabit INSERT listesi yerine gerçek şemayla
+                    // uygula: bilinmeyen/custom sütunlar silinmesin.
+                    await RebuildMasteryEvidenceV25Async(connection, transaction, cancellationToken);
+                }
+                else
+                {
+                    await ExecuteScriptIdempotentAsync(connection, transaction, scripts[i], cancellationToken);
+                }
                 if (_migrationHook is not null)
                 {
                     await _migrationHook($"script:{i}", cancellationToken);
@@ -307,9 +327,9 @@ public sealed class DatabaseMigrationService
             for (var i = 0; i < DatabaseSchema.Version1Tables.Length; i++)
             {
                 var table = DatabaseSchema.Version1Tables[i];
-                var columns = DatabaseSchema.Version1TableColumns[i];
-                await ExecuteAsync(connection, transaction,
-                    $"INSERT INTO {table} ({columns}) SELECT {columns} FROM src.{table};", cancellationToken);
+                // Sabit sütun listesi yerine gerçek şemayı kullan: kaynakta
+                // bulunan custom sütunlar hedefe eklenerek silinmez.
+                await CopyTablePreservingColumnsAsync(connection, transaction, "src", table, cancellationToken);
             }
 
             await ExecuteAsync(connection, transaction, DatabaseSchema.SchemaVersionTableScript, cancellationToken);
@@ -318,7 +338,10 @@ public sealed class DatabaseMigrationService
 
             foreach (var script in ScriptsFrom(DatabaseSchema.Version1))
             {
-                await ExecuteAsync(connection, transaction, script, cancellationToken);
+                // Idempotent çalıştırma: kaynakta custom sütun olarak bulunup
+                // korunmuş bir kolon, sonraki script'in ADD COLUMN'ı ile
+                // çakışırsa migration çökmesin; kolon zaten mevcutsa atla.
+                await ExecuteScriptIdempotentAsync(connection, transaction, script, cancellationToken);
             }
             await EnsureUniqueIndexAsync(connection, transaction, cancellationToken);
             await ExecuteAsync(connection, transaction,
@@ -412,6 +435,51 @@ public sealed class DatabaseMigrationService
         if (existingVersion < DatabaseSchema.Version38) scripts.Add(DatabaseSchema.Version38Script);
         if (existingVersion < DatabaseSchema.Version39) scripts.Add(DatabaseSchema.Version39Script);
         return scripts;
+    }
+
+    /// <summary>
+    /// Güncel sürüm veritabanında ux_external_events_provider_event indeksini
+    /// onarır. İndeks yoksa ve mükerrer (provider_id, external_event_id) çifti
+    /// yoksa koşullu UNIQUE indeks oluşturulur. Mükerrer veri varsa indeks
+    /// kurulamaz; initialization'ı durdurmak yerine uyarı üretilir ve false
+    /// döner (çağıran, doğrulamada bu indeksi hoşgörür).
+    /// </summary>
+    private async Task<bool> EnsureExternalEventsProviderEventIndexAsync(
+        DatabaseContext context, CancellationToken cancellationToken)
+    {
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        await using (var exists = connection.CreateCommand())
+        {
+            exists.CommandText = """
+                SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'ux_external_events_provider_event';
+                """;
+            if (Convert.ToInt32(await exists.ExecuteScalarAsync(cancellationToken)) > 0)
+            {
+                return true;
+            }
+        }
+
+        // v39 ön kontrolüyle aynı mükerrer sorgusu; burada migration'ı
+        // durdurmak yerine uyarı ile atla (veri silinmez).
+        await using (var duplicates = connection.CreateCommand())
+        {
+            duplicates.CommandText = """
+                SELECT COUNT(*) FROM (
+                    SELECT provider_id, external_event_id FROM external_learning_events
+                    WHERE external_event_id IS NOT NULL AND external_event_id <> ''
+                    GROUP BY provider_id, external_event_id HAVING COUNT(*) > 1
+                );
+                """;
+            if (Convert.ToInt32(await duplicates.ExecuteScalarAsync(cancellationToken)) > 0)
+            {
+                Warnings.Add("'external_learning_events' tablosunda mükerrer (provider_id, external_event_id) " +
+                             "çiftleri var; ux_external_events_provider_event indeksi kurulamadı. Veri silinmedi.");
+                return false;
+            }
+        }
+
+        await ExecuteAsync(connection, null, DatabaseSchema.Version39Script, cancellationToken);
+        return true;
     }
 
     private async Task EnsureUniqueIndexAsync(DatabaseContext context, CancellationToken cancellationToken)
@@ -513,11 +581,12 @@ public sealed class DatabaseMigrationService
     }
 
     private static async Task VerifyCurrentSchemaAsync(
-        DatabaseContext context, IReadOnlyDictionary<string, int>? expectedCounts, CancellationToken cancellationToken)
+        DatabaseContext context, IReadOnlyDictionary<string, int>? expectedCounts, CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? allowedMissingIndexes = null)
     {
         await VerifyDatabaseHealthAsync(context, "Güncellenen veritabanı", cancellationToken);
         await using var connection = await context.CreateConnectionAsync(cancellationToken);
-        await VerifySchemaObjectsAsync(connection, "Güncellenen veritabanı", cancellationToken);
+        await VerifySchemaObjectsAsync(connection, "Güncellenen veritabanı", cancellationToken, allowedMissingIndexes);
 
         var version = await ReadVersionFromConnectionAsync(connection, cancellationToken);
         if (version != DatabaseSchema.CurrentVersion)
@@ -530,7 +599,8 @@ public sealed class DatabaseMigrationService
     }
 
     private static async Task VerifySchemaObjectsAsync(
-        SqliteConnection connection, string label, CancellationToken cancellationToken)
+        SqliteConnection connection, string label, CancellationToken cancellationToken,
+        IReadOnlyCollection<string>? allowedMissingIndexes = null)
     {
         var objects = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         await using var command = connection.CreateCommand();
@@ -548,7 +618,11 @@ public sealed class DatabaseMigrationService
                 $"{label} eksik tablo içeriyor: {string.Join(", ", missingTables)}.");
         }
 
-        var missingIndexes = DatabaseSchema.RequiredIndexes.Where(i => !objects.Contains(i)).ToList();
+        var missingIndexes = DatabaseSchema.RequiredIndexes
+            .Where(i => !objects.Contains(i))
+            .Where(i => allowedMissingIndexes is null ||
+                        !allowedMissingIndexes.Contains(i, StringComparer.OrdinalIgnoreCase))
+            .ToList();
         if (missingIndexes.Count > 0)
         {
             throw new InvalidOperationException(
@@ -678,6 +752,9 @@ public sealed class DatabaseMigrationService
 
         if (expectedVersion == DatabaseSchema.CurrentVersion)
         {
+            // Güncel sürüm yedeği de RequiredIndexes'i tam karşılamalı.
+            // Mükerrer veri nedeniyle eksik UNIQUE index hoşgörülmez;
+            // initialization aynı koşulda açık hata verir.
             await VerifySchemaObjectsAsync(connection, "Yedek", cancellationToken);
             return;
         }
@@ -906,6 +983,217 @@ public sealed class DatabaseMigrationService
             }
             await ExecuteAsync(connection, transaction, trimmed + ";", cancellationToken);
         }
+    }
+
+    private sealed record TableColumn(
+        string Name, string Type, bool NotNull, string? DefaultValue, bool IsPrimaryKey);
+
+    /// <summary>PRAGMA table_info ile tablonun gerçek sütunlarını okur;
+    /// NOT NULL, DEFAULT ve PK metadata'sını da taşır.</summary>
+    private static async Task<List<TableColumn>> GetTableColumnsAsync(
+        SqliteConnection connection, SqliteTransaction? transaction,
+        string? schema, string table, CancellationToken cancellationToken)
+    {
+        var columns = new List<TableColumn>();
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = schema is null
+            ? $"PRAGMA table_info('{EscapeLiteral(table)}');"
+            : $"PRAGMA {schema}.table_info('{EscapeLiteral(table)}');";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            columns.Add(new TableColumn(
+                reader.GetString(1),
+                reader.IsDBNull(2) ? string.Empty : reader.GetString(2),
+                Convert.ToInt32(reader.GetValue(3)) != 0,
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                Convert.ToInt32(reader.GetValue(5)) != 0));
+        }
+        return columns;
+    }
+
+    private static string QuoteIdentifier(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+    // Tip adı yalnızca güvenli karakterlerden oluşabilir; aksi halde ALTER TABLE
+    // statement'ına enjeksiyon riski doğar ve metadata güvenli korunamaz.
+    private static readonly System.Text.RegularExpressions.Regex SafeTypeNameRegex = new(
+        @"^[A-Za-z]+(?:[ ]+[A-Za-z]+)*(?:\([ ]*\d+[ ]*(?:,[ ]*\d+[ ]*)?\))?$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // DEFAULT ifadesi kaynak şemadan gelir; keyfi SQL yürütülmemesi için yalnızca
+    // sayısal literal, tek tırnaklı string, blob literal ve CURRENT_* anahtar
+    // sözcüklerine izin verilir. Diğerleri güvenli şekilde reddedilir.
+    private static readonly System.Text.RegularExpressions.Regex SafeDefaultExpressionRegex = new(
+        @"^\s*(?:-?\d+(?:\.\d+)?|'(?:''|[^'])*'|[xX]'[0-9A-Fa-f]*'|CURRENT_(?:TIMESTAMP|DATE|TIME)|TRUE|FALSE|NULL)\s*$",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Custom kolonu hedef tabloya metadata'sını (NOT NULL/DEFAULT) koruyarak ekler.
+    /// Metadata güvenli biçimde korunamıyorsa (PK, varsayılanı olmayan NOT NULL,
+    /// güvenli listede olmayan tip/default ifadesi) migration'ı veri kaybı
+    /// olmadan durdurur; çağrı transaction içindeyse rollback ile hiçbir dosya
+    /// değiştirilmez.
+    /// </summary>
+    private static async Task AddColumnPreservingMetadataAsync(
+        SqliteConnection connection, SqliteTransaction transaction,
+        string table, TableColumn column, CancellationToken cancellationToken)
+    {
+        if (column.IsPrimaryKey)
+        {
+            throw new InvalidOperationException(
+                $"'{table}' tablosundaki '{column.Name}' kolonu birincil anahtar (PK) metadata'sı taşıyor. " +
+                "SQLite ALTER TABLE ile PK eklenemediği için metadata korunamıyor; migration veri kaybı olmadan " +
+                "durduruldu, hiçbir dosya değiştirilmedi.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(column.Type) && !SafeTypeNameRegex.IsMatch(column.Type))
+        {
+            throw new InvalidOperationException(
+                $"'{table}' tablosundaki '{column.Name}' kolonunun tip tanımı ('{column.Type}') güvenli listeye " +
+                "uymadığı için metadata korunamıyor; migration veri kaybı olmadan durduruldu.");
+        }
+
+        if (column.NotNull && (column.DefaultValue is null ||
+                               string.Equals(column.DefaultValue.Trim(), "NULL", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new InvalidOperationException(
+                $"'{table}' tablosundaki '{column.Name}' kolonu varsayılan değeri olmayan NOT NULL metadata'sı " +
+                "taşıyor; SQLite varsayılanı NULL olan NOT NULL kolon ekleyemediği için metadata " +
+                "korunamıyor. Migration veri kaybı olmadan durduruldu, hiçbir dosya değiştirilmedi.");
+        }
+
+        if (column.DefaultValue is not null && !SafeDefaultExpressionRegex.IsMatch(column.DefaultValue))
+        {
+            throw new InvalidOperationException(
+                $"'{table}' tablosundaki '{column.Name}' kolonunun DEFAULT ifadesi güvenli listeye uymadığı için " +
+                "metadata korunamıyor; migration veri kaybı olmadan durduruldu.");
+        }
+
+        var definition = new System.Text.StringBuilder();
+        definition.Append(QuoteIdentifier(column.Name));
+        if (!string.IsNullOrWhiteSpace(column.Type))
+        {
+            definition.Append(' ').Append(column.Type);
+        }
+        if (column.NotNull)
+        {
+            definition.Append(" NOT NULL");
+        }
+        if (column.DefaultValue is not null)
+        {
+            definition.Append(" DEFAULT ").Append(column.DefaultValue);
+        }
+
+        await ExecuteAsync(connection, transaction,
+            $"ALTER TABLE {QuoteIdentifier(table)} ADD COLUMN {definition};",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Bilinen bir tabloyu kaynak veritabanından hedefe kopyalar. Sabit sütun
+    /// listesi yerine her iki tarafta da bulunan sütunları kullanır; kaynakta
+    /// olup hedef şemasında olmayan (custom) sütunlar hedefe eklenerek
+    /// silinmez. Böylece v0/v1 rebuild'i bilinmeyen kullanıcı sütunlarını ve
+    /// verilerini korur.
+    /// </summary>
+    private static async Task CopyTablePreservingColumnsAsync(
+        SqliteConnection connection, SqliteTransaction transaction,
+        string sourceSchema, string table, CancellationToken cancellationToken)
+    {
+        var sourceColumns = await GetTableColumnsAsync(connection, transaction, sourceSchema, table, cancellationToken);
+        var targetColumns = await GetTableColumnsAsync(connection, transaction, null, table, cancellationToken);
+
+        var targetNameByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var column in targetColumns)
+        {
+            targetNameByName[column.Name] = column.Name;
+        }
+
+        // Kaynakta olup hedefte olmayan sütunları hedefe ekle (değerleri ve
+        // NOT NULL/DEFAULT metadata'sını koruyarak).
+        foreach (var column in sourceColumns)
+        {
+            if (targetNameByName.ContainsKey(column.Name)) continue;
+            await AddColumnPreservingMetadataAsync(connection, transaction, table, column, cancellationToken);
+            targetNameByName[column.Name] = column.Name;
+        }
+
+        var insertColumns = new List<string>();
+        var selectColumns = new List<string>();
+        foreach (var column in sourceColumns)
+        {
+            if (!targetNameByName.TryGetValue(column.Name, out var targetName)) continue;
+            insertColumns.Add(QuoteIdentifier(targetName));
+            selectColumns.Add(QuoteIdentifier(column.Name));
+        }
+        if (insertColumns.Count == 0) return;
+
+        await ExecuteAsync(connection, transaction,
+            $"INSERT INTO {QuoteIdentifier(table)} ({string.Join(", ", insertColumns)}) " +
+            $"SELECT {string.Join(", ", selectColumns)} FROM {sourceSchema}.{QuoteIdentifier(table)};",
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// v25 rebuild'ini dinamik uygular: mastery_evidence tablosunun GERÇEK
+    /// sütunlarını okur, yeni CHECK kısıtlı şemayı geçici tablo olarak oluşturur,
+    /// kaynakta bulunan custom sütunları da bu tabloya ekler ve ortak sütunları
+    /// kopyalar. Ardından DROP + ALTER TABLE RENAME stratejisi transaction
+    /// içinde uygulanır; bilinmeyen sütunlar ve satır kimlikleri korunur.
+    /// </summary>
+    private static async Task RebuildMasteryEvidenceV25Async(
+        SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        var statements = DatabaseSchema.Version25Script.Split(';',
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (statements.Length != 5)
+        {
+            throw new InvalidOperationException(
+                "v25 script beklenen yapıda değil; migration durduruldu, hiçbir dosya değiştirilmedi.");
+        }
+
+        // 1) Yeni (CHECK güncelli) şemayla geçici tabloyu oluştur.
+        await ExecuteAsync(connection, transaction, statements[0] + ";", cancellationToken);
+
+        var sourceColumns = await GetTableColumnsAsync(connection, transaction, null, "mastery_evidence", cancellationToken);
+        var newColumns = await GetTableColumnsAsync(connection, transaction, null, "mastery_evidence_v25", cancellationToken);
+        var newNameByName = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var column in newColumns)
+        {
+            newNameByName[column.Name] = column.Name;
+        }
+
+        // 2) Kaynakta olup yeni şemada olmayan custom sütunları koru (değerleri
+        // ve NOT NULL/DEFAULT metadata'sını koruyarak; korunamıyorsa güvenli durdur).
+        foreach (var column in sourceColumns)
+        {
+            if (newNameByName.ContainsKey(column.Name)) continue;
+            await AddColumnPreservingMetadataAsync(connection, transaction, "mastery_evidence_v25", column, cancellationToken);
+            newNameByName[column.Name] = column.Name;
+        }
+
+        // 3) Ortak sütunları kopyala (id dahil; satır kimlikleri korunur).
+        var insertColumns = new List<string>();
+        var selectColumns = new List<string>();
+        foreach (var column in sourceColumns)
+        {
+            if (!newNameByName.TryGetValue(column.Name, out var targetName)) continue;
+            insertColumns.Add(QuoteIdentifier(targetName));
+            selectColumns.Add(QuoteIdentifier(column.Name));
+        }
+        if (insertColumns.Count > 0)
+        {
+            await ExecuteAsync(connection, transaction,
+                $"INSERT INTO mastery_evidence_v25 ({string.Join(", ", insertColumns)}) " +
+                $"SELECT {string.Join(", ", selectColumns)} FROM mastery_evidence;",
+                cancellationToken);
+        }
+
+        // 4) Eski tabloyu düşür, geçici tabloyu yeniden adlandır, index'i kur.
+        await ExecuteAsync(connection, transaction, statements[2] + ";", cancellationToken); // DROP TABLE mastery_evidence
+        await ExecuteAsync(connection, transaction, statements[3] + ";", cancellationToken); // ALTER TABLE ... RENAME TO mastery_evidence
+        await ExecuteAsync(connection, transaction, statements[4] + ";", cancellationToken); // CREATE INDEX ix_mastery_evidence_topic
     }
 
     private static async Task ExecuteAsync(

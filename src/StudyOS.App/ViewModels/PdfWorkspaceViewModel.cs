@@ -133,6 +133,14 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     {
         var key = value is null ? null : $"{value.LibraryItemId}:{value.FilePath}";
         if (string.Equals(_activeDocumentKey, key, StringComparison.Ordinal)) return;
+        // Doküman/material değiştiğinde harici AI izni sıfırlanır: eski PDF için
+        // verilen onay, yeni PDF metninin buluta gönderilmesi için kullanılamaz.
+        AllowExternalAiForMaterial = false;
+        // Bayrağı sıfırlamak tek başına yetmez: devam eden analiz/request eski
+        // PDF metnini harici AI'ya gönderebilir. Belge değişiminde isteği iptal
+        // et ve eski belgeye ait analiz/taslak durumunu temizle.
+        CancelAnalysisRequest();
+        ResetMaterialAnalysisState();
         if (IsBusy)
         {
             // Meşgul işlem sırasında gelen son seçimi kaybetme; işlem bitince aç.
@@ -519,6 +527,10 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
             MaterialAnalysisMarkdown = StudyMaterialGenerator.ToMarkdown(analysis.Material);
         }
 
+        // Metin çıkarma/analiz sırasında belge değişti veya onay geri alındıysa
+        // eski PDF metnini harici AI'ya (konu önerisi) gönderme.
+        ThrowIfAnalysisStale(analysisToken, doc);
+
         if (_sourceDrafts is not null)
         {
             var suggestions = await _sourceDrafts.SuggestTopicsAsync(draftRequest, analysis.Material.Summary, analysisToken);
@@ -528,6 +540,9 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
                                       string.Join(" · ", suggestions.Take(2).Select(suggestion => suggestion.TopicTitle));
             }
         }
+
+        // Son harici istek tamamlanırken belge değişmişse eski sonucu uygulama.
+        ThrowIfAnalysisStale(analysisToken, doc);
 
         if (analysis.IsScanned)
         {
@@ -628,7 +643,58 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     [RelayCommand]
     private void CancelMaterialAnalysis()
     {
-        _analysisCts?.Cancel();
+        CancelAnalysisRequest();
+    }
+
+    /// <summary>
+    /// Harici AI onayı geri alındığında devam eden harici isteği iptal eder;
+    /// onay snapshot'ı artık geçerli olmadığı için yeni istek gönderilmez.
+    /// </summary>
+    partial void OnAllowExternalAiForMaterialChanged(bool value)
+    {
+        if (!value)
+        {
+            CancelAnalysisRequest();
+        }
+    }
+
+    private void CancelAnalysisRequest()
+    {
+        try
+        {
+            _analysisCts?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // CTS zaten disposed; iptal gereksiz.
+        }
+    }
+
+    /// <summary>Eski belgeye ait analiz/taslak durumunu temizler; yarım ya da
+    /// eski belgeye ait sonuç yeni belgeyle karışmasın ve kaydedilmesin.</summary>
+    private void ResetMaterialAnalysisState()
+    {
+        _activeMaterialPackage = null;
+        _savedDraftId = null;
+        MaterialAnalysisMessage = null;
+        MaterialAnalysisMarkdown = null;
+        SuggestedTopicLabel = null;
+        HasMaterialAnalysis = false;
+    }
+
+    /// <summary>
+    /// Analiz sonucunun hâlâ geçerli belgeye ait olduğunu doğrular. Belge
+    /// değişimi veya iptal bu arada olduysa OperationCanceledException fırlatır;
+    /// böylece eski PDF metni harici AI isteğine (ör. konu önerisi) girmez.
+    /// </summary>
+    private void ThrowIfAnalysisStale(CancellationToken analysisToken, PdfLibraryDocument doc)
+    {
+        analysisToken.ThrowIfCancellationRequested();
+        var key = $"{doc.LibraryItemId}:{doc.FilePath}";
+        if (!string.Equals(_activeDocumentKey, key, StringComparison.Ordinal))
+        {
+            throw new OperationCanceledException(analysisToken);
+        }
     }
 
     private async Task RunGuardedAsync(Func<Task> action, string context)
@@ -647,6 +713,9 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
             HasMaterialAnalysis = false;
             _activeMaterialPackage = null;
             _savedDraftId = null;
+            // Eski/belgesi değişmiş analize ait metin ekranda kalmasın.
+            MaterialAnalysisMarkdown = null;
+            SuggestedTopicLabel = null;
         }
         catch (Exception ex)
         {

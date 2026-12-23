@@ -38,6 +38,17 @@ public sealed class BackupService
     {
         WriteIndented = true
     };
+
+    /// <summary>Paketleme sırasında depolama kurallarına (boyut/imza) uymadığı
+    /// için yedek paketine alınmayan dosyalar hakkında uyarılar. Sessiz atlama
+    /// yerine açık raporlama yapılır; geri yüklemede bu dosyalar eksik olarak
+    /// raporlanır.</summary>
+    public List<string> Warnings { get; } = [];
+
+    // ZIP geri yükleme limitleri: zip bomb / disk dolmasını engeller.
+    private const int MaxRestoreEntryCount = 2048;
+    private const long MaxRestoreEntrySizeBytes = 128L * 1024 * 1024;
+    private const long MaxRestoreTotalSizeBytes = 512L * 1024 * 1024;
     private readonly DatabaseContext _context;
     private readonly Func<string, CancellationToken, Task> _migrateAfterRestore;
     private readonly Action<string, string, string?> _replaceFile;
@@ -112,11 +123,57 @@ public sealed class BackupService
                     var sourceFile = storage.TryResolveExisting(relative);
                     if (sourceFile is null) continue;
 
+                    // Paketleme de depolama kurallarını uygular: boyut/imza
+                    // doğrulaması olmayan dosya yedek paketine alınmaz.
+                    if (!TryValidateAttachmentForBackup(sourceFile, relative)) continue;
+
                     var info = new FileInfo(sourceFile);
                     var sha256 = await ComputeSha256Async(sourceFile, cancellationToken);
                     entries.Add(new BackupAttachmentEntry(relative, info.Length, sha256));
                     archive.CreateEntryFromFile(
                         sourceFile, $"attachments/{relative}", CompressionLevel.Optimal);
+                }
+
+                // Eski kayıtlarda image_path mutlak yol olarak tutulmuş olabilir;
+                // bu dosyalar kök dizinin dışında kaldığı için ListRelativeFiles
+                // onları kapsamaz. Veritabanında referanslı olup dosya sistemi
+                // üzerinde bulunan ekleri de ZIP/manifest'e dahil et. Kök dışındaki
+                // dosyalar güvenli bir legacy göreli adla paketlenir; geri
+                // yüklemede kök dizinin dışına hiçbir şey yazılmaz.
+                var included = new HashSet<string>(
+                    entries.Select(e => e.RelativePath), StringComparer.OrdinalIgnoreCase);
+                var rootFull = Path.GetFullPath(storage.RootDirectory);
+                foreach (var referenced in await GetReferencedAttachmentPathsAsync(_context, cancellationToken))
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (string.IsNullOrWhiteSpace(referenced)) continue;
+                    var resolved = storage.TryResolveExisting(referenced);
+                    if (resolved is null) continue;
+
+                    var fullResolved = Path.GetFullPath(resolved);
+                    var info = new FileInfo(fullResolved);
+                    // DB'de referansı olan dosya da aynı boyut/imza kurallarından
+                    // geçmeli; uymuyorsa uyarıyla atlanır (geri yüklemede eksik
+                    // olarak raporlanır, sahte başarı üretilmez).
+                    if (!TryValidateAttachmentForBackup(fullResolved, referenced)) continue;
+
+                    string relative;
+                    if (fullResolved.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    {
+                        relative = Path.GetRelativePath(rootFull, fullResolved).Replace('\\', '/');
+                    }
+                    else
+                    {
+                        var nameHash = Convert.ToHexString(
+                            SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(fullResolved)))[..16];
+                        relative = "legacy/" + nameHash + info.Extension.ToLowerInvariant();
+                    }
+
+                    if (!included.Add(relative)) continue;
+                    var sha256 = await ComputeSha256Async(fullResolved, cancellationToken);
+                    entries.Add(new BackupAttachmentEntry(relative, info.Length, sha256));
+                    archive.CreateEntryFromFile(
+                        fullResolved, $"attachments/{relative}", CompressionLevel.Optimal);
                 }
 
                 var manifest = new BackupManifest(
@@ -185,6 +242,32 @@ public sealed class BackupService
             var fullExtractRoot = Path.GetFullPath(extractRoot) + Path.DirectorySeparatorChar;
             using (var archive = ZipFile.OpenRead(zipPath))
             {
+                if (archive.Entries.Count > MaxRestoreEntryCount)
+                {
+                    throw new InvalidOperationException(
+                        $"Yedek arşivinde {archive.Entries.Count} dosya var; en fazla {MaxRestoreEntryCount} dosya geri yüklenebilir.");
+                }
+
+                long declaredTotal = 0;
+                foreach (var entry in archive.Entries)
+                {
+                    if (entry.Length > MaxRestoreEntrySizeBytes)
+                    {
+                        throw new InvalidOperationException(
+                            $"Yedek arşivindeki '{entry.FullName}' dosyası boyut limitini aşıyor; geri yükleme durduruldu.");
+                    }
+                    declaredTotal += entry.Length;
+                    if (declaredTotal > MaxRestoreTotalSizeBytes)
+                    {
+                        throw new InvalidOperationException(
+                            "Yedek arşivinin toplam açılmamış boyutu limitini aşıyor; geri yükleme durduruldu.");
+                    }
+                }
+
+                // Toplam limit header Length'e değil, GERÇEKTEN açılan bayt
+                // sayısına uygulanır: her entry'nin gerçekten açılan boyutu
+                // biriktirilir ve tüm entries toplamı 512 MB'ı aşamaz.
+                long actualTotal = 0;
                 foreach (var entry in archive.Entries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -196,7 +279,9 @@ public sealed class BackupService
                         throw new InvalidOperationException("Yedek arşivinde geçersiz dosya yolu bulundu.");
                     }
                     Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-                    entry.ExtractToFile(destination, overwrite: true);
+                    var remaining = MaxRestoreTotalSizeBytes - actualTotal;
+                    var limit = Math.Min(MaxRestoreEntrySizeBytes, remaining);
+                    actualTotal += ExtractEntryWithLimit(entry, destination, limit);
                 }
             }
 
@@ -225,54 +310,85 @@ public sealed class BackupService
                 };
             }
 
-            // Ek dosyalar DB'den önce güncellenir; AttachmentRestoreJournal sayesinde
-            // herhangi bir hata durumunda önceki ek dosyalar da geri alınır.
-            // Eksik ek kontrolü hedef DB değil, geri yüklenecek DB üzerinden yapılır.
-
             var restoredCount = 0;
             var restoredRelativePaths = new List<string>();
             var missing = new List<string>();
             var attachmentsExtractDir = Path.Combine(extractRoot, "attachments");
-            if (manifest is not null)
+            var manifestEntries = manifest?.Attachments ?? [];
+            var hasExtractedAttachments = Directory.Exists(attachmentsExtractDir)
+                && Directory.EnumerateFiles(attachmentsExtractDir, "*", SearchOption.AllDirectories).Any();
+            if (hasExtractedAttachments && manifestEntries.Count == 0)
             {
-                foreach (var entry in manifest.Attachments)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var source = Path.GetFullPath(Path.Combine(
-                        attachmentsExtractDir, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
-                    if (!source.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(source))
-                    {
-                        missing.Add(entry.RelativePath);
-                        continue;
-                    }
-
-                    var actualHash = await ComputeSha256Async(source, cancellationToken);
-                    if (!string.IsNullOrWhiteSpace(entry.Sha256) &&
-                        !string.Equals(actualHash, entry.Sha256, StringComparison.OrdinalIgnoreCase))
-                    {
-                        missing.Add($"{entry.RelativePath} (bozuk sağlama)");
-                        continue;
-                    }
-
-                    var destination = attachmentJournal.Prepare(storage, entry.RelativePath);
-                    File.Copy(source, destination, overwrite: true);
-                    restoredRelativePaths.Add(entry.RelativePath);
-                    restoredCount++;
-                }
-            }
-            else if (Directory.Exists(attachmentsExtractDir))
-            {
-                foreach (var file in Directory.EnumerateFiles(attachmentsExtractDir, "*", SearchOption.AllDirectories))
-                {
-                    var relative = Path.GetRelativePath(attachmentsExtractDir, file).Replace('\\', '/');
-                    var destination = attachmentJournal.Prepare(storage, relative);
-                    File.Copy(file, destination, overwrite: true);
-                    restoredRelativePaths.Add(relative);
-                    restoredCount++;
-                }
+                // manifest.json eksik/boşken pakette ek dosyaları var: bu dosyaların
+                // sağlama (ve tip) doğrulaması yapılamaz. Legacy paketi güvenli
+                // şekilde reddet; DB'ye ve mevcut eklere dokunulmasın.
+                throw new InvalidOperationException(
+                    "Yedek paketinde manifest.json eksik veya ek listesi boş olmasına rağmen ek dosyaları var. " +
+                    "Sağlama doğrulaması yapılamadığı için legacy paket geri yüklenmedi.");
             }
 
+            // Geri yüklenecek DB'deki referansları oku ve legacy mutlak yolların
+            // paketteki karşılığını eşle (kök-içi göreli yol veya legacy/<hash>).
+            // Eşleme yalnız manifestte gerçekten listelenen dosyalar için kurulur.
             var restoreContext = new DatabaseContext(dbCandidate);
+            var referencedPaths = await GetReferencedAttachmentPathsAsync(restoreContext, cancellationToken);
+            var legacyMap = BuildLegacyPathMap(referencedPaths, manifestEntries, storage);
+
+            // Ek dosyalar DB'den önce güncellenir; AttachmentRestoreJournal sayesinde
+            // herhangi bir hata durumunda önceki ek dosyalar da geri alınır.
+            // Eksik ek kontrolü hedef DB değil, geri yüklenecek DB üzerinden yapılır.
+            foreach (var entry in manifestEntries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var source = Path.GetFullPath(Path.Combine(
+                    attachmentsExtractDir, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                if (!source.StartsWith(fullExtractRoot, StringComparison.OrdinalIgnoreCase) || !File.Exists(source))
+                {
+                    missing.Add(entry.RelativePath);
+                    continue;
+                }
+
+                var actualHash = await ComputeSha256Async(source, cancellationToken);
+                if (string.IsNullOrWhiteSpace(entry.Sha256))
+                {
+                    // Manifestte sağlama yoksa içerik doğrulanamaz; dosyayı
+                    // sessizce geri koymak yerine eksik/bozuk olarak raporla.
+                    missing.Add($"{entry.RelativePath} (manifestte sağlama eksik)");
+                    continue;
+                }
+                if (!string.Equals(actualHash, entry.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    missing.Add($"{entry.RelativePath} (bozuk sağlama)");
+                    continue;
+                }
+
+                // Manifestte listeli HER ek için paketlemeyle aynı boyut/imza
+                // kuralları uygulanır. Referanssız/yetim dosya da depolama
+                // alanına zararlı veya bozuk içerik olarak kopyalanamaz.
+                try
+                {
+                    AttachmentStorageService.ValidateImageFile(source);
+                }
+                catch (Exception exception) when (exception is InvalidOperationException
+                                                  or IOException or UnauthorizedAccessException)
+                {
+                    missing.Add($"{entry.RelativePath} (geçersiz içerik: {exception.Message})");
+                    continue;
+                }
+
+                var destination = attachmentJournal.Prepare(storage, entry.RelativePath);
+                File.Copy(source, destination, overwrite: true);
+                restoredRelativePaths.Add(entry.RelativePath);
+                restoredCount++;
+            }
+
+            // Legacy mutlak yol ekleri legacy/<hash> olarak paketlenmişse restored
+            // DB'deki mutlak referansı da aynı göreli yola çevir. Dosyası geri
+            // yüklenememiş kayıtlar değiştirilmez; eksiklik açıkça raporlanır,
+            // sahte başarı üretilmez.
+            await RewriteLegacyReferencesAsync(
+                restoreContext, legacyMap, restoredRelativePaths, cancellationToken);
+
             var missingInDb = await FindMissingDatabaseAttachmentsAsync(
                 restoreContext, storage, cancellationToken);
             foreach (var item in missingInDb)
@@ -285,7 +401,8 @@ public sealed class BackupService
 
             // Paketten geri gelen eklerin DB'de gerçekten referanslı olup olmadığını
             // raporla; referanssız (eski/yetim) ekler sessizce saklanmasın.
-            var referencedPaths = await GetReferencedAttachmentPathsAsync(restoreContext, cancellationToken);
+            // Referanslar legacy yazımından sonra yeniden okunur.
+            referencedPaths = await GetReferencedAttachmentPathsAsync(restoreContext, cancellationToken);
             var referencedSet = new HashSet<string>(
                 referencedPaths.Select(NormalizeRelativePath), StringComparer.OrdinalIgnoreCase);
             var unreferenced = restoredRelativePaths
@@ -423,6 +540,114 @@ public sealed class BackupService
 
     private static string NormalizeRelativePath(string path) => path.Replace('\\', '/');
 
+    /// <summary>
+    /// DB'deki mutlak (rooted) ek yollarının paketteki karşılığını eşler: kök
+    /// içindeyse kök-görece yolu, dışındaysa yedekleme sırasında üretilen
+    /// legacy/&lt;hash&gt;&lt;ext&gt; adını aynı algoritmayla yeniden hesaplar.
+    /// Karşılık yalnız manifestte gerçekten listeleniyorsa eşleme kurulur; böylece
+    /// restore'da DB referansı gerçekten geri gelen dosyaya çevrilebilir.
+    /// Dönüş anahtarı DB'deki özgün (mutlak) yol metnidir.
+    /// </summary>
+    private static Dictionary<string, string> BuildLegacyPathMap(
+        IReadOnlyList<string> referencedPaths,
+        IReadOnlyList<BackupAttachmentEntry> manifestEntries,
+        AttachmentStorageService storage)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (referencedPaths.Count == 0 || manifestEntries.Count == 0) return map;
+
+        var manifestSet = new HashSet<string>(
+            manifestEntries.Select(e => NormalizeRelativePath(e.RelativePath)),
+            StringComparer.OrdinalIgnoreCase);
+        var rootFull = Path.GetFullPath(storage.RootDirectory);
+
+        foreach (var referenced in referencedPaths)
+        {
+            var trimmed = referenced.Trim();
+            if (!Path.IsPathRooted(trimmed)) continue;
+
+            string fullResolved;
+            try
+            {
+                fullResolved = Path.GetFullPath(trimmed);
+            }
+            catch (Exception)
+            {
+                // Geçersiz yol metni; eşleme kurulmaz, eksik olarak raporlanır.
+                continue;
+            }
+
+            string candidate;
+            if (fullResolved.StartsWith(rootFull + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                candidate = Path.GetRelativePath(rootFull, fullResolved)
+                    .Replace(Path.DirectorySeparatorChar, '/');
+            }
+            else
+            {
+                // CreateFullBackupAsync ile aynı karma algoritması.
+                var nameHash = Convert.ToHexString(
+                    SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(fullResolved)))[..16];
+                candidate = "legacy/" + nameHash + Path.GetExtension(fullResolved).ToLowerInvariant();
+            }
+
+            if (manifestSet.Contains(NormalizeRelativePath(candidate)))
+            {
+                map[referenced] = candidate;
+            }
+        }
+        return map;
+    }
+
+    /// <summary>
+    /// Restore edilen DB kopyasındaki mutlak ek referanslarını, paketten gerçekten
+    /// geri yüklenen göreli yollara çevirir. Eşlemesi olup dosyası geri
+    /// yüklenememiş kayıtlar değiştirilmez; eksiklik rapora yazılır.
+    /// </summary>
+    private static async Task RewriteLegacyReferencesAsync(
+        DatabaseContext context,
+        IReadOnlyDictionary<string, string> legacyMap,
+        IReadOnlyList<string> restoredRelativePaths,
+        CancellationToken cancellationToken)
+    {
+        if (legacyMap.Count == 0) return;
+
+        var restoredSet = new HashSet<string>(restoredRelativePaths, StringComparer.OrdinalIgnoreCase);
+        var applied = legacyMap
+            .Where(pair => restoredSet.Contains(NormalizeRelativePath(pair.Value)))
+            .ToList();
+        if (applied.Count == 0) return;
+
+        await using var connection = await context.CreateConnectionAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            foreach (var (table, column) in new[]
+                     {
+                         ("question_errors", "image_path"),
+                         ("question_error_details", "solution_image_path")
+                     })
+            {
+                foreach (var (original, relative) in applied)
+                {
+                    await using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText =
+                        $"UPDATE \"{table}\" SET \"{column}\" = $p WHERE \"{column}\" = $o;";
+                    command.Parameters.AddWithValue("$p", NormalizeRelativePath(relative));
+                    command.Parameters.AddWithValue("$o", original);
+                    await command.ExecuteNonQueryAsync(cancellationToken);
+                }
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
     private static async Task<IReadOnlyList<string>> GetReferencedAttachmentPathsAsync(
         DatabaseContext context, CancellationToken cancellationToken)
     {
@@ -440,6 +665,56 @@ public sealed class BackupService
             paths.Add(reader.GetString(0));
         }
         return paths;
+    }
+
+    /// <summary>
+    /// ZIP entry'yi gerçek bayt sayısını sınırlarken çıkarır; başlıktaki boyut
+    /// alanının sahte olması durumunda bile zip bomb'ını durdurur. <paramref
+    /// name="limit"/>, bu entry için izin verilen GERÇEK açılan bayt sınırıdır
+    /// (entry limiti ve kalan toplam bütçesinin küçüğü). Dönüş değeri gerçekten
+    /// açılan bayt sayısıdır; caller toplamı biriktirir.
+    /// </summary>
+    private static long ExtractEntryWithLimit(ZipArchiveEntry entry, string destination, long limit)
+    {
+        using var input = entry.Open();
+        using var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None);
+        var buffer = new byte[81920];
+        long total = 0;
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            total += read;
+            if (total > limit)
+            {
+                if (limit < MaxRestoreEntrySizeBytes)
+                {
+                    throw new InvalidOperationException(
+                        "Yedek arşivinin tüm entries toplamı için izin verilen gerçek açılmış boyut limitini aşıyor; geri yükleme durduruldu.");
+                }
+                throw new InvalidOperationException(
+                    $"Yedek arşivindeki '{entry.FullName}' dosyası boyut limitini aşıyor; geri yükleme durduruldu.");
+            }
+            output.Write(buffer, 0, read);
+        }
+        return total;
+    }
+
+    /// <summary>Dosyayı AttachmentStorageService'in boyut/imza kurallarından
+    /// geçirir; uymuyorsa uyarı üretir ve false döner (paketlenmez).</summary>
+    private bool TryValidateAttachmentForBackup(string path, string displayName)
+    {
+        try
+        {
+            AttachmentStorageService.ValidateImageFile(path);
+            return true;
+        }
+        catch (Exception exception) when (exception is InvalidOperationException
+                                          or IOException or UnauthorizedAccessException)
+        {
+            Warnings.Add($"Yedek paketine alınamadı '{displayName}': {exception.Message} " +
+                         "Depolama kurallarına uymadığı için atlandı.");
+            return false;
+        }
     }
 
     private static async Task<string> ComputeSha256Async(string path, CancellationToken cancellationToken)
@@ -540,6 +815,7 @@ public sealed class BackupService
             ? await DatabaseMigrationService.ReadVersionAsync(_context, cancellationToken)
             : 0;
         var targetReplaced = false;
+        var replaceAttempted = false;
 
         try
         {
@@ -549,15 +825,20 @@ public sealed class BackupService
 
             if (hadTarget)
             {
-                protectiveBackupPath = await CreateBackupAsync(
-                    Path.Combine(directory, "backups"), originalVersion, cancellationToken);
                 await DatabaseMigrationService.CheckpointAndVerifyAsync(databasePath, cancellationToken);
                 using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
                 {
+                    // Koruyucu anlık görüntü ve dosya değişimi aynı özel kilit
+                    // altında yapılır: kilit tutulurken yeni bağlantı giremediği
+                    // için snapshot ile replace arasında yazar yarışı oluşmaz;
+                    // rollback, replace'e kadar yapılan TÜM yazıları kapsar.
+                    protectiveBackupPath = await CreateProtectiveBackupUnderGateAsync(
+                        databasePath, Path.Combine(directory, "backups"), originalVersion, cancellationToken);
                     DeleteSideFiles(databasePath);
 
                     var replaceBackup = Path.Combine(directory,
                         $"studyos_prerestore_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.db");
+                    replaceAttempted = true;
                     _replaceFile(tempPath, databasePath, replaceBackup);
                     targetReplaced = true;
                     DeleteSideFiles(databasePath);
@@ -568,6 +849,7 @@ public sealed class BackupService
                 // Hedef yokken de kilit alınır; tamamlanmamış dosya bırakılmaz.
                 using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
                 {
+                    replaceAttempted = true;
                     File.Move(tempPath, databasePath, overwrite: false);
                     targetReplaced = true;
                 }
@@ -579,7 +861,13 @@ public sealed class BackupService
         }
         catch (Exception exception)
         {
-            if (hadTarget && targetReplaced)
+            // File.Replace başarılı olduktan SONRA exception fırlatılmış olabilir;
+            // bu durumda targetReplaced bayrağı false kalır ama tempPath,
+            // File.Replace tarafından silinmiş olur. Rollback kararını bayrağa
+            // değil gerçek dosya durumuna göre ver: hedef artık geri yüklenen
+            // içerikse orijinal hedef mutlaka koruyucu yedekten geri konmalıdır.
+            var replaceMayHaveCompleted = targetReplaced || (replaceAttempted && !File.Exists(tempPath));
+            if (hadTarget && replaceMayHaveCompleted)
             {
                 if (protectiveBackupPath is null || !File.Exists(protectiveBackupPath))
                 {
@@ -606,7 +894,7 @@ public sealed class BackupService
                     exception);
             }
 
-            if (!hadTarget && targetReplaced)
+            if (!hadTarget && replaceMayHaveCompleted)
             {
                 // Korunacak önceki veri yok; yarı yüklenmiş dosyayı bırakmayalım.
                 using (await DatabaseFileGate.EnterExclusiveAsync(databasePath, cancellationToken))
@@ -627,6 +915,45 @@ public sealed class BackupService
             DeleteIfExists(tempPath);
             DeleteSideFiles(tempPath);
         }
+    }
+
+    /// <summary>
+    /// Exclusive gate TUTULURKEN koruyucu anlık görüntü alır. DatabaseContext
+    /// bağlantıları DatabaseFileGate'e kayıt olduğu için kilit tutulurken
+    /// açılamaz (kilitlenebilir); bu nedenle doğrudan SqliteConnection ile
+    /// VACUUM INTO yapılır. Kilit altındaki snapshot, replace'e kadar hiçbir
+    /// yazarın dokunamayacağı tutarlı bir durumun yedeğidir.
+    /// </summary>
+    private static async Task<string> CreateProtectiveBackupUnderGateAsync(
+        string databasePath, string targetDirectory, int expectedVersion, CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(targetDirectory);
+        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+        var path = Path.Combine(targetDirectory, $"studyos_manual_{stamp}.db");
+        if (File.Exists(path))
+        {
+            path = Path.Combine(targetDirectory, $"studyos_manual_{stamp}_{Guid.NewGuid():N}.db");
+        }
+
+        var builder = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadWrite,
+            Cache = SqliteCacheMode.Private,
+            Pooling = false
+        };
+        await using (var connection = new SqliteConnection(builder.ToString()))
+        {
+            await connection.OpenAsync(cancellationToken);
+            await using var command = connection.CreateCommand();
+            var escaped = path.Replace("'", "''", StringComparison.Ordinal);
+            command.CommandText = $"VACUUM INTO '{escaped}';";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await DatabaseMigrationService.VerifyBackupAsync(path, expectedVersion, cancellationToken);
+        PruneOldBackups(targetDirectory);
+        return path;
     }
 
     private async Task RollbackToProtectiveBackupAsync(

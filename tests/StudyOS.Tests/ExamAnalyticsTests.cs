@@ -1,6 +1,7 @@
 using System.IO;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
+using StudyOS.App.ViewModels;
 using Xunit;
 
 namespace StudyOS.Tests;
@@ -131,6 +132,48 @@ public sealed class ExamAnalyticsTests : IDisposable
 
         await service.DeleteTargetAsync(updated.Id);
         Assert.Empty(await service.GetTargetsAsync());
+    }
+
+    [Fact]
+    public async Task AddExamAsync_RejectsNegativeAndNonFiniteCounts_WithoutWritingRows()
+    {
+        var entities = await CreateRepositoryAsync();
+        var service = new ExamAnalyticsService(entities);
+        var invalidValues = new[] { -1d, double.NaN, double.PositiveInfinity, double.NegativeInfinity };
+
+        foreach (var value in invalidValues)
+        {
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.AddExamAsync(
+                "Geçersiz deneme", "tyt", new DateOnly(2026, 1, 10), value, 0, 0, null));
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => service.AddExamAsync(
+                "Geçersiz kırılım", "tyt", new DateOnly(2026, 1, 10), 0, 0, 0,
+                [new ExamSubjectInput("Matematik", value, 0, 0)]));
+        }
+
+        Assert.Empty(await service.GetExamListAsync());
+        Assert.Empty(await service.GetSubjectBreakdownAsync(1));
+    }
+
+    [Fact]
+    public async Task ExamViewModel_RejectsInvalidSubjectAndTotalInputs()
+    {
+        var entities = await CreateRepositoryAsync();
+        var viewModel = new ExamAnalyticsViewModel(new ExamAnalyticsService(entities));
+        viewModel.NewExamName = "Geçersiz deneme";
+        viewModel.NewExamDate = "10.01.2026";
+        viewModel.NewSubjectName = "Matematik";
+        viewModel.NewSubjectCorrect = "NaN";
+
+        viewModel.AddSubjectRow();
+
+        Assert.Empty(viewModel.NewExamSubjects);
+        Assert.Contains("geçerli sayılar", viewModel.ErrorMessage);
+
+        viewModel.NewSubjectCorrect = "-1";
+        await viewModel.AddExamAsync();
+
+        Assert.Contains("geçerli sayılar", viewModel.ErrorMessage);
+        Assert.Empty(await new ExamAnalyticsService(entities).GetExamListAsync());
     }
 
     [Fact]

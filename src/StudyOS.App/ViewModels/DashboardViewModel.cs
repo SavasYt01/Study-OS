@@ -722,6 +722,35 @@ public partial class DashboardViewModel : ObservableObject
                 statusToWrite = value is "planned" or "postponed" ? value! : "planned";
             }
 
+            // Haftalık blok tamamlamayla aynı idempotent projeksiyon kuralı:
+            // tamamlamada tek etkinlik, geri almada aynı anahtarlı kayıt kaldırılır.
+            var activityKey = $"task:{task.Id}:done";
+            if (!completed)
+            {
+                await db.ExecuteAsync(
+                    "DELETE FROM learning_activities WHERE activity_key = $key AND source = 'planner';",
+                    ("$key", activityKey));
+            }
+            else
+            {
+                var activityRows = await db.QueryAsync(
+                    "SELECT title, planned_minutes FROM study_tasks WHERE id = $id;", ("$id", task.Id));
+                if (activityRows.Count > 0)
+                {
+                    var activityRow = activityRows[0];
+                    var minutes = activityRow.Number("planned_minutes") is > 0
+                        ? Convert.ToInt32(activityRow.Number("planned_minutes"))
+                        : 0;
+                    await new LearningActivityService(db).RecordAsync(new LearningActivityRecord(
+                        activityKey,
+                        "planner",
+                        "task_completed",
+                        Detail: activityRow.Text("title") ?? "",
+                        DurationSeconds: Math.Max(0, minutes) * 60,
+                        OccurredAtUtc: DateTime.UtcNow));
+                }
+            }
+
             await db.ExecuteAsync(
                 "UPDATE study_tasks SET status = $status, completed_at = $completed WHERE id = $id;",
                 ("$status", statusToWrite),

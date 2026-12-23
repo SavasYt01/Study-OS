@@ -225,14 +225,23 @@ public sealed class MultiCloudAiTests : IDisposable
         Assert.Equal(OfflineTutorProvider.KindName, answer.ProviderKind);
         Assert.Equal(0, secondary.ChatCalls);
 
-        // Hem failover hem açık onay: ikincil sağlayıcı kullanılır.
+        // CrossProviderConsent tek başına yeterli değil: Gemini'nin AYRI onayı da gerekir.
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.CrossProviderConsentKey, "true");
+        answer = await manager.AskChatAsync(
+            AutoTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], student);
+        Assert.Equal(OfflineTutorProvider.KindName, answer.ProviderKind);
+        Assert.Equal(0, secondary.ChatCalls);
+        Assert.NotNull(answer.FallbackReason);
+
+        // Hem failover hem çapraz onay hem de Gemini'nin ayrı onayı verildiğinde
+        // ikincil sağlayıcı kullanılır; başarılı cloud yanıtında fallback reason boş kalır.
+        await AiSettingsStore.SetAsync(_repository, AiProviderPreference.GeminiPrivacyConsentKey, "true");
         answer = await manager.AskChatAsync(
             AutoTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], student);
         Assert.Equal(GeminiTutorProvider.KindName, answer.ProviderKind);
         Assert.Equal("ikincil", answer.Answer);
         Assert.Equal(1, secondary.ChatCalls);
-        Assert.Contains("açık onay", answer.FallbackReason);
+        Assert.Null(answer.FallbackReason);
     }
 
     [Fact]
@@ -287,6 +296,12 @@ public sealed class MultiCloudAiTests : IDisposable
         settings.GeminiModel = "gemini-helium";
         settings.NewGroqApiKey = "groq-secret-123";
         settings.NewGeminiApiKey = "gemini-secret-456";
+
+        // Ayrı Gemini onayı olmadan failover kaydı ve anahtar etkinleştirmesi engellenir.
+        await settings.SaveMultiCloudAiSettingsCommand.ExecuteAsync(null);
+        Assert.NotNull(settings.ErrorMessage);
+
+        settings.GeminiPrivacyConsent = true;
         await settings.SaveMultiCloudAiSettingsCommand.ExecuteAsync(null);
         Assert.Null(settings.ErrorMessage);
 
@@ -304,5 +319,7 @@ public sealed class MultiCloudAiTests : IDisposable
             await AiSettingsStore.GetAsync(_repository, AiSettingsStore.FailoverEnabledKey));
         Assert.Equal("true",
             await AiSettingsStore.GetAsync(_repository, AiSettingsStore.CrossProviderConsentKey));
+        Assert.Equal("true",
+            await AiSettingsStore.GetAsync(_repository, AiProviderPreference.GeminiPrivacyConsentKey));
     }
 }

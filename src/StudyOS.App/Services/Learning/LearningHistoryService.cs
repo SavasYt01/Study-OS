@@ -4,6 +4,21 @@ using StudyOS.App.Data;
 namespace StudyOS.App.Services.Learning;
 
 /// <summary>Günlük öğrenme geçmişi satırı: yalnızca gerçek kayıtlardan.</summary>
+/// <summary>Arama deep-link'i için tek öğrenme etkinliği.</summary>
+public sealed record HistoryActivityRow(
+    long Id,
+    string ActivityType,
+    string? Detail,
+    string? TopicKey,
+    string OccurredAt,
+    int? DurationSeconds)
+{
+    public string Title => string.IsNullOrWhiteSpace(Detail) ? ActivityType : Detail;
+    public string DurationLabel => DurationSeconds is { } seconds
+        ? $"{seconds / 60} dk"
+        : "süre kaydı yok";
+}
+
 public sealed record DayHistoryRow(
     string Date,
     int Minutes,
@@ -19,6 +34,11 @@ public sealed record DayHistoryRow(
     // Ayrı kolonlarda tutulur; oturum/soru sayılarıyla çift sayılmaz.
     public int Activities { get; init; }
     public int ActivityMinutes { get; init; }
+
+    // Birleşik etkinlik UI'da görünsün diye dürüst etiket: kayıt yoksa satır
+    // gizlenir (uydurma "0 etkinlik" üretimi yoktur).
+    public bool HasActivities => Activities > 0;
+    public string ActivityLabel => $"{Activities} etkinlik · {ActivityMinutes} dk";
 }
 
 /// <summary>Aylık trend satırı; önceki ayla karşılaştırma bunun üzerinden yapılır.</summary>
@@ -29,6 +49,11 @@ public sealed record MonthTrendRow(string Month, int Minutes, int Questions, int
     // P2-02: ayın yalnızca akademi etkinliğinden oluştuğu durumlar da trendde görünür.
     public int Activities { get; init; }
     public int ActivityMinutes { get; init; }
+
+    // Birleşik etkinlik UI'da görünsün diye dürüst etiket: kayıt yoksa satır
+    // gizlenir (uydurma "0 etkinlik" üretimi yoktur).
+    public bool HasActivities => Activities > 0;
+    public string ActivityLabel => $"{Activities} etkinlik · {ActivityMinutes} dk";
 }
 
 /// <summary>
@@ -55,6 +80,31 @@ public sealed record TopicProgressReport(
 /// </summary>
 public sealed class LearningHistoryService(EntityRepository repository) : ILearningHistoryService
 {
+    /// <summary>Genel arama sonucundaki etkinlik kimliğini gerçek kayıttan açar.</summary>
+    public async Task<HistoryActivityRow?> GetActivityAsync(long id)
+    {
+        var rows = await repository.QueryAsync(
+            """
+            SELECT id, activity_type, detail, topic_key, occurred_at, duration_seconds
+            FROM learning_activities WHERE id = $id;
+            """,
+            ("$id", id));
+        var row = rows.FirstOrDefault();
+        if (row is null) return null;
+
+        int? duration = row.Values.TryGetValue("duration_seconds", out var value) &&
+                        value is not null and not DBNull
+            ? Convert.ToInt32(value)
+            : null;
+        return new HistoryActivityRow(
+            row.Id,
+            row.Text("activity_type") ?? "Etkinlik",
+            row.Text("detail"),
+            row.Text("topic_key"),
+            row.Text("occurred_at") ?? "",
+            duration);
+    }
+
     /// <summary>Son N günün gerçek etkinlik özeti; etkinlik olmayan günler listeye girmez.</summary>
     public async Task<IReadOnlyList<DayHistoryRow>> GetRecentDaysAsync(int days = 30)
     {
@@ -79,6 +129,9 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                 UNION
                 SELECT date(la.occurred_at, 'localtime') FROM learning_activities la
                  WHERE la.occurred_at >= datetime('now', '{$"-{clamped} days"}')
+                UNION
+                SELECT mission_date AS day FROM daily_missions
+                 WHERE mission_date >= date('now', 'localtime', '{$"-{clamped} days"}')
             ) AS d
             LEFT JOIN (
                 SELECT date(ss.started_at) AS day,
@@ -127,6 +180,17 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
     }
 
     /// <summary>Son N ayın (tam aylar) süre ve soru trendi; eskiden yeniye sıralı.</summary>
+    /// <remarks>
+    /// Ay kovaları TÜM kaynaklar için YEREL aydır: study_sessions.started_at zaten
+    /// yerel metin olduğu için olduğu gibi, question_attempts/learning_activities
+    /// UTC (CURRENT_TIMESTAMP) olduğu için 'localtime' ile çevrilir. Günlük
+    /// sorgudaki saat standardıyla aynı çerçeve kullanılır; aksi halde ay
+    /// sınırında (ör. yerel 00:30 = UTC önceki gün 21:30) kayıtlar farklı
+    /// aylarda sayılabilir. İlk/son veri ayı arasındaki eksik aylar sıfır
+    /// satırla doldurulur; böylece "geçen aya göre" karşılaştırması atlanan
+    /// aylar üzerinden değil gerçek önceki ay üzerinden yapılır. Uçlardaki
+    /// veri olmayan aylar uydurulmaz (boş veritabanı boş liste döner).
+    /// </remarks>
     public async Task<IReadOnlyList<MonthTrendRow>> GetMonthlyTrendAsync(int months = 3)
     {
         var clamped = Math.Clamp(months, 2, 24);
@@ -136,8 +200,11 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                 SELECT substr(started_at, 1, 7) AS mk FROM study_sessions
                  WHERE started_at >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
                 UNION
-                SELECT substr(occurred_at, 1, 7) AS mk FROM learning_activities
-                 WHERE occurred_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
+                SELECT substr(date(occurred_at, 'localtime'), 1, 7) AS mk FROM learning_activities
+                 WHERE datetime(occurred_at, 'localtime') >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
+                UNION
+                SELECT substr(date(attempted_at, 'localtime'), 1, 7) AS mk FROM question_attempts
+                 WHERE datetime(attempted_at, 'localtime') >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
             ),
             s AS (
                 SELECT substr(started_at, 1, 7) AS mk,
@@ -148,20 +215,20 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                 GROUP BY substr(started_at, 1, 7)
             ),
             q AS (
-                SELECT substr(attempted_at, 1, 7) AS mk,
+                SELECT substr(date(attempted_at, 'localtime'), 1, 7) AS mk,
                        COUNT(*) AS questions,
                        SUM(is_correct) AS correct
                 FROM question_attempts
-                WHERE attempted_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
-                GROUP BY substr(attempted_at, 1, 7)
+                WHERE datetime(attempted_at, 'localtime') >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
+                GROUP BY substr(date(attempted_at, 'localtime'), 1, 7)
             ),
             a AS (
-                SELECT substr(occurred_at, 1, 7) AS mk,
+                SELECT substr(date(occurred_at, 'localtime'), 1, 7) AS mk,
                        COUNT(*) AS activities,
                        SUM(duration_seconds) / 60 AS activity_minutes
                 FROM learning_activities
-                WHERE occurred_at >= datetime('now', '{$"-{clamped} months"}', 'start of month')
-                GROUP BY substr(occurred_at, 1, 7)
+                WHERE datetime(occurred_at, 'localtime') >= datetime('now', 'localtime', '{$"-{clamped} months"}', 'start of month')
+                GROUP BY substr(date(occurred_at, 'localtime'), 1, 7)
             )
             SELECT m.mk AS month,
                    COALESCE(s.minutes, 0) AS minutes,
@@ -176,7 +243,7 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
             LEFT JOIN a ON a.mk = m.mk
             ORDER BY m.mk;
             """);
-        return rows.Select(r => new MonthTrendRow(
+        var trend = rows.Select(r => new MonthTrendRow(
             r.Text("month") ?? "",
             Convert.ToInt32(r.Number("minutes")),
             Convert.ToInt32(r.Number("questions")),
@@ -184,7 +251,38 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
                 Activities = Convert.ToInt32(r.Number("activities")),
                 ActivityMinutes = Convert.ToInt32(r.Number("activity_minutes"))
             }).ToList();
+        return FillMonthGaps(trend);
     }
+
+    /// <summary>
+    /// İlk ve son veri ayı arasındaki eksik takvim aylarını sıfır satırla
+    /// doldurur. Böylece MonthTrend'deki son iki satır her zaman ardışık
+    /// aylar olur ve önceki ay karşılaştırması doğru ayla yapılır. Veri
+    /// olmayan uç aylar listeye eklenmez; tek satır/boş sonuç değişmez.
+    /// </summary>
+    private static IReadOnlyList<MonthTrendRow> FillMonthGaps(IReadOnlyList<MonthTrendRow> rows)
+    {
+        if (rows.Count < 2) return rows.ToList();
+        if (!TryParseMonth(rows[0].Month, out var first) ||
+            !TryParseMonth(rows[^1].Month, out var last) || last <= first)
+        {
+            return rows.ToList();
+        }
+
+        var byMonth = rows.ToDictionary(r => r.Month, StringComparer.Ordinal);
+        var filled = new List<MonthTrendRow>(rows.Count);
+        for (var month = first; month <= last; month = month.AddMonths(1))
+        {
+            var key = month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            filled.Add(byMonth.TryGetValue(key, out var row)
+                ? row
+                : new MonthTrendRow(key, 0, 0, 0));
+        }
+        return filled;
+    }
+
+    private static bool TryParseMonth(string? value, out DateOnly month) =>
+        DateOnly.TryParseExact(value, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out month);
 
     /// <summary>
     /// Konu gelişim raporu: ilk/son çalışma, tamamlanan ders, soru/doğru,
@@ -200,34 +298,69 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
             SELECT c.title AS title,
                    MIN(ls.started_at) AS first_at,
                    MAX(COALESCE(ls.completed_at, ls.started_at)) AS last_at,
-                   SUM(CASE WHEN ls.status = 'completed' THEN 1 ELSE 0 END) AS sessions_done
+                   COALESCE(SUM(CASE WHEN ls.status = 'completed' THEN 1 ELSE 0 END), 0) AS sessions_done
             FROM content_topics c
             LEFT JOIN learning_sessions ls ON ls.topic_key = c.stable_key
             WHERE c.stable_key = $key
             GROUP BY c.stable_key;
             """,
             ("$key", topicKey));
-        if (meta.Count == 0 || meta[0].Number("sessions_done") is not > 0 && meta[0].Text("first_at") is null)
-        {
-            // Hiç oturum açılmamış konu: rapor üretilmez.
-            var anyEvidence = await repository.QueryAsync(
-                "SELECT COUNT(*) AS n FROM mastery_evidence WHERE topic_key = $key;", ("$key", topicKey));
-            if (Convert.ToInt32(anyEvidence[0].Number("n")) == 0)
-            {
-                return null;
-            }
-        }
+        if (meta.Count == 0) return null;
 
+        // Quiz yalnızca bir konu olabilir; ders oturumu zorunlu değildir.
         var qa = await repository.QueryAsync(
             """
-            SELECT COUNT(*) AS questions, SUM(a.is_correct) AS correct
+            SELECT COUNT(*) AS questions, COALESCE(SUM(a.is_correct), 0) AS correct,
+                   MIN(a.attempted_at) AS first_at, MAX(a.attempted_at) AS last_at
             FROM question_attempts a
             JOIN lesson_quiz_map m ON m.question_id = a.question_id
             WHERE m.topic_key = $key;
             """,
             ("$key", topicKey));
-        var questions = qa.Count > 0 ? Convert.ToInt32(qa[0].Number("questions")) : 0;
-        var correct = qa.Count > 0 ? Convert.ToInt32(qa[0].Number("correct")) : 0;
+        var activity = await repository.QueryAsync(
+            """
+            SELECT COUNT(*) AS activities, MIN(occurred_at) AS first_at, MAX(occurred_at) AS last_at
+            FROM learning_activities
+            WHERE topic_key = $key;
+            """,
+            ("$key", topicKey));
+        var anyEvidence = await repository.QueryAsync(
+            """
+            SELECT COUNT(*) AS n, MIN(recorded_at) AS first_at, MAX(recorded_at) AS last_at
+            FROM mastery_evidence WHERE topic_key = $key;
+            """,
+            ("$key", topicKey));
+
+        var questions = Convert.ToInt32(qa[0].Number("questions"));
+        var correct = Convert.ToInt32(qa[0].Number("correct"));
+        var activityCount = Convert.ToInt32(activity[0].Number("activities"));
+        var evidenceCount = Convert.ToInt32(anyEvidence[0].Number("n"));
+        var sessionsDone = Convert.ToInt32(meta[0].Number("sessions_done"));
+        var hasSession = meta[0].Text("first_at") is not null;
+        if (!hasSession && questions == 0 && activityCount == 0 && evidenceCount == 0)
+        {
+            // Hiç oturum, quiz denemesi, etkinlik veya mastery kanıtı yok.
+            return null;
+        }
+
+        var first = new[]
+            {
+                meta[0].Text("first_at"), qa[0].Text("first_at"),
+                activity[0].Text("first_at"), anyEvidence[0].Text("first_at")
+            }
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value!)
+            .OrderBy(value => value, StringComparer.Ordinal)
+            .FirstOrDefault();
+        var last = new[]
+            {
+                meta[0].Text("last_at"), qa[0].Text("last_at"),
+                activity[0].Text("last_at"), anyEvidence[0].Text("last_at")
+            }
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value!)
+            .OrderByDescending(value => value, StringComparer.Ordinal)
+            .FirstOrDefault();
 
         // En sık hata nedeni: tekrar kuyruğundaki konuya bağlı kayıtlardan
         // (learning_review_items.topic_key). Genel hatalar konuya atfedilmez.
@@ -242,15 +375,13 @@ public sealed class LearningHistoryService(EntityRepository repository) : ILearn
             ("$key", topicKey));
 
         var mastery = await new LessonSessionService(repository).ComputeMasteryAsync(topicKey);
-
-        var sessionsDone = Convert.ToInt32(meta[0].Number("sessions_done"));
         var suggestion = BuildSuggestion(mastery.State, questions, correct, sessionsDone);
 
         return new TopicProgressReport(
             topicKey,
             meta[0].Text("title") ?? topicKey,
-            TrimDate(meta[0].Text("first_at")),
-            TrimDate(meta[0].Text("last_at")),
+            TrimDate(first),
+            TrimDate(last),
             sessionsDone,
             questions,
             correct,

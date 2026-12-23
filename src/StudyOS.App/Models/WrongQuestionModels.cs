@@ -149,15 +149,17 @@ public static class WrongQuestionMetadata
     public static string DifficultyLabel(string? difficulty) => difficulty switch
     {
         Easy => "Kolay",
+        Normal => "Orta",
         Hard => "Zor",
-        _ => "Orta"
+        _ => "Belirtilmedi"
     };
 
     public static string DifficultyValue(string? label) => label switch
     {
         "Kolay" => Easy,
+        "Orta" => Normal,
         "Zor" => Hard,
-        _ => Normal
+        _ => throw new ArgumentException("Zorluk Kolay, Orta veya Zor olmalı; bilinmeyen değer varsayılamaz.", nameof(label))
     };
 
     public static string ResultLabel(string? result) => result switch

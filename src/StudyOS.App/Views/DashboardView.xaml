@@ -36,7 +36,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <controls:Pill Text="{Binding Subject}"
                                     Background="{StaticResource AccentSoftBrush}"
-                                    Foreground="{StaticResource AccentBrush}"
+                                    Foreground="{StaticResource AccentSecondaryBrush}"
                                     FontSize="{StaticResource FontSizeCaption}"
                                     CornerRadius="6" Padding="7,2" />
                                 <TextBlock Text="{Binding PriorityLabel}" FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
@@ -178,7 +178,7 @@
                         </TextBlock>
                         <controls:InlineError Text="{Binding ErrorMessage}"
                             Glyph="&#xE783;"
-                            PanelBackground="#33F87171"
+                            PanelBackground="{StaticResource SuccessSoftBrush}"
                             PanelBorderBrush="{StaticResource OnHeroBorderBrush}"
                             PanelForeground="{StaticResource OnHeroErrorTextBrush}"
                             Padding="10,7" Margin="{StaticResource SpacingTop8}" />
@@ -412,7 +412,7 @@
                     </controls:SectionCard.Style>
                     <controls:SectionCard.HeaderActions>
                         <controls:Pill Text="{Binding RemainingTaskCount, StringFormat={}{0} görev kaldı}"
-                            Background="{StaticResource AccentSoftBrush}" Foreground="{StaticResource AccentBrush}"
+                            Background="{StaticResource AccentSoftBrush}" Foreground="{StaticResource AccentSecondaryBrush}"
                             FontSize="{StaticResource FontSizeCaption}" />
                     </controls:SectionCard.HeaderActions>
                     <controls:SectionCard.InnerContent>

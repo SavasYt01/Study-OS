@@ -102,7 +102,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool failoverEnabled;
     [ObservableProperty] private bool crossProviderConsent;
     [ObservableProperty] private bool shareLearningContext;
+    /// <summary>
+    /// Gemini için AYRI gizlilik onayı. Groq'dan ve çapraz sağlayıcı
+    /// onayından bağımsızdır; bu onay olmadan Gemini API anahtarı
+    /// etkinleştirilemez (birincil sağlayıcı seçimi ve bağlantı testi
+    /// engellenir, anahtarsız/izinsiz otomatik geçiş açılmaz).
+    /// </summary>
+    [ObservableProperty] private bool geminiPrivacyConsent;
     [ObservableProperty] private string usageSummary = "";
+
+    /// <summary>Gemini ayrı gizlilik onayı anahtarı; AiProviderPreference ile paylaşılır.</summary>
+    private const string GeminiPrivacyConsentKey = AiProviderPreference.GeminiPrivacyConsentKey;
 
     private string SecondaryProviderKind => SecondaryProvider switch
     {
@@ -134,6 +144,13 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        // Bulgu 2: Gemini birincil sağlayıcı olarak etkinleştirilemez (ayrı onay olmadan).
+        if (IsGeminiPrimaryBlocked)
+        {
+            ErrorMessage = GeminiConsentRequiredMessage;
+            return;
+        }
+
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ProviderKey, SelectedAiKind);
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaEndpointKey, OllamaEndpoint.Trim());
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaModelKey, OllamaModel.Trim());
@@ -160,6 +177,18 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        // Bulgu 2: Gemini'nin etkinleştirilmesi ayrı gizlilik onayına bağlıdır.
+        if (IsGeminiPrimaryBlocked)
+        {
+            ErrorMessage = GeminiConsentRequiredMessage;
+            return;
+        }
+        if (IsGeminiFailoverBlocked)
+        {
+            ErrorMessage = GeminiFailoverConsentRequiredMessage;
+            return;
+        }
+
         var selected = SelectedAiKind;
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ProviderKey, selected);
         var primaryKind = selected is GroqTutorProvider.KindName or GeminiTutorProvider.KindName
@@ -170,6 +199,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.FailoverEnabledKey, FailoverEnabled ? "true" : "false");
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.CrossProviderConsentKey, CrossProviderConsent ? "true" : "false");
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ShareLearningContextKey, ShareLearningContext ? "true" : "false");
+        // Gemini'nin AYRI gizlilik onayı da kalıcı olarak saklanır.
+        await AiSettingsStore.SetAsync(_repository, GeminiPrivacyConsentKey, GeminiPrivacyConsent ? "true" : "false");
 
         if (!string.IsNullOrWhiteSpace(GroqModel))
             await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqModelKey, GroqModel.Trim());
@@ -207,6 +238,15 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (_repository is null)
             {
                 ErrorMessage = "Bağlantı testi için veritabanı kullanılamıyor.";
+                return;
+            }
+
+            // Bulgu 2: Gemini bağlantı testi, ayrı gizlilik onayı olmadan
+            // ağ çağrısı yapılmadan engellenir.
+            if (kind == GeminiTutorProvider.KindName && !GeminiPrivacyConsent)
+            {
+                GeminiKeyStatus = "Bağlantı testi engellendi: Gemini için ayrı gizlilik onayı verilmedi.";
+                ErrorMessage = GeminiConsentRequiredMessage;
                 return;
             }
 
@@ -290,6 +330,8 @@ public sealed partial class SettingsViewModel : ObservableObject
             FailoverEnabled = await AiProviderPreference.IsFailoverEnabledAsync(_repository);
             CrossProviderConsent = await AiProviderPreference.IsCrossProviderConsentAsync(_repository);
             ShareLearningContext = await AiProviderPreference.IsLearningContextSharingAllowedAsync(_repository);
+            // Gemini'nin ayrı gizlilik onayı yüklenir (varsayılan: kapalı).
+            GeminiPrivacyConsent = await ReadBoolSettingAsync(_repository, GeminiPrivacyConsentKey);
 
             var groqKeyEnc = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.GroqKeyEncKey);
             GroqKeyStatus = string.IsNullOrWhiteSpace(groqKeyEnc)
@@ -395,4 +437,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     private static string YesNo(bool value) => value ? "var" : "yok";
+
+    // ---- Gemini ayrı gizlilik onayı (bulgu 2) -----------------------------
+
+    private const string GeminiConsentRequiredMessage =
+        "Gemini için ayrı gizlilik onayı verilmedi. Gemini API anahtarı/provider/test bağlantısı " +
+        "etkinleştirilemez; önce 'Gemini gizlilik onayı' kutusunu işaretleyip bulut AI ayarlarını kaydet.";
+
+    private const string GeminiFailoverConsentRequiredMessage =
+        "Gemini'ye otomatik geçiş (failover) etkin ama Gemini için ayrı gizlilik onayı verilmedi. " +
+        "CrossProviderConsent bu onayın yerine geçmez; geçişi kapat veya Gemini gizlilik onayını ver.";
+
+    /// <summary>Gemini birincil sağlayıcı olarak seçili ama ayrı onayı yok → etkinleştirme engelli.</summary>
+    private bool IsGeminiPrimaryBlocked =>
+        !GeminiPrivacyConsent && SelectedAiKind == GeminiTutorProvider.KindName;
+
+    /// <summary>
+    /// Gemini'ye failover açık ama ayrı gizlilik onayı yok → etkinleştirme engelli.
+    /// CrossProviderConsent bu ayrı onayın yerine geçemez.
+    /// </summary>
+    private bool IsGeminiFailoverBlocked =>
+        !GeminiPrivacyConsent &&
+        SecondaryProviderKind == GeminiTutorProvider.KindName && FailoverEnabled;
+
+    private static async Task<bool> ReadBoolSettingAsync(EntityRepository repository, string key)
+    {
+        var value = await AiSettingsStore.GetAsync(repository, key);
+        return bool.TryParse(value, out var parsed) ? parsed : value == "1";
+    }
 }

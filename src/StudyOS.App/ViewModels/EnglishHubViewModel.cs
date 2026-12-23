@@ -53,6 +53,12 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     private int _dialogueRounds;
     private bool _suppressFilters;
     private bool _initialized;
+    private int _submittedConversationStep = -1;
+    private string? _submittedConversationAnswer;
+    private EnglishPracticeCard? _lastGradedCard;
+    private string? _lastGradedChoice;
+    private bool _suppressWordSelection;
+    private long _conversationGeneration;
 
     public EnglishHubViewModel(
         VocabularyService service,
@@ -177,7 +183,11 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     public bool HasPracticeCompletionSummary =>
         CurrentCard is null && !string.IsNullOrWhiteSpace(PracticeFeedback);
 
-    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanInteract));
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanInteract));
+        OnPropertyChanged(nameof(CanSubmitConversation));
+    }
     partial void OnIsNewWordChanged(bool value) => OnPropertyChanged(nameof(WordFormTitle));
     partial void OnEditingWordIdChanged(long value)
     {
@@ -197,9 +207,19 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     }
     partial void OnSelectedWordChanged(VocabularyEntry? value)
     {
+        if (_suppressWordSelection) return;
         if (value is not null) LoadWordIntoEditor(value);
     }
-    partial void OnSelectedReadingChanged(ReadingText? value) => RefreshSelectedReading();
+    partial void OnSelectedReadingChanged(ReadingText? value)
+    {
+        // Okuma değiştiğinde token/meaning state sıfırlansın; eski token
+        // yeni reading level/title ile kaydedilmesin.
+        HasSelectedToken = false;
+        SelectedTokenWord = "";
+        SelectedTokenInfo = "Metindeki bir kelimenin üzerine tıkla.";
+        ReadingWordMeaning = "";
+        RefreshSelectedReading();
+    }
     partial void OnCurrentCardChanged(EnglishPracticeCard? value)
     {
         OnPropertyChanged(nameof(PracticeProgressLabel));
@@ -295,6 +315,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         OnPropertyChanged(nameof(QuizActive));
         OnPropertyChanged(nameof(QuizFinished));
         OnPropertyChanged(nameof(HasQuizContent));
+        OnPropertyChanged(nameof(QuizProgressLabel));
     }
 
     [RelayCommand]
@@ -311,7 +332,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         if (pool.Count < 4)
         {
             QuizFeedback = "Quiz için en az 4 kelime gerekli. Önce Kelimeler sekmesinden kelime ekle.";
-            QuizQuestions.Clear();
+            QuizQuestions = [];
+            QuizIndex = 0;
             return;
         }
 
@@ -330,13 +352,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             options = options.OrderBy(_ => Random.Shared.Next()).ToList();
             questions.Add(new QuizQuestion(word.Back.Trim(), word.Front.Trim(), options));
         }
-        QuizQuestions.Clear();
-        foreach (var q in questions) QuizQuestions.Add(q);
+        QuizQuestions = new ObservableCollection<QuizQuestion>(questions);
         QuizIndex = 0;
-        OnPropertyChanged(nameof(CurrentQuiz));
-        OnPropertyChanged(nameof(QuizActive));
-        OnPropertyChanged(nameof(QuizFinished));
-        OnPropertyChanged(nameof(QuizProgressLabel));
     }
 
     [RelayCommand]
@@ -369,7 +386,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [RelayCommand]
     private void EndQuiz()
     {
-        QuizQuestions.Clear();
+        QuizQuestions = [];
         QuizIndex = 0;
         QuizScore = 0;
         QuizFeedback = null;
@@ -381,8 +398,55 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         var list = await _service.ListVocabularyAsync(SearchText, LevelFilter, StatusFilter);
         Words.Clear();
         foreach (var item in list) Words.Add(item);
+        ReconcileWordSelection();
         OnPropertyChanged(nameof(IsWordsEmpty));
         OnPropertyChanged(nameof(WordCountLabel));
+    }
+
+    /// <summary>
+    /// Filtre/reload sonrası SelectedWord ve EditingWordId'yi yeni listeyle
+    /// uyumlu hale getirir; filtre dışı kalan kelime editor'de kalmaz ve
+    /// eski ID ile güncelleme yapılmaz.
+    /// </summary>
+    private void ReconcileWordSelection()
+    {
+        // Words.Clear() TwoWay seçiliyi null'a çekebilir; editor hâlâ bir
+        // kelime üzerindeyse (EditingWordId) SelectedWord'u yeni liste
+        // örneğine geri bağla ki ListBox seçimi kaybolmasın.
+        if (SelectedWord is null && EditingWordId > 0)
+        {
+            var restored = Words.FirstOrDefault(word => word.Id == EditingWordId);
+            if (restored is not null)
+            {
+                _suppressWordSelection = true;
+                SelectedWord = restored;
+                _suppressWordSelection = false;
+            }
+        }
+
+        if (SelectedWord is { } selected)
+        {
+            var match = Words.FirstOrDefault(word => word.Id == selected.Id);
+            if (match is null)
+            {
+                _suppressWordSelection = true;
+                SelectedWord = null;
+                _suppressWordSelection = false;
+            }
+            else if (!ReferenceEquals(match, selected))
+            {
+                // Aynı kimlik; seçiliyi yeni liste örneğine bağla, editor'deki
+                // devam eden düzenlemeyi ezmeden.
+                _suppressWordSelection = true;
+                SelectedWord = match;
+                _suppressWordSelection = false;
+            }
+        }
+
+        if (EditingWordId > 0 && Words.FirstOrDefault(word => word.Id == EditingWordId) is null)
+        {
+            NewWord();
+        }
     }
 
     private async Task LoadVerbsCoreAsync()
@@ -462,6 +526,11 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     public int ConversationStepPosition =>
         CurrentConversationStep is null ? 0 : CurrentConversationStep.Index;
     public int ConversationStepCount => _conversation.Steps.Count;
+    public bool CanSubmitConversation =>
+        CanInteract && !IsConversationAccepted && !string.IsNullOrWhiteSpace(ConversationAnswer);
+
+    partial void OnIsConversationAcceptedChanged(bool value) => OnPropertyChanged(nameof(CanSubmitConversation));
+    partial void OnConversationAnswerChanged(string value) => OnPropertyChanged(nameof(CanSubmitConversation));
 
     /// <summary>
     /// Faz 19 (P19-04) — kalıcı diyalog ilerlemesi: kayıtlı adımdan devam eder;
@@ -478,12 +547,16 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [RelayCommand]
     private void StartConversation()
     {
+        // Yeni diyalog: bekleyen submit'in await devamlarını geçersiz kıl.
+        _conversationGeneration++;
         var start = Math.Clamp(_dialogueStepIndex, 1, _conversation.Steps.Count);
         CurrentConversationStep = _conversation.GetStep(start);
         ConversationAnswer = "";
         ConversationFeedback = null;
         HasConversationFeedback = false;
         IsConversationAccepted = false;
+        _submittedConversationStep = -1;
+        _submittedConversationAnswer = null;
         ConversationAiLabel = null;
         StatusMessage = start > 1
             ? $"Diyalog {start}. adımdan devam ediyor (ilerleme kalıcı)."
@@ -493,29 +566,46 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     [RelayCommand]
     private async Task NextConversationStepAsync()
     {
-        var next = _conversation.Steps.FirstOrDefault(s => s.Index == ConversationStepPosition + 1);
-        if (next is null)
+        // Kabul edilen cevabın submit'i sürerken adım değişmesin.
+        if (IsBusy) return;
+        // SaveStepAsync await'ı sırasında da IsBusy kalsın: submit veya ikinci
+        // "sonraki adım" isteği araya girip adım/tur yazımını izinsiz
+        // sıralayamasın (out-of-order step/round yazımı).
+        IsBusy = true;
+        try
         {
-            StatusMessage = "Diyalog tamamlandı! Yeni tur için 'Konuşmayı başlat'a bas.";
-            CurrentConversationStep = null;
+            // Yeni adım: bekleyen submit'in feedback/kalıcı adım yazmasını önler.
+            _conversationGeneration++;
+            var next = _conversation.Steps.FirstOrDefault(s => s.Index == ConversationStepPosition + 1);
+            if (next is null)
+            {
+                StatusMessage = "Diyalog tamamlandı! Yeni tur için 'Konuşmayı başlat'a bas.";
+                CurrentConversationStep = null;
+                if (_dialogue is not null)
+                {
+                    // Tur bitti: sıfırdan başlamak üzere 1. adıma dön (tur sayısı korunur).
+                    _dialogueStepIndex = 1;
+                    await _dialogue.SaveStepAsync(1, _dialogueRounds);
+                }
+                return;
+            }
+            CurrentConversationStep = next;
+            ConversationAnswer = "";
+            ConversationFeedback = null;
+            HasConversationFeedback = false;
+            IsConversationAccepted = false;
+            _submittedConversationStep = -1;
+            _submittedConversationAnswer = null;
+            ConversationAiLabel = null;
             if (_dialogue is not null)
             {
-                // Tur bitti: sıfırdan başlamak üzere 1. adıma dön (tur sayısı korunur).
-                _dialogueStepIndex = 1;
-                await _dialogue.SaveStepAsync(1, _dialogueRounds);
+                _dialogueStepIndex = next.Index;
+                await _dialogue.SaveStepAsync(next.Index, _dialogueRounds);
             }
-            return;
         }
-        CurrentConversationStep = next;
-        ConversationAnswer = "";
-        ConversationFeedback = null;
-        HasConversationFeedback = false;
-        IsConversationAccepted = false;
-        ConversationAiLabel = null;
-        if (_dialogue is not null)
+        finally
         {
-            _dialogueStepIndex = next.Index;
-            await _dialogue.SaveStepAsync(next.Index, _dialogueRounds);
+            IsBusy = false;
         }
     }
 
@@ -527,11 +617,22 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             ErrorMessage = "Önce 'Konuşmayı başlat'a bas.";
             return;
         }
+        if (IsBusy || IsConversationAccepted) return;
+        if (ConversationStepPosition == _submittedConversationStep &&
+            string.Equals(ConversationAnswer, _submittedConversationAnswer, StringComparison.Ordinal)) return;
+
+        var step = CurrentConversationStep;
+        var answer = ConversationAnswer;
+        // Generation guard: await boyunca diyalog yeniden başlatılırsa eski
+        // submit yeni step'e feedback/kalıcı adım yazmasın.
+        var generation = _conversationGeneration;
         ErrorMessage = null;
+        IsBusy = true;
+        _submittedConversationStep = step.Index;
+        _submittedConversationAnswer = answer;
         try
         {
-            var step = CurrentConversationStep;
-            var result = _conversation.Evaluate(step.Index, ConversationAnswer);
+            var result = _conversation.Evaluate(step.Index, answer);
             ConversationFeedback = result.Feedback;
             HasConversationFeedback = true;
             IsConversationAccepted = result.IsAcceptable;
@@ -540,6 +641,7 @@ public sealed partial class EnglishHubViewModel : ObservableObject
                 await _skills.LogAsync(EnglishSkills.Speaking, "conversation_step",
                     $"adım {step.Index}; kabul={result.IsAcceptable}");
             }
+            if (!IsConversationCurrent(generation, step)) return;
 
             if (result.IsAcceptable)
             {
@@ -550,13 +652,15 @@ public sealed partial class EnglishHubViewModel : ObservableObject
                     _dialogueRounds++;
                     _dialogueStepIndex = step.Index;
                     await _dialogue.SaveStepAsync(step.Index, _dialogueRounds);
+                    if (!IsConversationCurrent(generation, step)) return;
                 }
 
                 // AI öğretmen etkinse rol içinde kısa bir replik eklenir;
                 // değerlendirme her zaman deterministiktir, AI karara karışmaz.
                 var ai = await AskCoachAsync(
                     TutorPromptBuilder.BuildRoleplayReplyPrompt(
-                        step.TeacherLine, step.ExpectedPattern, ConversationAnswer.Trim()));
+                        step.TeacherLine, step.ExpectedPattern, answer.Trim()));
+                if (!IsConversationCurrent(generation, step)) return;
                 if (ai is null)
                 {
                     ConversationAiLabel =
@@ -572,9 +676,21 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            ErrorMessage = "Konuşma değerlendirmesi başarısız: " + exception.Message;
+            if (IsConversationCurrent(generation, step))
+            {
+                _submittedConversationStep = -1;
+                _submittedConversationAnswer = null;
+                ErrorMessage = "Konuşma değerlendirmesi başarısız: " + exception.Message;
+            }
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
+
+    private bool IsConversationCurrent(long generation, ConversationStep step) =>
+        generation == _conversationGeneration && ReferenceEquals(CurrentConversationStep, step);
 
     // -------------------------------------------------- Yazma kontrolü sekmesi
     [ObservableProperty] private string writingInput = "";
@@ -722,7 +838,16 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         await LoadWordsCoreAsync();
         await LoadWordStatsCoreAsync();
         RefreshSelectedReading();
-        SelectedWord = Words.FirstOrDefault(w => w.Id == targetId);
+        var saved = Words.FirstOrDefault(w => w.Id == targetId);
+        if (saved is not null)
+        {
+            // Reconcile seçiliyi zaten bağladı; editor'u kaydedilen veriyle
+            // açıkça yenile.
+            _suppressWordSelection = true;
+            SelectedWord = saved;
+            _suppressWordSelection = false;
+            LoadWordIntoEditor(saved);
+        }
     }
 
     [RelayCommand]
@@ -794,13 +919,21 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             return;
         }
 
-        var level = SelectedReading?.Level ?? "A1";
+        // Snapshot: await boyunca okuma/token değişse de tutarlı kayıt yapılır.
+        var tokenWord = SelectedTokenWord;
+        var meaning = ReadingWordMeaning;
+        var reading = SelectedReading;
+        var level = reading?.Level ?? "A1";
         var saved = await _service.AddOrQueueWordAsync(
-            SelectedTokenWord, ReadingWordMeaning, level,
-            $"Okuma: {SelectedReading?.Title}");
+            tokenWord, meaning, level,
+            $"Okuma: {reading?.Title}");
         await LoadWordsCoreAsync();
         RefreshSelectedReading();
-        if (saved is not null)
+        // Okuma/token değişimi sırasında await devam ediyorsa eski token'ın
+        // kayıt bilgisini yeni token panel'ına yazma.
+        if (saved is not null &&
+            ReferenceEquals(SelectedReading, reading) &&
+            string.Equals(SelectedTokenWord, tokenWord, StringComparison.Ordinal))
         {
             StatusMessage = $"'{saved.Front}' kelime listene ve bugünkü tekrar kuyruğuna eklendi.";
             SelectedTokenInfo = $"{saved.Front} → {saved.Back} (tekrar listesine eklendi)";
@@ -850,8 +983,13 @@ public sealed partial class EnglishHubViewModel : ObservableObject
     private async Task GradeChoiceCoreAsync(string? choice)
     {
         if (CurrentCard is null || string.IsNullOrWhiteSpace(choice)) return;
+        var normalizedChoice = choice.Trim();
+        if (ReferenceEquals(CurrentCard, _lastGradedCard) &&
+            string.Equals(normalizedChoice, _lastGradedChoice, StringComparison.OrdinalIgnoreCase)) return;
+        _lastGradedCard = CurrentCard;
+        _lastGradedChoice = normalizedChoice;
         var correct = string.Equals(
-            choice.Trim(), CurrentCard.ExpectedAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
+            normalizedChoice, CurrentCard.ExpectedAnswer.Trim(), StringComparison.OrdinalIgnoreCase);
         IsAnswerRevealed = true;
 
         // Faz 19 (P19-01): her pratik cevabı kendi becerisine yazılır —

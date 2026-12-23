@@ -325,7 +325,7 @@ public class ModuleTests
         var analytics = new AnalyticsViewModel(repository);
         await analytics.LoadAsync();
 
-        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && m.Value == "1/2");
+        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && m.Value == "1/2" && m.ShowBar);
     }
 
     [Fact]
@@ -364,9 +364,19 @@ public class ModuleTests
             Assert.Equal(0, row.Percent);
             Assert.False(row.ShowBar);
         }
-        Assert.Contains(analytics.Metrics, m => m.Label == "Görev tamamlama" && m.ShowBar);
-        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && m.ShowBar);
+        // Sıfır paydada yüzde/çubuk uydurulmaz; gerçek kayıt geldiğinde
+        // aynı metrikler yeniden çubuk gösterir.
+        Assert.Contains(analytics.Metrics, m => m.Label == "Görev tamamlama" && !m.ShowBar);
+        Assert.Contains(analytics.Metrics, m => m.Label == "Soru doğruluğu" && !m.ShowBar);
         Assert.True(analytics.IsSparse);
+
+        await repository.InsertAsync("study_tasks", new Dictionary<string, object?>
+        {
+            ["title"] = "Gerçek görev", ["planned_start"] = DateTime.Today.ToString("yyyy-MM-dd"),
+            ["status"] = "planned"
+        });
+        await analytics.LoadAsync();
+        Assert.Contains(analytics.Metrics, m => m.Label == "Görev tamamlama" && m.ShowBar);
     }
 
     [Fact]

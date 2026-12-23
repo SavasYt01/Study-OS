@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:StudyOS.App.Controls"
              xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             xmlns:services="clr-namespace:StudyOS.App.Services"
              xmlns:views="clr-namespace:StudyOS.App.Views"
              Background="Transparent">
     <UserControl.Resources>
@@ -23,7 +24,7 @@
                 <controls:PageHeader.Actions>
                     <controls:Toolbar Label="Kütüphane sekmeleri">
                         <controls:Toolbar.InnerContent>
-                            <StackPanel Orientation="Horizontal">
+                            <WrapPanel>
                                 <Button Content="PDF Çalışma Alanı"
                                         Command="{Binding SwitchTabCommand}" CommandParameter="pdf"
                                         Style="{StaticResource PrimaryActionButtonStyle}" Padding="11,7"
@@ -33,7 +34,7 @@
                                         Command="{Binding SwitchTabCommand}" CommandParameter="catalog"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="11,7"
                                         AutomationProperties.AutomationId="LibraryTabCatalog" />
-                            </StackPanel>
+                            </WrapPanel>
                         </controls:Toolbar.InnerContent>
                     </controls:Toolbar>
                 </controls:PageHeader.Actions>
@@ -53,15 +54,36 @@
         <!-- Sekme 1: PDF Çalışma Alanı -->
         <Grid Grid.Row="1"
               Visibility="{Binding ActiveTab, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=pdf}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="290" MinWidth="220" MaxWidth="350" />
-                <ColumnDefinition Width="*" MinWidth="400" />
+                <ColumnDefinition Width="Auto" MinWidth="0" MaxWidth="350" />
+                <ColumnDefinition Width="*" MinWidth="0" />
             </Grid.ColumnDefinitions>
 
             <!-- Sol: PDF listesi, yer imleri ve yanlış defterine gönderim -->
-            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Margin="0,0,14,0">
-                <StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer.Style>
+                    <Style TargetType="ScrollViewer">
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.Row" Value="0" />
+                        <Setter Property="Width" Value="290" />
+                        <Setter Property="MinWidth" Value="220" />
+                        <Setter Property="Margin" Value="0,0,14,0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                <Setter Property="Grid.ColumnSpan" Value="2" />
+                                <Setter Property="Width" Value="Auto" />
+                                <Setter Property="MinWidth" Value="0" />
+                                <Setter Property="MaxHeight" Value="300" />
+                                <Setter Property="Margin" Value="0,0,0,14" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ScrollViewer.Style>
+                <StackPanel MinWidth="0">
                     <controls:SectionCard Overline="BELGELER" Header="PDF dosyaları" Glyph="&#xE8A5;"
                                           Margin="{StaticResource SpacingBottom12}">
                         <controls:SectionCard.HeaderActions>
@@ -126,7 +148,7 @@
                                 <CheckBox Content="Harici AI'ya PDF metnini göndermeye izin ver (kaynak cihaz dışına çıkabilir)"
                                           IsChecked="{Binding AllowExternalAiForMaterial}"
                                           Margin="{StaticResource SpacingBottom8}" />
-                                <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingBottom8}">
+                                <WrapPanel Margin="{StaticResource SpacingBottom8}">
                                     <Button Content="Materyal üret"
                                             Command="{Binding GenerateMaterialFromPdfCommand}"
                                             Style="{StaticResource PrimaryActionButtonStyle}" Padding="10,7"
@@ -147,7 +169,7 @@
                                             Margin="8,0,0,0"
                                             Visibility="{Binding HasReviewFeature, Converter={StaticResource BoolToVisibility}}"
                                             AutomationProperties.AutomationId="PdfSaveMaterialDraft" />
-                                </StackPanel>
+                                </WrapPanel>
                                 <TextBlock Text="{Binding MaterialAnalysisMessage}"
                                            Style="{StaticResource FieldLabelStyle}" TextWrapping="Wrap"
                                            Visibility="{Binding HasMaterialAnalysis, Converter={StaticResource BoolToVisibility}}" />
@@ -187,7 +209,22 @@
             </ScrollViewer>
 
             <!-- Sağ: PDF görüntüleme ve işaretleme yüzeyi -->
-            <Grid Grid.Column="1">
+            <Grid>
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Setter Property="Grid.Column" Value="1" />
+                        <Setter Property="Grid.Row" Value="0" />
+                        <Setter Property="MinWidth" Value="0" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
+                                <Setter Property="Grid.Column" Value="0" />
+                                <Setter Property="Grid.Row" Value="1" />
+                                <Setter Property="Grid.ColumnSpan" Value="2" />
+                                <Setter Property="MaxHeight" Value="360" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -197,17 +234,17 @@
                                       Header="{Binding SelectedDocument.Title, FallbackValue='PDF seç'}"
                                       Glyph="&#xE70F;" Margin="{StaticResource SpacingBottom12}">
                     <controls:SectionCard.HeaderActions>
-                        <StackPanel Orientation="Horizontal">
+                        <WrapPanel>
                             <controls:Pill Text="{Binding PageCounterLabel}"
                                            Background="{StaticResource AccentSoftBrush}"
-                                           Foreground="{StaticResource AccentBrush}"
+                                           Foreground="{StaticResource AccentSecondaryBrush}"
                                            FontSize="{StaticResource FontSizeCaption}"
                                            Margin="{StaticResource SpacingRight8}" />
                             <controls:Pill Text="{Binding ZoomLabel}"
                                            Background="{StaticResource CyanSoftBrush}"
                                            Foreground="{StaticResource AccentSecondaryBrush}"
                                            FontSize="{StaticResource FontSizeCaption}" />
-                        </StackPanel>
+                        </WrapPanel>
                     </controls:SectionCard.HeaderActions>
                     <controls:SectionCard.InnerContent>
                         <StackPanel>
@@ -256,7 +293,7 @@
                                          ToolTip="Metin notu aracı için metin" />
                                 <controls:Pill Text="{Binding ActiveToolLabel}"
                                                Background="{StaticResource AccentSoftBrush}"
-                                               Foreground="{StaticResource AccentBrush}"
+                                               Foreground="{StaticResource AccentSecondaryBrush}"
                                                FontSize="{StaticResource FontSizeCaption}" />
                             </WrapPanel>
                         </StackPanel>

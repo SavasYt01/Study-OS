@@ -1,0 +1,55 @@
+<UserControl x:Class="StudyOS.App.Controls.BillyPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource BlackCardStyle}" Padding="16">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Border Width="34" Height="34" CornerRadius="{StaticResource BlackRadiusMedium}" Background="{StaticResource BlackAccentSoftBrush}">
+                    <TextBlock Text="&#xE99A;" FontFamily="{StaticResource BlackIconFont}" FontSize="{StaticResource FontSizeIcon}"
+                               Foreground="{StaticResource BlackAccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Billy" Style="{StaticResource BlackTextSectionStyle}" />
+                    <TextBlock Text="Ders bağlamlı öğretmen" Style="{StaticResource BlackTextCaptionStyle}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                <TextBlock Text="{Binding ProviderStatusMessage}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding ContextSummary}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,6,0,0"
+                           Visibility="{Binding ContextSummary, Converter={StaticResource StringToVisibility}}" />
+            </StackPanel>
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                <StackPanel>
+                    <Border Background="{StaticResource BlackSecondaryBackgroundBrush}" BorderBrush="{StaticResource BlackBorderBrush}"
+                            BorderThickness="1" CornerRadius="{StaticResource BlackRadiusMedium}" Padding="12">
+                        <TextBlock Text="{Binding Response}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackDangerBrush}"
+                               TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}" />
+                    <TextBlock Text="{Binding FallbackNotice}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackWarningBrush}"
+                               TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding FallbackNotice, Converter={StaticResource StringToVisibility}}" />
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}"
+                         AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" AutomationProperties.Name="Billy mesajı" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="Konuyu anlat" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuyu bana adım adım anlat."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
+                    <Button Content="Örnek göster" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuya bir örnek göster."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
+                    <Button Content="Mini sınav" Command="{Binding QuickAskCommand}" CommandParameter="Bu konu için bana mini sınav hazırla."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
+                </WrapPanel>
+                <Button Content="Soru sor" Command="{Binding AskCommand}" Style="{StaticResource BlackPrimaryButtonStyle}"
+                        HorizontalAlignment="Stretch" AutomationProperties.Name="Billy'ye sor" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

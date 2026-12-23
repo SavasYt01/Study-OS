@@ -20,9 +20,16 @@ public sealed partial class WrongBookViewModel : ObservableObject
     private readonly ExportService? _exportService;
     private readonly IDeleteConfirmation _confirmation;
     private readonly SemaphoreSlim _loadGate = new(1, 1);
+    private readonly HashSet<long> _printSelectedIds = [];
     private bool _suppressSelection;
     private bool _suppressFilters;
     private bool _initialized;
+    // Editor yükleri fire-and-forget çalışır; generation/current-item guard
+    // eski continuation'ın yeni seçili sorunun formunu ezmesini önler.
+    private int _editorGeneration;
+    private int _editTopicsGeneration;
+    // Busy sırasında değişen filtreler yutulmasın: komut bitince liste yenilenir.
+    private bool _filterReloadPending;
 
     public WrongBookViewModel(WrongQuestionService service, IDeleteConfirmation? confirmation = null,
         ExportService? exportService = null)
@@ -95,7 +102,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
     public string FormTitle => IsNew ? "Yeni yanlış soru" : $"Soruyu düzenle · #{EditingId}";
     public string ItemCountLabel => $"{Items.Count} soru";
     public string SelectedCountLabel => $"{SelectedForPrintCount} seçili";
-    public int SelectedForPrintCount => Items.Count(item => item.IsSelectedForPrint);
+    public int SelectedForPrintCount => _printSelectedIds.Count;
 
     public IReadOnlyList<string> ReasonOptions =>
         ["Tümü", .. ReviewSchedulingService.ErrorReasons];
@@ -188,7 +195,21 @@ public sealed partial class WrongBookViewModel : ObservableObject
     private void TriggerFilterLoad()
     {
         if (!_initialized || _suppressFilters) return;
-        _ = RunGuardedAsync(LoadCoreAsync, "Filtre uygulanamadı");
+        QueueFilterLoad("Filtre uygulanamadı");
+    }
+
+    /// <summary>
+    /// Liste yükleme isteğini kuyruğa alır: busy sırasında komut yutulmasın,
+    /// güncel komut bitince seçili filtreyle liste yeniden yüklensin.
+    /// </summary>
+    private void QueueFilterLoad(string context)
+    {
+        if (IsBusy)
+        {
+            _filterReloadPending = true;
+            return;
+        }
+        _ = RunGuardedAsync(LoadCoreAsync, context);
     }
 
     public Task LoadAsync() => RunGuardedAsync(LoadCoreAsync, "Yanlış defteri yüklenemedi");
@@ -210,7 +231,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         }
         catch (Exception exception)
         {
-            StatusMessage = "Dışa aktarma başarısız: " + exception.Message;
+            ErrorMessage = "Dışa aktarma başarısız: " + exception.Message;
         }
     }
 
@@ -232,10 +253,18 @@ public sealed partial class WrongBookViewModel : ObservableObject
                 SelectedContentTopicKey);
             var items = await _service.ListAsync(filter);
 
-            foreach (var item in Items) item.PropertyChanged -= OnItemPropertyChanged;
+            foreach (var item in Items)
+            {
+                // Filtre/yenileme sırasında nesneler yeniden oluşturulur; seçim
+                // kimliklerle korunur, görünür listenin dışında da kaybolmaz.
+                if (item.IsSelectedForPrint) _printSelectedIds.Add(item.Id);
+                else _printSelectedIds.Remove(item.Id);
+                item.PropertyChanged -= OnItemPropertyChanged;
+            }
             Items.Clear();
             foreach (var item in items)
             {
+                item.IsSelectedForPrint = _printSelectedIds.Contains(item.Id);
                 item.PropertyChanged += OnItemPropertyChanged;
                 Items.Add(item);
             }
@@ -309,19 +338,34 @@ public sealed partial class WrongBookViewModel : ObservableObject
 
     private async Task RefreshEditTopicsGuardedAsync(long? subjectId)
     {
+        var generation = ++_editTopicsGeneration;
         try
         {
-            await RefreshEditTopicsAsync(subjectId);
+            await RefreshEditTopicsCoreAsync(subjectId, generation);
         }
         catch (Exception ex)
         {
-            ErrorMessage = "Konu listesi yüklenemedi: " + ex.Message;
+            // Eski isteğin hatası yeni seçili dersin formuna yazılmasın.
+            if (generation == _editTopicsGeneration)
+            {
+                ErrorMessage = "Konu listesi yüklenemedi: " + ex.Message;
+            }
         }
     }
 
     private async Task RefreshEditTopicsAsync(long? subjectId)
     {
-        EditTopics = await _service.GetTopicOptionsAsync(subjectId);
+        var generation = ++_editTopicsGeneration;
+        await RefreshEditTopicsCoreAsync(subjectId, generation);
+    }
+
+    private async Task RefreshEditTopicsCoreAsync(long? subjectId, int generation)
+    {
+        // Yalnızca en güncel istek EditTopics/EditTopic'ı yazar; eski
+        // continuation yeni seçili dersin konu listesini ezemesin.
+        var topics = await _service.GetTopicOptionsAsync(subjectId);
+        if (generation != _editTopicsGeneration) return;
+        EditTopics = topics;
         if (EditTopic is not null && !EditTopics.Any(option => option.Value == EditTopic.Value))
         {
             EditTopic = EditTopics.FirstOrDefault();
@@ -330,18 +374,31 @@ public sealed partial class WrongBookViewModel : ObservableObject
 
     private async Task LoadEditorGuardedAsync(WrongQuestionItem item)
     {
+        var generation = ++_editorGeneration;
         try
         {
-            await LoadEditorAsync(item);
+            await LoadEditorCoreAsync(item, generation);
         }
         catch (Exception ex)
         {
-            ErrorMessage = "Soru ayrıntısı yüklenemedi: " + ex.Message;
+            // Eski yükün hatası yeni seçili sorunun formuna yazılmasın.
+            if (generation == _editorGeneration && EditingId == item.Id)
+            {
+                ErrorMessage = "Soru ayrıntısı yüklenemedi: " + ex.Message;
+            }
         }
     }
 
     private async Task LoadEditorAsync(WrongQuestionItem item)
     {
+        var generation = ++_editorGeneration;
+        await LoadEditorCoreAsync(item, generation);
+    }
+
+    private async Task LoadEditorCoreAsync(WrongQuestionItem item, int generation)
+    {
+        // A→B seçiminde A yükünün await devamları B formunu ezemesin diye
+        // generation + current-item (EditingId) guard'ı uygulanır.
         ErrorMessage = null;
         StatusMessage = null;
         EditingId = item.Id;
@@ -349,6 +406,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         EditSubject = Subjects.FirstOrDefault(option => option.Value == item.SubjectId)
                       ?? Subjects.FirstOrDefault();
         await RefreshEditTopicsAsync(EditSubject?.Value);
+        if (generation != _editorGeneration || EditingId != item.Id) return;
         EditTopic = EditTopics.FirstOrDefault(option => option.Value == item.TopicId)
                     ?? EditTopics.FirstOrDefault();
         QuestionText = item.QuestionText;
@@ -370,13 +428,20 @@ public sealed partial class WrongBookViewModel : ObservableObject
         PendingSolutionImageSource = null;
         RemoveQuestionImage = false;
         RemoveSolutionImage = false;
-        Reviews = await _service.GetReviewsAsync(item.Id);
+        // Reviews ataması guard'DAN önce yapılmasın: await devamı eski
+        // generation'dayken atama yapılırsa B formuna A'nın tekrar listesi yazılır.
+        var reviews = await _service.GetReviewsAsync(item.Id);
+        if (generation != _editorGeneration || EditingId != item.Id) return;
+        Reviews = reviews;
         ReviewNotes = "";
         NotifyImageProperties();
     }
 
     private void StartNewCore()
     {
+        // Bekleyen editor/konu yüklerini geçersiz kıl; yeni form eski veriyle dolmasın.
+        _editorGeneration++;
+        _editTopicsGeneration++;
         _suppressSelection = true;
         SelectedItem = null;
         _suppressSelection = false;
@@ -412,10 +477,10 @@ public sealed partial class WrongBookViewModel : ObservableObject
     private void NewQuestion() => StartNewCore();
 
     [RelayCommand]
-    private void Refresh() => _ = RunGuardedAsync(LoadCoreAsync, "Liste yenilenemedi");
+    private void Refresh() => QueueFilterLoad("Liste yenilenemedi");
 
     [RelayCommand]
-    private void ApplyFilters() => _ = RunGuardedAsync(LoadCoreAsync, "Filtre uygulanamadı");
+    private void ApplyFilters() => QueueFilterLoad("Filtre uygulanamadı");
 
     [RelayCommand]
     private void ClearFilters()
@@ -437,7 +502,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         {
             _suppressFilters = false;
         }
-        _ = RunGuardedAsync(LoadCoreAsync, "Filtreler temizlenemedi");
+        QueueFilterLoad("Filtreler temizlenemedi");
     }
 
     [RelayCommand]
@@ -459,7 +524,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
         {
             _suppressFilters = false;
         }
-        _ = RunGuardedAsync(LoadCoreAsync, "Konu filtresi uygulanamadı");
+        QueueFilterLoad("Konu filtresi uygulanamadı");
     }
 
     [RelayCommand]
@@ -511,6 +576,10 @@ public sealed partial class WrongBookViewModel : ObservableObject
             return;
         }
 
+        // Snapshot: await boyunca EditingId/form alanları değişse de kayıt
+        // tutarlı snapshot'tan yürütülür.
+        var snapshotId = EditingId;
+        var wasNew = snapshotId == 0;
         var draft = new WrongQuestionDraft(
             QuestionText.Trim(),
             EditSubject?.Value,
@@ -524,23 +593,42 @@ public sealed partial class WrongBookViewModel : ObservableObject
             interval,
             EditIsMastered,
             string.IsNullOrWhiteSpace(EditQuestionType) ? null : EditQuestionType.Trim());
+        var questionImage = PendingQuestionImageSource;
+        var solutionImage = PendingSolutionImageSource;
+        var removeQuestion = RemoveQuestionImage;
+        var removeSolution = RemoveSolutionImage;
 
         long savedId;
-        if (EditingId == 0)
+        if (wasNew)
         {
-            savedId = await _service.CreateAsync(draft, PendingQuestionImageSource, PendingSolutionImageSource);
+            savedId = await _service.CreateAsync(draft, questionImage, solutionImage);
         }
         else
         {
-            savedId = EditingId;
+            savedId = snapshotId;
             await _service.UpdateAsync(
-                EditingId, draft, PendingQuestionImageSource, RemoveQuestionImage,
-                PendingSolutionImageSource, RemoveSolutionImage);
+                snapshotId, draft, questionImage, removeQuestion,
+                solutionImage, removeSolution);
         }
 
-        StatusMessage = EditingId == 0 ? "Yeni soru eklendi." : "Soru güncellendi.";
+        // Kullanıcı kaydetme sırasında başka bir soruya geçtiyse editor'u ezme;
+        // yalnızca listeyi yenile ve başarı mesajını yaz.
+        if (EditingId != snapshotId)
+        {
+            await LoadCoreAsync();
+            StatusMessage = wasNew ? "Yeni soru eklendi." : "Soru güncellendi.";
+            return;
+        }
+
         EditingId = savedId;
         await LoadCoreAsync();
+        // Yükleme sırasında kullanıcı başka bir soruya geçtiyse editor'u ezme;
+        // yalnızca listeyi yenile ve başarı mesajını yaz.
+        if (EditingId != savedId)
+        {
+            StatusMessage = wasNew ? "Yeni soru eklendi." : "Soru güncellendi.";
+            return;
+        }
         var saved = Items.FirstOrDefault(item => item.Id == savedId);
         if (saved is not null)
         {
@@ -549,6 +637,9 @@ public sealed partial class WrongBookViewModel : ObservableObject
             _suppressSelection = false;
             await LoadEditorAsync(saved);
         }
+        // LoadEditorAsync ayrıntıyı hazırlarken geçici mesajları siler; başarı
+        // mesajını reload ve editor yüklemesinden sonra yazıyoruz.
+        StatusMessage = wasNew ? "Yeni soru eklendi." : "Soru güncellendi.";
     }
 
     [RelayCommand]
@@ -565,9 +656,16 @@ public sealed partial class WrongBookViewModel : ObservableObject
         }
         var id = EditingId;
         await _service.DeleteAsync(id);
-        StatusMessage = "Soru silindi.";
-        StartNewCore();
+        _printSelectedIds.Remove(id);
+        // Silme await'ı sürerken kullanıcı başka bir soruya (B) geçtiyse
+        // StartNewCore mevcut B seçimini silmesin; yalnızca silinen kayıt
+        // hâlâ seçiliyse formu sıfırla.
+        if (EditingId == id)
+        {
+            StartNewCore();
+        }
         await LoadCoreAsync();
+        StatusMessage = "Soru silindi.";
     }
 
     [RelayCommand]
@@ -580,12 +678,25 @@ public sealed partial class WrongBookViewModel : ObservableObject
             ErrorMessage = "Tekrar eklemek için önce bir soru seç.";
             return;
         }
-        var result = await _service.AddReviewAsync(EditingId, ReviewResult, ReviewNotes);
+        var reviewedId = EditingId;
+        var result = await _service.AddReviewAsync(reviewedId, ReviewResult, ReviewNotes);
+        if (EditingId != reviewedId)
+        {
+            // Kullanıcı await sırasında başka soruya geçti; tekrar state'ini ezme.
+            await LoadCoreAsync();
+            StatusMessage = $"Tekrar kaydedildi: {result.ResultLabel}, {result.IntervalDays} gün sonra.";
+            return;
+        }
         Reviews = [result, .. Reviews];
         ReviewNotes = "";
-        StatusMessage = $"Tekrar kaydedildi: {result.ResultLabel}, {result.IntervalDays} gün sonra.";
         await LoadCoreAsync();
-        var saved = Items.FirstOrDefault(item => item.Id == EditingId);
+        // Yükleme sırasında kullanıcı başka bir soruya geçtiyse editor'u ezme.
+        if (EditingId != reviewedId)
+        {
+            StatusMessage = $"Tekrar kaydedildi: {result.ResultLabel}, {result.IntervalDays} gün sonra.";
+            return;
+        }
+        var saved = Items.FirstOrDefault(item => item.Id == reviewedId);
         if (saved is not null)
         {
             _suppressSelection = true;
@@ -593,6 +704,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
             _suppressSelection = false;
             await LoadEditorAsync(saved);
         }
+        StatusMessage = $"Tekrar kaydedildi: {result.ResultLabel}, {result.IntervalDays} gün sonra.";
     }
 
     [RelayCommand]
@@ -600,23 +712,49 @@ public sealed partial class WrongBookViewModel : ObservableObject
 
     private async Task PrintCoreAsync()
     {
-        await Task.CompletedTask;
-        var selected = Items.Where(item => item.IsSelectedForPrint).ToList();
+        var selected = new List<WrongQuestionItem>();
+        foreach (var id in _printSelectedIds.ToArray())
+        {
+            // Filtre değiştiğinde seçili soru görünür listede olmayabilir;
+            // yazdırma için kimlikten gerçek kaydı yeniden oku.
+            var item = Items.FirstOrDefault(candidate => candidate.Id == id)
+                       ?? await _service.GetAsync(id);
+            if (item is null)
+            {
+                _printSelectedIds.Remove(id);
+                continue;
+            }
+            item.IsSelectedForPrint = true;
+            selected.Add(item);
+        }
+
+        OnPropertyChanged(nameof(SelectedForPrintCount));
+        OnPropertyChanged(nameof(SelectedCountLabel));
         if (selected.Count == 0)
         {
             ErrorMessage = "Yazdırmak için en az bir soru seç veya filtreyi daralt.";
             return;
         }
+
         var document = WrongBookletDocumentBuilder.Build(selected, "Yanlış Defterim");
-        StatusMessage = WrongBookletDocumentBuilder.TryPrint(document, out var message)
-            ? message
-            : message;
+        if (WrongBookletDocumentBuilder.TryPrint(document, out var message))
+        {
+            StatusMessage = message;
+        }
+        else
+        {
+            ErrorMessage = message;
+        }
     }
 
     [RelayCommand]
     private void SelectAllForPrint()
     {
-        foreach (var item in Items) item.IsSelectedForPrint = true;
+        foreach (var item in Items)
+        {
+            item.IsSelectedForPrint = true;
+            _printSelectedIds.Add(item.Id);
+        }
         OnPropertyChanged(nameof(SelectedForPrintCount));
         OnPropertyChanged(nameof(SelectedCountLabel));
     }
@@ -624,6 +762,7 @@ public sealed partial class WrongBookViewModel : ObservableObject
     [RelayCommand]
     private void ClearPrintSelection()
     {
+        _printSelectedIds.Clear();
         foreach (var item in Items) item.IsSelectedForPrint = false;
         OnPropertyChanged(nameof(SelectedForPrintCount));
         OnPropertyChanged(nameof(SelectedCountLabel));
@@ -632,6 +771,11 @@ public sealed partial class WrongBookViewModel : ObservableObject
     private void OnItemPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName != nameof(WrongQuestionItem.IsSelectedForPrint)) return;
+        if (sender is WrongQuestionItem item)
+        {
+            if (item.IsSelectedForPrint) _printSelectedIds.Add(item.Id);
+            else _printSelectedIds.Remove(item.Id);
+        }
         OnPropertyChanged(nameof(SelectedForPrintCount));
         OnPropertyChanged(nameof(SelectedCountLabel));
     }
@@ -654,6 +798,12 @@ public sealed partial class WrongBookViewModel : ObservableObject
         finally
         {
             IsBusy = false;
+            if (_filterReloadPending)
+            {
+                // Busy sırasında değişen filtre artık uygulanabilir.
+                _filterReloadPending = false;
+                _ = RunGuardedAsync(LoadCoreAsync, "Filtre uygulanamadı");
+            }
         }
     }
 

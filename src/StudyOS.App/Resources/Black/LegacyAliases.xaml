@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Eski görüşler unprefixed anahtarları kullanır. Bu katman, Black
+         dictionary'leri yüklendikten sonra ortak stilleri siyah bileşenlere
+         bağlar; görüş dosyalarında kitle yeniden adlandırma yapılmaz.
+         FieldTextBoxStyle/FieldComboBoxStyle alias'lanmaz: Black input
+         stilleri onlardan BasedOn olduğu için döngü oluşur. -->
+    <Style x:Key="CardStyle" TargetType="Border" BasedOn="{StaticResource BlackCardStyle}" />
+    <Style x:Key="HeroCardStyle" TargetType="Border" BasedOn="{StaticResource BlackHeroCardStyle}" />
+    <Style x:Key="PageIntroCardStyle" TargetType="Border" BasedOn="{StaticResource BlackHeroCardStyle}" />
+
+    <Style x:Key="PrimaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BlackPrimaryButtonStyle}" />
+    <Style x:Key="SecondaryActionButtonStyle" TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}" />
+    <Style x:Key="NavButtonStyle" TargetType="Button" BasedOn="{StaticResource BlackNavButtonStyle}" />
+
+    <Style x:Key="TextDisplayStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackTextDisplayStyle}" />
+    <Style x:Key="TextH1Style" TargetType="TextBlock" BasedOn="{StaticResource BlackTextTitleStyle}" />
+    <Style x:Key="TextH2Style" TargetType="TextBlock" BasedOn="{StaticResource BlackTextSectionStyle}" />
+    <Style x:Key="TextBodyStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackTextBodyStyle}" />
+    <Style x:Key="TextCaptionStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackTextCaptionStyle}" />
+    <Style x:Key="TextSmallStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackTextCaptionStyle}" />
+    <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackTextTitleStyle}" />
+    <Style x:Key="FieldLabelStyle" TargetType="TextBlock" BasedOn="{StaticResource BlackFieldLabelStyle}" />
+</ResourceDictionary>

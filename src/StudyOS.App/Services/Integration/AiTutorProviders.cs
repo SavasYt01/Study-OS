@@ -137,9 +137,12 @@ public sealed class OllamaTutorProvider : ITutorChatProvider
         var text = doc.RootElement.TryGetProperty("response", out var value)
             ? value.GetString()
             : null;
-        return string.IsNullOrWhiteSpace(text)
-            ? "Yerel model boş yanıt döndürdü."
-            : text.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            // Boş yanıt başarı gibi gösterilmesin; orkestratör dürüst fallback yapsın.
+            throw new AiProviderError("Yerel model boş yanıt döndürdü.");
+        }
+        return text.Trim();
     }
 
     /// <summary>
@@ -175,7 +178,11 @@ public sealed class OllamaTutorProvider : ITutorChatProvider
                    message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
-        return (string.IsNullOrWhiteSpace(text) ? "Yerel model boş yanıt döndürdü." : text.Trim(), _model);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new AiProviderError("Yerel model boş yanıt döndürdü.");
+        }
+        return (text.Trim(), _model);
     }
 }
 
@@ -272,7 +279,12 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
             await RecordAsync(false, error, cancellationToken);
             throw error;
         }
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = CreateError(response, $"Sağlayıcı HTTP {(int)response.StatusCode} döndü. Öğretmen çevrimdışı moda döner.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
         LastUsage = ReadUsage(doc.RootElement);
@@ -282,10 +294,15 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
                    message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            // Boş bulut yanıtı başarı sayılmaz; kullanım başarısız kaydedilir.
+            var error = new AiProviderError("Sağlayıcı boş yanıt döndürdü; kullanım başarısız olarak kaydedildi.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
         await RecordAsync(true, null, cancellationToken);
-        return string.IsNullOrWhiteSpace(text)
-            ? "Harici model boş yanıt döndürdü."
-            : text.Trim();
+        return text.Trim();
     }
 
     public async Task<(string Text, string Model)> ChatAsync(
@@ -335,7 +352,12 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
             await RecordAsync(false, error, cancellationToken);
             throw error;
         }
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = CreateError(response, $"Sağlayıcı HTTP {(int)response.StatusCode} döndü. Öğretmen çevrimdışı moda döner.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
         LastUsage = ReadUsage(doc.RootElement);
@@ -345,8 +367,15 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
                    message.TryGetProperty("content", out var content)
             ? content.GetString()
             : null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            // Boş bulut yanıtı başarı sayılmaz; kullanım başarısız kaydedilir.
+            var error = new AiProviderError("Sağlayıcı boş yanıt döndürdü; kullanım başarısız olarak kaydedildi.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
         await RecordAsync(true, null, cancellationToken);
-        return (string.IsNullOrWhiteSpace(text) ? "Harici model boş yanıt döndürdü." : text.Trim(), _model);
+        return (text.Trim(), _model);
     }
 
     private static AiTokenUsage? ReadUsage(JsonElement root)
@@ -389,6 +418,41 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
 }
 
 /// <summary>
+/// Resmî bulut sağlayıcıları (Groq/Gemini) yalnızca kendi resmî HTTPS uç
+/// noktalarına istek gönderir; scheme/host allowlist'i burada uygulanır.
+/// Özel/üçüncü taraf uç noktalar ancak bilinçli esnekliğin korunduğu
+/// "Harici sağlayıcı" modunda kullanılabilir.
+/// </summary>
+internal static class AiEndpointGuard
+{
+    public static string ForOfficialProvider(string? endpoint, string officialBaseUrl, string providerLabel)
+    {
+        var candidate = string.IsNullOrWhiteSpace(endpoint) ? officialBaseUrl : endpoint.Trim().TrimEnd('/');
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri))
+        {
+            throw new ArgumentException(
+                $"{providerLabel} uç noktası geçerli bir absolute URL değil: {candidate}", nameof(endpoint));
+        }
+
+        var official = new Uri(officialBaseUrl);
+        // Bug 4: Scheme + host + port birlikte denetlenir. Resmî sağlayıcılar
+        // yalnızca varsayılan HTTPS portu (443) üzerinden erişilebilir;
+        // custom port ile sahte endpoint riski engellenir.
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(uri.Host, official.Host, StringComparison.OrdinalIgnoreCase) ||
+            !uri.IsDefaultPort)
+        {
+            throw new ArgumentException(
+                $"{providerLabel} yalnızca resmî uç noktaya varsayılan HTTPS portu (443) ile istek gönderebilir " +
+                $"({official.Host}); '{uri.Host}:{uri.Port}' reddedildi. " +
+                "Özel uç nokta için 'Harici sağlayıcı' modunu kullanın.",
+                nameof(endpoint));
+        }
+        return candidate;
+    }
+}
+
+/// <summary>
 /// Sağlayıcı üretim fabrikası. Faz 21 (P21-03): AI öğretmeni ve adım adım
 /// çözüm koçu aynı fabrikayı paylaşır — app_settings'teki uç nokta/model/anahtar
 /// (DPAPI korumalı) tek yerde okunur, iki özellik arasında tutarlılık bozulmaz.
@@ -407,19 +471,19 @@ public static class AiTutorProviderFactory
                 return new ExternalTutorProvider(
                     endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalEndpointKey)),
                     model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalModelKey)),
-                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalKeyEncKey)),
+                    apiKey: await AiSettingsStore.GetDecryptedApiKeyAsync(repository, AiSettingsStore.ExternalKeyEncKey, "Harici sağlayıcı"),
                     usageService: new AiUsageService(repository));
             case GroqTutorProvider.KindName:
                 return new GroqTutorProvider(
                     endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqEndpointKey)),
                     model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqModelKey)),
-                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GroqKeyEncKey)),
+                    apiKey: await AiSettingsStore.GetDecryptedApiKeyAsync(repository, AiSettingsStore.GroqKeyEncKey, "Groq"),
                     usageService: new AiUsageService(repository));
             case GeminiTutorProvider.KindName:
                 return new GeminiTutorProvider(
                     endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiEndpointKey)),
                     model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiModelKey)),
-                    apiKey: AiSettingsStore.Unprotect(await AiSettingsStore.GetAsync(repository, AiSettingsStore.GeminiKeyEncKey)),
+                    apiKey: await AiSettingsStore.GetDecryptedApiKeyAsync(repository, AiSettingsStore.GeminiKeyEncKey, "Gemini"),
                     usageService: new AiUsageService(repository));
             case AutoTutorProvider.KindName:
                 return new AutoTutorProvider(repository, kind => CreateAsync(repository, kind));
@@ -459,13 +523,44 @@ public sealed class AiProviderManager
 
         if (preferredKind == AutoTutorProvider.KindName)
         {
-            if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
-                throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
-            var autoAnswer = await auto.AnswerAsync(question, context, cancellationToken);
-            return new TutorAnswer(autoAnswer, auto.LastProviderKind ?? OfflineTutorProvider.KindName, auto.LastFallbackReason);
+            try
+            {
+                if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
+                    throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
+                var autoAnswer = await auto.AnswerAsync(question, context, cancellationToken);
+                return new TutorAnswer(autoAnswer, auto.LastProviderKind ?? OfflineTutorProvider.KindName, auto.LastFallbackReason);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return new TutorAnswer(
+                    await offline.AnswerAsync(question, context, cancellationToken),
+                    OfflineTutorProvider.KindName,
+                    $"Auto sağlayıcı hatası: {ex.Message}");
+            }
         }
 
-        var provider = await _providerFactory(preferredKind);
+        IAiTutorProvider provider;
+        try
+        {
+            // Fabrika hatası (örn. bozuk DPAPI anahtarı blob'u) sessizce "anahtar
+            // yok" sayılmasın; dürüst fallback nedeni olarak yüzeye çıksın.
+            provider = await _providerFactory(preferredKind);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return new TutorAnswer(
+                await offline.AnswerAsync(question, context, cancellationToken),
+                OfflineTutorProvider.KindName,
+                $"Sağlayıcı oluşturulamadı: {ex.Message}");
+        }
         try
         {
             var (available, message) = await provider.CheckAvailabilityAsync(cancellationToken);
@@ -526,14 +621,43 @@ public sealed class AiProviderManager
 
         if (preferredKind == AutoTutorProvider.KindName)
         {
-            if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
-                throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
-            var (autoText, autoModel) = await auto.ChatAsync(systemPrompt, turns, context, cancellationToken);
-            return new ChatAnswer(autoText, auto.LastProviderKind ?? OfflineTutorProvider.KindName,
-                auto.LastFallbackReason, autoModel, auto.LastUsage);
+            try
+            {
+                if (await _providerFactory(preferredKind) is not AutoTutorProvider auto)
+                    throw new InvalidOperationException("Auto sağlayıcı fabrika tarafından oluşturulmadı.");
+                var (autoText, autoModel) = await auto.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                return new ChatAnswer(autoText, auto.LastProviderKind ?? OfflineTutorProvider.KindName,
+                    auto.LastFallbackReason, autoModel, auto.LastUsage);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
+                    $"Auto sağlayıcı hatası: {ex.Message}", null);
+            }
         }
 
-        var provider = await _providerFactory(preferredKind);
+        IAiTutorProvider provider;
+        try
+        {
+            // Fabrika hatası (örn. bozuk DPAPI anahtarı blob'u) dürüst fallback
+            // nedeni olarak yüzeye çıksın; "anahtar yok" gibi yutulmasın.
+            provider = await _providerFactory(preferredKind);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
+                $"Sağlayıcı oluşturulamadı: {ex.Message}", null);
+        }
         try
         {
             var (available, message) = await provider.CheckAvailabilityAsync(cancellationToken);
@@ -562,8 +686,10 @@ public sealed class AiProviderManager
                 if (provider is ITutorChatProvider chat)
                 {
                     var (text, model) = await chat.ChatAsync(systemPrompt, turns, context, cancellationToken);
-                    return new ChatAnswer(text, provider.Kind,
-                        attempt > 0 ? "İlk deneme zaman aşımına uğradı; ikinci deneme başarılı." : null,
+                    // Başarılı yanıtta fallback reason boş kalır; retry bilgisi
+                    // "çevrimdışı fallback" gibi yorumlanmasın — yanıtın kaynağı
+                    // ProviderKind ile açıkça ayrılır.
+                    return new ChatAnswer(text, provider.Kind, null,
                         string.IsNullOrWhiteSpace(model) ? null : model,
                         (provider as ITutorUsageChatProvider)?.LastUsage);
                 }
@@ -624,16 +750,31 @@ public static class AiSettingsStore
 
     public static async Task<string> GetAsync(EntityRepository repository, string key, string? fallback = null)
     {
-        try
+        // Veritabanı hatalarını boş değer gibi yutma: anahtar gerçekten yoksa
+        // fallback döner; bozuk/erişilemeyen kayıt açık hata olarak yüzeye çıkar.
+        var rows = await repository.QueryAsync(
+            "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
+        return rows.Count > 0 ? rows[0].Text("value") ?? fallback ?? string.Empty : fallback ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Şifreli API anahtarını çözer. Kayıt mevcut ama DPAPI blobu çözülemiyorsa
+    /// (bozuk veya farklı Windows kullanıcıuna ait blob) "anahtar yok" gibi
+    /// sessizce null dönmez; açık hata fırlatır.
+    /// </summary>
+    public static async Task<string?> GetDecryptedApiKeyAsync(
+        EntityRepository repository, string encKey, string providerLabel)
+    {
+        var stored = await GetAsync(repository, encKey);
+        if (string.IsNullOrWhiteSpace(stored)) return null;
+        var plain = Unprotect(stored);
+        if (plain is null)
         {
-            var rows = await repository.QueryAsync(
-                "SELECT value FROM app_settings WHERE key = $key;", ("$key", key));
-            return rows.Count > 0 ? rows[0].Text("value") ?? fallback ?? string.Empty : fallback ?? string.Empty;
+            throw new InvalidOperationException(
+                $"{providerLabel} için kayıtlı API anahtarı bu cihazda/kullanıcıda çözülemedi " +
+                "(bozuk veya farklı Windows kullanıcısına ait DPAPI blobu). Anahtarı Ayarlar'dan yeniden girin.");
         }
-        catch
-        {
-            return fallback ?? string.Empty;
-        }
+        return plain;
     }
 
     public static async Task SetAsync(EntityRepository repository, string key, string value)

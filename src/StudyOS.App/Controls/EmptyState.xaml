@@ -9,7 +9,7 @@
             BorderThickness="1"
             CornerRadius="{StaticResource RadiusMedium}"
             Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}"
-            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}">
+>
         <StackPanel Orientation="Horizontal">
             <TextBlock Text="{Binding Glyph, RelativeSource={RelativeSource AncestorType=UserControl}}"
                        FontFamily="{StaticResource IconFont}"

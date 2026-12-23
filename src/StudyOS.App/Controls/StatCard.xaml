@@ -5,7 +5,6 @@
              Focusable="False"
              AutomationProperties.Name="{Binding Label, RelativeSource={RelativeSource Self}}">
     <Border Style="{StaticResource CardStyle}"
-            Margin="{Binding Margin, RelativeSource={RelativeSource AncestorType=UserControl}}"
             Padding="{Binding Padding, RelativeSource={RelativeSource AncestorType=UserControl}}">
         <StackPanel>
             <Border VerticalAlignment="Top" HorizontalAlignment="Left"

@@ -18,7 +18,8 @@ public sealed class GroqTutorProvider : ExternalTutorProvider
         string? model = null,
         string? apiKey = null,
         AiUsageService? usageService = null)
-        : base(httpClient, endpoint ?? "https://api.groq.com/openai/v1",
+        : base(httpClient,
+            AiEndpointGuard.ForOfficialProvider(endpoint, "https://api.groq.com/openai/v1", "Groq"),
             model ?? "openai/gpt-oss-120b", apiKey, usageService)
     {
     }
@@ -53,9 +54,8 @@ public sealed class GeminiTutorProvider : ITutorChatProvider, ITutorUsageChatPro
         AiUsageService? usageService = null)
     {
         _http = httpClient ?? new HttpClient();
-        _endpoint = string.IsNullOrWhiteSpace(endpoint)
-            ? "https://generativelanguage.googleapis.com/v1beta"
-            : endpoint.TrimEnd('/');
+        _endpoint = AiEndpointGuard.ForOfficialProvider(
+            endpoint, "https://generativelanguage.googleapis.com/v1beta", "Gemini");
         _model = string.IsNullOrWhiteSpace(model) ? "gemini-helium" : model!;
         _apiKey = apiKey;
         _usageService = usageService;
@@ -126,7 +126,12 @@ public sealed class GeminiTutorProvider : ITutorChatProvider, ITutorUsageChatPro
             await RecordAsync(false, error, cancellationToken);
             throw error;
         }
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var error = CreateError(response, $"Gemini HTTP {(int)response.StatusCode} döndü. Öğretmen çevrimdışı moda döner.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
         LastUsage = ReadUsage(doc.RootElement);
@@ -137,8 +142,15 @@ public sealed class GeminiTutorProvider : ITutorChatProvider, ITutorUsageChatPro
             ? string.Join("", parts.EnumerateArray().Select(part =>
                 part.TryGetProperty("text", out var value) ? value.GetString() : null))
             : null;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            // Boş bulut yanıtı başarı sayılmaz; kullanım başarısız kaydedilir.
+            var error = new AiProviderError("Gemini boş yanıt döndürdü; kullanım başarısız olarak kaydedildi.");
+            await RecordAsync(false, error, cancellationToken);
+            throw error;
+        }
         await RecordAsync(true, null, cancellationToken);
-        return (string.IsNullOrWhiteSpace(text) ? "Gemini model boş yanıt döndürdü." : text.Trim(), _model);
+        return (text.Trim(), _model);
     }
 
     private static AiTokenUsage? ReadUsage(JsonElement root)
@@ -213,6 +225,12 @@ public sealed class AutoTutorProvider : ITutorChatProvider, ITutorUsageChatProvi
     public async Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
     {
         var primaryKind = await AiProviderPreference.ResolvePrimaryCloudKindAsync(_repository);
+        // Gemini birincilse ayrı gizlilik onayı kontrolü (runtime'da da uygulanır).
+        if (primaryKind == GeminiTutorProvider.KindName &&
+            !await AiProviderPreference.IsGeminiPrivacyConsentAsync(_repository))
+        {
+            return (false, "Gemini için ayrı gizlilik onayı verilmedi. Ayarlar'dan onayı verin.");
+        }
         var provider = await _factory(primaryKind);
         return await provider.CheckAvailabilityAsync(cancellationToken);
     }
@@ -250,14 +268,19 @@ public sealed class AutoTutorProvider : ITutorChatProvider, ITutorUsageChatProvi
         {
             var failover = await AiProviderPreference.IsFailoverEnabledAsync(_repository);
             var consent = await AiProviderPreference.IsCrossProviderConsentAsync(_repository);
-            if (failover && consent && secondaryKind != primaryKind)
+            // Gemini'ye failover için AYRI gizlilik onayı şart; CrossProviderConsent yetmez.
+            var geminiConsent = secondaryKind != GeminiTutorProvider.KindName ||
+                await AiProviderPreference.IsGeminiPrivacyConsentAsync(_repository);
+            if (failover && consent && geminiConsent && secondaryKind != primaryKind)
             {
                 try
                 {
                     var secondary = await _factory(secondaryKind);
                     var result = await ((ITutorChatProvider)secondary).ChatAsync(systemPrompt, turns, context, cancellationToken);
                     LastProviderKind = secondaryKind;
-                    LastFallbackReason = $"Birincil sağlayıcı hatası: {ex.Message} İkinci sağlayıcıya açık onay ile geçildi.";
+                    // Bug 2: Başarılı cloud yanıtında FallbackReason BOŞ olmalı.
+                    // Offline fallback yalnızca gerçek offline durumda set edilir.
+                    LastFallbackReason = null;
                     LastUsage = (secondary as ITutorUsageChatProvider)?.LastUsage;
                     return result;
                 }

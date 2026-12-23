@@ -15,6 +15,11 @@ public sealed class AttachmentStorageService
 
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
+    // PNG'nin son 12 baytı zorunlu IEND chunk'ıdır (length=0 + "IEND" + CRC);
+    // JPEG'in son 2 baytı EOI (FF D9) işaretidir. Yalnızca başlık imzasını değil,
+    // dosya bütünlüğünün temel yapısını da doğrulamak için kullanılır.
+    private static readonly byte[] PngIendTrailer = [0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82];
+    private static readonly byte[] JpegEoiTrailer = [0xFF, 0xD9];
 
     public AttachmentStorageService(string? rootDirectory = null)
     {
@@ -53,6 +58,20 @@ public sealed class AttachmentStorageService
         if (errorId <= 0) throw new ArgumentOutOfRangeException(nameof(errorId));
         var source = ValidateSource(sourcePath);
         var extension = NormalizeExtension(Path.GetExtension(source));
+
+        // Dosyayı belleğe almadan ÖNCE boyutu sınırla; büyük/zararlı dosya
+        // hiç okunmasın. Okuma sonrası kontroller yarış durumunda koruma sağlar.
+        var sourceInfo = new FileInfo(source);
+        if (sourceInfo.Length == 0)
+        {
+            throw new InvalidOperationException("Seçilen dosya boş.");
+        }
+        if (sourceInfo.Length > MaxFileSizeBytes)
+        {
+            throw new InvalidOperationException(
+                $"Görsel en fazla {MaxFileSizeBytes / (1024 * 1024)} MB olabilir.");
+        }
+
         var bytes = await File.ReadAllBytesAsync(source, cancellationToken);
         if (bytes.LongLength == 0)
         {
@@ -145,6 +164,41 @@ public sealed class AttachmentStorageService
             .ToList();
     }
 
+    /// <summary>
+    /// Depolama kurallarını tek noktadan doğrular: dosya boş olmamalı, en fazla
+    /// <see cref="MaxFileSizeBytes"/> olmalı ve içeriği uzantısıyla uyumlu
+    /// PNG/JPEG imzasına (ve IEND/EOI bitişine) sahip olmalıdır. Yedek paketleme
+    /// ve geri yükleme de aynı kuralları kullanır; böylece yedekler depolama
+    /// kurallarını bypass edemez.
+    /// </summary>
+    public static void ValidateImageFile(string path)
+    {
+        var info = new FileInfo(path);
+        if (info.Length == 0)
+        {
+            throw new InvalidOperationException("Dosya boş.");
+        }
+        if (info.Length > MaxFileSizeBytes)
+        {
+            throw new InvalidOperationException(
+                $"Görsel en fazla {MaxFileSizeBytes / (1024 * 1024)} MB olabilir.");
+        }
+
+        // Okuma sonrası kontroller yarış durumunda koruma sağlar.
+        var bytes = File.ReadAllBytes(path);
+        if (bytes.LongLength == 0)
+        {
+            throw new InvalidOperationException("Dosya boş.");
+        }
+        if (bytes.LongLength > MaxFileSizeBytes)
+        {
+            throw new InvalidOperationException(
+                $"Görsel en fazla {MaxFileSizeBytes / (1024 * 1024)} MB olabilir.");
+        }
+
+        ValidateMagic(bytes, NormalizeExtension(Path.GetExtension(path)));
+    }
+
     private static string ValidateSource(string sourcePath)
     {
         if (string.IsNullOrWhiteSpace(sourcePath))
@@ -176,19 +230,26 @@ public sealed class AttachmentStorageService
 
     private static void ValidateMagic(byte[] bytes, string expectedExtension)
     {
-        var isPng = bytes.AsSpan().StartsWith(PngSignature);
-        var isJpeg = bytes.AsSpan().StartsWith(JpegSignature);
+        var span = bytes.AsSpan();
+        // Yalnızca başlık imzasını değil, dosyanın temel yapısal bitişini de
+        // kontrol et: imza + gövdesiz/kesik dosyalar kabul edilmez.
+        var isPng = span.StartsWith(PngSignature)
+                    && span.Length >= PngSignature.Length + PngIendTrailer.Length
+                    && span.EndsWith(PngIendTrailer);
+        var isJpeg = span.StartsWith(JpegSignature)
+                     && span.Length >= JpegSignature.Length + JpegEoiTrailer.Length
+                     && span.EndsWith(JpegEoiTrailer);
         if (expectedExtension == ".png" && !isPng)
         {
-            throw new InvalidOperationException("Dosya içeriği PNG biçimiyle uyuşmuyor.");
+            throw new InvalidOperationException("Dosya içeriği PNG biçimiyle uyuşmuyor (imza veya IEND bitişi bozuk).");
         }
         if (expectedExtension == ".jpg" && !isJpeg)
         {
-            throw new InvalidOperationException("Dosya içeriği JPEG biçimiyle uyuşmuyor.");
+            throw new InvalidOperationException("Dosya içeriği JPEG biçimiyle uyuşmuyor (imza veya EOI bitişi bozuk).");
         }
         if (!isPng && !isJpeg)
         {
-            throw new InvalidOperationException("Desteklenmeyen görsel içeriği.");
+            throw new InvalidOperationException("Desteklenmeyen veya bozuk görsel içeriği.");
         }
     }
 }
