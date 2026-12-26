@@ -40,7 +40,12 @@ public sealed class Phase3ContentEcosystemTests
         var topics = EducationContentCatalog.Topics
             .Where(t => NewTrackKeys.Contains(t.TrackKey)).ToList();
 
-        Assert.Equal(NewTrackKeys.Length * 3, topics.Count);
+        // İçerik genişletmesi (2026-12): her yeni rota en az 8 konuya çıktı.
+        // Eşik, konu eklemeye devam ederken bozulmaz; asıl amaç her rotanın
+        // dolu olduğunu ve alan/quiz/alıştırma bütünlüğünü korumaktır.
+        Assert.All(NewTrackKeys, key =>
+            Assert.True(topics.Count(t => t.TrackKey == key) >= 8,
+                $"{key} rotasında en az 8 konu bekleniyor."));
 
         foreach (var topic in topics)
         {
@@ -104,7 +109,8 @@ public sealed class Phase3ContentEcosystemTests
         foreach (var trackKey in NewTrackKeys)
         {
             var topics = await service.GetTopicsAsync(trackKey);
-            Assert.Equal(3, topics.Count);
+            Assert.True(topics.Count >= 8,
+                $"{trackKey} rotasına en az 8 konu eklenmeli (seed).");
 
             var detail = await service.GetTopicAsync(topics[0].Key);
             Assert.NotNull(detail);

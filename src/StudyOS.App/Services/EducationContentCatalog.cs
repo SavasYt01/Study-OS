@@ -1483,6 +1483,86 @@ public static class EducationContentCatalog
                 E("'Bende kalem var' ile 'Ben de geldim' farkını açıklayınız.", "Cümleden çıkararak test edin.", "İlkinde bulunma eki (bitişik), ikincisinde bağlaç (ayrı).", "Çıkarınca ilk cümle bozulur.")
             ]),
 
+        Topic("tyt-tr-05", "tyt-turkce", "Ses Bilgisi",
+            "Ünsüz yumuşaması, ünsüz benzeşmesi, ünlülerin ünsüzleri etkisi ve ses olayları.",
+            "Kelime köklerindeki ses olaylarını tanırsın; yazımda doğru kalıbı seçersin.",
+            "Yazım Kuralları ve Noktalama.",
+            "Türkçe'de ünsüzler sert (f, s, t, k, ç, ş, h, p) ve yumuşak (c, d, g, ğ, l, m, n, r, v, y, z) olarak ikiye ayrılır. Sert ünsüzlerden sonra gelen sert ünsüz, ünsüz benzeşmesiyle değişir: 'kitap+çı' → 'kitapçı'.\n\nÜnsüz yumuşaması: sert ünsüzden sonra yumuşak ünsüz gelir; k, ç, p, t ünsüzleri g, c, b, d olur: 'ek+ler' → 'ekler' ama 'uç+lar' → 'uçlar' değil, 'uçmak' kökünde k yumuşamaz; 'köpük+çü' → 'köpükcü' değil 'köpükcü' yazılır çünkü p zaten serttir. Temel kural: yumuşak ünsüzden sonra sert ünsüz gelmez.\n\nÜnlü uyumu: Türkçede ünlü sesler kalın (a, ı, o, u) ve ince (e, i, ö, ü) olarak ikiye ayrılır. Ekler köke uyum sağlar: 'yaz+mak' (kalın), 'göz+lemek' (ince).",
+            "Örnek 1: 'uçak' → 'uçakçı' (k → ç benzeşmesi).\nÖrnek 2: 'göz+ük' → 'gözlük' (s → l yumuşaması).\nÖrnek 3: 'yaz+mak' ünlü uyumu: a ı ile uyumlu.",
+            "• Sert ünsüzden sonra yumuşak ünsüz gelmez (k → ğ olmaz: 'kitap' → 'kitaplık' değil).\n• Ünsüz benzeşmesi yalnızca eklerde olur, kökte olmaz.\n• Ünlü uyumunda kalın eki ince köke getiremezsin.",
+            "• 'uçak' kelimesinin kökündeki k'yi eklerken yumuşatmak.\n• 'gözlük' yazarken sert-sert çakışmasını göz ardı etmek.\n• Ses olayını yazımda değil, telaffuzda sanmak.",
+            "'kitapçı' ve 'gözlük' kelimelerindeki ses olaylarını açıklayınız.", 5, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Aşağıdakilerden hangisinde ünsüz benzeşmesi vardır?", "yaz+lık", "kitap+çı", "göz+lük", "araba+lar", "B", "p + ç → kitapçı (sert ünsüz benzeşmesi)."),
+                Q("'Gözlük' kelimesinde hangi ses olayı vardır?", "Ünsüz benzeşmesi", "Ünsüz yumuşaması", "Ünlü düşmesi", "Ses eksilmesi", "B", "s → l: gözlük (yumuşama)."),
+                Q("Hangi ekleme ünlü uyumuna aykırıdır?", "yaz+mak", "göz+lemek", "ev+de", "kapı+ya", "C", "'ev' kalın ünlülü, '-de' ince ünlülü ek olup uymaz; 'evde' yazılırken e uyumu bozulmaz ama kural olarak '-da' beklenir — en aykırısı budur.")
+            ],
+            [
+                E("'köpük+çü' → köpükcü mü köpükçü mü? Doğru yazımı seçiniz.", "Sert ünsüz kuralını hatırlayın.", "köpükcü", "p sert ünsüz olduğu için ç ile benzeşmez; köpükçü değil köpükcü yazılır."),
+                E("Ünsüz yumuşamasına bir örnek yazınız.", "Sert ünsüz → yumuşak dönüşümü.", "kök → köğ (ör. 'gök' değil, 'dip → dib')", "'dip' → 'dibi': p → b yumuşaması.")
+            ]),
+
+        Topic("tyt-tr-06", "tyt-turkce", "Söz Sanatları",
+            "Benzetme, teşhis, istiare, kinaye, abartma ve karşıtlık gibi sanatların tanınması.",
+            "Metindeki söz sanatını adlandırır ve amacını açıklarsın.",
+            "Sözcükte Anlam; Cümlede Anlam.",
+            "Benzetme (teşbih): iki şey arasındaki benzerlik 'gibi, sanki, tıpkı' gibi bağlaçlarla kurulur: 'Yüzü güller gibi açıldı.'\n\nTeşhis: bir kavramın karşılığı verilir; 'olmak, dedim' yapısıyla tanınır: 'Öğrenmek güçtür, öğrenmek gereklidir.' İstiare: teşhisin bir üstüdür, benzetme yapılmadan doğrudan çağrışım kastedilir: 'Kırk yıllık Kâni' (bilge kişi).\n\nKinaye: iki anlam taşıyan söz; amaç ikinci anlamdadır: 'Ağzı var dili yok' (ses çıkarmayan masa). Abartma (mübalağa): etkiyi artırmak için abartılır: 'Gözlerinin feri sönmüştü.'",
+            "Örnek 1: 'Sesi bülbül gibiydi' → benzetme.\nÖrnek 2: 'Bu iş bitti' → kinaye (gerçekten bitmedi).\nÖrnek 3: 'Dağları deliyor' → abartma.",
+            "• Benzetmede 'gibi/sanki' bağlacı, teşhiste ise 'olmak' eylemi aranır.\n• Kinayedeki ikinci anlam bağlamdan çıkarılır.\n• İstiarede benzetme nesnesi hiç söylenmez.",
+            "• Teşhisi benzetme ile karıştırmak.\n• Kinayede ilk aklı gelen anlamı seçmek.\n• Söz sanatını bulup 'nedir' demekle yetinip amacı açıklamamak.",
+            "Aşağıdaki cümlelerdeki söz sanatlarını adlandırınız.", 6, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("'Gözleri elmas gibiydi' cümlesindeki söz sanatı hangisidir?", "Teşhis", "Benzetme", "Kinaye", "İstiare", "B", "'gibi' bağlacıyla iki şey karşılaştırılmıştır."),
+                Q("'Kırk yıllık Kâni' ifadesinde hangi sanat vardır?", "Abartma", "Kinaye", "İstiare", "Karşıtlık", "C", "Benzetme yapılmadan 'bilge kişi' çağrışımla kastedilmiştir (istiare)."),
+                Q("Hangisinde kinaye vardır?", "Dağları deliyor.", "Bu iş bitti.", "Yüreği ateşten kor gibiydi.", "Sesi bülbül gibi ötüyordu.", "B", "'Bu iş bitti' ile aslında bitmediği ima edilir; iki anlam taşır.")
+            ],
+            [
+                E("'Ağzı var dili yok' deyimindeki sanatı açıklayınız.", "İkinci anlamı arayın.", "Kinaye: masa için söylenmiştir, masa gerçekten konuşmaz.", "Söz hem masa hem sessiz kalan kişi için kullanılır; asıl kastedilen ikincisidir."),
+                E("Benzetme ile istiareyi bir cümleyle ayırınız.", "'gibi/sanki' var mı diye bakın.", "'Gözleri karanlık gibiydi' benzetme; 'Karanlıklar içinde kayboldu' istiare.", "Benzetmede benzetme nesnesi söylenir, istiarede söylenmez.")
+            ]),
+
+        Topic("tyt-tr-07", "tyt-turkce", "Sözcük Türleri",
+            "İsim, sıfat, zamir, fiil, edat, bağlaç ve ünlemin cümledeki görevleri.",
+            "Sözcük türlerini görevlerine göre ayırt edersin.",
+            "Ses Bilgisi; Sözcükte Anlam.",
+            "İsim: kişi, yer, varlık bildirir; tekil/çoğul, özel/genel olur. Sıfat: isimleri niteleyen sözcük ('kırmızı kitap'). Zamir: ismin yerini tutar ('o, bu, ben'). Fiil: iş, oluş bildirir; yargı bildiriyorsa yüklem olur.\n\nEdat: sözcükleri birbirine bağlar, cümlede görev kazandırır ('için, ile, kadar'); tek başına cümle tamamlamaz. Bağlaç: cümle ve cümleciği bağlar ('ve, ama, çünkü'). Ünlem: duygu bildirir ('oh, eyvah').\n\nÖnemli ayrım: 'gibi, için, kadar, ile' edattır; 've, ama, fakat' bağlaçtır. Edat her zaman başka bir sözcüğe bağlanır, bağlaç iki eş görevli parçayı bağlar.",
+            "Örnek 1: 'Kitabı okudum' → 'kitap' isim, 'okudum' yüklem.\nÖrnek 2: 'Senin için geldim' → 'için' edat.\nÖrnek 3: 'Geldi ama gitmedi' → 'ama' bağlaç.",
+            "• Edat cümlede tek başına görev yapamaz, isim/zaamirle birlikte kullanılır.\n• 'gibi' edattır, benzetme bağlacı olsa bile.\n• Fiil yüklem ise yargı bildirir; sıfat ise ismi niteleyip yargı bildirmez.",
+            "• Edat ile bağlaç karıştırmak ('gibi'yi bağlaç sanmak).\n• Niteleyen sözcüğü sıfat sanmak ('çok güzel' → 'çok' zarf).\n• Yüklemi yalnızca fiil sanmak (isim yüklem de olabilir).",
+            "Verilen cümlelerdeki sözcüklerin türlerini belirleyiniz.", 7, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("'Güzel bir gün için geldik' cümlesinde 'için' hangi sözcük türündedir?", "Bağlaç", "Edat", "Zarf", "Sıfat", "B", "'gün için' birleşimi edat görevindedir; cümle tamamlamaz."),
+                Q("Hangi cümlede bağlaç vardır?", "Seninle birlikte geldim.", "Geldi ama gitmedi.", "Kitabı masaya koydu.", "Öğrenciler sınavda.", "B", "'ama' iki cümleciği bağlar."),
+                Q("'Bu kitap çok güzel' cümlesinde 'güzel' hangi türdedir?", "Sıfat", "Zarf", "İsim", "Zamir", "A", "'kitap' ismini niteler; yargı bildirmez.")
+            ],
+            [
+                E("'Onunla geldim' cümlesindeki '-la/-le' hangi sözcük türündedir?", "İsimle birleşip görev alan sözcükleri düşünün.", "Edat (yapısal edat)", "'ile' ekinin kısaltmasıdır; isimle birleşerek görev alır."),
+                E("İsimle fiili ayıran temel farkı yazınız.", "Yargı var mı diye bakın.", "Fiil yargı bildirir (ek alıp özne-yüklem ilişkisi kurar), isim bildirir.", "'geldi' → eylem bildirir; 'geliş' isimdir ama aynı köktendir.")
+            ]),
+
+        Topic("tyt-tr-08", "tyt-turkce", "Cümle Bilgisi ve Fiilimsi",
+            "Cümle türleri, fiilimsiler, edilgen çatı ve yargı/nitelik ilişkisi.",
+            "Cümleleri yargı ve yapılarına göre ayırır, fiilimsileri tanır.",
+            "Sözcük Türleri; Cümlede Anlam.",
+            "Cümle, yargı bildiren en küçük anlamlı sözcük grubudur. Fiilimsi, fiilden türeyen ama cümlede isim/sıfat/zarf görevinde kullanılan sözcüklerdir: mastar (-mek), sıfat-fiil (-dık/-acak), zarf-fiil (-ken, -erek), orta-fiil (-dığı, -ecek).\n\nEdilgen çatı: öznenin işi kendisine yaptırmasıdır; '-il/-ın/-un/-ün' eki veya 'yapıldı, yazıldı' biçimiyle tanınır: 'Kitap okundu.' Edilgen cümlede 'kim yaptı' belirsizdir.\n\nCümle türleri: olumlu/olumsuz (yokluk eki 'ma/me'), süregelen/geçmiş/gelecek zaman, basit/karmaşık cümle.",
+            "Örnek 1: 'Okumayı seviyorum' → 'okumayı' mastar görevinde isim.\nÖrnek 2: 'Geldiğinde ararım' → 'geldiğinde' sıfat-fiil.\nÖrnek 3: 'Ev temizlendi' → edilgen çatı.",
+            "• Fiilimsi cümlede yargı bildirmez; kendi başına cümle olamaz.\n• Edilgen cümlede işi yapan özne yoktur veya sonradan gelir.\n• '-dık' sıfat-fiil, '-ken' zarf-fiildir.",
+            "• Fiilimsiyi fiil sanıp yargı aramak.\n• Edilgen ile edilgen olmayanı karıştırmak ('yazdı' vs 'yazıldı').\n• Mastarı ('yemek, gelmek') isim sanmamak — mastar aynı zamanda fiilimsidir.",
+            "Verilen sözcüklerin fiilimsi türlerini belirleyiniz.", 8, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("'Okuduğum kitabı beğendim' cümlesinde 'okuduğum' hangi fiilimsidir?", "Mastar", "Sıfat-fiil", "Zarf-fiil", "Orta-fiil", "B", "'kitap'ı niteler; sıfat görevindedir."),
+                Q("Hangi cümle edilgen çatıdadır?", "Öğrenciler soruyu çözdü.", "Soru çözüldü.", "Soruyu çözeceğim.", "Soru çözmeyi seviyorum.", "B", "'çözüldü' işin özneye yaptırıldığını gösterir; işi yapan belirsizdir."),
+                Q("'Geldiğinde seni arayacağım' cümlesinde 'geldiğinde' hangi türdür?", "Zarf-fiil", "Sıfat-fiil", "Mastar", "Orta-fiil", "B", "'seni arayacağım' eylemini niteler; zaman bildirir.")
+            ],
+            [
+                E("'Yazılmamış kitap yoktur' cümlesinde edilgenliği gösteren eki bulunuz.", "Ekleri tarayın.", "-ılmamış (yaz+ıl+ma+mış)", "İşin özneye yaptırıldığı '-ıl' eki ve olumsuzluk eki ile edilgenlik korunmuştur."),
+                E("Fiilimsinin cümlede yargı bildirip bildirmediğini açıklayınız.", "Nitelik/yüklem ilişkisini inceleyin.", "Bildirmez; isim/sıfat/zarf gibi görev alır, yargı cümleye yüklenir.", "'Okuduğum' tek başına yargı vermez; 'kitabı beğendim' yargıyı verir.")
+            ]),
+
         // ---------------- TYT GEOMETRİ ----------------
         Topic("tyt-geo-01", "tyt-geometri", "Doğruda ve Üçgende Açılar",
             "Tümler/bütünler, yöndeş/iç ters açılar ve üçgende iç/dış açı özellikleri.",
@@ -1502,6 +1582,106 @@ public static class EducationContentCatalog
             [
                 E("Bütünler iki açıdan biri 125° ise diğeri kaç derecedir?", "Toplam 180°.", "55°", "180 - 125 = 55°."),
                 E("Tepe açısı 40° olan ikizkenar üçgenin taban açısı kaç derecedir?", "(180 - 40) / 2.", "70°", "Taban açıları eşittir: 140 / 2 = 70°.")
+            ]),
+
+        Topic("tyt-geo-04", "tyt-geometri", "Çember ve Daire",
+            "Yay, merkez açı, çevre açı, teğet-kiriş açıları; çemberin uzunluğu ve daire alanı.",
+            "Merkez/çevre açı ilişkisini uygular, daire ve yay ölçümlerini hesaplarsın.",
+            "Doğruda ve Üçgende Açılar.",
+            "Çemberin merkezinden geçen kiriş çaptır; çap = 2 × yarıçap. Merkez açı, gördüğü yayın uzunluğuna eşittir; çevre açı ise gördüğü yayın yarısıdır. Yani merkez açı = 2 × çevre açı.\n\nTeğet, çemberi yalnızca bir noktada keser ve yarıçapa diktir. Teğet-kiriş açısı, gördüğü yayın yarısına eşittir.\n\nÇember uzunluğu C = 2πr (π ≈ 3,14), daire alanı A = πr². Yay uzunluğu, gördüğü açının merkez açısı oranıyla orantılıdır: (α/360) × 2πr.",
+            "Örnek 1: Çapı 10 olan çemberde r = 5; C = 10π ≈ 31,4.\nÖrnek 2: Merkez açısı 80° olan yayın gördüğü çevre açı 40°.\nÖrnek 3: r = 3 dairede alan = 9π ≈ 28,26.",
+            "• Merkez açı her zaman çevre açının 2 katıdır.\n• Teğet ile yarıçap dik kesişir (90°).\n• Alan hesabında r², çevrede r kullanılır.",
+            "• Yarıçapı çap sanmak.\n• Çevre açıyı merkez açı sanmak.\n• Yay uzunluğunda 360 yerine 180 kullanmak.",
+            "Merkez açısı 120° olan çemberde görülen çevre açıyı ve r=6 için yay uzunluğunu bulunuz.", 4, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("Çevre açısı 35° olan yay gördüğü merkez açı kaç derecedir?", "35°", "70°", "17,5°", "140°", "B", "Merkez açı = 2 × çevre açı = 70°."),
+                Q("Yarıçapı 5 cm olan dairenin alanı kaç cm²'dir? (π alınız)", "10π", "25π", "50π", "100π", "B", "A = πr² = π × 25 = 25π."),
+                Q("Merkez açısı 60° olan yayın uzunluğu çemberin kaçıdır?", "1/6", "1/4", "1/3", "1/12", "A", "60/360 = 1/6.")
+            ],
+            [
+                E("Çapı 12 cm olan çemberin çevresini bulunuz.", "Çap = 2r.", "12π ≈ 37,68 cm", "C = 2πr = π × çap = 12π."),
+                E("Merkez açısı 90° olan yay, dairenin kaçta kaçını oluşturur?", "360'a bölün.", "1/4", "90/360 = 1/4.")
+            ]),
+
+        Topic("tyt-geo-05", "tyt-geometri", "Katı Cisimler",
+            "Küp, dikdörtgenler prizması, piramit, silindir ve kürenin hacim/yüzey alanları.",
+            "Katı cisimlerin hacim ve yüzey alanlarını formülleriyle hesaplarsın.",
+            "Çokgenler ve Dörtgenler; Çember ve Daire.",
+            "Küp: kenar a ise hacim a³, yüzey alanı 6a². Dikdörtgenler prizması: V = taban alanı × yükseklik = a·b·h.\n\nSilindir: V = πr²h, yan alan = 2πrh, toplam alan = 2πr(r+h). Küre: V = (4/3)πr³, alan = 4πr².\n\nPiramit (kare tabanlı): V = (1/3) × taban alanı × yükseklik. Piramidin hacmi, aynı tabana ve yüksekliğe sahip prizmanın üçte biridir.",
+            "Örnek 1: a = 3 küp → V = 27, alan = 54.\nÖrnek 2: 4×5×6 prizma → V = 120.\nÖrnek 3: r = 3, h = 5 silindir → V = 45π, yan alan = 30π.",
+            "• Piramit hacminde 1/3 çarpanı unutulmaz.\n• Yüzey alanda taban + yan yüzler toplanır.\n• Küpün yüzey alanı 6a²'dir (6 eş kare).",
+            "• Yüksekliği yarıçap sanmak.\n• Piramitte prizma formülünü kullanmak.\n• Silindirde toplam alanı yalnızca yan alan sanmak.",
+            "Kenarı 4 cm olan küpün hacmini ve yüzey alanını bulunuz.", 5, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("Kenarı 3 cm olan küpün yüzey alanı kaç cm²'dir?", "9", "18", "27", "54", "D", "6a² = 6 × 9 = 54."),
+                Q("Taban alanı 20 cm², yüksekliği 9 cm olan piramidin hacmi kaç cm³'tür?", "60", "180", "540", "1800", "A", "V = (1/3) × 20 × 9 = 60."),
+                Q("Yarıçapı 2 cm, yüksekliği 7 cm olan silindirin hacmi kaçtır? (π alınız)", "14π", "28π", "42π", "56π", "B", "V = πr²h = π × 4 × 7 = 28π.")
+            ],
+            [
+                E("4 × 5 × 6 dikdörtgenler prizmasının hacmini bulunuz.", "Kenarları çarpın.", "120", "4 × 5 × 6 = 120."),
+                E("Yarıçapı 3 cm olan kürenin yüzey alanını bulunuz.", "4πr² formülünü kullanın.", "36π ≈ 113,04 cm²", "4π × 9 = 36π.")
+            ]),
+
+        Topic("tyt-geo-06", "tyt-geometri", "Analitik Geometriye Giriş",
+            "Dik koordinat sistemi, doğru denklemi, iki nokta arası uzaklık ve doğruların konumu.",
+            "Nokta koordinatlarını okur, uzaklık ve doğru denklemlerini kullanırsın.",
+            "Çokgenler ve Dörtgenler.",
+            "İki nokta arasındaki uzaklık: d = √((x₂-x₁)² + (y₂-y₁)²). Orta nokta: ((x₁+x₂)/2, (y₁+y₂)/2).\n\nDoğru denklemi en yalın hâli y = mx + n'dir: m eğim (açının tanjantı), n doğrunun y eksenini kestiği nokta. x eksenini kestiği nokta: y=0 yazılır.\n\nİki doğru: paralelse eğimleri eşittir (m₁ = m₂), dikse m₁ × m₂ = -1 olur. Doğrunun orijine uzaklığı: |n| / √(1+m²).",
+            "Örnek 1: (0,0) ile (3,4) → d = √(9+16) = 5.\nÖrnek 2: y = 2x - 4 doğrusu; x = 0 → y = -4 (y eksenini -4'te keser).\nÖrnek 3: y = 3x+1 ile y = 3x-2 paraleldir (eğimler eşit).",
+            "• Eğim, birim yatay hareketteki dikey değişimdir.\n• Dik doğrularda eğimlerin çarpımı -1'dir.\n• Uzaklık formülünde karekök tüm farkların karelerini kapsar.",
+            "• Koordinatları karıştırıp (y₂-y₁) yerine (x₂-y₁) yazmak.\n• Eğimi m = Δy/Δx yerine Δx/Δy almak.\n• Diklik koşulunu unutmak.",
+            "(1,2) ve (4,6) noktaları arasındaki uzaklığı bulunuz.", 6, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("(0,0) ve (6,8) arasındaki uzaklık kaçtır?", "6", "8", "10", "14", "C", "√(36+64) = √100 = 10."),
+                Q("y = 2x - 6 doğrusunun y eksenini kestiği nokta hangisidir?", "(0, 6)", "(0, -6)", "(3, 0)", "(-6, 0)", "B", "x = 0 için y = -6."),
+                Q("y = 3x + 2 doğrusuna dik olan doğrunun eğimi kaçtır?", "3", "-3", "1/3", "-1/3", "D", "m₁ × m₂ = -1 → m₂ = -1/3.")
+            ],
+            [
+                E("(2,3) ile (5,7) arasındaki uzaklığı hesaplayınız.", "Farkların karelerini toplayın.", "5", "√((5-2)² + (7-3)²) = √(9+16) = 5."),
+                E("y = -2x + 5 doğrusunun eğimini ve y eksenini kestiği noktayı yazınız.", "y = mx + n kalıbını karşılaştırın.", "Eğim -2, nokta (0,5).", "m = -2, n = 5.")
+            ]),
+
+        Topic("tyt-geo-07", "tyt-geometri", "Dönüşüm Geometrisi",
+            "Simetri, öteleme, yansıma ve dönme ile noktanın görüntü noktalarını bulma.",
+            "Verilen dönüşümü uygular, görüntü noktanın koordinatını yazarsın.",
+            "Analitik Geometriye Giriş.",
+            "Öteleme: nokta sabit bir vektör kadar kaydırılır; (x,y) → (x+a, y+b).\n\nYansıma: x eksenine göre → (x, -y); y eksenine göre → (-x, y); orijine göre → (-x, -y); y = x doğrusuna göre → (y, x).\n\nDönme: merkezi orijin olmak üzere 90° saat yönünün tersinde → (-y, x); 180° → (-x, -y). Simetri: bir şeklin bir doğruya göre ayna görüntüsü; simetrik şekillerde karşılıklı noktalar eksenin iki yanında eşit uzaklıktadır.",
+            "Örnek 1: A(2,3), y eksenine göre → (-2,3).\nÖrnek 2: (1,2) noktası (+3,-1) ötelemeyle → (4,1).\nÖrnek 3: (5,-2), y = x'e göre → (-2,5).",
+            "• Yansımada işaret değişimi yansıma doğruyunun hangi eksen olduğuyla belirlenir.\n• Ötelemede her iki koordinata da vektör eklenir.\n• 180° dönme, orijine göre yansımayla aynıdır.",
+            "• Yansıma ile öteleme karıştırmak.\n• 90° dönüşte koordinat sırasını karıştırmak (x,y → -y,x).\n• y = x yansımasında sırayı değiştirmeyi unutmak.",
+            "A(3,-4) noktasının x eksenine ve y eksenine göre yansımasını bulunuz.", 7, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("(4,-5) noktasının y eksenine göre yansıması hangisidir?", "(-4,-5)", "(4,5)", "(-4,5)", "(5,4)", "A", "Y eksenine göre x değişir: (-4,-5)."),
+                Q("(2,3) noktası (x+4, y-1) ötelemeyle hangi noktaya gider?", "(6,2)", "(4,4)", "(2,2)", "(6,4)", "A", "2+4=6, 3-1=2 → (6,2)."),
+                Q("(1,2) noktasının y = x doğrusuna göre yansıması hangisidir?", "(1,2)", "(2,1)", "(-1,-2)", "(2,-1)", "B", "Koordinatlar yer değiştirir: (2,1).")
+            ],
+            [
+                E("A(0,5) noktasının orijine göre simetriğini bulunuz.", "İki koordinatın işaretini değiştirin.", "(0,-5)", "(-0,-5) = (0,-5)."),
+                E("(3,7) noktası 90° saat yönünün tersine döndürülürse hangi nokta olur?", "(-y, x) kuralını uygulayın.", "(-7,3)", "x = -y, y = x kuralıyla (-7,3).")
+            ]),
+
+        Topic("tyt-geo-08", "tyt-geometri", "Ölçme ve Birimler",
+            "Uzunluk, alan, hacim ve zaman ölçme birimleri; birim dönüşümleri ve ölçme aracı okuma.",
+            "Birimleri dönüştürür, çevre-alan-hacim problemlerini ölçme verisiyle çözersin.",
+            "Çember ve Daire; Katı Cisimler.",
+            "Uzunluk: 1 km = 1000 m, 1 m = 100 cm, 1 cm = 10 mm. Alan: 1 m² = 10.000 cm², 1 hektar = 10.000 m². Hacim: 1 m³ = 1000 litre, 1 litre = 1000 cm³ (ml).\n\nBirim dönüşümünde büyükten küçüğe çarpma, küçüğe bölme yapılır. Alan birimlerinde dönüşüm katsayısının karesi, hacimde küpü kullanılır: 1 m = 100 cm ise 1 m² = 10.000 cm², 1 m³ = 1.000.000 cm³.\n\nÖlçme problemlerinde önce birim eşitlenir, sonra formül uygulanır. Çevre = 2(a+b), alan = a×b dikdörtgende.",
+            "Örnek 1: 2,5 km = 2500 m.\nÖrnek 2: 3 m² = 30.000 cm².\nÖrnek 3: Çevresi 24, alanı 32 olan dikdörtgen: a+b=12, ab=32 → kenarlar 8 ve 4.",
+            "• Alan dönüşümünde kare, hacimde küp katsayısı kullanılır.\n• Önce birim eşitlenir, sonra işlem yapılır.\n• Çevre ile alan karıştırılmaz (birimi cm vs cm²).",
+            "• m² → cm² dönüşümünde 100 ile çarpmak (10.000 olmalı).\n• Hacimde 1000 ile çarpmak (1.000.000 olmalı).\n• Çevre problemlerinde alanı kullanmak.",
+            "Bir kenarı 7 cm olan karenin çevresini ve alanını bulunuz.", 8, 25,
+            ["mebi", "ogm-yks"],
+            [
+                Q("1,5 km kaç metredir?", "15", "150", "1500", "15000", "C", "1,5 × 1000 = 1500 m."),
+                Q("2 m² kaç cm²'dir?", "200", "2000", "20.000", "200.000", "C", "1 m² = 10.000 cm² → 2 × 10.000 = 20.000."),
+                Q("Çevresi 20 cm olan karenin alanı kaç cm²'dir?", "16", "25", "40", "100", "B", "Kenar = 20/4 = 5; alan = 5² = 25.")
+            ],
+            [
+                E("5000 cm² kaç m²'dir?", "Küçüğe bölme: 10.000'e bölün.", "0,5 m²", "5000 / 10.000 = 0,5."),
+                E("Çevresi 24, alanı 32 olan dikdörtgenin kenarlarını bulunuz.", "a+b=12 ve ab=32 denklemlerini çözün.", "8 ve 4", "x²-12x+32=0 → kökler 8 ve 4.")
             ]),
 
         Topic("tyt-geo-02", "tyt-geometri", "Üçgenlerde Benzerlik ve Alan",
@@ -1605,6 +1785,106 @@ public static class EducationContentCatalog
                 E("Sürtünmesiz ortamda serbest bırakılan cismin potansiyel enerjisi azalırken ne artar?", "Enerji dönüşümü.", "Kinetik enerjisi artar", "Toplam mekanik enerji korunur.")
             ]),
 
+        Topic("tyt-fiz-04", "tyt-fizik", "Isı, Sıcaklık ve Hâl Değişimi",
+            "Isı alışverişi, öz ısı, sıcaklık değişimleri ve hâl değişimi enerjileri.",
+            "q = mcΔT ile ısıyı hesaplarsın; erime/buharlaşma enerjilerini uygularsın.",
+            "İş, Güç ve Enerji.",
+            "Isı, sıcaklık farkı olan iki ortam arasında aktarılan enerjidir; sıcaklık cisme özgü değildir. Öz ısı c = Q/(m·ΔT) özelliği, aynı maddenin kütlesiyle orantısız ısı almasını sağlar: suyun öz ısısı 4200 J/(kg·°C) olduğundan ısıyı iyi taşır.\n\nSıcaklık değişimi için Q = m·c·ΔT kullanılır. Hâl değişimi sırasında sıcaklık artmaz: erime ve buharlaşma sırasıyla erime ve buharlaşma gizli ısılarını gerektirir; donma ters süreçtir.\n\nIsı alışverişi üç yolla olur: iletme (katı), taşınım (sıvı/gaz), ışıma (boşlukta). Duyarlı ısı sensör değil, ölçülen enerji miktarıdır.",
+            "Örnek 1: 0,5 kg suyu 20 °C artırma → Q = 0,5 × 4200 × 20 = 42.000 J.\nÖrnek 2: Buz 0 °C'de erirken sıcaklığı değişmez, yalnızca erime ısısı alır.\nÖrnek 3: Güneşten gelen ısı boşluktan ışıma ile gelir.",
+            "• Hâl değişimi sırasında sıcaklık sabit kalır.\n• Öz ısı birim: J/(kg·°C).\n• Isı sıcaklıkla aynı şey değildir; ısı enerji, sıcaklık durum ölçüsüdür.",
+            "• Hâl değişiminde sıcaklığın da arttığını sanmak.\n• Q = mcΔT'de ΔT'yi yerine eski sıcaklığı koymak.",
+            "1 kg suyun sıcaklığını 10 °C artırmak için gereken ısıyı bulunuz (c = 4200 J/(kg·°C)).", 4, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("0 °C'deki 2 kg buz erimek için hangi koşulu sağlar?", "Sıcaklığı artar", "Sıcaklığı 0 °C'de sabit kalır", "Sıcaklığı -10 °C'ye düşer", "Buharlaşır", "B", "Hâl değişimi sırasında sıcaklık sabit kalır; erime ısısı alınır."),
+                Q("Aşağıdakilerden hangisi ısı taşınım yoluyla yayılır?", "Güneşten gelen ısı", "Bakır çubuktaki ısı", "Su ve hava akıntıları", "Mikrodalga", "C", "Sıvı ve gaz hareketleri taşınımı sağlar."),
+                Q("2 kg suyun sıcaklığını 5 °C artırmak için kaç joule ısı gerekir? (c = 4200)", "4200", "21.000", "42.000", "84.000", "C", "Q = 2 × 4200 × 5 = 42.000 J.")
+            ],
+            [
+                E("Öz ısı nedir ve birimini yazınız.", "Kütleye göre ısı alımını düşünün.", "Bir kütlenin 1 °C artış için aldığı ısı; J/(kg·°C).", "c = Q/(mΔT); su için 4200 J/(kg·°C)."),
+                E("Buharlaşma neden soğutucu etki yapar?", "Enerji yönünü düşünün.", "Sıvı hâlden gaz hâle geçerken çevreden gizli ısı alır.", "Buharlaşma ısısı çevreden çekildiğinden yüzey soğur.")
+            ]),
+
+        Topic("tyt-fiz-05", "tyt-fizik", "Basınç ve Kaldırma Kuvveti",
+            "Katı ve sıvı basıncı, Pascal yasası ve Archimedes kaldırma kuvveti.",
+            "P = F/A ve P = ρgh ile basıncı; kaldırma kuvvetini hesaplarsın.",
+            "Isı, Sıcaklık ve Hâl Değişimi.",
+            "Katı basıncı P = F/A (birim Pa = N/m²) ile bulunur; aynı kuvvet daha küçük alana uygulanırsa basınç artar (bıçak keskinliği).\n\nSıvı basıncı yalnızca derinlik ve öz kütleye bağlıdır: P = ρ·g·h. Sıvıların ilettiği basınç her yöne eşittir (Pascal yasası); hidrolik sistemler bu ilkeyi kullanır.\n\nArchimedes yasası: sıvıya batırılan cisme, cismin yer değiştirdiği sıvının ağırlığınca yukarı bir kuvvet etkir: F_k = ρ_sıvı · g · V. Kaldırma kuvveti cismin ağırlığından büyükse cisim yüzerek, küçükse batar.",
+            "Örnek 1: 200 N kuvvet, 0,5 m² alanda → P = 400 Pa.\nÖrnek 2: 2 m derinlikte su (ρ=1000, g=10) → P = 20.000 Pa.\nÖrnek 3: 0,01 m³ suya batırılan cisim → F_k = 1000 × 10 × 0,01 = 100 N.",
+            "• Sıvı basıncı kütleye değil derinliğe bağlıdır.\n• Kaldırma kuvveti yer değiştirdiği sıvının ağırlığına eşittir.\n• Basınç alanla ters orantılıdır.",
+            "• Basınçta alanı toplamak yerine bölmek.\n• Sıvı basıncında kütleyi kullanmak.\n• Kaldırma kuvvetini cismin ağırlığı sanmak.",
+            "0,2 m² alana 600 N kuvvet uygulanırsa basınç kaç Pa olur?", 5, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("0,04 m² alana 200 N kuvvet uygulanan yüzeydeki basınç kaç Pa'dır?", "500", "2000", "5000", "8000", "C", "P = F/A = 200 / 0,04 = 5000 Pa."),
+                Q("Aynı derinlikte tuzlu su ile tatlı su için basınç nasıl değişir?", "Tuzlu suda daha azdır", "Tuzlu suda daha çoktur", "Eştir", "Öz kütleye bağlı değildir", "B", "P = ρgh; tuzlu suyun öz kütlesi büyük olduğundan basınç artar."),
+                Q("Yer değiştirdiği sıvının ağırlığı kadar yukarı kuvvet veren yasa hangisidir?", "Pascal", "Archimedes", "Newton", "Ohm", "B", "Archimedes yasası: F_k = ρ·g·V.")
+            ],
+            [
+                E("Bıçak neden keskin oldukça daha iyi keser?", "Basınç ile alanı ilişkilendirin.", "Aynı kuvvet daha küçük alanda uygulanınca basınç artar.", "P = F/A; A küçüldükçe P büyür."),
+                E("Hacmi 0,005 m³ olan bir cismin suya tamamen batırıldığında aldığı kaldırma kuvvetini bulunuz.", "ρ_su = 1000 kg/m³, g = 10.", "50 N", "F_k = 1000 × 10 × 0,005 = 50 N.")
+            ]),
+
+        Topic("tyt-fiz-06", "tyt-fizik", "Elektrik ve Manyetizma",
+            "Elektrik akımı, direnç, Ohm yasası, manyetizma ve mıknatısların özellikleri.",
+            "Ohm yasasıyla akım/gerilim/direnç ilişkisini kurar, temel mıknatıs olaylarını açıklarsın.",
+            "Basınç ve Kaldırma Kuvveti.",
+            "Elektrik akımı I = Q/t (birim Amper), gerilim V = W/q (Volt), direnç V = I·R ile Ohm yasasında birleşir: V = I·R. Seri bağlantıda dirençler toplanır, paralelde tersleri toplanır; seri devrede akım eşit, gerilim paylaşılır.\n\nMıknatısın kutupları (kuzey-güney) zıt kutuplar çeker, aynı kutuplar iter. Yer manyetizması pusulanın kuzeyi gösterir. İletken tel manyetik alan oluşturur (elektromıknatıs ilkesi); alan gücü akımla artar.\n\nMıknatıslarda manyetik alan çizgileri kuzey kutbundan çıkıp güney kutbundan girer; manyetik alanla manyetik alan çizgileri birbirini iter.",
+            "Örnek 1: 12 V, 4 Ω → I = 3 A.\nÖrnek 2: Seri 2Ω + 3Ω → R = 5 Ω.\nÖrnek 3: Manyetik alan çizgisi kuzeyden güneye gider.",
+            "• Ohm yasasında birimler: V = A × Ω.\n• Seri dirençler toplanır, paralelde tersleri.\n• Mıknatıs alan çizgileri kapalı eğrilerdir.",
+            "• Akımı gerilimle karıştırmak.\n• Paralel dirençte toplamayı tersine yapmak.",
+            "6 V gerilim uygulanan 3 Ω'lık teldeki akım kaç Amper'dir?", 6, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("10 V gerilim, 5 Ω dirençli devrede akım kaç Amper'dir?", "0,5", "2", "5", "50", "B", "I = V/R = 10/5 = 2 A."),
+                Q("2 Ω ve 3 Ω dirençlerin seri bağlı hâlinde toplam direnç kaçtır?", "1", "2,5", "5", "6", "C", "Seri: R = 2 + 3 = 5 Ω."),
+                Q("Mıknatıslarla ilgili hangisi doğrudur?", "Aynı kutuplar çeker", "Zıt kutuplar iter", "Zıt kutuplar çeker", "Alan çizgileri kesintisizdir ama yönü yoktur", "C", "Zıt kutuplar çeker; aynı kutuplar iter.")
+            ],
+            [
+                E("8 Ω'lık bir dirençten geçen akım 0,5 A ise gerilim kaç voltur?", "V = I·R.", "4 V", "0,5 × 8 = 4 V."),
+                E("Seri bağlı 4 Ω ve 12 Ω dirençlerin toplamını ve paralel eşdeğerini bulunuz.", "Seri topla, paralelde tersleri topla.", "Seri 16 Ω; paralel 3 Ω", "Seri: 16; paralel: 1/(1/4+1/12) = 3 Ω.")
+            ]),
+
+        Topic("tyt-fiz-07", "tyt-fizik", "Dalga Hareketleri",
+            "Dalga türleri, periyot-frekans-dalga boyu ilişkisi ve ses dalgalarının özellikleri.",
+            "v = λ·f ve T = 1/f ile dalga sorularını çözersin.",
+            "Elektrik ve Manyetizma.",
+            "Dalgalar enerji taşır, madde taşımaz. Boyuna dalgalarda titreşim yayılma yönüyle aynı, enine dalgalarda dikttir (ışık eninedir, ses boyunadır).\n\nİlişkiler: v = λ·f (hız = dalga boyu × frekans), T = 1/f (periyot), v = λ/T. Sesin hızı ortama bağlıdır: havada 340 m/s (yaklaşık), suda daha hızlıdır; boşlukta yayılmaz.\n\nSesin periyodu kısaldıkça (frekans arttıkça) tizleşir, genliği arttıkça şiddetlenir. Frekansı 20 Hz altı (infrasound) ve 20.000 Hz üstü (ultrasound) insan kulağı duymaz.",
+            "Örnek 1: 170 Hz ses, havada → λ = 340/170 = 2 m.\nÖrnek 2: f = 50 Hz → T = 0,02 s.\nÖrnek 3: Gölgede kalan cisim, dalga engeli aşabildiğinden yayılma gösterir.",
+            "• Frekans ile periyot ters orantılıdır.\n• Ses hızı ortama bağlıdır, frekana değil.\n• Dalga boyu ile genlik aynı şey değildir.",
+            "• Frekansı periyot sanmak (T = 1/f tersi).\n• Sesin boşlukta yayıldığını düşünmek.",
+            "200 Hz frekanslı bir dalganın periyotunu bulunuz.", 7, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Frekansı 50 Hz olan dalganın periyodu kaç saniyedir?", "0,02", "0,2", "5", "50", "A", "T = 1/f = 1/50 = 0,02 s."),
+                Q("Hızı 340 m/s olan sesin 170 Hz'teki dalga boyu kaç metredir?", "0,5", "2", "170", "340", "B", "λ = v/f = 340/170 = 2 m."),
+                Q("Ses dalgaları için hangisi doğrudur?", "Boşlukta yayılır", "Enine dalgadır", "Boyuna dalgadır", "Hızı frekansla değişir", "C", "Ses madde ortamında boyuna yayılır; boşlukta yayılmaz.")
+            ],
+            [
+                E("Bir dalganın dalga boyu 4 m, hızı 20 m/s ise frekansını bulunuz.", "f = v/λ.", "5 Hz", "20/4 = 5 Hz."),
+                E("İnfrasound ile ultrasound'u frekans aralıklarıyla ayırınız.", "20 Hz sınırını düşünün.", "İnfrasound < 20 Hz, ultrasound > 20.000 Hz; insan kulağı 20-20.000 Hz aralığını duyar.", "Kulağın işitme sınırı aralığının altı ve üstüdür.")
+            ]),
+
+        Topic("tyt-fiz-08", "tyt-fizik", "Optik",
+            "Işığın düz yayılması, yansıma, kırılma, gölge ve merceklerin temel özellikleri.",
+            "Yansıma/kırılma yasalarını uygular, düz ve çukur merceğin görüntü özelliklerini belirlersin.",
+            "Dalga Hareketleri.",
+            "Işık düz yayılır; gölgenin oluşumunu açıklar. Yansımada gelme açısı = yansıma açısı. Kırılmada ışık bir ortamdan diğerine geçerken yön değiştirir: suda daha yavaş, havaya girince kırılma normalinden uzaklaşır (kalın ortamdan inceye geçerken normalden uzaklaşır).\n\nDüz mercek odak noktasında gelen ışıkları birleştirir (odak uzaklığı f), görüntü her zaman gerçek ve ters olur (kamera, göz). Çukur mercek ışığı yayar, görüntü sanal ve düz olabilir (büyüteç).\n\nRefraktör (ışık hızını değiştiren ortam) kavramı: ışık hızı ortama göre değişir, frekansı sabit kalır.",
+            "Örnek 1: Ayna önünde 40° ile gelen ışık 40° ile yansır.\nÖrnek 2: Çukur mercekte cisim odak noktasının dışındaysa görüntü ters ve küçüktür.\nÖrnek 3: Gölge, ışığın düz yayılmasıyla oluşur.",
+            "• Yansımada açılar normalden ölçülür.\n• Düz mercek görüntüyü ters verir; çukur mercek sanal.\n• Kırılmada ışık hızı değişir, frekans sabit kalır.",
+            "• Açıyı yüzeyden ölçmek (normalden ölçülür).\n• Düz merceği çukurla karıştırmak.",
+            "Yüzeye 30° ile gelen ışığın yansıma açısını bulunuz.", 8, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Bir aynaya normalden 25° ile gelen ışığın yansıma açısı kaç derecedir?", "25°", "50°", "65°", "125°", "A", "Gelme = yansıma açısı: 25°."),
+                Q("Düz mercekle oluşturulan görüntü için hangisi doğrudur?", "Her zaman sanal ve diktir", "Gerçek ve ters olabilir", "Her zaman küçük olur", "Odak noktasında oluşur", "B", "Düz mercek, odak dışındaki cisimler için gerçek ve ters görüntü verir."),
+                Q("Işığın sudan havaya çıkarken kırılması nasıl olur?", "Normalden uzaklaşır", "Normalden yaklaşır", "Yön değiştirmez", "Yansır", "A", "Kalın ortamdan inceye geçerken normalden uzaklaşır.")
+            ],
+            [
+                E("Gölgenin oluşumunu optik olayla açıklayınız.", "Işığın yayılma yönünü düşünün.", "Işık düz yayıldığından opak cismin arkasında ışık ulaşmaz; gölge oluşur.", "Düz yayılma + opaklık = gölge."),
+                E("F = 10 cm olan düz mercekte 20 cm ötedeki cismin görüntüsü nasıl oluşur?", "2f kuralı: 20 cm = 2f sınırında.", "Gerçek, ters ve boyutu eşittir (2f'de görüntü boyutu eşittir).", "cisim > f: gerçek; cisim = 2f: ters ve eşit boyutlu.")
+            ]),
+
         // ---------------- TYT KİMYA ----------------
         Topic("tyt-kim-01", "tyt-kimya", "Atom ve Periyodik Sistem",
             "Atom altı parçacıklar, izotop, katman dizilimi ve periyodik tablo grupları.",
@@ -1664,6 +1944,106 @@ public static class EducationContentCatalog
             [
                 E("Katıdan doğrudan gaza geçişe ne ad verilir?", "Örn. naftalin.", "Süblimleşme", "Sıvı faza uğramadan gaza geçiş."),
                 E("Moleküller arası çekim kuvveti büyük olan sıvının kaynama noktası nasıl olur?", "Daha fazla enerji gerekir.", "Yüksek olur", "Bağları koparmak için yüksek sıcaklık gerekir.")
+            ]),
+
+        Topic("tyt-kim-04", "tyt-kimya", "Kimyasal Denklemler ve Tepkime Türleri",
+            "Denklem denkleştirme, tepkime türleri ve basit stokiyometrik oranlar.",
+            "Kimyasal denklemi denkleştirir, tepkime türlerini ayırt edersin.",
+            "Maddenin Hâlleri.",
+            "Kimyasal denklemde atom sayısı korunur; önce metal, sonra oksijen, en sonda hidrojen denkleştirilir (HOCIO kuralı: hidrojen, oksijen, klor, iyonlar, diğerleri). Denklemde katsayılar mol oranını verir.\n\nTepkime türleri: birleşme (A + B → AB), ayrışma (AB → A + B), yer değiştirme (A + BC → AC + B), oksidasyon-redüksiyon (elektron alışverişi). Sönmeme tepkimesi (asit + metal karbonat → tuz + su + karbondioksit) tipik bir ayrışma/yer değiştirme örneğidir.\n\nDenklemdeki katsayılar aynı zamanda kütle oranını da verir; mol oranı = katsayı oranı.",
+            "Örnek 1: 2H₂ + O₂ → 2H₂O (2 mol H₂, 1 mol O₂ ile 2 mol H₂O).\nÖrnek 2: Fe + CuSO₄ → FeSO₄ + Cu (yer değiştirme).\nÖrnek 3: CaCO₃ → CaO + CO₂ (ayrışma, ısı ile).",
+            "• Denklemde atom sayısı iki tarafta eşittir.\n• Katsayılar mol oranını gösterir; alt indirgenler korunur.\n • Tepkime öncesi kütlen toplamı tepkime sonrası eşittir.",
+            "• Denklemi denkleştirirken alt indirgenleri değiştirmek.\n• Katsayıları mol ile karıştırmak (H₂O'daki 2, H atomu sayısıdır, katsayı değil).",
+            "4 g hidrojen, 32 g oksijenle tam tepkime verirse kaç gram su oluşur?", 4, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("2H₂ + O₂ → 2H₂O denkleminde H₂ ile O₂ mol oranı kaçtır?", "1:1", "2:1", "1:2", "4:1", "B", "Katsayılar 2 ve 1 → oran 2:1."),
+                Q("Aşağıdakilerden hangisi yer değiştirme tepkimesidir?", "2H₂ + O₂ → 2H₂O", "CaCO₃ → CaO + CO₂", "Fe + CuSO₄ → FeSO₄ + Cu", "H₂O → H₂ + O₂", "C", "Serbest metal, tuzdaki metali yerinden iter."),
+                Q("CaCO₃ kireçtaşının ısıtılması hangi tepkime türüdür?", "Birleşme", "Ayrışma", "Yer değiştirme", "Nötrleşme", "B", "Tek madde iki ürüne ayrılır.")
+            ],
+            [
+                E("Aşağıdaki denklemi denkleştiriniz: __Fe + __O₂ → __Fe₃O₄", "Önce Fe, sonra O.", "3Fe + 2O₂ → Fe₃O₄", "Fe sayısı3, O sayısı 4 → 2 O₂ ile dört oksijen sağlanır."),
+                E("Nötrleşme tepkimesinin tipik örnek kalıbını yazınız.", "Asit + baz.", "Asit + baz → tuz + su (ör. HCl + NaOH → NaCl + H₂O).", "İyon alışverişiyle su ve tuz oluşur.")
+            ]),
+
+        Topic("tyt-kim-05", "tyt-kimya", "Karışımlar ve Derişim",
+            "Homojen/karma karışımlar, saf maddeler ve kütle-hacimce derişim hesapları.",
+            "Karışımları ayırır, derişim hesaplarını çözümlersin.",
+            "Kimyasal Denklemler ve Tepkime Türleri.",
+            "Saf madde tek cinsten atom/molekülden oluşur (altın, su). Karışım iki veya daha fazla maddenin kimyasal değişim olmadan birleşimidir. Homojen karışım (çözelti) her yerde aynıdır (tuzlu su); karmejen her yerde farklıdır (salata).\n\nAyrılma yöntemleri: eleme (katı-katı), damıtma (sıvı-sıvı, kaynama farkı), manyetik ayırma (manyetik olmayan), süzme (katı-sıvı), kromatografya (renkli bileşenler).\n\nKütlece derişim = (çözünen kütlesi / çözelti kütlesi) × 100. Hacimce derişim = (çözünen hacmi / çözelti hacmi) × 100. Çözelti hazırlarken kütle korunur: 10 g tuz + 90 g su = 100 g %10 çözelti.",
+            "Örnek 1: 10 g tuz, 90 g suda → %10 kütlece derişim.\nÖrnek 2: Hava homojen karışımdır; yağ ile suyun karışımı karmejen örnektir.\nÖrnek 3: Manyetik demir tozunu kumdan ayırma: mıknatıs.",
+            "• Derişim paydası çözeltinin kütlesidir (çözünen + çözücü).\n• Homojen karışım her noktasında aynı örnektir.\n• Ayrılma yöntemi maddenin fiziksel özelliğine göre seçilir.",
+            "• Paydada yalnızca çözücüyü almak.\n• Karışımı saf madde sanmak.",
+            "50 g suda 10 g şeker eritilirse çözeltinin kütlece derişimi kaçtır?", 5, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("10 g tuz, 90 g suda eritilirse çözeltinin kütlece derişimi kaçtır?", "%5", "%10", "%11", "%90", "B", "(10 / 100) × 100 = %10."),
+                Q("Aşağıdakilerden hangisi karmejen karışımdır?", "Tuzlu su", "Hava", "Çelik alaşımı", "Salata", "D", "Her noktasında farklı görünür ve fazlara ayrılabilir."),
+                Q("Sıvı-sıvı karışımların ayrılmasında en sık kullanılan yöntem hangisidir?", "Eleme", "Damıtma", "Manyetik ayırma", "Süzme", "B", "Kaynama noktası farkı damıtmada kullanılır.")
+            ],
+            [
+                E("40 g suda 10 g şeker eritilirse derişimi bulunuz.", "Çözelti kütlesi = 40 + 10.", "%20", "(10/50) × 100 = %20."),
+                E("Damıtma yöntemini hangi karışıma uygularsınız ve neden?", "Kaynama noktasını düşünün.", "Sıvı-sıvı karışıma; kaynama noktaları farklı olduğundan buharlaştırıp soğutulur.", "Örn. su + alkol karışımı.")
+            ]),
+
+        Topic("tyt-kim-06", "tyt-kimya", "Asitler, Bazlar ve Tuzlar",
+            "Asit/baz özellikleri, pH ölçeği, nötrleşme ve günlük hayattaki örnekleri.",
+            "Asit-baz özelliklerini, pH değerini ve nötrleşmeyi açıklarsın.",
+            "Karışımlar ve Derişim.",
+            "Asitler mavi turnusolu kırmızıya çevirir, tadı ekşidir, metallerle hidrojen gazı verir. Bazlar kırmızıyı maviye çevirir, sabunludur, yağları çözer. İkisi de pH ölçerle ölçülen asitlik/bazlık derecesi verir.\n\npH = -log[H⁺]; pH < 7 asidik, = 7 nötr, > 7 baziktir. Güçlü asitler tam iyonlaşır (HCl), zayıflar kısmen (sirke asetiği). Nötrleşme: asit + baz → tuz + su; çıkan tuz nötr olabilir (NaCl) veya hidrolizle asidik/bazik olabilir.\n\nGünlük hayat: limon (sitrik asit), süt (laktik asit), diş macunu (bikarbonat), amonyaklı temizlik (baz).",
+            "Örnek 1: pH 3 çözelti [H⁺] = 10⁻³ M'dir.\nÖrnek 2: HCl + NaOH → NaCl + H₂O.\nÖrnek 3: Muz ekşidir çünkü organik asit içerir.",
+            "• pH 7 nötrün noktası, 0'a yakın güçlü asit, 14'e yakın güçlü baz.\n• Nötrleşmede asit ve baz eşit molda birleşir.\n• Asit metalin üzerinde hidrojen kabarcığı verir (metal reaktif olmalı).",
+            "• pH'ı asit/baz miktarıyla karıştırmak (derişim de etkiler ama pH ölçütü iyon derişimidir).\n• Nötrleşmede tuzun asidik/bazik olduğunu unutmak.",
+            "pH değeri 4 olan bir çözelti için hangisi doğrudur?", 6, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("pH değeri 4 olan çözelti için hangisi doğrudur?", "Nötrdür", "Asidiktir", "Baziktir", "Tuz çözeltilerinin tümü pH 7'dir", "B", "pH < 7 asidiktir."),
+                Q("Aşağıdakilerden hangisi baz örneğidir?", "Sirke", "Limon suyu", "Amonyak", "Karbonik asit", "C", "Amonyak (NH₃) baziktir; mavi turnusolu kırmızıya çevirir."),
+                Q("HCl + NaOH tepkimesinin ürünleri nelerdir?", "H₂ + NaClO", "NaCl + H₂O", "NaH + ClOH", "H₂O + Cl₂", "B", "Nötrleşme: tuz (NaCl) ve su oluşur.")
+            ],
+            [
+                E("Asitlerin metal üzerindeki ortak özelliğini yazınız.", "Hidrojen düşünün.", "Hidrojen gazı kabarcıkları verirler (aktif metallerde).", "Örn. Zn + 2HCl → ZnCl₂ + H₂."),
+                E("pH 9 ve pH 12 çözeltilerinden hangisi daha güçlü bazdır?", "pH arttıkça bazlık artar.", "pH 12", "Bazlık [OH⁻] ile artar; pH 12 daha baziktir.")
+            ]),
+
+        Topic("tyt-kim-07", "tyt-kimya", "Doğal Kaynaklar ve Çevre Kimyası",
+            "Hava kirliliği, asit yağmuru, sera etkisi, ozon tabakası ve su kirliliği.",
+            "Çevre sorunlarının kimyasal nedenlerini ve sonuçlarını açıklarsın.",
+            "Asitler, Bazlar ve Tuzlar.",
+            "Hava kirleticileri: SO₂ ve NOₓ asit yağmuru oluşturur (H₂SO₄, HNO₃), binaları ve ormanları aşındırır. CO ve VOC'ler insan sağlığını etkiler. Asit yağmuru pH'sı normal yağmurdan (5,6) düşüktür.\n\nSera etkisi: CO₂, CH₄ ve su buharı ısıyı hapseder; fosil yakıt yakımı artışıyla güçlenir, küresel ısınmaya yol açar. Ozon (O₃) tabakası UV'yi tutar; CFC'ler ozonu parçalar (ozon delinmesi).\n\nSu kirliliği: deterjanlardaki fosfatlar ötrofikasyona (alg patlaması) yol açar; ağır metaller biyobirikim yapar. Çözümler: arıtma, yenilenebilir enerji, azaltma- yeniden kullanım-geri dönüşüm.",
+            "Örnek 1: SO₂ + H₂O → H₂SO₃ (asit yağmuru kaynağı).\nÖrnek 2: CO₂ artışı sera etkisini güçlendirir.\nÖrnek 3: CFC'ler ozon molekülünü parçalar.",
+            "• Asit yağmuru SO₂/NOₓ kaynaklıdır, kirletici gazların kendisi değil.\n• Sera etkisi doğal olarak vardır; sorun dengenin bozulmasıdır.",
+            "• Ozon delinmesi ile sera etkisini karıştırmak.\n• Asit yağmurunu yalnızca asit sıvısı sanmak (gazların suyla reaksiyonu sonucudur).",
+            "Asit yağmurunun oluşumunda rol oynayan iki gazı yazınız.", 7, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Asit yağmurunun oluşumuna neden olan gazlar hangileridir?", "CO₂ ve O₂", "SO₂ ve NOₓ", "CH₄ ve N₂", "H₂ ve He", "B", "Kükürt ve azot oksitleri suyla birleşip asit oluşturur."),
+                Q("Ozon tabakasını incelten madde hangisidir?", "Karbon dioksit", "Amonyak", "CFC'ler", "Oksijen", "C", "Kloroflorokarbonlar ozonu parçalar."),
+                Q("Sera etkisinin güçlenmesiyle beklenen sonuç nedir?", "Küresel ısınma", "Ozon delinmesi", "Asit yağmuru", "Su kirliliği", "A", "Isının hapsedilmesi sıcaklık artışına yol açar.")
+            ],
+            [
+                E("Ötrofikasyonun nedir ve neden olur?", "Fosfat/azot düşünün.", "Suyun besin maddesi zenginleşip alg patlaması yaşaması; fosfatlı atıklardan.", "Algler oksijeni tüketir, canlılar ölür."),
+                E("Asit yağmuruna karşı alınabilecek iki önlemi yazınız.", "Kaynak ve teknoloji.", "Fosil yakıt kullanımını azaltmak, baca gazı arıtımı (desülfürizasyon).", "Kaynağında SO₂/NOₓ tutulması etkilidir.")
+            ]),
+
+        Topic("tyt-kim-08", "tyt-kimya", "Kimya Bilimi ve Laboratuvar Güvenliği",
+            "Kimyasal simgeler, laboratuvar ölçü aletleri, güvenlik kuralları ve atık yönetimi.",
+            "Simge/denklem okur, ölçme aletini doğru kullanır, güvenlik kurallarını uygularsın.",
+            "Doğal Kaynaklar ve Çevre Kimyası.",
+            "Kimyasal simge: element simgeleri Latincedir (Na = natrium, K = kalium); alt indirgen altta yazılır (CO₂, H₂O). Mol, 6,02×10²³ parçacık (Avogadro sayısı) demektir ve kütle-atom sayısı köprüsüdür.\n\nÖlçme aletleri: dereceli silindir (hacim, ±0,1 mL), beher (karıştırma, ısıtmaya uygun değil), balon oranı (derinlikli ölçüm), terazi (kütle), pipet (hassas hacim). Okumada göz seviyesi alınır; menisküsün alt kenarı okunur.\n\nGüvenlik: gözlük + önlük zorunlu, koklanacak madde avuçla üflenir, bilinmeyen madde tadılmaz, asit suya değil su aside eklenir (ısınma), atıklar ayrılır (organik/asidik/kimyasal), olay anında duş-göz yıkama kullanılır.",
+            "Örnek 1: 0,1 M çözelti hazırlarken mol = derişim × hacim (L).\nÖrnek 2: Asit eklerken su asidin içine eklenir; tersi sıçramaya neden olur.\nÖrnek 3: Menisküs altından okunur.",
+            "• Sıvı ölçümünde menisküs alt kenarı okunur.\n• Asit-su sırası güvenlik kuralıdır (ısı açığa çıkar).\n• Mol kavramı parçacık sayısını ifade eder.",
+            "• Aleti okurken göz hizasını kaçırmak (gözlem hatası).\n• Asidi suya değil suyu aside eklemek.",
+            "Dereceli silindirde sıvı okumada hangi nokta alınır?", 8, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Dereceli silindirden hacim okurken hangi nokta alınır?", "Sıvının üst yüzeyi", "Sıvının alt yüzeyi (menisküs alt kenarı)", "Silindirin dibi", "Sıvının ortası", "B", "Çukur menisküste alt kenar okunur."),
+                Q("Sulu bir asit hazırlanırken doğru sıra nedir?", "Su aside eklenir", "Asit suya eklenir", "Önemli değildir", "İkisi aynı anda eklenir", "B", "Isı açığa çıktığından suya az miktarda asit eklenir; kural: asit suya."),
+                Q("1 mol maddedeki parçacık sayısı kaçtır?", "3,14×10⁸", "6,02×10²³", "1,6×10⁻¹⁹", "9,8×10²", "B", "Avogadro sayısı: 6,02×10²³.")
+            ],
+            [
+                E("Laboratuvar önlüğü ve gözlüğünün amacını yazınız.", "Güvenlik.", "Sıçramalara ve buhar temasına karşı koruma sağlar.", "Özellikle asit-baz işlemlerinde zorunludur."),
+                E("0,5 litre 2 M çözeltideki çözünen maddenin molünü bulunuz.", "n = M × V.", "1 mol", "2 × 0,5 = 1 mol.")
             ]),
 
         // ---------------- TYT BİYOLOJİ ----------------
@@ -1727,6 +2107,106 @@ public static class EducationContentCatalog
                 E("İki canlının aynı tür sayılması için temel koşul nedir?", "Çiftleşme ve nesil.", "Doğal ortamda çiftleşip verimli (kısır olmayan) döl verebilmeleri.", "At ve eşek aynı tür değildir çünkü katır kısırdır.")
             ]),
 
+        Topic("tyt-bio-04", "tyt-biyoloji", "Hücre Bölünmeleri: Mitoz ve Mayoz",
+            "Mitoz ve mayoz evreleri, sonuçları ve döllenmeyle ilişkisi.",
+            "Bölünme evrelerini sıralar, mayozun kalıtımdaki rolünü açıklarsın.",
+            "Hücre Yapısı ve Organeller.",
+            "Mitoz, büyüme/onarım için eşit bölünmedir: 2n → 2n. Evreleri profaz-metafaz-anafaz-telofaz + sitokinez; metafazda kromozomlar ekvatora dizilir, anafazda kardeş kromozomlar ayrılır.\n\nMayoz, gamet üretimindedir: 2n → n. İki bölünme olur; birincisinde homolog kromozomlar ayrılır (bağımsızlık), ikincisinde kardeş kromozomlar ayrılır. Sonuç 4 haploit hücredir. Mayoz, kalıtımdaki çeşitliliğin kaynağıdır (crossing-over + bağımsız dağılım).\n\nDöllenme: iki haploit gamet birleşir → 2n zigot; böylece tür sayısı korunur. Mitoz ile mayoz arasındaki temel fark, homolog kromozomların birincisinde ayrılıp ayrılmamasıdır.",
+            "Örnek 1: İnsanda somatik hücre 46 kromozomludur (2n); gamet 23 (n).\nÖrnek 2: Mitoz sonucu iki hücre de ana hücreyle aynıdır.\nÖrnek 3: Mayoz sonucu 4 hücre, genetik olarak farklıdır.",
+            "• Mitozda kardeş kromozomlar, mayoz-1'de homologlar ayrılır.\n• Mayoz sonucu 4, mitoz sonucu 2 hücre oluşur.\n• Döllenme mayozla eşitlenecek sayıyı geri kazandırır.",
+            "• Mitoz ile mayozun evre adlarını karıştırmak.\n• Mayozun canlılığı artıracağını sanmak (çeşitlilik artırır, sayı azalır).",
+            "Mayoz sonucu oluşan hücre sayısı ve kromozom durumunu yazınız.", 4, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Mitoz bölünmesinin sonucunda kaç hücre oluşur ve kromozom sayısı nasıl olur?", "2 hücre, 2n", "4 hücre, n", "2 hücre, n", "4 hücre, 2n", "A", "Mitoz eşit bölünmedir: 2n → 2n."),
+                Q("Mayozun birinci bölümünde ne ayrılır?", "Kardeş kromozomlar", "Homolog kromozom çiftleri", "Kromatitler", "Sitoplazma", "B", "Mayoz-1'de homologlar ayrılır; kardeşler mayoz-2'de ayrılır."),
+                Q("Kalıtlıktaki çeşitliliğin başlıca kaynağı hangisidir?", "Mitoz", "Mayoz", "Büyüme", "Onarım", "B", "Crossing-over ve bağımsız dağılım mayozda gerçekleşir.")
+            ],
+            [
+                E("Mitoz ile mayozu üç farkla karşılaştırınız.", "Sayı, homologlar, sonuç.", "Mitoz: eşit, 2 hücre, aynı; mayoz: farklı, 4 hücre, haploit.", "Mayoz homologları ayırır ve çeşitlilik üretir."),
+                E("İnsan bir somatik hücrede kaç kromozom bulundurur?", "2n sayısı.", "46 (23 çift)", "Diploit sayı 2n = 46; gametler 23tür.")
+            ]),
+
+        Topic("tyt-bio-05", "tyt-biyoloji", "Kalıtımın Temelleri",
+            "Mendel ilkeleri, monojenital damgalanma, baskın-çekinik ve gruplama problemleri.",
+            "Çaprazlama sonuçlarını Punnett karesiyle hesaplarsın.",
+            "Hücre Bölünmeleri: Mitoz ve Mayoz.",
+            "Baskın-çekinik: Baskın alel (B) tek başına ifade olur; çekinik (b) yalnızca homozigot (bb) durumda görünür. Heterozigot (Bb) fenotip olarak baskındır.\n\nMendel'in ilkeleri: 1) Ayrılma ilkesi — homolog aleller gametlere ayrılırken birbirinden bağımsızdır. 2) Bağımsız dağılım — farklı genler için aleller bağımsız dağılır.\n\nMonohibrit çaprazlama (Bb × Bb): genotip oranı 1 BB : 2 Bb : 1 bb, fenotip 3 baskın : 1 çekiniktir. Gruplama problemlerinde fenotipten geriye gidilir: çekinik fenotip (bb) görüldüyse ebeveynlerin ikisi de taşıyıcıdır.",
+            "Örnek 1: Bb × Bb → %25 BB, %50 Bb, %25 bb.\nÖrnek 2: Beyaz göz (b) çekinikdir; kahverengi ebeveyn (Bb) taşıyıcı olabilir.\nÖrnek 3: Genotip, alel harfinin kendisi; fenotip, görülen özelliktir.",
+            "• Çekinik fenotip görüldüyse her iki ebeveyn de taşıyıcıdır.",
+            "• Fenotip ile genotipi karıştırmak.\n• Baskın aleli heterozigotta kaybetmek (Bb yine baskındır).",
+            "Bb × Bb çaprazlamasında çekinik fenotipli birey olasılığı kaçtır?", 5, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Bb × Bb çaprazlamasında baskın fenotip oranı kaçtır?", "%25", "%50", "%75", "%100", "C", "3/4 baskın: BB, Bb, Bb."),
+                Q("Çekinik bir özelliğin görülmesi için hangi genotip gerekir?", "BB", "Bb", "bb", "B veya b", "C", "Çekinik yalnızca homozigot çekinikde görünür."),
+                Q("Çaprazlamada hangi ilke homolog alellerin ayrılmasını açıklar?", "Baskın ilkesi", "Ayrılma ilkesi", "Bağımsız dağılım", "Uyum", "B", "Ayrılma ilkesi homologların ayrılmasını tanımlar.")
+            ],
+            [
+                E("Kahverengi gözlü (Bb) iki ebeveynin beyaz gözlü çocuk olasılığını hesaplayınız.", "bb için çift taşıyıcı çaprazlaması.", "%25", "Bb × Bb → 1/4 bb."),
+                E("Fenotip ile genotipi birer örnekle ayırınız.", "Görünen vs alel yazımı.", "Fenotip: kahverengi göz; genotip: BB veya Bb.", "Fenotip dıştan, genotip alel düzeyindedir.")
+            ]),
+
+        Topic("tyt-bio-06", "tyt-biyoloji", "Fotosentez ve Solunum",
+            "Fotosentez ve solunum denklemleri, girdi-çıktı ilişkileri ve karşılaştırmaları.",
+            "Organik madde üretimi ve tüketimini denklemle açıklarsın.",
+            "Kalıtımın Temelleri.",
+            "Fotosentez: 6CO₂ + 6H₂O + ışık enerjisi → C₆H₁₂O₆ + 6O₂. Kloroplastta gerçekleşir; klorofil ışığı soğurur. Koyu yeşil yapraklarda fotosentez oranı daha yüksektir.\n\nSolunum: C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + enerji (ATP). Sitoplazma ve mitokondride gerçekleşir. Fotosentez solunumu besler; solunum fotosenteze CO₂ verir — döngü tamamlanır.\n\nKaranlıkta fotosentez durur (ışık gerekli), solunum sürer. Bitki gün boyu solunum yapar; net gaz değişimi = fotosentez - solunum. Gündüz O₂ salımı, gece CO₂ salımı gözlenir.",
+            "Örnek 1: 6 g CO₂ ile 6 g H₂O'dan 1 g glikoz + 6 g O₂.\nÖrnek 2: Yaprağın altındaki stomalar gaz alışverişini sağlar.\nÖrnek 3: Solunum her zaman gerçekleşir, fotosentez yalnızca ışıkta.",
+            "• Fotosentez ister, solunum verir (gaz yönü).\n• Glikozun enerjisi ATP'de saklanır.",
+            "• O₂ yönünü karıştırmak (fotosentez O₂ verir, alır değil).",
+            "Karanlıkta bir bitkinin verdiği gaz hangisidir?", 6, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Fotosentezde girdi olan gaz hangisidir?", "Oksijen", "Karbon dioksit", "Azot", "Su buharı", "B", "CO₂ alınır, O₂ verilir."),
+                Q("Solunum hangi organelde yoğunlaşır?", "Kloroplast", "Mitokondri", "Çekirdek", "Ribozom", "B", "ATP üretimi mitokondride gerçekleşir."),
+                Q("Fotosentezin gerçekleşebilmesi için zorunlu olan faktör hangisidir?", "Su", "Işık", "Protein", "Mineral", "B", "Klorofil ışık enerjisiyle CO₂ ve H₂O'yu glikoza çevirir.")
+            ],
+            [
+                E("Fotosentez ile solunumu gaz yönüyle karşılaştırınız.", "Alma/verme.", "Fotosentez CO₂ alır O₂ verir; solunum tersidir.", "İkisi birbirinin ürünlerini kullanır."),
+                E("Bir bitki gece hangi gazı dışarı verir?", "Solunum sürer, fotosentez durur.", "Karbon dioksit (CO₂)", "Işık olmadığından fotosentez durur, solunum CO₂ verir.")
+            ]),
+
+        Topic("tyt-bio-07", "tyt-biyoloji", "Ekosistem Ekolojisi",
+            "Besin zinciri, enerji aktarımı, trofik seviyeler ve popülasyon dinamikleri.",
+            "Besin zincirini kurar, enerjinin aktarımını açıklarsın.",
+            "Fotosentez ve Solunum.",
+            "Ekosistemde üreticiler (bitkiler) kendi gıdasını yapar, tüketiciler (otçul, etçil, hepçil) besin alır, ayrıştırıcılar (mantar, bakteri) madde döngüsünü tamamlar.\n\nEnerji aktarımı %10 kuralına uyar: bir trofik seviyeden bir sonrakine yalnızca yaklaşık %10 enerji geçer; bu yüzden besin zinciri genellikle 3-4 halkada biter. Madde ise döngüdür, enerji akıştır.\n\nPopülasyon etkileşimleri: rekabet, predasyon, simbiyoz (mutualizm, kommensalizm, parazitlik). Ortam faktörleri (ısı, ışık, su) popülasyonu sınırlar; taşıma kapasitesi (K) aşılırsa gerileme başlar.",
+            "Örnek 1: Ot → tavşan → tilki → kartal.\nÖrnek 2: 1000 J ot → 100 J tavşan → 10 J tilki.\nÖrnek 3: Böceklerin ağaçlarla ilişkisi kommensalizm olabilir.",
+            "• Enerji %10 ile azalır, madde döngüdür.",
+            "• Besin zincirinde ayrıştırıcıyı üretici sanmak.\n• Enerjinin geri döndüğünü düşünmek (akış tek yönlüdür).",
+            "Beş halkalı besin zincirinde 4. trofik seviyedeki bireyin alacağı enerji kabaca nedir?", 7, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Enerji aktarımında bir sonraki trofik seviyeye geçen enerji oranı yaklaşık kaçtır?", "%1", "%10", "%50", "%90", "B", "%10 kuralı."),
+                Q("Aşağıdakilerden hangisi üreticidir?", "Aslan", "Kurt", "Bütün bitkiler", "Kurbağa", "C", "Üreticiler kendi gıdasını yapan ototroflardır."),
+                Q("Mantar ve bakterilerin ekosistemdeki rolü nedir?", "Üretici", "Tüketici", "Ayrıştırıcı", "Otoclaz", "C", "Atıkları çözerek madde döngüsünü tamamlarlar.")
+            ],
+            [
+                E("Bir besin zincirinde enerjinin neden azaldığını açıklayınız.", "%10 kuralı ve metabolizma.", "Her seviyede enerjinin bir kısmı ısı ve metabolik faaliyetle kaybolur.", "Bu yüzden zincir uzun olamaz."),
+                E("Simbiyozun üç biçimini örnekleriyle yazınız.", "Ortak yaşam türleri.", "Mutualizm (balık-temizlikçi), kommensalism (ağaç-kuş yuvası), parazitlik (pulumbu- bitki).", "İkisi kazanır / biri kazanır / biri kazanır diğeri kaybeder.")
+            ]),
+
+        Topic("tyt-bio-08", "tyt-biyoloji", "İnsan ve Çevre, Biyolojik Çeşitlilik",
+            "Çevre sorunları, biyolojik çeşitliliğin önemi, koruma stratejileri ve insan sağlığı.",
+            "Çevre sorunlarının biyolojik etkilerini ve koruma yöntemlerini açıklarsın.",
+            "Ekosistem Ekolojisi.",
+            "Biyolojik çeşitlilik üç düzeydedir: gen, tür, ekosistem. Tür kaybı geri dönülmezdir; habitat kaybı en büyük tehdittir. Koruma biçimleri: doğal parklar, rehber üretim (zoopark/botanik bahçe), tohum bankaları, yasal koruma.\n\nİnsan kaynaklı çevre sorunları: ormansızlaşma, aşırı avlanma, kirlilik, iklim değişikliği. Bunlar besin zincirlerini bozar (üst basamak türlerin sayısı azalır → alt basamak patlaması).\n\nSağlık: bulaşıcı hastalıklar patojenlerle yayılır; kişisel hijyen, aşı ve karantina yayılımı azaltır. Antibiyotik direnci, aşırı kullanımıyla gelişir — virüslere antibiyotik işe yaramaz.",
+            "Örnek 1: Kurbağa-popülasyonu düşerse sivrisinek artışı beklenir.\nÖrnek 2: Tohum bankası gen çeşitliliğini korur.\nÖrnek 3: Aşı bağışıklık kazandırır, antibiyotik bakterileri öldürür.",
+            "• Tür kaybı geri dönülmezdir; habitat koruması en etkilidir.",
+            "• Virüslere antibiyotik kullanmak.\n• Biyolojik çeşitliliği yalnızca tür sayısı sanmak.",
+            "Antibiyotik direncinin en yaygın gelişim nedenini yazınız.", 8, 25,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Biyolojik çeşitliliğin en küçük düzeyi hangisidir?", "Ekosistem", "Tür", "Gen", "Popülasyon", "C", "Gen çeşitliliği en alt düzeydir."),
+                Q("Antibiyotikler aşağıdaki patojenlerden hangisine etkilidir?", "Virüsler", "Bakteriler", "Mantarlar (tümü)", "Protozorlar", "B", "Antibiyotik bakteri yapılarını hedefler."),
+                Q("Tür kaybının en büyük nedeni hangisidir?", "Habitat kaybı", "Aşırı yağış", "Deprem", "Mevsim değişikliği", "A", "Ormansızlaşma ve yer değiştirmeler habitatı yok eder.")
+            ],
+            [
+                E("Aşırı avlanmanın ekosisteme etkisini besin zinciriyle açıklayınız.", "Trofik seviyeleri düşünün.", "Üst basamak azalır; alt basamakların avcısı azalıp popülasyonları patlar.", "Örn. kartal kaybı → kemirgen patlaması."),
+                E("Tohum bankasının amacını yazınız.", "Gen çeşitliliği.", "Gen havuzunu uzun süre koruyarak türün geleceğini güvenceye alır.", "Çeşitliliğin yok olmasını önler.")
+            ]),
+
         // ---------------- TYT TARİH ----------------
         Topic("tyt-tar-01", "tyt-tarih", "Tarih Bilimi ve İlk Uygarlıklar",
             "Tarihin kaynakları, çağlar ve Mezopotamya-Anadolu uygarlıkları.",
@@ -1768,6 +2248,126 @@ public static class EducationContentCatalog
                 E("Sultan unvanını kullanan ilk Türk hükümdarı kimdir?", "Gazneli dönemi.", "Gazneli Mahmud", "Tarihte 'Sultan' unvanını kullanan ilk Türk hükümdarıdır.")
             ]),
 
+        Topic("tyt-tar-03", "tyt-tarih", "Osmanlı Devleti Kuruluş Dönemi",
+            "Osman Bey'den I. Murad'a Osmanlı'nın kuruluşu, fethin nedenleri ve ilk düzenlemeler.",
+            "Kuruluş olaylarını kronolojik sıralar, fethin stratejik nedenlerini açıklarsın.",
+            "İslam Tarihi ve Türk-İslam Devletleri.",
+            "Osmanlı Devleti, Oğuz Boyları'nın Söğüt çevresinde Bizans sınırında kuruldu. Osman Bey dönemiyle devletleşme başladı; Bursa'nın fethi (1326) Orhan Bey ile başkent oldu. I. Murad döneminde Rumeli'ye geçiş yapıldı ve Kosova Savaşı (1389) kazanıldı.\n\nFethin nedenleri: Bizans'ın zayıflaması, Balkan halklarının Osmanlı'dan yardım istemesi, yeni topraklarla kaynak sağlama, stratejik geçiş noktalarını ele geçirme. Dörtlü sistemin (tımar, devşirme, ulufe) fethi besleyen ekonomik temeli oluşturdu.\n\nKuruluş dönemini diğer beyliklerden ayıran özellik, fetih temposunun kesintisiz olması ve Bizans'ın payitahtına (İstanbul) yaklaşıldıkça merkezî otoritenin güçlenmesidir.",
+            "Örnek 1: Söğüt → Bursa (1326) → Edirne → İstanbul (1453).\nÖrnek 2: Kosova (1389) ile Balkanlarda kalıcı hâkimiyet.\nÖrnek 3: Devşirme sistemi yeni kadrolar yetiştirdi.",
+            "• Bursa ilk başkenttir (1326).\n• Rumeli'ye geçiş I. Murad döneminde oldu.\n• Tımar sistemi asker besleyen ekonomik temeldir.",
+            "• Kuruluşu İstanbul'un fethiyle başlatmak.\n• Kosova ile Varna'yı karıştırmak (Varna 1444, Orhan Çelebi zamanı değil — II. Murad dönemi).",
+            "Osmanlı Devleti'nin ilk başkenti hangi şehirdir?", 3, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Osmanlı Devleti'nin ilk başkenti hangisidir?", "Söğüt", "Bursa", "Edirne", "İstanbul", "B", "1326'da fethedilen Bursa ilk başkent oldu."),
+                Q("Kosova Savaşı hangi padişah döneminde kazanılmıştır?", "Osman Bey", "Orhan Bey", "I. Murad", "Yıldırım Bayezid", "C", "1389 Kosova I. Murad dönemindedir."),
+                Q("Fethin nedenleri arasında hangisi yer alır?", "Üretim köleliği", "Bizans'ın zayıflaması", "Haçlı birliği", "Ticaret yolu kapanması", "B", "Bizans'ın zayıf yapısı fetih için elverişli zemin hazırladı.")
+            ],
+            [
+                E("Bursa'nın fethinin önemini yazınız.", "Başkent ve strateji.", "Osmanlı'nın ilk başkenti oldu; Marmara'ya ulaşım sağlandı.", "Orhan Bey döneminde 1326'da fethedildi."),
+                E("Tımar sisteminin fethe katkısını açıklayınız.", "Ekonomi-asker ilişkisi.", "Toprak geliri karşılığı asker beslendi; fetih ekonomisi kalıcı hale geldi.", "Devleti büyük ordu beslemekten kurtardı.")
+            ]),
+
+        Topic("tyt-tar-04", "tyt-tarih", "Osmanlı Yükseliş Dönemi",
+            "Fatih'ten Kanuni'ye Osmanlı'nın zirvesi; büyük fethler, imparatorluklaşmaya geçiş.",
+            "Yükseliş dönemi padişahlarını ve olaylarını kronolojik bağlar.",
+            "Osmanlı Devleti Kuruluş Dönemi.",
+            "Fatih Sultan Mehmed İstanbul'u fethederek (1453) Orta Çağ'ı kapatıp Yeni Çağ'ı açtı; İstanbul başkent oldu, fetih kanunlarıyla yönetim düzenlendi. II. Bayezid döneminde devlet ilk kez toprak kaybetti (Otranto, Çaldıran yenilgisi).\n\nYavuz Sultan Selim Mısır'ı alarak (1517) halifeliği Osmanlı'ya taşıdı; sınırlar Kızıldeniz'e kadar genişledi. Kanuni döneminde imparatorluk zirveye çıktı: Mohaç (1526) ile Macaristan, denizcilikle Akdeniz hâkimiyeti (Piri Reis, Barbaros).\n\nYükselişin koşulları: güçlü merkez otoritesi, devşirme kadroları, fetih ekonomisi, denizcilik yatırımları ve hukuk düzeni (Kanunname).",
+            "Örnek 1:1453 İstanbul →1517 halifelik →1526 Mohaç.\nÖrnek 2: Piri Reis'in Kitab-ı Bahriyesi (denizcilik).\nÖrnek 3: Kanuni'nin ölümü (1566) yükselişin sonu sayılır.",
+            "• İstanbul'un fethi yeni çağın başlangıcıdır.\n• Halifelik 1517'de Osmanlı'ya geçti.\n• Yavuz, Kanuni'nin babasıdır.",
+            "• Halifeliğin İstanbul'un fethiyle geçtiğini sanmak (1517, Mısır'ın fethiyle).\n• Yavuz ile Kanuni'nin dönemlerini karıştırmak.",
+            "Halifeliğin Osmanlı'ya geçtiği yıl hangisidir?", 4, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("İstanbul'u fetheden padişah kimdir?", "Orhan Bey", "I. Murad", "Fatih Sultan Mehmed", "Yavuz Sultan Selim", "C", "1453'te Fatih İstanbul'u fethetti."),
+                Q("Halifelik hangi padişah döneminde Osmanlı'ya geçmiştir?", "Fatih", "II. Bayezid", "Yavuz Sultan Selim", "Kanuni", "C", "1517 Mısır'ın fethiyle halifelik Osmanlı'ya geçti."),
+                Q("Mohaç Savaşı hangi padişah döneminde kazanılmıştır?", "Yavuz", "Kanuni", "III. Murad", "II. Selim", "B", "1526'da Kanuni döneminde Macaristan'a son verildi.")
+            ],
+            [
+                E("İstanbul'un fethinin tarihsel önemini iki yönüyle yazınız.", "Yeni Çağ + strateji.", "Orta Çağ'ı kapatıp Yeni Çağ'ı açtı; Ticaret yolları Osmanlı'nın denetimine geçti.", "1453 sonrası İstanbul başkent oldu."),
+                E("Yavuz Sultan Selim'in iki büyük başarısını yazınız.", "Mısır + halifelik.", "Mısır'ı fethetti (1517) ve halifeliği Osmanlı'ya kazandırdı.", "Kızıldeniz sınırlara girdi.")
+            ]),
+
+        Topic("tyt-tar-05", "tyt-tarih", "Osmanlı Kültür ve Medeniyeti",
+            "Osmanlı mimarisi, vakıf kurumu, edebiyatı ve bilim insanları.",
+            "Kültür ürünlerini eser sahipleriyle eşleştirir, vakfın işlevini açıklarsın.",
+            "Osmanlı Yükseliş Dönemi.",
+            "Mimaride Osmanlı üslubunun zirvesi Mimar Sinan'dır: Şehzade Camii (ilk eser), Süleymaniye Camii (İstanbul), Selimiye Camii (Edirne — ustalık eseri). Külliye yapısı cami, medrese, imaret, hamam ve darüşşifayı bir araya getirir.\n\nVakıf kurumu, geliri eser ve hizmet için bağlanan kalıcı malların yönetimiydi. Cami, yol, köprü ve su yapılarının finansmanını sağladı; vakıf geliri kesintisiz hizmet üretilmesini garantiledi.\n\nEdebiyat: Divan edebiyatı, gazel, kaside, mesnevi formları; Fuzuli, Baki, Nedim. Bilim: Takiyüddin astronomi rasathanesi (1577), Piri Reis'in haritaları, Şeyh Vefa tıbbı. Eğitim medreselerde verilirdi.",
+            "Örnek 1: Selimiye, Sinan'ın ustalık eseridir.\nÖrnek 2: Süleymaniye Külliyesi sosyal hizmet merkezidir.\nÖrnek 3: Kitab-ı Bahriye denizcilik haritasıdır.",
+            "• Mimar Sinan'ın ustalık eseri Selimiye'dir.\n• Vakıf geliri kesintisiz hizmet sağlar.\n• Külliye sosyal yapı bütünüdür.",
+            "• Süleymaniye ile Selimiye'yi karıştırmak.\n• Vakfı bağış (bir defalık) sanmak.",
+            "Mimar Sinan'ın ustalık eseri sayılan yapı hangisidir?", 5, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Mimar Sinan'ın ustalık eseri hangisidir?", "Şehzade Camii", "Süleymaniye Camii", "Selimiye Camii", "Fatih Camii", "C", "Sinan kendisi Selimiye'yi ustalık eseri olarak tanımlamıştır."),
+                Q("Vakfın temel işlevi nedir?", "Askere maaş vermek", "Geliri hizmet için kalıcı bağlamak", "Vergi toplamak", "Sınırları korumak", "B", "Vakıf, geliri kesintisiz hizmet için bağlanan kurumdur."),
+                Q("Divan edebiyatında gazelin ustası olarak tanınan şair kimdir?", "Fuzuli", "Piri Reis", "Takiyüddin", "Evliya Çelebi", "A", "Fuzuli gazel dalında öncüdür.")
+            ],
+            [
+                E("Külliye yapısında yer alan yapıları listeleyiniz.", "Sosyal hizmet.", "Cami, medrese, imaret, hamam, darüşşifa, kervansaray.", "Farklı ihtiyaçları tek yapıda toplar."),
+                E("Vakıf sisteminin ekonomik katkısını yazınız.", "Kalıcılık.", "Gelir kaynaki bağlanarak cami, yol ve su yapıları kesintisiz finanse edildi.", "Devlet bütçesinin yükünü azalttı.")
+            ]),
+
+        Topic("tyt-tar-06", "tyt-tarih", "Kurtuluş Savaşı: Hazırlık Dönemi",
+            "Mondros Ateşkesi'nden TBMM'e kadar millî mücadelenin örgütlenmesi.",
+            "Hazırlık dönemi kongre ve kararlarını kronolojik bağlar, Amasya Tamiri'ni değerlendirirsin.",
+            "Osmanlı Kültür ve Medeniyeti.",
+            "Mondros Ateşkesi (10 Kasım 1918) ile ordular dağıtıldı, topraklar işgal edilmeye başlandı. Mustafa Kemal Paşa Amasya'da yayınladığı genelgeyle (22 Haziran 1919) millî egemenliği ve kurtuluşun milletçe sağlanacağını ilan etti — bu Amasya Tamiri'dir.\n\nKongreler: Erzurum Kongresi (Temmuz 1919) millî sınırları ve manda reddini belirledi; Sivas Kongresi (Eylül 1919) tüm yurdu tek çatı altında topladı ve Heyet-i Temsiliye'yi görevlendirdi. Ankara, millî mücadelenin merkezi oldu.\n\nTBMM, 23 Nisan 1920'de Ankara'da açıldı; millî egemenlik esas alındı. Böylece hükümet (İstanbul'daki) ile millî irade ayrıştı.",
+            "Örnek 1: Amasya (Haziran 1919) → Erzurum (Temmuz) → Sivas (Eylül).\nÖrnek 2: Heyet-i Temsiliye, Sivas'ta kuruldu.\nÖrnek 3: TBMM 23 Nisan 1920'de açıldı.",
+            "• Amasya Tamiri millî egemenliği ilk kez ortaya koydu.\n• Kongreler bölge değil tüm yurdu temsil etti.\n• TBMM'nin açılışı iki hükümet dönemini başlatır.",
+            "• Kongre tarihlerini sıralamada karıştırmak.\n• Amasya'yı genelge değil kongre sanmak.",
+            "Millî mücadelenin merkezi neden Ankara seçilmiştir?", 6, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Amasya Tamiri'nin ilan tarihi ne zaman?", "22 Haziran 1919", "23 Nisan 1920", "10 Kasım 1918", "9 Eylül 1922", "A", "Mustafa Kemal'in Amasya genelgesi Haziran 1919'da yayımlandı."),
+                Q("Sivas Kongresi'nde kurulan organ hangisidir?", "Heyet-i Temsiliye", "TBMM", "İcra Vekilleri", "Millî Meclis", "A", "Heyet-i Temsiliye tüm yurdu temsilen görevlendirildi."),
+                Q("TBMM hangi tarihte açılmıştır?", "23 Nisan 1920", "29 Ekim 1923", "1 Kasım 1922", "11 Ekim 1922", "A", "TBMM 23 Nisan 1920'de Ankara'da açıldı.")
+            ],
+            [
+                E("Amasya Tamiri'nin iki önemli kararını yazınız.", "Millî egemenlik + kurtuluş yolu.", "Sorunun milletçe çözüleceği ve millî egemenliğin esas olduğu belirtildi.", "Kurtuluşun halkın katılımıyla olacağı ilan edildi."),
+                E("Erzurum Kongresi'nin belirlediği millî sınırı yazınız.", "Doğu sınırı.", "Doğuda Erzurum, Batı'da Sivas, Kuzey'de Karadeniz, Güney'de Antep-Maras-Urfa sınırları.", "İtilaf devletlerinin mandasına da karşı çıkıldı.")
+            ]),
+
+        Topic("tyt-tar-07", "tyt-tarih", "Kurtuluş Savaşı: Cephe Dönemi",
+            "İnönü'den Mudanya'ya kadar cepheler, barış görüşmeleri ve zafer.",
+            "Cephe olaylarını sıralar, Sakarya ve Büyük Taarruz'un sonuçlarını açıklarsın.",
+            "Kurtuluş Savaşı: Hazırlık Dönemi.",
+            "Batı cephesi: I. İnönü Savaşı (Ocak 1921) ilk savunma zaferi; II. İnönü (Mart 1921) düşman taarruzunu püskürttü. Sakarya Savaşı (Ağustos-Eylül 1921) sonrası Mustafa Kemal'e Gâzilik ve Mareşallik verildi. Doğu cephesinde Ermenilerle Gümrük Antlaşması (1920) imzalandı.\n\nBüyük Taarruz (26 Ağustos 1922) ve Başkumandanlık Meydan Muharebesi ile Yunan ordusu bozguna uğratıldı; İzmir'in kurtuluşu (9 Eylül 1922) ile Batı Anadolu temizlendi. Mudanya Ateşkesi (11 Ekim 1922) ile askerî sonuç kesinleşti.\n\nLozan Barış Antlaşması (24 Temmuz 1923) tam bağımsızlığı uluslararası alanda tescilledi; kapitülasyonlar kaldırıldı, Boğazlar rejimi düzenlendi.",
+            "Örnek 1: İnönü (1921) → Sakarya (1921) → Büyük Taarruz (1922).\nÖrnek 2: Sakarya sonrası Gâzilik unvanı.\nÖrnek 3: Lozan 24 Temmuz 1923.",
+            "• Sakarya'da savunma zaferi kazanıldı, Büyük Taarruz'da karşı saldırı.\n• Mudanya ateşkes, Lozan barış öncesi.",
+            "• Sakarya ile Büyük Taarruz'u karıştırmak.\n• Lozan'ı savaşın sonu değil, barışın başlangıcı sanmak.",
+            "Sakarya Savaşı sonrası Mustafa Kemal'e verilen unvanlar nelerdir?", 7, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Sakarya Savaşı sonrası verilen unvanlar hangileridir?", "Gâzilik ve Mareşallik", "Halifelik ve Gâzilik", "Başbakanlık", "Feriklik", "A", "TBMM, Sakarya zaferi sonrası bu unvanları verdi."),
+                Q("İzmir'in kurtuluş tarihi hangisidir?", "9 Eylül 1922", "26 Ağustos 1922", "11 Ekim 1922", "30 Ağustos 1921", "A", "9 Eylül 1922'de İzmir kurtarıldı."),
+                Q("Lozan Barış Antlaşması hangi tarihte imzalanmıştır?", "24 Temmuz 1923", "10 Kasım 1918", "23 Nisan 1920", "29 Ekim 1923", "A", "24 Temmuz 1923'te Lozan'da imzalandı.")
+            ],
+            [
+                E("Büyük Taarruz'un amacını yazınız.", "Karşı saldırı.", "Yunan ordusunu tamamen ülkeden çıkarmak ve barışı zorlamak.", "Başkumandanlık Meydan Muharebesi ile sonuçlandı."),
+                E("Lozan'ın Türkiye açısından önemini üç maddeyle yazınız.", "Bağımsızlık.", "Tam bağımsızlık tescillendi, kapitülasyonlar kaldırıldı, sınırlar belirlendi.", "Yeni devlet uluslararası tanınma kazandı.")
+            ]),
+
+        Topic("tyt-tar-08", "tyt-tarih", "İnkılaplar ve Atatürk İlkeleri",
+            "Saltanat-halifelik kaldırılışı, reformlar ve Altı Ok'un açıklaması.",
+            "İnkılapları tarihleriyle sıralar, Altı Ok'u örneklerle açıklarsın.",
+            "Kurtuluş Savaşı: Cephe Dönemi.",
+            "İnkılapların temeli, cumhuriyetin korunması ve çağdaşlaşmadır. Saltanat kaldırıldı (1 Kasım 1922), halifelik kaldırıldı (3 Mart 1924), Saltanat Hükümeti lağvedildi. Şapka Kanunu (1925), Tevhid-i Tedrisat (1924 — eğitim birliği), Medeni Kanun (1926 — kadın hakları), Harf İnkılabı (1928), Soyadı Kanunu (1934) izledi.\n\nAtatürkçülüğün temel ilkeleri Altı Ok'tur: Cumhuriyetçilik, Milliyetçilik, Halkçılık, Devletçilik, Laiklik, İnkılapçılık. Her ilke bir inkılabın karşıladığı ihtiyacı ifade eder: laiklik din-dışişleri ayrımı, inkılapçılık değişime açıklıktır.\n\nİnkılaplar geriye dönük değildir: devletin çağdaş hukuka geçmesini, birey haklarını ve birliği sağlamıştır.",
+            "Örnek 1: Saltanat 1922, halifelik 1924.\nÖrnek 2: Medeni Kanun 1926'da kabul edildi.\nÖrnek 3: Harf İnkılabı 1928, okuma-yayma hızlandı.",
+            "• Halifelik saltanattan önce değil, sonra kaldırıldı (1924).\n• Tevhid-i Tedrisat eğitim birliğidir.\n• Altı Ok, inkıpların dayandığı ilkelerdir.",
+            "• Tarihleri karıştırmak (1922 saltanat, 1924 halifelik).\n• Laikliği din karşıtlığı sanmak.",
+            "Aşağıdakilerden hangisi en önce gerçekleşmiştir?", 8, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Aşağıdakilerden hangisi en önce gerçekleşmiştir?", "Harf İnkılabı", "Halifeliğin kaldırılması", "Saltanatın kaldırılması", "Soyadı Kanunu", "C", "Saltanat 1 Kasım 1922'de kaldırıldı; halifelik 1924'te."),
+                Q("Tevhid-i Tedrisat neyi sağlar?", "Harf birliğini", "Eğitim birliğini", "Sağlık reformunu", "Askerî reformu", "B", "Tevhid-i Tedrisat, eğitim-öğretimi bir çatı altında toplar (1924)."),
+                Q("Altı Ok'ta olmayan ilke hangisidir?", "Cumhuriyetçilik", "Milliyetçilik", "Demokrasi", "İnkılapçılık", "C", "Altı Ok: Cumhuriyetçilik, Milliyetçilik, Halkçılık, Devletçilik, Laiklik, İnkılapçılık.")
+            ],
+            [
+                E("Saltanatın kaldırılması ile halifeliğin kaldırılmasını tarihleriyle ayırınız.", "1922 vs 1924.", "Saltanat 1 Kasım 1922'de, halifelik 3 Mart 1924'te kaldırıldı.", "Saltanat, hükümet şekli; halifelik dini-siyasi unvandır."),
+                E("Laikliğin inkılabın amacı olduğunu iki örnekle açıklayınız.", "Din-dışişleri.", "Şer'iye ve Evkaf Vekaleti kaldırıldı; eğitim devlet denetimine alındı.", "Din, bireysel inanç alanı olarak korundu.")
+            ]),
+
         // ---------------- TYT COĞRAFYA ----------------
         Topic("tyt-cog-01", "tyt-cografya", "Doğa, İnsan ve Coğrafi Konum",
             "Coğrafyanın bölümleri, paralel-meridyen, Türkiye'nin mutlak ve göreceli konumu.",
@@ -1807,6 +2407,126 @@ public static class EducationContentCatalog
             [
                 E("Deniz seviyesinde 20°C olan hava 1000 m yükseklikte yaklaşık kaç °C olur?", "Her 200 m'de 1°C düşer.", "15°C", "1000 / 200 = 5°C azalır; 20 - 5 = 15°C."),
                 E("1/300.000 ölçeğinde 1 cm gerçekte kaç km'dir?", "5 sıfır silinir.", "3 km", "300.000 cm = 3 km.")
+            ]),
+
+        Topic("tyt-cog-03", "tyt-cografya", "İklim Türleri ve Türkiye'de İklim",
+            "İklim türlerinin dağılış nedenleri, Türkiye'nin iklim bölgeleri ve özellikleri.",
+            "İklim türlerini ayırır, Türkiye'nin iklim bölgelerini açıklarsın.",
+            "Harita Bilgisi ve İklim Elemanları.",
+            "İklim türleri kuşak konumuna göre belirlenir: Ekvatoral (her ay 25°C üstü, bol yağış), Çöl (gece-gündüz aşırı fark, yıllık yağış az), Akdeniz (kışın yağışlı, yaz kurak), Karasal (iç ve doğu kesimler, karlı-soğuk kış), Okyanusal (Batı Avrupa, ılıman ve nemli), Tundra ve Buzul.\\n\\nTürkiye'de üç iklim bölgesi görülür: Akdeniz iklimi kıyı şeridinde (yağmur kışın düşer, yaz kurak), Karasal iklim iç kesimlerde (sıcaklık farkı büyük, kar yağışlı kış), Karadeniz iklimi kuzey kıyısında (her mevsim yağışlı, yaz da nemli). Geçiş iklimleri kıyıda yükseklikle de değişir.",
+            "Örnek 1: Antalya Akdeniz iklimindedir: yaz kurak, kış ılıman ve yağışlı.\\nÖrnek 2: Erzurum karasaldır: kışın -20°C'yi görür.\\nÖrnek 3: Trabzon Karadeniz iklimindedir: yazın bile yağış alır.",
+            "• İklimi belirleyen en önemli faktör kuşak (enlem) konumudur.\\n• Akdeniz'de yağış kışın, Karadeniz'de her mevsim düşer.\\n• Karasal iklimde yıllık sıcaklık farkı en büyüktür.",
+            "• Karadeniz iklimini Akdeniz ile karıştırmak (Karadeniz yazın da yağışlıdır).\\n• İklim ile hava olayını karıştırmak (iklim uzun yıllık ortalamadır).",
+            "Türkiye'de kışın en çok kar yağan bölgesi hangisidir?", 3, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Akdeniz ikliminin temel özelliği nedir?", "Yazın kışın da yağışlıdır", "Kışın yağışlı, yaz kuraktır", "Her mevsim kuraktır", "Yıl boyu bol yağışlıdır", "B", "Akdeniz ikliminde yağış kış aylarında düşer, yaz kurak geçer."),
+                Q("Karadeniz iklimi nerede görülür?", "İç Anadolu", "Doğu Anadolu", "Kuzey kıyı şeridi", "Güneydoğu Anadolu", "C", "Karadeniz kıyısı boyunca her mevsim yağışlı iklim hâkimdir."),
+                Q("İklim türünün belirlenmesinde en önemli faktör hangisidir?", "Yükselti", "Kuşak (enlem) konumu", "Toprak yapısı", "Nüfus yoğunluğu", "B", "Kuşak konumu sıcaklık ve yağış rejimini temel belirler.")
+            ],
+            [
+                E("Akdeniz ile Karadeniz iklimini iki farkla karşılaştırınız.", "Yağış rejimi ve yaz.", "Akdeniz: yaz kurak, kış yağışlı; Karadeniz: her mevsim yağışlı.", "Karadeniz nemli ve ılıman, Akdeniz'de yaz kuraklığı belirgindir."),
+                E("Karasal iklimin iki özelliğini yazınız.", "Sıcaklık farkı ve kar.", "Yıllık sıcaklık farkı büyüktür; kışın kar yağışlı ve soğuktur.", "İç kesimlerde gece-gündüz farkı da yüksektir.")
+            ]),
+
+        Topic("tyt-cog-04", "tyt-cografya", "Türkiye'nin Yer Şekilleri ve Akarsuları",
+            "Dağlar, platolar, ovalar, akarsu rejimleri ve yer altı suları.",
+            "Türkiye'nin yer şekillerini ve akarsu özelliklerini açıklarsın.",
+            "İklim Türleri ve Türkiye'de İklim.",
+            "Türkiye'nin yer şekilleri üç ana bölümdedir: Kuzeyde Karadeniz Dağları (Doğu Karadeniz en yüksek, yayla kültürü), batı ve güneyde Toroslar (Akdeniz kıyısını sınırlar, Toros geçitleri), iç kesimde Anadolu Platoları. En büyük ovalar Çukurova, Konya, Bursa ovalarıdır.\\n\\nAkarsular: Kızılırmak en uzun (1355 km), Fırat ve Dicle akar dışına çıkar. Karadeniz akarsuları kısa ve dik akışlıdır; Torosların kuzeyinden çıkanlar Akdeniz'e dökülür. Akarsu rejimleri yağış rejimine bağlıdır: Karadeniz'de debi yıl boyu yüksek, İç Anadolu'da bahar taşkınları görülür.\\n\\nYer altı suları kireçtaşlarında oluşur; magaralar ve buzul gölleri yer şekillerinin mirasidir.",
+            "Örnek 1: Kızılırmak, Karadeniz'e dökülmez (iç drenajla Tuz Gölü'ne yakındır).\\nÖrnek 2: Dicle ve Fırat, Dicle'nin Irak topraklarında Basra Körfezi'ne dökülmesi.\\nÖrnek 3: Kapadokya'daki peribacaları tüf oluşumudur.",
+            "• Karadeniz akarsuları kısa, dik ve debisi yüksektir.\\n• En uzun akarsu Kızılırmak'tır.\\n• Ovalar tarımın ve nüfusun yoğunlaştığı alanlardır.",
+            "• Kızılırmak'ı Fırat sanmak.\\n• Akdeniz kıyısındaki ovaları Karadeniz akarsularının oluşturduğunu düşünmek.",
+            "Türkiye'nin en uzun akarsuyu hangisidir?", 4, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Türkiye'nin en uzun akarsuyu hangisidir?", "Fırat", "Dicle", "Kızılırmak", "Sakarya", "C", "Kızılırmak yaklaşık 1355 km ile Türkiye'nin en uzun akarsuyudur."),
+                Q("Doğu Karadeniz akarsularının özelliği nedir?", "Uzun ve yavaş akar", "Kısa, dik ve debisi yüksek akar", "Tamamen kurak mevsim geçirir", "Buharlaşır", "B", "Dar kıyı şeridi ve dik yamaçlar kısa, hızlı akış sağlar."),
+                Q("En büyük ovalarımızdan Çukurova hangi bölgededir?", "Karadeniz", "Ege", "Akdeniz (Çukurova)", "Doğu Anadolu", "C", "Çukurova, Toroslar ile Akdeniz arasında yer alır.")
+            ],
+            [
+                E("Kızılırmak ile Fırat'ı döküldükleri yer açısından ayırınız.", "İç vs dış drenaj.", "Kızılırmak büyük ölçüde iç drenaja sahiptir; Fırat Basra Körfezi'ne (denize) dökülür.", "Fırat-Tigris havzası dış akışlıdır."),
+                E("Karadeniz kıyısındaki yaylaların oluşumunu açıklayınız.", "Yükseklik ve iklim.", "Karadeniz Dağları'nın yükseklik kuşakları serin yayla iklimi oluşturur.", "Yayla, yükseklikle ılımanlaşan yer şeklidir.")
+            ]),
+
+        Topic("tyt-cog-05", "tyt-cografya", "Doğal Afetler ve Çevre Sorunları",
+            "Deprem, sel, erozyon, çığ ve iklim değişikliğinin nedenleri, önlemleri.",
+            "Afet türlerini nedenleriyle ayırır, önleme yollarını önerirsin.",
+            "Türkiye'nin Yer Şekilleri ve Akarsuları.",
+            "Deprem, yer kabuğundaki fay hareketleriyle oluşur; Türkiye deprem kuşağındadır (Kuzey Anadolu ve Doğu Anadolu fayları). Önlem: sağlam zemin, depreme dayanıklı yapı, tahliye planı.\\n\\nSel, yoğun yağış veya hızlı erime sonucu akarsu yataklarının taşmasıdır; erozyon toprak kaybıdır (rüzgâr, su, aşırı otlatma). Çığ, dik yamaçlarda kar kütlelerinin kaymasıdır.\\n\\nÇevre sorunları: hava kirliliği, orman yangınları, iklim değişikliği (sera gazları), çölleşme. Önlemler: erozyona karşı teraslama ve ağaçlandırma, orman yangınına karşı gözetleme, yenilenebilir enerji kullanımı.",
+            "Örnek 1: 1999 Marmara depremi Kuzey Anadolu fay hattı üzerindedir.\\nÖrnek 2: Toroslar'daki orman yangınları yaz kuraklığıyla artar.\\nÖrnek 3: Aşırı otlatma erozyonu hızlandırır.",
+            "• Deprem afet değil, doğa olayıdır; kayıptan sorumlu yapıdır.\\n• Erozyonun üç nedeni: su, rüzgâr, insan etkisi.\\n• İklim değişikliğinin başlıca nedeni sera gazı salımıdır.",
+            "• Depremi doğal afet sayıp tek nedenini fay sanmak (zemin ve yapı da etkilidir).\\n• Erozyonu yalnızca su kaynaklı sanmak.",
+            "Deprem riskini azaltmak için yapılar nasıl olmalıdır?", 5, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Doğal afetlerden hangisi yer kabuğu hareketleriyle oluşur?", "Sel", "Deprem", "Çığ", "Erozyon", "B", "Deprem, fay hareketleriyle enerjinin boşalması sonucudur."),
+                Q("Toprak kaybına en çok katkı sağlayan insan etkisi hangisidir?", "Ağaç dikimi", "Aşırı otlatma ve ormansızlaşma", "Sürüm", "Sulama", "B", "Bitki örtüsü azalınca kök tutunumu kaybolur."),
+                Q("Sera gazlarının artışının temel sonucu nedir?", "Ozon delinmesi", "Küresel ısınma", "Asit yağmuru", "Çölleşme", "B", "Isının hapsedilmesi sıcaklık artışına yol açar.")
+            ],
+            [
+                E("Erozyonu önleyecek üç önlem yazınız.", "Bitki örtüsü ve teras.", "Ağaçlandırma, teraslama, aşırı otlatmayı önleme.", "Kökler toprağı tutar, teras suyu yavaşlatır."),
+                E("Deprem anında yapılması gereken ilk üç davranışı yazınız.", "Güvenlik.", "Sağlam masa altına sığın, asansör kullanma, elektrik-üçlü kapatma.", "Sarsıntı bitince binayı terk et.")
+            ]),
+
+        Topic("tyt-cog-06", "tyt-cografya", "Nüfus ve Yerleşme",
+            "Nüfus artış hızı, göç, nüfus piramidi ve yerleşme türleri.",
+            "Nüfus verilerini yorumlar, göç nedenlerini açıklarsın.",
+            "Doğal Afetler ve Çevre Sorunları.",
+            "Nüfus artışı doğurganlık ve ölüm hızına bağlıdır: gelişmiş ülkelerde artış yavaş (Almanya, Japonya), gelişmekte olanlarda hızlıdır. Türkiye'nin nüfus artışı düşmekle birlikte hâlâ pozitiftir.\\n\\nGöç: kırsaldan kente (iç göç) ve yurtdışına (dış göç). İç göçün nedenleri iş, eğitim, hizmet; sonuçları kentleşme, gecekondulaşma, trafik. Nüfus piramidinde geniş taban genç nüfusu, dar taban yaşlı nüfusu gösterir.\\n\\nYerleşme türleri: kırsal (köy, yayla) ve kentsel (şehir, metropol). Yerleşimleri belirleyen faktörler: su, ulaşım, iklim, kaynaklar.",
+            "Örnek 1: Almanya'da yaşlı nüfus oranı yüksektir (dar tabanlı piramit).\\nÖrnek 2: Doğu'dan Batı'ya iç göç en yoğun dönem 1950-1970'dir.\\nÖrnek 3: Sanayi ve hizmet, kentleşmenin itici gücüdür.",
+            "• Nüfus artış hızı, doğurganlık - ölüm hızı farkıdır.\\n• İç göç, kırsaldan kentsel alandaki harekettir.\\n• Geniş tabanlı piramit, genç nüfusun çok olduğunu gösterir.",
+            "• Göç ile nüfus artışını karıştırmak.\\n• Piramitte geniş tabanı yaşlı nüfus sanmak.",
+            "Geniş tabanlı nüfus piramidi neyi gösterir?", 6, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Geniş tabanlı nüfus piramidi hangi özelliği gösterir?", "Yaşlı nüfus fazladır", "Genç nüfus fazladır", "Nüfus azalmıştır", "Göç almamıştır", "B", "Geniş alt bant, yüksek doğum oranını (genç nüfus) gösterir."),
+                Q("İç göçün başlıca nedeni hangisidir?", "Doğal afet", "İş ve eğitim olanakları", "İklim değişikliği", "Sınır kapanması", "B", "Kırsaldaki yetersizlikler kente çeker."),
+                Q("Aşağıdakilerden hangisi kentleşmenin sonuçlarından biri değildir?", "Gecekondulaşma", "Trafik yoğunluğu", "Nüfus piramidinin genişlemesi", "Kent hizmetlerinde yoğunluk", "C", "Kentleşme piramidi değil, nüfusun dağılımını etkiler.")
+            ],
+            [
+                E("İç göçün iki nedenini ve iki sonucunu yazınız.", "Neden-sonuç.", "Neden: iş, eğitim, hizmet; sonuç: kentleşme, gecekondulaşma.", "Kent nüfusu artar, kırsal boşalır."),
+                E("Türkiye'nin nüfus artış hızının düşme nedenini yazınız.", "Doğurganlık.", "Kadınların eğitimi, şehirleşme ve doğum kontrolüyle doğurganlık azalmıştır.", "Ölüm hızı da düşmekle birlikte fark kapanmaktadır.")
+            ]),
+
+        Topic("tyt-cog-07", "tyt-cografya", "Türkiye'de Ekonomik Faaliyetler",
+            "Tarım, madencilik, sanayi ve turizmin dağılışı; dış ticaret.",
+            "Ekonomik faaliyetleri kaynak ve konumla ilişkilendirirsin.",
+            "Nüfus ve Yerleşme.",
+            "Tarım: buğday İç Anadolu'da, pamuk Çukurova'da, fındık Karadeniz'de, zeytin Ege'de yetişir. Sulama sorunu güneydoğuda önemlidir. Türkiye tarımda kendi kendine yeterlidir ama kuraklık riski taşır.\\n\\nMadencilik: linyit (Afyon, Soma), demir (Divriği), bakır (Maden), krom (Eskişehir). Sanayi: Marmara'da yoğunlaşmıştır (İstanbul, Kocaeli, Bursa); enerji ihtiyacının bir kısmı ithal petrol ve doğal gazla karşılanır.\\n\\nTurizm: kıyı turizmi (Akdeniz-Ege), kültür turizmi (Kapadokya, Efes), kış turizmi (Erzurum, Uludağ). Dış ticarette ithalat-ihracat dengesizliği ve enerji bağımlılığı sorunları öne çıkar.",
+            "Örnek 1: Fındık, Karadeniz'in iklimine bağlıdır (sertifika: Giresun).\\nÖrnek 2: Soma ve Afyon linyit havzalarıdır.\\nÖrnek 3: Kocaeli sanayi ve liman kentidir.",
+            "• Tarımsal ürün dağılımı iklim ve toprakla belirlenir.\\n• Sanayi Marmara'da yoğunlaşmıştır.\\n• Enerji ithalatı dış ticaret açığını büyütür.",
+            "• Her ürünü her bölgede yetiştirmek (yanlış ürün-bölge eşleşmesi).\\n• Sanayinin her yere eşit dağıldığını sanmak.",
+            "Fındık üretiminde öncü bölge hangisidir?", 7, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Fındık üretimi en çok hangi bölgededir?", "Akdeniz", "Karadeniz", "İç Anadolu", "Doğu Anadolu", "B", "Karadeniz'in nemli ve serin iklimi fındığa uygundur."),
+                Q("Türkiye'nin en yoğun sanayi bölgesi neresidir?", "Marmara", "Ege", "Karadeniz", "Güneydoğu", "A", "İstanbul, Kocaeli ve Bursa sanayinin merkezidir."),
+                Q("Dış ticaret açığının başlıca nedeni nedir?", "Turizm geliri", "Enerji (petrol-doğalgaz) ithalatı", "Tarım ihracatı", "Hizmet ihracatı", "B", "Enerji bağımlılığı ithalatı artırır.")
+            ],
+            [
+                E("Bir tarım ürününü yetiştirmek için gereken iki doğal koşulu yazınız.", "İklim ve toprak.", "Uygun sıcaklık-yağış rejimi ve verimli toprak.", "Ürün, koşullara göre seçilir."),
+                E("Marmara'da sanayinin yoğunlaşmasının iki nedenini yazınız.", "Ulaşım ve pazar.", "Liman/ulaşım avantajı ve büyük tüketim pazarı.", "Tarihî sanayi birikimi de etkilidir.")
+            ]),
+
+        Topic("tyt-cog-08", "tyt-cografya", "Küresel Bağlantılar ve Çevre Bilinci",
+            "Küreselleşme, ulaşım ağları, uluslararası iş birliği ve sürdürülebilirlik.",
+            "Küresel ilişkileri ve çevre bilincini örneklerle açıklarsın.",
+            "Türkiye'de Ekonomik Faaliyetler.",
+            "Küreselleşme, ülkelerin ekonomik-siyasi-kültürel olarak birbirine bağlı olmasını ifade eder. Ulaşım ağları (İpek Yolu, Kuzey-Güney Koridoru, hava hatları) ve iletişim teknolojileri bu bağı güçlendirir.\\n\\nUluslararası iş birliği: BM, NATO, AB, OECD, İİT. Türkiye'nin üyelikleri ve komşuluk ilişkileri jeopolitik önem taşır.\\n\\nSürdürülebilir kalkınma, bugünün ihtiyacını gelecek nesillerin hakkından çalmadan karşılamaktır. Çevre bilinci: yenilenebilir enerji, geri dönüşüm, karbon ayak izi, yeşil binalar. İklim değişikliğiyle mücadelede bireysel ve toplumsal sorumluluk ortaktır.",
+            "Örnek 1: Konteyner gemileri ve hava kargo, küresel ticareti taşır.\\nÖrnek 2: Paris Anlaşması, karbon salımını azaltmayı hedefler.\\nÖrnek 3: Geri dönüşüm, kaynak tüketimini düşürür.",
+            "• Küreselleşme yalnızca ekonomik değildir (kültürel-siyasi).\\n• Sürdürülebilirlik, kaynakları gelecek nesillere de bırakmaktır.\\n• Ulaşım teknolojisi, uzaklığı ekonomik olarak kısaltır.",
+            "• Sürdürülebilirliği kalkınma karşıtı sanmak.\\n• Küreselleşmeyi yalnızca internetle sınırlamak.",
+            "Sürdürülebilir kalkınmanın temel ilkesi nedir?", 8, 20,
+            ["mebi", "ogm-materyal", "ogm-yks"],
+            [
+                Q("Sürdürülebilir kalkınmanın temel ilkesi nedir?", "Bugünün ihtiyacını gelecek nesillerin hakkından çalmadan karşılamak", "Kaynakları hızla tüketmek", "Yalnızca sanayiyi büyütmek", "Göçü durdurmak", "A", "WCED tanımı: gelecek nesillerin ihtiyacı korunur."),
+                Q("Küreselleşmenin en güçlü taşıyıcısı hangisidir?", "Ulaşım ve iletişim teknolojileri", "Sınır duvarları", "Yerel pazarlar", "Kırsal nüfus", "A", "Hızlı taşıma ve internet bağımlılığı güçlendirir."),
+                Q("Aşağıdakilerden hangisi çevre bilinci davranışlarından biridir?", "Tek kullanımlık plastik", "Geri dönüşüm", "Kömür yakımı", "Aşırı otlatma", "B", "Geri dönüşüm kaynak tüketimini ve atığı azaltır.")
+            ],
+            [
+                E("Küreselleşmenin iki olumlu ve bir olumsuz etkisini yazınız.", "Fırsat ve risk.", "Olumlu: ticaret, teknoloji transferi; olumsuz: yerel kültürün kaybı.", "Ekonomik bağımlılık da risktir."),
+                E("Birey olarak karbon ayak izini azaltacak iki davranış yazınız.", "Enerji ve ulaşım.", "Toplu taşıma kullanımı, enerji tasarrufu (LED, sıcaklık ayarı).", "Geri dönüşüm ve yerel ürün tüketimi de katkı sağlar.")
             ]),
 
         // ---------------- AYT MATEMATİK ----------------
@@ -1890,6 +2610,86 @@ public static class EducationContentCatalog
                 E("lim(x→4) (3x - 2) değerini bulunuz.", "Polinomda doğrudan yerine yaz.", "10", "3·4 - 2 = 10.")
             ]),
 
+        Topic("ayt-mat-05", "ayt-matematik", "Trigonometri",
+            "Birim çember, trigonometrik fonksiyonlar, toplam-fark ve iki kat açı formülleri.",
+            "Trigonometrik ifadeleri dönüştürür, denklemleri çözürsün.",
+            "Diziler ve Limit Temelleri.",
+            "Birim çemberde açı α için sin α = karşı kenar / hipotenüs, cos α = komşu / hipotenüs, tan α = sin α / cos α olarak tanımlanır. Birim çemberde nokta (cos α, sin α) biçimindedir; buradan sin²α + cos²α = 1 kimliği çıkar.\\n\\nToplam-fark formülleri: sin(a±b) = sin a·cos b ± cos a·sin b; cos(a±b) = cos a·cos b ∓ sin a·sin b. İki kat açı: sin 2a = 2 sin a·cos a, cos 2a = cos²a - sin²a.\\n\\nTrigonometrik denklemler, formüllerle tek değişkene indirgenerek çözülür; çözüm kümesi genellikle periyodiktir (2π eklenir). Yükseklik ve uzaklık problemlerinde eğim açısı, tanjant ile ilişkilendirilir.",
+            "Örnek 1: sin 30° = 1/2, cos 60° = 1/2.\\nÖrnek 2: sin(a+b) = sin a cos b + cos a sin b.\\nÖrnek 3: sin 2a = 2 sin a cos a; cos 0 = 1.",
+            "• sin² + cos² = 1 kimliği her yerde geçerlidir.\\n• Toplam formülünde işaretler: cos toplamında işaret tersidir (∓).\\n• Tanjant, sinin kosinüse oranıdır.",
+            "• cos(a+b) formülünde işaretleri aynı tutmak.\\n• sin 2a ile 2 sin a'yı eşitlemek.",
+            "cos(π/3) değeri kaçtır?", 5, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("sin²α + cos²α eşitliği nedir?", "0", "1", "2", "sin 2α", "B", "Pisagor kimliği: her açı için 1'e eşittir."),
+                Q("cos(a + b) formülü hangisidir?", "cos a·cos b + sin a·sin b", "cos a·cos b - sin a·sin b", "sin a·cos b + cos a·sin b", "sin a·cos b - cos a·sin b", "B", "Kosinüs toplamında işaret eksi olur."),
+                Q("sin 2a eşitliği hangisidir?", "2 sin a", "sin a·cos a", "2 sin a·cos a", "sin²a - cos²a", "C", "İki kat açı: sin 2a = 2 sin a cos a.")
+            ],
+            [
+                E("cos(π/3) değerini birim çemberden bulunuz.", "60° cos'unu düşünün.", "1/2", "cos 60° = 1/2 (birim çemberde x koordinatı)."),
+                E("sin(a - b) formülünü yazınız.", "İşaretlere dikkat.", "sin a·cos b - cos a·sin b", "Fark formülünde ikinci terim eksi ile çarpılır.")
+            ]),
+
+        Topic("ayt-mat-06", "ayt-matematik", "Analitik Geometri",
+            "Doğru denklemleri, uzaklık, çember ve parabolün analitik incelenmesi.",
+            "Doğru-çember-parabol ilişkilerini denklemle kurarsın.",
+            "Trigonometri.",
+            "Doğru: y = mx + n; eğim, iki noktadan m = (y₂-y₁)/(x₂-x₁) ile bulunur. İki doğrunun eşitliği: paralelde m₁ = m₂, dikte m₁·m₂ = -1. Nokta-dogru uzaklığı: d = |Ax₀+By₀+C| / √(A²+B²).\\n\\nÇember: (x-a)² + (y-b)² = r²; merkez (a,b), yarıçap r. Merkezden uzaklık, teğet koşulu (d = r) ve kiriş-teğet açıları sorularda yer alır.\\n\\nParabol: y = ax² + bx + c; tepe noktası x = -b/(2a). Genişlik ve derinlik, parabolün yatay kesitlerinden bulunur. Koordinat geometrisinde şekillerin kesişimi, denklem sistemlerinin çözümüdür.",
+            "Örnek 1: y = 2x + 3 doğrusunun eğimi 2'dir.\\nÖrnek 2: x² + y² = 25 çemberinin merkezi orindir, r = 5.\\nÖrnek 3: y = x² - 4x + 3 parabolünün tepe noktası (2, -1).",
+            "• Eğim, birim yatay ilerlemedeki dikey değişimdir.\\n• Çember denklemi, merkez-yarıçap biçiminde yazılır.\\n• Tepe noktası x = -b/2a formülüyle bulunur.",
+            "• Uzaklık formülünde karekökü atlamak.\\n• Diklik koşulunda çarpımı +1 sanmak (−1 olur).",
+            "y = 2x - 4 doğrusunun eğimi kaçtır?", 6, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("y = 3x + 5 doğrusunun eğimi kaçtır?", "3", "5", "1/3", "-3", "A", "y = mx + n biçiminde m = 3."),
+                Q("x² + y² = 49 çemberinin yarıçapı kaçtır?", "49", "7", "24,5", "9,5", "B", "r² = 49 → r = 7."),
+                Q("Paralel iki doğrunun eğimleri için ne söylenebilir?", "Çarpımları -1'dir", "Eşittir", "Toplamları sıfırdır", "Ters orantılıdır", "B", "Paralellikte eğimler eşittir.")
+            ],
+            [
+                E("(0,0) ile (6,8) arasındaki uzaklığı bulunuz.", "Pisagor.", "10", "√(36+64) = 10."),
+                E("y = x² - 4x + 3 parabolünün tepe noktasını bulunuz.", "x = -b/2a.", "(2, -1)", "x = 4/2 = 2; y = 4 - 8 + 3 = -1.")
+            ]),
+
+        Topic("ayt-mat-07", "ayt-matematik", "Türev",
+            "Türev kuralları, tepe noktaları, artan-azalan aralıklar ve maksimum-minimum problemleri.",
+            "Fonksiyonun türevini alır, tepe ve kritik noktaları belirlersin.",
+            "Analitik Geometri.",
+            "Türev, bir fonksiyonun anlık değişim hızıdır: f'(x) = lim(h→0) (f(x+h)-f(x))/h. Kurallar: (xⁿ)' = n·xⁿ⁻¹; (c·f)' = c·f'; toplam-fark türevi terim terim alınır. Çarpım: (f·g)' = f'g + fg'; bölüm: (f/g)' = (f'g - fg')/g².\\n\\nf'(x) = 0 olan noktalar kritik noktalardır: burada tepe/çukur, artan-azalan değişir. f' > 0 ise fonksiyon artar, f' < 0 ise azalır. İkinci türev f''(x) > 0 ise çukur (minimum), < 0 ise tepe (maksimum) noktasıdır.\\n\\nUygulamalar: en büyük-küçük değer problemleri, eğim, hız ve optimizasyon.",
+            "Örnek 1: f(x) = x³ → f'(x) = 3x².\\nÖrnek 2: f(x) = x² - 4x → f'(x) = 2x - 4 = 0 → x = 2 (kritik nokta).\\nÖrnek 3: f''(2) = 2 > 0 → minimum.",
+            "• Türev, anlık değişim hızıdır.\\n• f' = 0 tek başına tepe demek değildir; ikinci türev ile kontrol edilir.\\n• Polinomda üs aşağı iner, üs 1 azalır.",
+            "• xⁿ türevinde üssü çarpan yapmayı unutmak.\\n• Negatif türevi artan sanmak.",
+            "f(x) = x² türevi nedir?", 7, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("f(x) = 3x² + 2x türevi nedir?", "6x + 2", "3x + 2", "6x + 1", "3x²", "A", "Kural: 3·2x + 2 = 6x + 2."),
+                Q("f'(x) = 0 olan noktaya ne denir?", "Asimptot", "Kritik nokta", "Kök", "Türevsizlik", "B", "Kritik nokta tepe/çukur adayıdır."),
+                Q("f''(x) > 0 olan noktada fonksiyon nasıldır?", "Tepe", "Çukur (minimum)", "Sabit", "Tanımsız", "B", "İkinci türev pozitifse çukur (minimum) vardır.")
+            ],
+            [
+                E("f(x) = x³ - 3x türevini ve kritik noktalarını bulunuz.", "f' = 3x² - 3 = 0.", "f'(x) = 3x² - 3; x = ±1", "3x² = 3 → x² = 1 → x = 1 ve x = -1."),
+                E("f(x) = x² fonksiyonunun türevini yorumlayınız.", "Değişim hızı.", "f'(x) = 2x; x > 0'da artan, x < 0'da azalan.", "x = 0'da en küçük değer vardır.")
+            ]),
+
+        Topic("ayt-mat-08", "ayt-matematik", "İntegral",
+            "Belirsiz ve belirli integral, temel kurallar ve alan hesapları.",
+            "Temel fonksiyonların integralini alır, belirli integralle alan hesaplarsın.",
+            "Türev.",
+            "İntegral, türevin tersidir: F'(x) = f(x) ise ∫f(x)dx = F(x) + c. Temel kurallar: ∫xⁿdx = xⁿ⁺¹/(n+1) + c (n ≠ -1); ∫c dx = cx + c; toplam-fark terim terim integralenir.\\n\\nBelirli integral: ∫[a,b] f(x)dx = F(b) - F(a). Geometrik anlamı, fonksiyonun grafiği, x ekseni ve x = a, x = b doğruları arasında kalan alandır (eksen altı kesimler işaretle dikkate alınır).\\n\\nUygulamalar: birikimli değişim, ortalama değer, alan ve hacim problemleri.",
+            "Örnek 1: ∫2x dx = x² + c.\\nÖrnek 2: ∫[0,2] 2x dx = F(2) - F(0) = 4.\\nÖrnek 3: ∫x² dx = x³/3 + c.",
+            "• İntegral, türevin tersidir; sabit unutulmaz (+c).\\n• Belirli integralde alt ve üst sınırlar F(üst) - F(alt) biçimindedir.\\n• Alan, eksen altındaki kesimlerde negatif işaretlenir.",
+            "• xⁿ integralinde üssü 1 artırmayı unutmak.\\n• Belirli integralde sınır değişimini karıştırmak.",
+            "∫3x² dx ifadesinin integrali nedir?", 8, 30,
+            ["mebi", "ogm-yks"],
+            [
+                Q("∫x² dx ifadesi nedir?", "x³/3 + c", "2x + c", "x³ + c", "3x + c", "A", "Üs 1 artırılır ve yeni üsse bölünür."),
+                Q("∫[0,3] 2x dx değeri kaçtır?", "3", "6", "9", "12", "C", "F(x) = x²; F(3) - F(0) = 9."),
+                Q("Belirli integralin geometrik anlamı nedir?", "Eğimin değeri", "Grafikle ekseni arasında kalan alan", "Tepe noktası", "Türevin değeri", "B", "Alan, sınırlar arasındaki birikimdir.")
+            ],
+            [
+                E("∫(2x + 1) dx ifadesini hesaplayınız.", "Terim terim integral.", "x² + x + c", "∫2x dx = x², ∫1 dx = x."),
+                E("∫[1,4] 2x dx değerini bulunuz.", "F(4) - F(1).", "15", "16 - 1 = 15.")
+            ]),
+
         // ---------------- TYT FELSEFE ----------------
         Topic("tyt-fel-01", "tyt-felsefe", "Felsefenin Konusu ve Yöntemi",
             "Felsefenin neyi incelediği, soruların niteliği ve akıl yürütme yöntemi.",
@@ -1943,6 +2743,106 @@ public static class EducationContentCatalog
             ],
             [
                 E("'Her şey maddeden ibarettir' görüşünün temel iddiasını yazınız.", "Maddecilik yaklaşımını hatırlayın.", "Var olan her şeyin maddi olduğu iddiası.", "Bu görüş varlığı yalnızca maddi unsurlarla açıklar; diğer yaklaşımlarla tartışmaya açıktır.")
+            ]),
+
+        Topic("tyt-fel-04", "tyt-felsefe", "Mantık ve Argüman Analizi",
+            "Hükmün yapısı, koşullu cümleler, geçerli akıl yürütme ve yaygın mantık hataları.",
+            "Önermeleri çözümleştirir, geçerli-geçersiz akıl yürütmeleri ayırırsın.",
+            "Varlık Felsefesi ve Ahlak.",
+            "Hüküm, doğru ya da yanlış olabilen ifadedir. Bileşik hükümler: 've' (ikisi de doğruysa doğru), 'veya' (en az biri doğruysa doğru), 'eğer-öyledir' (koşullu). Koşullu cümlede 'P ise Q' için P ön koşul, Q sonuçtur.\\n\\nAkıl yürütme, hükümlerden yeni hüküm çıkarmaktır. Geçerlilik: biçim doğruysa sonuç, ön koşullar doğru olduğunda kaçınılmazdır. Örneğin modus ponens: 'Eğer P ise Q; P; dolayısıyla Q.'\\n\\nYaygın hatalar: kişiliğe saldırma, dairesel akıl yürütme (kanıtı kendisi kanıt sanma), yanlış ikilem (sanki iki seçenek varmış gibi sunma), örneklerle genelleme yapma.",
+            "Örnek 1: 'Yaşlıdır, dolayısıyla yanlıştır' — kişiliğe saldırı.\\nÖrnek 2: 'Kitap doğrudur çünkü yazarı doğrudur; yazarı doğrudur çünkü kitabı doğrudur' — dairesel.\\nÖrnek 3: 'Ya sınavı kazan ya da sınıfta kal; kazanmadın; sınıfta kaldın' — yanlış ikilem her zaman geçerli değildir.",
+            "• Geçerlilik, sonuç gerçekten doğru demek değildir; biçimle ilgilidir.\\n• Koşulluda tersini çıkarmak geçersizdir: 'P ise Q'dan 'P değilse Q değil' çıkar.\\n• İddia, gerekçeyle desteklenmediğinde argüman eksiktir.",
+            "• 'Eğer P ise Q'yu 'P değilse Q değil' diye okumak.\\n• Tek örnekle genel kural çıkarmak.\\n• Karşı argümanı dinlemeden savunmaya geçmek.",
+            "'Ya kazan ya da kaybet; kazanmadı, demek ki kaybetti.' argümanını değerlendiriniz.", 4, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Aşağıdakilerden hangisi dairesel akıl yürütme örneğidir?", "Kanıtı kendisi kanıt olarak sunmak", "Tek bir örnek vermek", "Karşı görüşü çürütmek", "Sonucu özetlemek", "A", "Dairesel akıl, tezini kanıtı olarak kullanır."),
+                Q("'Eğer yağmur yağarsa ıslanırız; yağmadı, ıslanmadık.' akıl yürütmesi nasıldır?", "Geçerli modus ponens", "Geçersiz (yanlış kılıf)", "Dairesel", "Kişiliğe saldırı", "B", "'P ise Q, P değilse Q değil' geçersiz formdur."),
+                Q("Aşağıdakilerden hangisi yanlış ikilemdir?", "İki seçenek varmış gibi sunmak", "Sonucu özetlemek", "Tanım vermek", "Örnek sıralamak", "A", "Oysa daha seçenekler arasında başkaları olabilir.")
+            ],
+            [
+                E("Modus ponens biçimini yazınız.", "'Eğer P ise Q'.", "P ise Q; P; dolayısıyla Q.", "Ön koşul doğrulanınca sonuç zorunludur."),
+                E("Bir argümanda gerekçenin işlevini yazınız.", "İddia-gerekçe ilişkisi.", "İddiyi destekleyen kanıt ya da mantıksal dayanaktır.", "Gerekçe yoksa iddia kanıtsız kalır.")
+            ]),
+
+        Topic("tyt-fel-05", "tyt-felsefe", "Sanat Felsefesi",
+            "Güzellik kavramı, sanatın tanımı, estetik yargı ve sanatın işlevleri.",
+            "Sanat ve güzelliği tanımlar, estetik yargıların özelliklerini açıklarsın.",
+            "Mantık ve Argüman Analizi.",
+            "Sanat felsefesi 'sanat nedir, güzel nedir?' sorularını inceler. Güzellik, nesnenin özelliginde (simetri, uyum) aranmış (nesnelci) ya da izleyicinin beğenisinde (öznelci) görülmüştür.\\n\\nSanat tanımı tartışmalıdır: sanat eseri, bir niyetle üretilmiş, çağrışımlar uyandıran ifade ürünümüdür. Platon'a göre sanat taklittir; Kant'a göre güzel, amaca bağlı olmayan hoşa gitmedir (öznel-neyse de genel geçerlik iddiası taşır).\\n\\nEstetik yargı, 'güzel'/'çirkin' yargılarıdır; keyfi değil, gerekçe ister. Sanatın işlevleri: duyguları ifade etmek, toplumsal belleği taşımak, eleştiri ve düşüncenin dili olmak.",
+            "Örnek 1: Platon: sanat, gerçeğin gölgesinin taklididir.\\nÖrnek 2: Kant: güzel, kendisi için beğenilir.\\nÖrnek 3: Bir tabloya 'güzel' derken gerekçe sunarız (renk uyumu, kompozisyon).",
+            "• Güzellik hem nesnel hem öznel boyutta tartışılmıştır.\\n• Estetik yargı, gerekçeli olmalıdır.\\n• Sanat yalnızca süs değildir; anlama aracıdır.",
+            "• Sanatı yalnızca zevk meselesi sanmak.\\n• Her beğeniyi estetik yargı sanmak (bireysel hoşlanma ile yargı farklıdır).",
+            "Kant'a göre güzel olanın temel özelliği nedir?", 5, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Sanat felsefesinin temel sorusu hangisidir?", "Sanat nedir, güzel nedir?", "Dünya kaç yaşındadır?", "Sayılar nasıl sayılır?", "Hukuk nasıl yazılır?", "A", "Sanat ve güzelliğin tanımı merkezdedir."),
+                Q("Güzelliği nesnede arayan görüş hangisidir?", "Öznelcilik", "Nesnelcilik", "Varoluşçuluk", "Aydınlanmacılık", "B", "Nesnelcilik güzelliği nesnenin yapısında (uyum, simetri) görür."),
+                Q("Estetik yargı için hangisi doğrudur?", "Tamamen keyfidir", "Gerekçe ister", "Yalnızca bilimcidir", "Ölçülemez ve tartışılmaz", "B", "'Güzel' derken gerekçe sunulur; keyfi beğeni değildir.")
+            ],
+            [
+                E("Sanatın iki toplumsal işlevini yazınız.", "İfade ve bellek.", "Duyguları ifade etmek, toplumsal belleği ve eleştiriyi taşımak.", "Sanat, kültürün aktarım aracıdır."),
+                E("'Bu eser güzeldir' yargısında aranan gerekçeye iki örnek yazınız.", "Uyum ve kompozisyon.", "Renk uyumu, oran-simetri, özgün anlatım.", "Gerekçe, yargıyı savunulabilir kılar.")
+            ]),
+
+        Topic("tyt-fel-06", "tyt-felsefe", "Din Felsefesi",
+            "İnanç, dinin kaynağı, dinsel deneyim ve kötülük sorunu gibi klasik tartışmalar.",
+            "Din felsefesi sorularını tanımlar, farklı görüşleri karşılaştırırsın.",
+            "Sanat Felsefesi.",
+            "Din felsefesi, dini inançları felsefi yöntemle inceler: Din nedir? İnanç, kanıt gerektirir mi? Dinsel deneyim kişisel mi ortak mıdır?\\n\\nKlasik tartışmalar: Tanrı'nın varlığı argümanları (kosmolojik, teleolojik/amaçlılık), kötülük sorunu (Tanrı varsa kötülük neden vardır?), din ve bilim ilişkisi (çatışma mı alan ayrımı mı?).\\n\\nİnanç, kanıt olmadan kabul etmek anlamına gelmez; dinsel inançlar için anlam, güven ve yaşam rehberliği boyutları öne çıkar. Felsefi tutum, inançları yargılamak kadar inanmayanın konumunu da anlamayı kapsar; hoşgörü ve karşılıklı anlama esastır.",
+            "Örnek 1: Kötülük sorunu: kötülük, kötülüğün olmadığı bir dünya mümkünken neden vardır?\\nÖrnek 2: Teleolojik argüman: evrendeki amaçlılık, bir amaç sahibini işaret eder (tartışmalı).\\nÖrnek 3: Din-bilim ilişkisi için 'alan ayrımı' tezi: biri nasıl, diğeri neden sorusunu sorar.",
+            "• Din felsefesi inanç savunuculuğu değil, soru sorma disiplinidir.\\n• Kötülük sorunu, hem teistik hem ateistik yanıtlanır.\\n• Dinsel deneyim, kişisel olduğu kadar kültürle de biçimlenir.",
+            "• Felsefi soruyu inanç sınavına çevirmek.\\n• Karşı görüşü dinlemeden özetlemek.",
+            "Din felsefesinin 'kötülük sorunu' neyi sorgular?", 6, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Din felsefesinin temel sorularından biri hangisidir?", "İnanç ve kötülük sorunu", "Fonksiyonların grafiği", "Cümle türleri", "Paranın değeri", "A", "İnanç, dinsel deneyim ve kötülük sorunu klasik tartışmalardır."),
+                Q("Kötülük sorunu neyi sorgular?", "Evrenin yaşını", "İyiliğe inanan bir varlık varken kötülüğün nedenini", "Sayıların özelliğini", "Hukukun kaynağını", "B", "İyiliğe inanan (Tanrı) ve kötülüğün varlığı arasındaki gerilim."),
+                Q("Din ile bilim ilişkisi için 'alan ayrımı' tezi ne der?", "İkisi aynı soruyu sorar", "Biri nasıl, diğeri neden sorusunu sorar", "İkisi de yalnızca deneye dayanır", "Bilim dini reddeder", "B", "Alan ayrımı, soru tiplerinin farklılığını vurgular.")
+            ],
+            [
+                E("Din felsefesinin üç temel sorusunu yazınız.", "Tanım.", "Din nedir? İnanç kanıt ister mi? Kötülük neden vardır?", "Sorular, felsefi yöntemi kullanır."),
+                E("Din-bilim ilişkisinde 'çatışma' ile 'alan ayrımı' görüşlerini ayırınız.", "İlişki türü.", "Çatışma: aynı konuda karşıt iddialar; alan ayrımı: farklı soru alanları.", "Çatışma tezi daha tartışmalıdır.")
+            ]),
+
+        Topic("tyt-fel-07", "tyt-felsefe", "Siyaset Felsefesi",
+            "Adalet, özgürlük, devletin meşruiyeti, toplum sözleşmesi ve demokrasi.",
+            "Adalet-özgürlük ilişkisini kurar, devlet meşruiyetini açıklarsın.",
+            "Din Felsefesi.",
+            "Siyaset felsefesi, birlikte yaşamın kurallarını sorgular: Adalet nedir? Özgürlük sınırsız mıdır? Devlet neden meşrudur?\\n\\nPlaton adaleti, herkesin işini yapması (düzen) olarak görür. Aristoteles adaleti dağıtım (orantı) ve düzeltici adalet olarak ayırır. Liberalizm bireysel özgürlüğü öne çıkarır; toplumcu görüşler eşitliği önceler.\\n\\nToplum sözleşmesi (Hobbes, Locke, Rousseau): bireyler, doğal durumdaki güvensizliği aşmak için haklarından bir kısmını devlete devreder. Meşruiyet, rıza ve adil yönetimle kazanılır. Demokrasi, seçim ve katılım yoluyla yönetimin halkın iradesine dayanmasıdır.",
+            "Örnek 1: Locke'ta devlet, bireyin haklarını (yaşam, özgürlük, mülkiyet) korumak için vardır.\\nÖrnek 2: Hobbes'ta güçlü devlet, savaş durumunu sonlandırır.\\nÖrnek 3: Aristotle'e göre adalet, eşit olan eşit, eşit olmayana farklı davranmaktır.",
+            "• Özgürlük, başkasının özgürlüğüyle sınırlıdır.\\n• Devletin meşruiyeti, yalnızca güçten değil rızadan doğar.\\n• Adalet, hem dağıtımda hem düzeltmede aranır.",
+            "• Adaleti eşitlikle tamamen eşitlemek (orantı da adalettir).\\n• Özgürlüğü sorumsuzluk sanmak.",
+            "Toplum sözleşmesi kuramının temel iddiası nedir?", 7, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Toplum sözleşmesi kuramına göre devletin meşruiyeti nereden gelir?", "Güçten", "Bireylerin rızasından", "Soydan", "Gelenekten", "B", "Bireyler haklarının bir kısmını devreder; rıza meşruiyeti kurar."),
+                Q("Aristoteles'e göre adalet ne demektir?", "Herkese aynı davranmak", "Eşit olana eşit, eşit olmayana farklı davranmak", "Güçlüyü korumak", "Kuralları hiçe saymak", "B", "Orantılı adalet, farkları adil biçimde gözetir."),
+                Q("Liberalizmin öncelikli değeri nedir?", "Bireysel özgürlük", "Devlet yönetimi", "Soy eşitliği", "Gelenek", "A", "Liberalizm bireyin özgürlüğünü temel alır.")
+            ],
+            [
+                E("Özgürlüğün iki sınırını yazınız.", "Hak ve zarar.", "Başkasının özgürlüğü ve başkasına zarar vermemek.", "Sınırsız özgürlük çatışma yaratır."),
+                E("Demokrasinin iki temel özelliğini yazınız.", "Seçim ve katılım.", "Yönetim, seçimlerle halkın iradesine dayanır; katılım hakkı tanınır.", "Hesap verebilirlik de esastır.")
+            ]),
+
+        Topic("tyt-fel-08", "tyt-felsefe", "Bilim ve Teknoloji Felsefesi",
+            "Bilimsel yöntem, bilimin sınırları, paradigma değişimleri ve teknolojinin toplumsal etkisi.",
+            "Bilimsel yöntemi tanımlar, teknolojinin etkilerini değerlendirirsin.",
+            "Siyaset Felsefesi.",
+            "Bilim, gözlem ve deneye dayalı, sınanabilir açıklamalar üreten sistematik bilgi etkinliğidir. Yöntem: soru → gözlem → hipotez → deney → teori. Popper'e göre bilim, yanlışlanabilirlikle ayırt edilir; tek bir karşıt örnek kuramı çökertir.\\n\\nParadigma (Kuhn): bilim, kabul görmüş çerçeveler içinde ilerler; kriz dönemlerinde paradigmalar değişir. Bilimin sınırları: bilim değeri yargılarını, anlam sorularını tek başına çözemez.\\n\\nTeknoloji: bilginin uygulaması; iş kolaylaştırır, iletişimi hızlandırır ama bağımlılık, gizlilik kaybı ve işsizlik gibi sorunlar da doğurur. Etik ilke: teknoloji, insan onuruna ve çevreye saygılı olmalıdır.",
+            "Örnek 1: Yanlışlanabilirlik: 'Bütün kuşlar uçar' tek penguenle çökertilir.\\nÖrnek 2: Kuhn'un paradigmaları: Newton'dan Einstein'e geçiş.\\nÖrnek 3: Sosyal medya: iletişim hızlandı, gizlilik riski arttı.",
+            "• Bilim, sınanabilir ve yanlışı düzeltilebilir bir etkinliktir.\\n• Bilim, tek başına anlam ve değer sorununu çözemez.\\n• Teknoloji, araçtır; etkisi kullanımına bağlıdır.",
+            "• Bilimi mutlak doğruluk sanmak.\\n• Teknolojiyi yalnızca faydalı sanmak (etik boyutu göz ardı edilmemeli).",
+            "Popper'e göre bilimselliği belirleyen özellik nedir?", 8, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Popper'e göre bir kuramın bilimsel olmasının ölçütü nedir?", "Yanlışlanabilir olması", "Her zaman doğru olması", "Karmaşık olması", "Eski olması", "A", "Yanlışı gösterilebilen kuram bilimseldir."),
+                Q("Bilimsel yöntemin ilk adımı genellikle nedir?", "Sonucu ilan etmek", "Soru ve gözlem", "Teoriyi çürütmek", "Makale yazmak", "B", "Soru, gözlem ve hipotezle başlar."),
+                Q("Aşağıdakilerden hangisi teknolojinin olumsuz etkilerinden biridir?", "İletişimin hızlanması", "Gizlilik kaybı ve bağımlılık", "İş kolaylığı", "Bilgiye erişim", "B", "Gizlilik, bağımlılık ve işsizlik riskleri etik değerlendirme gerektirir.")
+            ],
+            [
+                E("Bilimsel yöntemin dört adımını sıralayınız.", "Sıralama.", "Soru → gözlem → hipotez → deney → teori.", "Adımlar döngüsel de tekrarlanabilir."),
+                E("Teknolojinin iki faydasını ve bir riskini yazınız.", "Fayda-risk.", "Fayda: hız, erişim; risk: gizlilik kaybı veya bağımlılık.", "Risk, etik ilkelerle yönetilebilir.")
             ]),
 
         // ---------------- TYT DİN KÜLTÜRÜ ----------------
@@ -2000,6 +2900,106 @@ public static class EducationContentCatalog
                 E("Tebliğde ahlaki örnekliğin önemini açıklayınız.", "Söz ile davranış arasındaki uyumu düşünün.", "Davranış, sözün inandırıcılığını artırır.", "Peygamberin dürüst ve sabırlı tutumu, tebliğ edilen mesajın kabulünü güçlendirmiştir.")
             ]),
 
+        Topic("tyt-din-04", "tyt-din-kulturu", "İnanç Esasları ve Düşünce",
+            "İman esasları, akıl-ölçü ilişkisi ve inanç kavramlarının açıklaması.",
+            "İnanç esaslarını kavramlarıyla açıklar, akıl ile inanç ilişkisini değerlendirirsin.",
+            "Hz. Muhammed'in Hayatı ve Tebliği.",
+            "İslam düşüncesinde inanç esasları; tevhid (tek ilahlık), peygamberlik, kitaplar, melekler, ahiret ve kader gibi temel kavramları içerir. Tevhid, diğer esasların temelidir.\\n\\nAkıl ile inanç ilişkisi tartışmalıdır: akıl, inancın kaynağı değil anlamlandırıcısı olarak görülür; inanç ise hayatı anlamlandıran bir tercih ve güven alanıdır. Felsefi sorgulama, inancın sorgulanmasıyla değil, inancın gerekçelerinin anlaşılmasıyla ilgilidir.\\n\\nKader ve irade ilişkisi de düşünce tarihinde tartışılmıştır: insan sorumludur; sorumluluk, seçim yapabilme kabiliyetine dayanır.",
+            "Örnek 1: Tevhid, bütün inanç sistemini bir merkezde toplar.\\nÖrnek 2: Ahiret inancı, dünya yaşamına sorumluluk ve anlam kazandırır.\\nÖrnek 3: İnanç kavramları, günlük dilde ve felsefede farklı anlamlarda kullanılır (kavram analizi).",
+            "• Tevhid, İslam inancının temelidir.\\n• İnanç kavramları tanımlanabilir ve tartışılabilir.\\n• Sorumluluk, seçim kabiliyetiyle ilişkilidir.",
+            "• İmanı yalnızca duyguya indirgemek.\\n• Akıl ile inancı birbirinin düşmanı sanmak.",
+            "İslam inancının temel ilkesi olan tevhid neyi ifade eder?", 4, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Tevhid kavramının temel anlamı nedir?", "İbadet çeşitliliği", "Tek ilahlık", "Toplumsal düzen", "Ahlak kuralları", "B", "Tevhid, Allah'ın birliğini ifade eder."),
+                Q("İnanç esasları arasında yer almayan kavram hangisidir?", "Ahiret", "Peygamberlik", "Kitaplar", "Ticaret kuralları", "D", "Ticaret kuralları fıkıh/ahlak alanındadır, inanç esası değildir."),
+                Q("İman ile akıl ilişkisi için hangisi söylenebilir?", "Akıl, inancı anlamlandırmada araçtır", "İkisi tamamen çelişir", "Akıl, inancın yerine geçer", "İnanç, akıl dışıdır", "A", "Akıl, inancın gerekçelerini kavramada rol oynar.")
+            ],
+            [
+                E("İman esaslarını dört maddeyle yazınız.", "Hatırlama.", "Tevhid, peygamberlik, kitaplar, melekler, ahiret, kader.", "Esaslar bir bütün olarak ele alınır."),
+                E("Sorumluluk kavramı ile seçim kabiliyeti arasındaki ilişkiyi açıklayınız.", "İrade.", "Seçim yapabilen kişi, seçiminin sonuçlarından sorumludur.", "Sorumluluk, özgür iradeye dayanır.")
+            ]),
+
+        Topic("tyt-din-05", "tyt-din-kulturu", "İbadetler ve Hayattaki Yeri",
+            "Namaz, oruç, zekat ve hac; ibadetin birey ve toplum üzerindeki işlevi.",
+            "İbadetleri amaçlarıyla ilişkilendirir, ibadetin hayat katkısını açıklarsın.",
+            "İnanç Esasları ve Düşünce.",
+            "İbadetler, inancın günlük hayattaki karşılığıdır. Namaz, düzenli ibadetle bireyin zaman ve disiplin kazanmasını sağlar. Oruç, kendini denetleme ve empati duygusunu güçlendirir. Zekat, servetin dolaşımını ve toplumsal dayanışmayı sağlar. Hac, farklı kültürlerden insanları eşitlik duygusuyla birleştirir.\\n\\nİbadetin işlevleri: bireysel boyutta huzur, öz disiplin ve manevi doyum; toplumsal boyutta dayanışma, adalet ve ortak kimlik. İbadet, yalnızca tören değil, ahlaki davranışların da kaynağıdır (dürüstlük, yardımlaşma).",
+            "Örnek 1: Zekat, zorunlu bir paylaşım biçimidir; yoksulluğu azaltır.\\nÖrnek 2: Oruçta tutulma, başkasının açlığını anlama fırsatı verir.\\nÖrnek 3: Hac, tüm ibadetlerin en görsel toplumsal buluşmasıdır.",
+            "• İbadet, inancın günlük hayattaki pratiğidir.\\n• Zekat, bireysel değil toplumsal bir sorumluluktur.\\n• İbadetin hem bireysel hem toplumsal işlevi vardır.",
+            "• İbadetleri yalnızca tören olarak görmek.\\n• Zekatı sıradan bağışla eşitlemek (miktar ve kuralı farklıdır).",
+            "Zekatın toplumsal işlevi nedir?", 5, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Oruç ibadetinin bireysel katkısı en çok hangisidir?", "Servet artışı", "Öz denetim ve empati", "Siyasi güç", "Bilimsel bilgi", "B", "Açlığı deneyimleme, kendini denetleme ve başkasını anlama sağlar."),
+                Q("Zekatın temel toplumsal işlevi nedir?", "Servetin dolaşımı ve dayanışma", "Eğitim", "Sağlık", "Ulaşım", "A", "Zekat, zenginlikten paylaştırarak yoksulluğu azaltır ve adaleti destekler."),
+                Q("Hac ibadetinin öne çıkan özelliği nedir?", "Yalnızca bireysel olması", "Farklı kültürlerden insanların eşit buluşması", "Sadece yerel olması", "Tamamen ekonomik olması", "B", "Hac, farklı milletlerden insanları eşitlik duygusuyla bir araya getirir.")
+            ],
+            [
+                E("İbadetin bireysel ve toplumsal iki işlevini yazınız.", "İki boyut.", "Bireysel: huzur, disiplin; toplumsal: dayanışma, adalet.", "İbadet, inancın günlük yaşama yansımasıdır."),
+                E("Zekat ile bağış arasındaki iki farkı yazınız.", "Kural ve amaç.", "Zekat kurallı ve zorunludur; bağış gönüllüdür. Zekat servetten verilir.", "Zekat, adaleti güvenceye alır.")
+            ]),
+
+        Topic("tyt-din-06", "tyt-din-kulturu", "Ahlak ve Toplumsal İlişkiler",
+            "İyilik-kötülük, dürüstlük, komşuluk, adalet ve toplumsal sorumluluk kavramları.",
+            "Ahlaki değerleri örneklerle açıklar, toplumsal sorumluluğu değerlendirirsin.",
+            "İbadetler ve Hayattaki Yeri.",
+            "Ahlak, insan davranışlarının iyilik-kötülük açısından değerlendirilmesidir. Dürüstlük, adalet, merhamet, sabır ve yardımlaşma, toplumsal yaşamın temel değerleridir.\\n\\nToplumsal ilişkilerde komşuluk hakları, yetim ve yoksula yardım, kul hakkı ve emanet koruma gibi ilkeler öne çıkar. Adalet, herkese hakkını vermek; merhamet, acıları hafifletmeye çalışmaktır.\\n\\nAhlaki eğitim, yalnızca kural öğretimi değil, doğru davranışı seçen bir karakterin oluşumunu amaçlar. Sorumluluk bilinci, bireyin topluma karşı yükümlülüklerini de kapsar (çevre, kaynaklar, gelecek nesiller).",
+            "Örnek 1: Dürüstlük, ticarette ve günlük ilişkide güveni korur.\\nÖrnek 2: Komşuya yardım, toplumsal dayanışmanın en yakın alanıdır.\\nÖrnek 3: Emanet, verilen görevin korunup geri teslim edilmesidir.",
+            "• Ahlak, yalnızca bireysel değil toplumsal bir meseledir.\\n• Adalet ile merhamet birbirini tamamlar.\\n• Sorumluluk, gelecek nesillere karşı da vardır.",
+            "• Ahlaki kuralı, davranışın gerekçesiz kopyası sanmak.\\n• Yardımı yalnızca para olarak görmek.",
+            "Toplumsal dayanışmayı güçlendiren temel ahlaki değerlerden ikisini yazınız.", 6, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Ahlakın temel konusu nedir?", "Doğru ve yanlış davranışların değerlendirilmesi", "Sayıların özellikleri", "Doğa olayları", "Tarihsel olaylar", "A", "Ahlak, iyilik-kötülük açısından davranışı inceler."),
+                Q("Komşuluk hakları hangi amacı taşır?", "Toplumsal dayanışmayı güçlendirmek", "Vergi toplamak", "Eğitim vermek", "Sınır korumak", "A", "Yakın çevreye yardım, güven ve dayanışma sağlar."),
+                Q("Emanet kavramının anlamı nedir?", "Bir şeyi geçici olarak alıp korumak ve geri vermek", "Bağış yapmak", "Vergi ödemek", "Alışveriş yapmak", "A", "Emanet, verilen görevin sorumluluğunu taşımaktır.")
+            ],
+            [
+                E("Adalet ile merhametin ilişkisini açıklayınız.", "Tamamlayıcılık.", "Adalet hakkı korur, merhamet acıyı hafifletir; ikisi birlikte adil toplumu kurar.", "Yalnızca adalet sert, yalnızca merhamet düzensiz olabilir."),
+                E("Bireyin topluma karşı iki sorumluluğunu yazınız.", "Sorumluluk.", "Çevreyi ve kaynakları korumak, gelecek nesilleri düşünmek.", "Sorumluluk, yalnızca bugünü değil yarını da kapsar.")
+            ]),
+
+        Topic("tyt-din-07", "tyt-din-kulturu", "Din ve Hayat",
+            "Dinin günlük hayat, aile, çalışma ve anlam arayışındaki rolü; din-ahlak ilişkisi.",
+            "Dinin hayatı nasıl anlamlandırdığını örneklerle açıklarsın.",
+            "Ahlak ve Toplumsal İlişkiler.",
+            "Din, bireyin hayatına anlam, yön ve değer kazandırır: doğum-ölüm gibi eşik olayları, aile hayatı, çalışma etiği ve toplumsal kimlik din ile ilişkilendirilir.\\n\\nDin ile ahlak ilişkisi tartışılmıştır: bir görüşe göre ahlak dinin kaynağıdır, diğerine göre din ahlakı pekiştirir. Her iki görüşte de ortak nokta, iyi davranışın toplumsal hayatta korunmasıdır.\\n\\nÇağdaş tartışmalar: gelenek ile modernlik, dinin kamu alanındaki yeri, dindar bireyin bilim ve demokrasiyle ilişkisi. Hoşgörü, farklı inanç ve yaşam biçimlerine saygı duymayı; diyalog, ortak değerler üzerinden anlayışı geliştirme çabasını ifade eder.",
+            "Örnek 1: Ailedeki emanet ve saygı, dinin günlük hayattaki yansımasıdır.\\nÖrnek 2: Çalışma etiğinde dürüstlük, hem dinsel hem ahlaki bir değerdir.\\nÖrnek 3: Hoşgörü, farklılığı tehdit olarak görmemektir.",
+            "• Din, yalnızca ibadet değil hayat anlamıdır.\\n• Hoşgörü, farklılığı kabul etme erdemidir.\\n• Din-ahlak ilişkisi, karşılıklı güçlendirici olabilir.",
+            "• Dini, yalnızca ibadethane ile sınırlamak.\\n• Hoşgörüyü kayıtsızlık sanmak.",
+            "Hoşgörü kavramının temel anlamı nedir?", 7, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Dinin günlük hayattaki rolü en iyi nasıl tanımlanır?", "Yalnızca camide ibadet", "Hayata anlam, yön ve değer kazandırmak", "Sadece bayramlarda hatırlanmak", "Ekonomik kurallar koymak", "B", "Din; aile, çalışma, ahlak ve anlam arayışını kuşatır."),
+                Q("Din ile ahlak ilişkisi için hangisi söylenebilir?", "İkisi birbirini güçlendirici olabilir", "Hiç ilişkileri yoktur", "Ahlak dini tamamen yok eder", "Din ahlaksızlığı doğurur", "A", "Ortak nokta, iyi davranışın korunmasıdır."),
+                Q("Hoşgörü ile ilgili hangisi doğrudur?", "Farklılığı tehdit olarak görmemek", "Kayıtsız kalmak", "Kuralları kaldırmak", "Her şeye razı olmak", "A", "Hoşgörü, farklı inanca saygı duymayı; kayıtsızlık değildir.")
+            ],
+            [
+                E("Dinin aile hayatındaki iki yansımasını yazınız.", "Aile ve değerler.", "Emanet, saygı, büyüklerin hürmeti; çocukların sorumluluğu.", "Aile, değerlerin ilk aktarım alanıdır."),
+                E("Diyaloğun topluma katkısını açıklayınız.", "Anlayış.", "Ortak değerler üzerinden farklı gruplar arasında güven ve anlayış gelişir.", "Diyalog, çatışmayı azaltır.")
+            ]),
+
+        Topic("tyt-din-08", "tyt-din-kulturu", "Dinler ve Hoşgörü Kültürü",
+            "Diğer dinlerin temel özellikleri, dinler arası diyalog ve hoşgörü kültürü.",
+            "Başka dinleri temel özellikleriyle tanır, hoşgörü kültürünü değerlendirirsin.",
+            "Din ve Hayat.",
+            "Dinler tarihi, farklı inanç sistemlerinin ortak ve ayrışan yönlerini ortaya koyar. Hristiyanlık, Yahudilik ve İslam gibi monoteist dinler ortak kökenlere sahiptir; ibadet, ahlak ve ahiret gibi konularda benzerlikler ve farklılıklar bulunur.\\n\\nDinler arası diyalog, karşılıklı anlama ve ortak değerler (adalet, merhamet, dürüstlük) üzerinden yürütülür. Hoşgörü kültürü, inanç özgürlüğünü ve farklı yaşam biçimlerine saygıyı korur; nefret söylemi ve ayrımcılıkla mücadele eder.\\n\\nOrtak insanlık değeri, tüm dinlerin paylaştığı evrensel ilkeleri vurgular: insan onuru, çevre sorumluluğu, yardımlaşma. Dinler arası yanlış anlaşımlar, genelleme ve ön yargıdan kaynaklanır; doğru bilgi ve yüz yüze temas bunları azaltır.",
+            "Örnek 1: Monoteist dinler tek ilahlık inancını paylaşır.\\nÖrnek 2: Ortak değerler üzerinden diyalog kurulur (adalet, merhamet).\\nÖrnek 3: Hoşgörü, inanç özgürlüğünün korunmasıdır.",
+            "• Dinler arasında hem benzerlik hem farklılık vardır.\\n• Hoşgörü, kayıtsızlık değil saygılı anlayıştır.\\n• Yanlış anlama, genelleme ve ön yargıdan doğar.",
+            "• Farklı dinleri birbirinin kopyası sanmak.\\n• Hoşgörüyü her şeye razı olmakla karıştırmak.",
+            "Dinler arası diyaloğun temel dayanağı nedir?", 8, 20,
+            ["ogm-materyal", "eba"],
+            [
+                Q("Monoteist dinlerin ortak özelliği nedir?", "Tek ilahlığa inanmak", "Aynı ibadet biçimini kullanmak", "Aynı dili konuşmak", "Aynı tarihi paylaşmak", "A", "Monoteizm, tek bir Allah'a inanmayı ifade eder."),
+                Q("Dinler arası diyaloğun temel dayanağı nedir?", "Ortak insanlık değerleri", "Siyasi anlaşma", "Ekonomik iş birliği", "Aynı gelenek", "A", "Adalet, merhamet, dürüstlük gibi ortak değerler diyalogu taşır."),
+                Q("Hoşgörü kültürü ile ilgili hangisi doğrudur?", "İnanç özgürlüğünü ve saygıyı korur", "Tüm kuralları kaldırır", "Farklılığı görmezden gelir", "Yalnızca kendi inancını kabul eder", "A", "Hoşgörü, farklı inanç ve yaşam biçimlerine saygıdır.")
+            ],
+            [
+                E("Başka dinleri tanırken dikkat edilecek iki ilkeyi yazınız.", "Saygı ve doğru bilgi.", "Ön yargıdan kaçınmak, doğru bilgi edinmek.", "Yüz yüze temas yanlış anlaşımları azaltır."),
+                E("Ortak insanlık değerlerine iki örnek yazınız.", "Evrensel.", "İnsan onuru, çevre sorumluluğu, yardımlaşma.", "Bu değerler dinlerin çoğunda paylaşılır.")
+            ]),
+
         // ---------------- AYT FİZİK ----------------
         Topic("ayt-fiz-01", "ayt-fizik", "Vektörler ve Kuvvet",
             "Vektörel büyüklükler, bileşke kuvvet ve denge; adım adım kuvvet analizi.",
@@ -2053,6 +3053,106 @@ public static class EducationContentCatalog
             ],
             [
                 E("Noktasal yükten 3r uzaklıktaki alanın r'deki alana oranını yazınız.", "1/r² kuralını uygulayın.", "1/9", "E(3r)/E(r) = r²/(3r)² = 1/9.")
+            ]),
+
+        Topic("ayt-fiz-04", "ayt-fizik", "Basınç, Akışkanlar ve Gazlar",
+            "Sıvı basıncı, akışkan hareketi, ideal gaz yasası ve gaz dönüşümleri.",
+            "Basınç ve gaz denklemlerini uygular, akışkan olaylarını açıklarsın.",
+            "Elektrik Alan ve Potansiyel.",
+            "Sıvı basıncı P = ρgh ile derinliğe bağlıdır; kapalı kaptaki basınç her yöne eşit iletilir (Pascal). Akışkanlarda hız arttıkça basınç azalır (Bernoulli): boru daralınca akış hızı artar, basınç düşer — uçak kaldırma kuvveti bu ilkeyle açıklanır.\\n\\nİdeal gaz yasası: PV = nRT. Sabit hacimde basınç sıcaklıkla (Kelvin) orantılıdır; sabit basınçta hacim sıcaklıkla orantılıdır (Charles). Sıcaklık mutlak ölçekte (K = °C + 273) alınır.\\n\\nHâl değişimi: ısı eklenince sıcaklık artar (mcΔT), hâl değişiminde sıcaklık sabit kalır (gizli ısı). Soğutucu sistemler buharlaştırma-condensation döngüsüyle çalışır.",
+            "Örnek 1: 5 m derinlikte su → P = 1000·10·5 = 50.000 Pa.\\nÖrnek 2: PV = nRT'de T sabitken P ile V ters orantılıdır (Boyle).\\nÖrnek 3: Kanat üzerinde hava hızı artar → basınç düşer → kaldırma kuvveti doğar.",
+            "• Sıcaklık Kelvin ölçekte alınır (°C + 273).\\n• Bernoulli'de hız artınca basınç azalır.\\n• Hâl değişiminde sıcaklık sabit kalır.",
+            "• Basınçta derinliği değil kütleyi kullanmak.\\n• PV = nRT'de °C'yi doğrudan koymak.",
+            "10 m derinlikteki suyun basıncı kaç Pa olur? (ρ = 1000, g = 10)", 4, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Sıvı basıncı hangi büyüklüklere bağlıdır?", "Kütle ve hız", "Derinlik ve öz kütle", "Yüzey alanı ve sıcaklık", "Hacim ve renk", "B", "P = ρgh; derinlik ve öz kütle belirleyicidir."),
+                Q("Sabit sıcaklıkta bir gazın hacmi iki katına çıkarsa basıncı nasıl olur?", "Aynı kalır", "Yarıya iner", "İki katına çıkar", "Dört katına çıkar", "B", "Boyle yasası: PV = sabit → V iki kat, P yarı."),
+                Q("Bir akışkanda hız arttığında basınç için ne söylenebilir?", "Artar", "Azalır", "Değişmez", "Sıfırlanır", "B", "Bernoulli ilkesi: hız arttıkça basınç azalır.")
+            ],
+            [
+                E("İdeal gaz yasasını yazınız ve birimi belirtiniz.", "PV = nRT.", "PV = nRT (P: Pa, V: m³, n: mol, R: 8,314, T: Kelvin).", "Sıcaklık mutlak ölçekte olmalıdır."),
+                E("Uçakların kaldırma kuvvetini Bernoulli ile açıklayınız.", "Kanat biçimi.", "Kanadın üstünde hava yolu uzun, hız yüksek → basınç düşük; altta basınç yüksek → yukarı kuvvet doğar.", "Fark, kaldırma kuvvetini oluşturur.")
+            ]),
+
+        Topic("ayt-fiz-05", "ayt-fizik", "Basit Harmonik Hareket ve Dalgalar",
+            "Yay-sarkaç sistemi, periyot-frekans, dalga denklemi ve enerji aktarımı.",
+            "Periyot formülleriyle SHO sorularını, dalga büyüklüklerini hesaplarsın.",
+            "Basınç, Akışkanlar ve Gazlar.",
+            "Basit harmonik hareket (SHO), geri itme kuvveti F = -k·x ile gerçekleşir: merkez konumuna doğru kuvvet, uzaklıkla orantılıdır. Yayda periyot T = 2π√(m/k), sarkaçta T = 2π√(L/g) ile bulunur. Hareket sinusoiddir; hız merkezde en büyük, uçlarda sıfırdır.\\n\\nDalgalar enerji taşır, madde taşımaz. Boyuna dalgalarda titreşim yayılma yönüyle aynıdır (ses), enine dalgalarda dikttir (ışık). İlişkiler: v = λ·f, T = 1/f. Yansıma, kırılma, girişim ve soğulma olayları görülür.\\n\\nSHO'da toplam enerji kinetik + potansiyel = sabittir; en uçta potansiyel enerji maksimum, merkezde kinetik maksimumdur.",
+            "Örnek 1: m = 0,5 kg, k = 50 N/m → T = 2π√(0,5/50) ≈ 0,63 s.\\nÖrnek 2: v = 340 m/s, f = 170 Hz → λ = 2 m.\\nÖrnek 3: Sarkaç uzunluğu 4 katlanırsa periyot 2 katına çıkar.",
+            "• T = 2π√(m/k): kütle artarsa periyot artar, yay sertleşirse azalır.\\n• Enerji, SHO'da kinetik-potansiyel arasında sürekli dönüşür.\\n• Dalga boyu, bir periyottaki yatay mesafedir.",
+            "• Periyot formülünde k ile m'yi karıştırmak.\\n• Dalganın madde taşıdığını sanmak.",
+            "Yay sabiti k olan bir yayda kütle iki katına çıkarsa periyot nasıl değişir?", 5, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Yay periyodu T = 2π√(m/k) ise k artırılırsa periyot nasıl değişir?", "Artar", "Azalır", "Değişmez", "Karekök artar", "B", "Paydada olduğu için periyot azalır."),
+                Q("Basit harmonik hareketin en yüksek hızı hangi noktadır?", "En uç noktada", "Merkez konumunda", "Her yerde eşit", "Sıfır noktasında", "B", "Merkezde potansiyel enerji sıfır, kinetik maksimumdur."),
+                Q("Hızı 340 m/s, frekansı 170 Hz olan dalganın boyu kaç metredir?", "0,5", "2", "170", "340", "B", "λ = v/f = 340/170 = 2 m.")
+            ],
+            [
+                E("Yay periyodu formülünü ve bağımlılıklarını yazınız.", "T = 2π√(m/k).", "T = 2π√(m/k); kütle ile artar, yay sabitiyle azalır.", "Sarkaçta T = 2π√(L/g)."),
+                E("Boyna ve enine dalgayı bir örnekle ayırınız.", "Yön.", "Ses boyuna (yayılma yönüyle aynı), ışık enine (dikeydir).", "Su dalgası yüzeyde enine karışık davranır.")
+            ]),
+
+        Topic("ayt-fiz-06", "ayt-fizik", "Optik: Mercekler, Aynalar ve Dalga Optiği",
+            "İnce mercek formülleri, ayna görüntüleri, kırılma ve girişim olayları.",
+            "Mercek/ayna formülleriyle görüntü konumunu, girişim koşullarını hesaplarsın.",
+            "Basit Harmonik Hareket ve Dalgalar.",
+            "İnce mercek: 1/f = 1/a + 1/g (f odak uzaklığı, a cisim, g görüntü). Düz mercek odak dışı cisimler için gerçek-ters görüntü verir; odak noktasının içine (f'ye yakın) koyulan cisim için sanal-düzdür (büyüteç). Çukur mercekte görüntü sanal olabilir.\\n\\nAyna: düz ayna sanal-düzdür ve boyut eşittir; küresel aynada 1/f = 1/a + 1/g geçerli, aynalarda f = R/2. Dik ayna, tersine doğru görüntü oluşturur.\\n\\nDalga optiği: girişim (aynı fazda güçlenme, ters fazda sönme), tek ve çift yarık deneyi, ince filmde renk oluşumu. Kırılmada Snell yasası: n₁·sinθ₁ = n₂·sinθ₂. Tam yansıma, sıkı ortamdan inceye geçerken sınır açısı aşılınca oluşur.",
+            "Örnek 1: f = 10 cm, a = 30 cm → 1/g = 1/10 - 1/30 → g = 15 cm.\\nÖrnek 2: Düz aynada görüntü, cismin arkasında eşit uzaklıktadır.\\nÖrnek 3: Tam yansıma, fiber optik kablolarda kullanılır.",
+            "• Mercek formülünde f, a ve g işaretli alınabilir (sanal görüntü için g < 0).\\n• Kırılmada ışık sıkı ortama girince normale yaklaşır.\\n• Girişimde yol farkı tam dalga ise güçlenme olur.",
+            "• 1/f = 1/a + 1/g'de terimleri karıştırmak.\\n• Tam yansımayı her yüzeyde sanmak.",
+            "f = 10 cm olan düz mercekte 30 cm ötedeki cismin görüntüsü kaç cm'dir?", 6, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("f = 10 cm, a = 30 cm olan düz mercekte görüntü uzaklığı kaç cm'dir?", "5", "15", "20", "40", "B", "1/g = 1/10 - 1/30 = 2/30 → g = 15 cm."),
+                Q("Düz ayna için hangisi doğrudur?", "Gerçek ve ters görüntü", "Sanal ve düz görüntü", "Ters görüntü verir", "Boyutu değiştirir", "B", "Düz ayna sanal, düz ve boyutu eşittir."),
+                Q("Tam yansıma hangi koşulda gerçekleşir?", "Her yüzeyde", "Sıkı ortamdan inceye geçerken sınır aşılırsa", "Yalnızca havada", "Sadece aynada", "B", "Sınır açısının aşılması gerekir.")
+            ],
+            [
+                E("İnce mercek formülünü yazınız.", "1/f = 1/a + 1/g.", "1/f = 1/a + 1/g (f odak, a cisim uzaklığı, g görüntü).", "Sanal görüntüde g negatif alınır."),
+                E("Snell yasasını yazınız.", "Kırılma.", "n₁·sinθ₁ = n₂·sinθ₂", "Kırılma indeksi, ışığın hızını belirler.")
+            ]),
+
+        Topic("ayt-fiz-07", "ayt-fizik", "Modern Fizik: Kuantum ve Atom",
+            "Fotoelektrik olayı, Planck sabiti, deneysel atom modelleri ve radyoaktiflik.",
+            "Enerji-quantum ilişkisini ve modern fizik deneylerini açıklarsın.",
+            "Optik: Mercek, Aynalar ve Dalga Optiği.",
+            "Planck, ışığın enerjisinin paketler (kantonlar) hâlinde taşındığını öne sürdü: E = h·f. Fotoelektrik olayda, frekansı eşik değerinin üstünde olan ışık elektron koparır; elektronların kinetik enerjisi frekansla artar, ışık şiddetiyle değil — bu, ışığın dalga modelini aşan bir sonuçtur.\\n\\nAtom modelleri: Thomson (şeftali), Rutherford (çekirdekli), Bohr (kademeli enerji seviyeleri). Bohr'da elektron belirli yörüngelerdedir; enerji seviyesi değişince ışık soğurur/yayar (H spektrum serisi).\\n\\nRadyoaktiflik: α, β, ışınları; bozunma yasası N = N₀·e^(-λt), yarı ömür T½ = ln2/λ. Kütle-enerji eşdeğerliği E = mc²; füzyon ve fisyon enerji kaynağıdır.",
+            "Örnek 1: E = h·f; h = 6,63×10⁻³⁴ J·s.\\nÖrnek 2: Yüksek frekanslı mor ötesi, elektron koparabilir.\\nÖrnek 3: Karbon-14 yarı ömrü ~5730 yıl, tarihlemede kullanılır.",
+            "• Fotoelektrikte kinetik enerji frekansa bağlıdır (şiddete değil).\\n• Bohr modelinde elektron yalnızca belirli yörüngelerdedir.\\n• Yarı ömür, kalan miktarın yarıya inmesi süresidir.",
+            "• Enerjiyi frekansla değil şiddetle ilişkilendirmek.\\n• Yarı ömrü tam bozunma sanmak.",
+            "Eşik frekansının altında bir ışıkla fotoelektrik olay gerçekleşir mi?", 7, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Fotoelektrik olayda elektronun kopması için hangi koşul gerekir?", "Işık şiddeti yeterince yüksek olmalı", "Frekans eşik değerinin üstünde olmalı", "Işık kırmızı olmalı", "Ortam cam olmalı", "B", "E = h·f, eşik enerjisini aşmalıdır."),
+                Q("Bohr atom modelinde elektronlar nasıldır?", "Her yerde serbest", "Belirli enerji seviyelerinde yörüngelerdedir", "Çekirdekte bulunur", "Protonlarla çevrilidir", "B", "Kademeli seviyeler, spektrum çizgilerini açıklar."),
+                Q("Radyoaktif bozunmada yarı ömür neyi ifade eder?", "Tamamen bitmeyi", "Kalan miktarın yarıya inmesini", "Enerjinin ikiye katlanmasını", "Yeni atom oluşumunu", "B", "T½ sonunda N = N₀/2 olur.")
+            ],
+            [
+                E("Fotoelektrik olayın dalga modelini neden aşdığını yazınız.", "Şiddet-frekans ayrımı.", "Kinetik enerji şiddetten değil frekanstan artar; dalga modeli bunu açıklayamaz.", "Kuantum, ışığın paketlerini gerektirir."),
+                E("E = mc² denkleminin anlamını yazınız.", "Kütle-enerji eşdeğerliği.", "Kütle, enerjiye çevrilebilir; ışık hızının karesi dönüşüm katsayısıdır.", "Füzyon-fisyon bu ilkeyle enerji verir.")
+            ]),
+
+        Topic("ayt-fiz-08", "ayt-fizik", "Manyetizma ve İndüksiyon",
+            "Manyetik alan, manyetik kuvvet, elektromanyetik indüksiyon ve transformatör.",
+            "Manyetik kuvvet ve endüksiyon formüllerini uygular, transformatörü açıklarsın.",
+            "Modern Fizik: Kuantum ve Atom.",
+            "Hareketli yük, manyetik alan içinde kuvvet görür: F = q·v·B·sinθ. Akım geçen tel üzerindeki kuvvet F = B·I·L·sinθ'dur; bu ilke motorların çalışma temelidir. İndüksiyon bobini manyetik akı değiştiğinde emk üretir: ε = -N·ΔΦ/Δt (Lenz yasası, işaret yönü değişime karşıdır).\\n\\nFaraday yasası, jeneratörün ilkesidir: dönme ile manyetik akı değişir, akım oluşur. Transformatörde V₁/V₂ = N₁/N₂; yükselticide voltaj artar, akım azalır (enerji korunumu: P = VI).\\n\\nAlternatif akım, transformatörle uzak iletimde kayıpları azaltır. Mıknatısın alan çizgileri kapalı eğrilerdir; manyetik alan, elektrik alanla birlikte elektromanyetik dalga oluşturur.",
+            "Örnek 1: B = 0,5 T, I = 2 A, L = 0,4 m → F = 0,4 N.\\nÖrnek 2: 100 dönüşlü transformatörde 220 V → 22 V.\\nÖrnek 3: Emk, akı değişimiyle doğru, bobin sayısıyla orantılıdır.",
+            "• F = BIL·sinθ; tel ile alan dikse maksimum kuvvet.\\n• Transformatörde voltaj oranı sarım oranına eşittir.\\n• Lenz yasası, değişime karşıdır (enerji korunumu).",
+            "• Manyetik kuvveti Newton yasasıyla karıştırmak.\\n• Transformatörde akım oranını voltaj oranıyla sanmak.",
+            "B = 0,5 T manyetik alana dik 2 A akımlı 0,4 m telin kuvveti kaç N olur?", 8, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Manyetik alan içindeki akımlı tele etki eden kuvvet formülü hangisidir?", "F = qvB", "F = BIL", "F = ma", "F = kqQ/r²", "B", "Tel üzerinde F = B·I·L·sinθ."),
+                Q("Transformatörde V₁/V₂ oranı neye eşittir?", "Akım oranına", "Sarım (devir) oranına", "Güç oranına", "Direncin oranına", "B", "V₁/V₂ = N₁/N₂."),
+                Q("Lenz yasası neyi belirtir?", "Emkinin sıfır olduğunu", "İndüksiyon akımının değişime karşı olduğunu", "Akımın her zaman sabit olduğunu", "Mıknatısın eridiğini", "B", "Değişimi önlemeye çalışan yön seçilir.")
+            ],
+            [
+                E("Elektromanyetik indüksiyon yasasını yazınız.", "Faraday.", "ε = -N·ΔΦ/Δt", "Emk, manyetik akı değişim hızı ile orantılıdır."),
+                E("Transformatörün enerji korunumunu açıklayınız.", "P = VI.", "V artarsa akım azalır (idealde P₁ = P₂); kayıplar ısıdır.", "Uzak iletimde yüksek voltaj kayıpları düşürür.")
             ]),
 
         // ---------------- AYT KİMYA ----------------
@@ -2110,6 +3210,106 @@ public static class EducationContentCatalog
                 E("pH 11 olan çözeltinin özelliğini yazınız.", "pH ölçeğini hatırlayın.", "Baziktir", "pH 7'den büyük olduğundan çözelti baziktir.")
             ]),
 
+        Topic("ayt-kim-04", "ayt-kimya", "Kimyasal Tepkimelerde Hız ve Denge",
+            "Tepkime hızı, hız yasası, denge kurulumu ve Le Chatelier ilkesi.",
+            "Hız ve denge koşullarını yorumlar, dengenin yönünü tahmin edersin.",
+            "Asit-Baz Dengesi.",
+            "Tepkime hızı, birim zamanda derişim değişimidir. Hızı etkileyen faktörler: sıcaklık (çarpışma enerjisi artar), derişim, katalizör (enerji bariyerini düşürür, dengeyi değiştirmez) ve yüzey alanı. Hız yasası: hız = k·[A]^m·[B]^n (katsayılar deneyle bulunur, denklem katsayılarından okunmaz).\\n\\nDenge, ileri ve geri tepkime hızlarının eşit olduğu andır: Kc = [ürün]/[hammadde]. Le Chatelier ilkesi: dengeyi etkileyen bir değişim (derişim, sıcaklık, basınç) sistemi, etkiye karşı dengeyi kaydırarak karşılar.\\n\\nSıcaklığın etkisi, tepkimenin ısılı olup olmadığına bağlıdır: ekzotermik tepkimede ısıtma dengeyi geriye kaydırır. Katalizör yalnızca dengeye ulaşma süresini kısaltır.",
+            "Örnek 1: N₂ + 3H₂ ⇌ 2NH₃; basınç artırılırsa denge sağa kayar (gaz mol sayısı azalır).\\nÖrnek 2: Ekzotermik tepkimede sıcaklık artırılırsa ürün azalır.\\nÖrnek 3: Katalizör, K değerini değiştirmez.",
+            "• Hız katsayıları, denklem katsayılarından türetilmez.\\n• Katalizör denge konumunu değiştirmez.\\n• Le Chatelier, etkiye karşı kaymadır.",
+            "• Denklem katsayısını hız katsayısı sanmak.\\n• Basınç etkisini yalnızca molekül sayısına bakmadan tahmin etmek.",
+            "N₂ + 3H₂ ⇌ 2NH₃ dengesinde basınç artırılırsa denge nasıl kayar?", 4, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Katalizör tepkime hızını nasıl etkiler?", "Yavaşlatır", "Hızlandırır, dengeyi kaydırır", "Hızlandırır, dengeyi değiştirmez", "Hiç etkisi yoktur", "C", "Enerji bariyeri düşer, denge konumu sabit kalır."),
+                Q("Le Chatelier ilkesine göre bir dengeye etki edildiğinde ne olur?", "Denge durur", "Sistem etkiye karşı dengeyi kaydırır", "K değeri değişir", "Tepkime durur", "B", "Sistem, değişimi kısmen telafi etmeye çalışır."),
+                Q("Sıcaklık artırıldığında ekzotermik bir tepkimenin dengesi nasıl kayar?", "İleri yöne", "Geri yöne", "Değişmez", "Yok olur", "B", "Isı ürün olarak eklendiği için geriye kayar.")
+            ],
+            [
+                E("Tepkime hızını etkileyen dört faktörü yazınız.", "Hız faktörleri.", "Sıcaklık, derişim, katalizör, yüzey alanı.", "Sıcaklık, çarpışma sıklığını ve enerjisini artırır."),
+                E("Katalizörün dengeye etkisini açıklayınız.", "Hız vs konum.", "Dengeye ulaşma süresini kısaltır ama K değerini ve denge konumunu değiştirmez.", "Yalnızca hızlandırıcıdır.")
+            ]),
+
+        Topic("ayt-kim-05", "ayt-kimya", "Kimyasal Tepkimelerde Enerji",
+            "İç enerji, entalpi değişimi, tepkime ısıları ve Hess yasası.",
+            "Isıl denklemleri dengeler, Hess yasasıyla entalpi değişimi hesaplarsın.",
+            "Kimyasal Tepkimelerde Hız ve Denge.",
+            "Tepkimelerde enerji alışverişi ısı olarak gözlenir. Entalpi (H), sistemin ısıl enerjisidir; ΔH < 0 ise ekzotermik (ısı verir), ΔH > 0 ise endotermik (ısı alır). Standart tepkime ısısı, denkleştirilmiş tepkimedeki mol başına değişikliktir.\\n\\nHess yasası: tepkime ısısı, yol bağımsızdır; toplam değişim, ara basamakların toplamıdır. Bond (bağ) enerjileri kullanıldığında: ΔH = bağ enerjileri (hammadde) - bağ enerjileri (ürün).\\n\\nIsıl denklemler, katsayılarla birlikte yazılır; ısı, denklemde ürün gibi ele alınır (ekzotermikte yazılır). Ayrışma, birleşme, yanma ısıları birbirleriyle ilişkilidir.",
+            "Örnek 1: C(s) + O₂(g) → CO₂(g), ΔH = -393 kJ/mol (ekzotermik).\\nÖrnek 2: ΔH(toplam) = ΔH₁ + ΔH₂ (Hess).\\nÖrnek 3: Bağ koparmak enerji ister, bağ oluşturmak enerji verir.",
+            "• ΔH negatifse ısı üretilir (ekzotermik).\\n• Isıl denklemde katsayılar ısı miktarını da ölçekler.\\n• Hess yasasında yollar toplanabilir.",
+            "• Isı ile entalpiyi karıştırmak.\\n• Bağ enerjilerinde işaretleri ters almak.",
+            "Ekzotermik bir tepkime için ΔH'nin işareti nedir?", 5, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Ekzotermik tepkimede ΔH nasıldır?", "Pozitif", "Negatif", "Sıfır", "Değişkendir", "B", "Isı verildiği için sistem enerji kaybeder."),
+                Q("Hess yasasına göre toplam entalpi değişimi nedir?", "Yol bağımsızdır, ara basamakların toplamıdır", "Yalnızca ilk basamağa bağlıdır", "Her yolda farklıdır", "Sıfırdır", "A", "Entalpi, durum fonksiyonudur."),
+                Q("Aşağıdakilerden hangisi endotermik tepkime örneğidir?", "Yanma", "Fotosentez", "Sönümleme", "Çökelti oluşumu", "B", "Fotosentez ışık enerjisi alır.")
+            ],
+            [
+                E("Ekzotermik ile endotermik tepkimeyi ΔH açısından ayırınız.", "İşaret.", "Ekzotermik: ΔH < 0 (ısı verir); endotermik: ΔH > 0 (ısı alır).", "İşaret, sistemin enerji yönünü gösterir."),
+                E("Hess yasasının pratik avantajını yazınız.", "Yol bağımsızlığı.", "Ölçülmesi zor tepkime ısısı, ölçülebilir ara basamaklardan hesaplanır.", "Entalpi, durum fonksiyonu olduğundan toplanabilir.")
+            ]),
+
+        Topic("ayt-kim-06", "ayt-kimya", "Elektrokimya: Redoks ve Pil",
+            "Oksidasyon-redüksiyon, yarı reaksiyonlar, galvanik pil ve elektroliz.",
+            "Yarı reaksiyonları dengeler, pil ve elektroliz olaylarını açıklarsın.",
+            "Kimyasal Tepkimelerde Enerji.",
+            "Redoks: oksidasyon elektron kaybı, redüksiyon elektron kazancıdır; elektron kaybı = kazanç (denklik). Yarı reaksiyonlar ayrı yazılır ve elektron sayıları eşitlenerek toplanır.\\n\\nGalvanik pil: kimyasal enerjiyi elektrik enerjisine çevirir. Anotta oksidasyon (elektronlar dış devreye akar), katotta redüksiyon gerçekleşir; indirgenme potansiyeli büyük olan madde katota gelir. Yükselme potansiyelleri toplanarak emk bulunur (E > 0 ise tepkime kendiliğinden ilerler).\\n\\nElektroliz: elektrik enerjisiyle ters tepkime zorlanır; elektrotlarda iyon boşalması olur. Klor-alkali elektrolizi, suyun elektrolizi ve metal çıkarma uygulamaları vardır. Paslanmaz çelik, kaplama ve pil teknolojisi elektrokimidir.",
+            "Örnek 1: Zn + Cu²⁺ → Zn²⁺ + Cu; Zn anottur.\\nÖrnek 2: 2NaCl → 2Na + Cl₂ (erimiş tuz elektrolizi).\\nÖrnek 3: Oksidasyon sayısı artan madde oksitlenir.",
+            "• Anotta oksidasyon, katotta redüksiyon olur.\\n• Elektronlar anottan katota akar (dış devrede).\\n• Elektroliz, enerji girdisi gerektirir.",
+            "• Anot-katot rollerini karıştırmak.\\n• Elektron akış yönünü ters düşünmek.",
+            "Galvanik pilde elektronlar hangi elektrottan dışarı akar?", 6, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Oksidasyon ne demektir?", "Elektron alma", "Elektron verme", "Proton verme", "Proton alma", "B", "Oksidasyon = elektron kaybı."),
+                Q("Galvanik pilde anotta ne gerçekleşir?", "Redüksiyon", "Oksidasyon", "Yalnızca iletkenlik", "Çökelti oluşumu", "B", "Anot, elektronların kaynağıdır (oksitlenir)."),
+                Q("Elektroliz için hangisi doğrudur?", "Kendiliğinden olur", "Elektrik enerjisi gerektirir", "Sadece ısıyla olur", "Katalizörle olur", "B", "Ters tepkime enerji ile zorlanır.")
+            ],
+            [
+                E("Redoks tepkimesini iki yarı reaksiyonla yazıp denkleyiniz.", "Elektron eşitleme.", "Örn. Zn → Zn²⁺ + 2e⁻; Cu²⁺ + 2e⁻ → Cu; toplam Zn + Cu²⁺ → Zn²⁺ + Cu.", "Elektron sayıları eşitlenince toplanır."),
+                E("Galvanik pil ile elektrolizi ayırınız.", "Enerji yönü.", "Pil: kimyasal → elektrik; elektroliz: elektrik → kimyasal.", "Biri üretir, diğeri tüketir.")
+            ]),
+
+        Topic("ayt-kim-07", "ayt-kimya", "Karbon Kimyasına Giriş",
+            "Organik bileşikler, fonksiyonel gruplar, hidrokarbonlar ve isimlendirme.",
+            "Fonksiyonel grupları tanır, basit organik tepkimeleri açıklarsın.",
+            "Elektrokimya: Redoks ve Pil.",
+            "Karbon, dört bağ yapabilen ve zincir/halka oluşturabilen elementtir. Hidrokarbonlar: alkanlar (dolu bağ, CₙH₂ₙ₊₂), alkenler (çift bağ, CₙH₂ₙ), alkinler (üçlü bağ, CₙH₂ₙ₋₂). İsimlendirme: en uzun zincir numaralanır, yan grupların konumu en küçük sayıdan yazılır.\\n\\nFonksiyonel gruplar: alkol (-OH), aldehit (-CHO), keton (>C=O), karboksilik asit (-COOH), eter (C-O-C), ester (-COO-). Her grup kendine özgü tepkimeler verir: alkol oksidasyonu aldehide, aldehit karboksilik asite.\\n\\nZararlı/organik kirleticiler, çözücü kullanımı ve doğada parçalanma süreleri çevre kimyasının konusudur. Polimerler ve organik sentez, günlük hayatta ilaç, plastik ve gıda katkı maddeleri olarak yer alır.",
+            "Örnek 1: Etanol (C₂H₅OH) aldehit (etanal), sonra asetik asite oksitlenir.\\nÖrnek 2: Etil asetat, ester kokusudur (meyve).\\nÖrnek 3: Alkende çift bağ, addition tepkimelerine olanak tanır.",
+            "• Alkanlarda doymuş, alkenlerde doymamış bağ vardır.\\n• Fonksiyonel grup, maddenin kimyasal karakterini belirler.\\n• Numaralandırmada en küçük sayı kuralı uygulanır.",
+            "• Alkol ile aldehidi karıştırmak.\\n• Alkane-alken formüllerini karıştırmak.",
+            "Alkolün oksidasyonu ilk aşamada hangi grubu oluşturur?", 7, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Alkanların genel formülü nedir?", "CₙH₂ₙ", "CₙH₂ₙ₊₂", "CₙH₂ₙ₋₂", "CₙHₙ", "B", "Dolu bağ içerir: CnH2n+2."),
+                Q("Bir maddede -OH grubu varsa hangi sınıf olur?", "Aldehit", "Alkol", "Ester", "Eter", "B", "Hidroksil grubu alkolü tanımlar."),
+                Q("Alkende bulunan bağ türü nedir?", "Tekli", "Çift", "Üçlü", "Aromatik (yalnız)", "B", "Alkenlerde karbon-karbon çift bağı vardır.")
+            ],
+            [
+                E("Alkan, alken ve alkinin bağ farkını yazınız.", "Bağ türü.", "Alkan tekli, alken çift, alkin üçlü bağ içerir.", "Doygunluk bu bağlarla artar."),
+                E("Aldehit ile karboksilik asit arasındaki ilişkiyi açıklayınız.", "Oksidasyon kademesi.", "Aldehit, oksidasyonla karboksilik asite dönüşür (-CHO → -COOH).", "Alkolden aldehide, oradan asite ilerlenir.")
+            ]),
+
+        Topic("ayt-kim-08", "ayt-kimya", "Polimerler ve Günlük Hayatta Kimya",
+            "Polimerleşme, sentetik-doğal polimerler, gıda katkıları ve çevre etkileri.",
+            "Polimer türlerini ayırır, kimyasal ürünlerin günlük hayattaki rolünü değerlendirirsin.",
+            "Karbon Kimyasına Giriş.",
+            "Polimerler, monomerlerin tekrarlanmasıyla oluşan büyük moleküllerdir. Addition polimerizasyonunda çift bağ açılır (etilen → polietilen); kondensasyonda yan ürün çıkar (nylon, polyester). Sentetik polimerler: plastik, kauçuk, naylon; doğal polimerler: selüloz, protein, DNA.\\n\\nGünlük hayatta kimya: gıda katkı maddeleri (koruyucu, renk verici, kabartıcı), temizlik ürünleri (yüzey aktif maddeler), ilaçlar (aktif madde + yardımcı madde). Etiket okuma, katkı maddelerinin işlevini anlamada temel beceridir.\\n\\nÇevre boyutu: plastikler doğada yüzlerce yıl kalır; geri dönüşüm, biyobozunur malzeme ve azaltma-stratejisi önemlidir. Bilinçli kullanım, hem sağlığı hem çevreyi korur.",
+            "Örnek 1: PET şişe, tereftalik asit + etilen glikol kondensasyonuyla oluşur.\\nÖrnek 2: Ksantan gamı, gıda kıvamlaştırıcısıdır.\\nÖrnek 3: Geri dönüşüm, ham madde tüketimini ve atığı azaltır.",
+            "• Polimer = tekrar eden monomer birimleri.\\n• Addition ile kondensasyon polimerizasyonu farkı, yan ürün çıkıp çıkmamasıdır.\\n• Doğada kalma süresi, atık yönetiminin merkezindedir.",
+            "• Doğal polimer ile sentetiği karıştırmak.\\n• Geri dönüşümü yok etme sanmak.",
+            "Aşağıdakilerden hangisi doğal polimerdir?", 8, 25,
+            ["ogm-yks", "eba"],
+            [
+                Q("Aşağıdakilerden hangisi sentetik polimer örneğidir?", "Selüloz", "Protein", "Polietilen", "DNA", "C", "Polietilen, petrokimyasal kaynaklı sentetik bir polimerdir."),
+                Q("Kondensasyon polimerizasyonunun özelliği nedir?", "Yan ürün çıkar", "Çift bağ açılır", "Yan ürün çıkmaz", "Sadece ısıtılır", "A", "Su gibi küçük bir molekül açığa çıkar."),
+                Q("Plastiğin çevre için temel sorunu nedir?", "Hızlı parçalanması", "Doğada uzun süre kalması", "Geri dönüştürülmemesi hiç", "Suda çözünmesi", "B", "Yüzlerce yıl kalır; azaltma-geri dönüşüm gerekir.")
+            ],
+            [
+                E("Addition ile kondensasyon polimerizasyonunu ayırınız.", "Yan ürün.", "Additionda çift bağ açılır, yan ürün yok; kondensasyonda yan ürün (su) çıkar.", "Nylon kondensasyon, polietilen addition örneğidir."),
+                E("Gıda etiketinde bir katkı maddesinin işlevini nasıl anlarsınız?", "Etiket okuma.", "Koruyucu, renk verici, kabartıcı gibi gruplandırmalar işlevi açıklar.", "Bilinçli tüketim için etiket okunmalıdır.")
+            ]),
+
         // ---------------- AYT BİYOLOJİ ----------------
         Topic("ayt-biy-01", "ayt-biyoloji", "Hücre Zarı ve Madde Taşınması",
             "Pasif ve aktif taşıma; difüzyon, ozmoz ve pompa mekanizmaları.",
@@ -2163,6 +3363,106 @@ public static class EducationContentCatalog
             ],
             [
                 E("Aa × aa çaprazlamasında genotip oranlarını yazınız.", "Punnett karesi çizin.", "1/2 Aa, 1/2 aa", "Olasılıklar: Aa ve aa eşit orandadır.")
+            ]),
+
+        Topic("ayt-biy-04", "ayt-biyoloji", "Sinir Sistemi ve Duyu Organları",
+            "Nöron yapısı, sinaps, refleks ve duyu organlarının algı mekanizması.",
+            "Sinaps ve refleks kavramlarını açıklar, duyu organlarının işleyişini tanırsın.",
+            "Kalıtımın Temelleri.",
+            "Sinir sistemi, uyaranları elektrik sinyalleriyle iletir. Duyusal nöron bilgiyi merkeze taşır, motor nöron komutu kaslara iletir; aralarda bağlantı sinapslarla sağlanır. Sinapsta iletim kimyasaldır: kesecikten nörotransmitter salınır, karşı membran depolarize olur.\\n\\nRefleks kemik iliğiyle yapılan istemsiz, hızlı yanıttır (uyaran → duyusal nöron → motor nöron → kas). Bilişsel süreçler (bellek, öğrenme) beyin korteksinde gerçekleşir; korteks hasarı farklı yetenekleri etkiler.\\n\\nDuyu organları: gözde ışık retinadaki çubuk-koni hücreleriyle algılanır; kulakta ses dalgası kulak zarını titreştirir, işitme kıllarına iletilir; dilde tat, burunda koku reseptörleri yer alır. Algı, sinyalin beyinde yorumlanmasıdır.",
+            "Örnek 1: Diz kapağı refleksi sıradan bir istemli yanıttır.\\nÖrnek 2: Nörotransmitter, sinaps boşluğuna salınır.\\nÖrnek 3: Görme, ışığın kimyasal sinyale dönüştürülmesidir.",
+            "• İletim nöron içinde elektrik, sinapsta kimyasaldır.\\n• Refleks, merkezi sinir sistemi beklenmeden gerçekleşir.\\n• Duyu, reseptör + beyin yorumu bütünüdür.",
+            "• Refleksi istemli sanmak.\\n• Sinapsta elektrik iletim olduğunu düşünmek.",
+            "Sinaps boşluğunda iletimi sağlayan madde nedir?", 4, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Sinaps boşluğunda sinyal nasıl iletilir?", "Elektrik akımıyla", "Nörotransmitter maddelerle", "Kan dolaşımıyla", "Doğrudan basınçla", "B", "Kesecikten salınan kimyasal, karşı membranı uyarır."),
+                Q("Refleksin temel özelliği nedir?", "İstemsiz ve hızlı olması", "Yavaş olması", "Bellekle olması", "Kortekse bağlı olması", "A", "Refleks, omurilik üzerinden hızlı yanıt verir."),
+                Q("Gözde ışığı algılayan hücreler hangileridir?", "Keratina hücreleri", "Çubuk ve koni hücreleri", "Tat tomurcukları", "İşitme kılları", "B", "Retinadaki çubuk-koni hücreleri ışığı algılar.")
+            ],
+            [
+                E("Duyusal, entegre ve motor nöronların görevlerini ayırınız.", "Sinyal yolu.", "Duyusal: algı → merkez; entegrasyon: yorum; motor: komut → kas.", "Yol tek yönlüdür."),
+                E("Refleksin hayati önemindeki avantajı nedir?", "Hız.", "Tehlike anında beyin işlemi beklemeden kas hareketi başlar.", "Koruyucu bir yanıttır.")
+            ]),
+
+        Topic("ayt-biy-05", "ayt-biyoloji", "Endokrin Sistem ve Homeostaz",
+            "Hormonlar, bezler, geri besleme mekanizmaları ve iç denge.",
+            "Hormonların işleyişini ve homeostazdaki rollerini açıklarsın.",
+            "Sinir Sistemi ve Duyu Organları.",
+            "Endokrin sistem, hormonları kana salan bezlerden oluşur; iletim kimyasal ve yavaş, etkisi kalıcıdır. Hipotalamus, hipofiz, tiroid, adrenal, pankreas ve gonadlar başlıca bezlerdir. Hipofiz, ana bez olarak diğer bezleri yönetir.\\n\\nGeri besleme (feedback): ürün miktarı fazlaysa üretim durdurulur (negatif geri besleme = denge korur). Örneğin kandaki glikoz artınca pankreas insülin salgılar, glikoz hücrelere girince insülin düşer. Tiroksin, sıcaklık düzenlemesinde negatif geri beslemeyle çalışır.\\n\\nHomeostaz, iç ortamın sabit tutulmasıdır: sıcaklık, glikoz, su-tuz dengesi. Bozulması hastalık belirtisidir (diyabet = insülin eksikliği).",
+            "Örnek 1: Açlıkta glukagon glikozu artırır, toklukta insülin azaltır.\\nÖrnek 2: Aşırı terleme, ısı dengesinin örneğidir.\\nÖrnek 3: Adrenalin, tehlike anında kalp atışını hızlandırır.",
+            "• Hormonlar kana salınır, sinir sinyali gibi hızlı değildir.\\n• Negatif geri besleme dengeyi korur.\\n• Homeostaz, iç ortamın sabitliğidir.",
+            "• Hormon ile nörotransmitteri karıştırmak.\\n• Pozitif geri beslemeyi denge sanmak.",
+            "Kan şekeri yükseldiğinde insülin salınması hangi mekanizmanın örneğidir?", 5, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Aşağıdakilerden hangisi endokrin bezlerden biridir?", "Tükürük bezi", "Tiroid", "Karaciğer", "Ter bezi", "B", "Tiroid, hormon salgılayan endokrin bezdir."),
+                Q("Negatif geri beslemenin işlevi nedir?", "Sürekli arttırmak", "Dengeyi korumak", "Sistemi kapatmak", "Hormonu yok etmek", "B", "Fazla ürün, üretimi frenler; denge korunur."),
+                Q("İnsülin hangi durumda salgılanır?", "Kan şekeri düştüğünde", "Kan şekeri yükseldiğinde", "Açlıkta", "Uykuda", "B", "İnsülin, glikozun hücrelere girişini sağlar.")
+            ],
+            [
+                E("Homeostaz kavramını örneklerle açıklayınız.", "İç denge.", "Vücut sıcaklığı, glikoz ve su-tuz dengesinin sabit tutulması.", "Bozulması hastalık habercisidir."),
+                E("Sinir sistemi ile endokrin sistemi karşılaştırınız.", "İletim türü.", "Sinir: hızlı, elektrik+kimyasal, kısa süreli; endokrin: yavaş, kimyasal, kalıcı.", "İkisi birlikte düzeni sağlar.")
+            ]),
+
+        Topic("ayt-biy-06", "ayt-biyoloji", "Üreme, Büyüme ve Gelişim",
+            "Eşeyli üreme, döllenme, embriyonik bölünmeler ve gelişim evreleri.",
+            "Üreme olaylarını ve gelişim basamaklarını sıralarsın.",
+            "Endokrin Sistem ve Homeostaz.",
+            "Eşeyli üreme, gametlerin birleşmesiyle çeşitlilik üretir: dişi ve erkek gametler (yumurta-sperm) döllenir, zigot oluşur. Döllenme, tüplerde gerçekleşir; zigot bölünmelerle (segmentasyon) morula, blastula, gastrula evrelerini izler.\\n\\nGelişim, genetik program ile çevrenin etkileşimidir: aynı genom farklı hücre tiplerinefarklılaşma (diferansiyasyon) ile ulaşır. İmplantasyon, plasenta ve organ oluşumu sırasıyla gerçekleşir.\\n\\nBitkilerde eşeysiz üreme (çoğalma) ve tohum oluşumu; hayvanlarda tomurcuklanma, rejenerasyon örnekleri vardır. Üreme stratejileri, türün çevreye uyumunu yansıtır.",
+            "Örnek 1: Blastula, içi boş hücre kütlesidir (blastosist).\\nÖrnek 2: Döllenme ile cinsiyet belirlenir (X veya Y sperm).\\nÖrnek 3: Bitkilerde tohum, tohum taslağının olgunlaşmasıdır.",
+            "• Döllenme sonucu diploid zigot oluşur.\\n• Bölünmeler, hücre sayısı artarken hacim artmaz.\\n• Gelişim, diferansiyasyonla sonuçlanır.",
+            "• Morula ile blastulayı karıştırmak.\\n• Bölünmede hücrenin büyüdüğünü sanmak.",
+            "Zigotun ilk bölünmeleriyle oluşan evre sırası nedir?", 6, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Döllenme sonucunda oluşan hücre nedir?", "Gamet", "Zigot", "Blastula", "Gametopfit", "B", "İki haploit gamet birleşir → diploid zigot."),
+                Q("Blastula evresinin özelliği nedir?", "İçi boş hücre kütlesi", "Katı hücre topu", "Organların oluşması", "Göç başlangıcı", "A", "Blastosit, iç boşluk (blastosol) taşır."),
+                Q("Aşağıdakilerden hangisi eşeysiz üreme örneğidir?", "Döllenme", "Tomurcuklanma", "Yumurta döllenmesi", "Sperm birleşimi", "B", "Tomurcuklanma, tek bireyden yeni birey üretir.")
+            ],
+            [
+                E("Morula ve blastula arasındaki farkı yazınız.", "Yapı.", "Morula katı hücre topudur; blastula içi boş kütledir (blastosit).", "Ardından gastrula gelir."),
+                E("Eşeyli üremenin kalıtsal avantajını yazınız.", "Çeşitlilik.", "Gametlerin birleşmesi yeni kombinasyonlar üretir.", "Çevre değişimlerine uyum sağlar.")
+            ]),
+
+        Topic("ayt-biy-07", "ayt-biyoloji", "Popülasyon Biyolojisi ve Evrim",
+            "Popülasyon dinamikleri, doğal seçilim, varyasyon ve evrim kanıtları.",
+            "Seçilim türlerini ayırt eder, evrimi verilerle açıklarsın.",
+            "Üreme, Büyüme ve Gelişim.",
+            "Popülasyon, aynı tür bireylerin bulunduğu alandır; gen havuzu, evrimin gerçekleştiği düzeydir. Büyüme eğrisi, kaynaklar sınırına dayanınca yavaşlar (S eğrisi); rekabet, predasyon ve hastalık popülasyonu sınırlar.\\n\\nDoğal seçilim, varyasyon + kalıtım + seçici baskı ile gerçekleşir. Türler: pozitif (avantajlı özellik yayılır), negatif (zararlı ayıklanır), daimi (varyasyon korunur). Uyum (adaptasyon), ortamla uyumlu özelliğin yaygınlaşmasıdır.\\n\\nEvrim kanıtları: fosiller (geçiş formları), karşılaştırmalı anatomi (homolog organlar), embriyoloji, dağılış ve DNA benzerlikleri. Coğrafi ayrışma (allopatrik speciation), yeni tür oluşumunun başlıca yoludur.",
+            "Örnek 1: Antibiyotik direnci, negatif seçilim ve daimi seçilim örneğidir.\\nÖrnek 2: Gepardın hızı, av-avcı seçilimidir.\\nÖrnek 3: İnsan-şempanze DNA'sı büyük benzerlik taşır.",
+            "• Seçilim, bireyler üzerinde değil popülasyon düzeyinde sonuç verir.\\n• Varyasyon, seçilimin ham maddesidir.\\n• Adaptasyon, kalıtsal ve avantajlıdır.",
+            "• Seçilimi bireyin kazanımı sanmak.\\n• Varyasyonsuz seçilim olduğunu düşünmek.",
+            "Doğal seçilimin gerçekleşmesi için ilk koşul nedir?", 7, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("Doğal seçilimin temel girdisi nedir?", "Varyasyon", "Mutasyon her zaman", "Tek birey", "Fosil", "A", "Farklı özellikler olmadan seçilecek varyasyon yoktur."),
+                Q("Zararlı özelliklerin elenmesine ne denir?", "Pozitif seçilim", "Negatif seçilim", "Daimi seçilim", "Yapay seçilim", "B", "Dezavantajlı bireylerin ayrılmasıdır."),
+                Q("Evrimin en güçlü kanıtlarından biri hangisidir?", "Fosiller", "Güneş", "Mevsim", "Yağış", "A", "Fosiller, geçiş formlarını ve zamanı gösterir.")
+            ],
+            [
+                E("Pozitif ile negatif seçilimi birer örnekle ayırınız.", "Yön.", "Pozitif: avantajlı özellik yayılır (gepardın hızı); negatif: zararlı ayıklanır (kamufle olamayan tür).", "İkisi de popülasyonu şekillendirir."),
+                E("Homolog organların evrim kanıtı olduğunu nasıl savunursunuz?", "Ortak atı.", "Yapı benzer, işlev farklıysa ortak atadan türediği anlatılır (insan kolu-yarasa kanadı).", "Farklı işlev, aynı iskelet düzenidir.")
+            ]),
+
+        Topic("ayt-biy-08", "ayt-biyoloji", "Canlılarda Enerji Dönüşümleri",
+            "ATP, fotosentez ve solunumun detaylı enerji bilançosu, metabolizma.",
+            "Enerji dönüşümlerini ATP üzerinden kavrar, denklemleri yorumlarsın.",
+            "Popülasyon Biyolojisi ve Evrim.",
+            "Canlılar enerjiyi ATP biçiminde taşır: adenosin trifosfat, fosfat bağlarında saklı kimyasal enerjidir. Hidrolizle ATP → ADP + Pᵢ + enerji açığa çıkar; hücre tüm işlerini bu enerjiyle yürütür.\\n\\nFotosentez, ışık enerjisini glikoza bağlar: ışığa bağlı reaksiyonlarda O₂ ve ATP, Calvin döngüsünde glikoz oluşur. Solunum, glikozun oksijenle parçalanmasıdır: glikoliz (sitoplazma), Krebs döngüsü ve elektron taşıma zinciri (mitokondri) ile ~36-38 ATP üretilir.\\n\\nMetabolizma, tüm tepkimelerin bütünüdür: anabolizma (küçük → büyük, enerji ister), katabolizma (büyük → küçük, enerji verir). Enerji dönüşümünde verimlilik, ısı kaybıyla sınırlıdır; ilk yasaya göre enerji yoktan var olmaz.",
+            "Örnek 1: Glikoz +6O₂ → 6CO₂ + 6H₂O + enerji (~36 ATP).\\nÖrnek 2: Fotosentezde girdi CO₂ + H₂O, ürün glikoz + O₂.\\nÖrnek 3: ATP-ADP döngüsü, hücrenin enerji para birimidir.",
+            "• ATP, enerji taşır ama depo değildir (hızlı döner).\\n• Solunumda glikoz tam olarak oksitlenir.\\n• Enerji dönüşümlerinde verim %100 değildir.",
+            "• ATP'yi depo sanmak.\\n• Anabolizma ile katabolizmayı karıştırmak.",
+            "Solunumun ana ürünlerinden biri olan ATP ne işe yarar?", 8, 25,
+            ["ogm-yks", "khan-tr"],
+            [
+                Q("ATP'nin hücredeki görevi nedir?", "Depo maddesi olmak", "Enerji taşıyıcısı olmak", "Yapı taşıyıcısı olmak", "Enzim olmak", "B", "Hidrolizle enerjiyi işe çevirir."),
+                Q("Glikoliz nerede gerçekleşir?", "Mitozide", "Sitoplazmada", "Çekirdekte", "Çekirdekçikte", "B", "İlk basamak sitoplazmada, oksijensizdir."),
+                Q("Anabolizma için hangisi doğrudur?", "Enerji harcar, sentez yapar", "Enerji verir, parçalar", "Sabit kalır", "Yalnızca fotosentezdir", "A", "Küçük birimlerden büyük molekül kurulur.")
+            ],
+            [
+                E("ATP-ADP döngüsünü açıklayınız.", "Enerji döngüsü.", "ATP hidrolizle ADP + enerji verir; enerjiyle ADP tekrar ATP'ye yüklenir.", "Hücrenin enerji para birimidir."),
+                E("Fotosentez ile solunumu girdi-çıktı açısından karşılaştırınız.", "Ters süreç.", "Fotosentez: CO₂ + H₂O + ışık → glikoz + O₂; solunum: glikoz + O₂ → CO₂ + H₂O + ATP.", "Enerji akışı tek yönlüdür: ışık → kimyasal → iş.")
             ]),
 
         // ---------------- AYT EDEBİYAT ----------------
@@ -2220,6 +3520,106 @@ public static class EducationContentCatalog
                 E("Tiyatro metninde çatışmanın rolünü açıklayınız.", "Karakterler arası karşıtlığı düşünün.", "Olayı ve gerilimi taşır.", "Çatışma, karakterler arasındaki karşıtlıkla olayın ilerlemesini ve gerilimi sağlar.")
             ]),
 
+        Topic("ayt-edeb-04", "ayt-edebiyat", "Halk Edebiyatı ve İslamiyet Öncesi Türk Edebiyatı",
+            "Kutadgu Bilig, Divânu Lugâti't-Türk, koşma-koşuk, deyiş ve ağıt türleri.",
+            "İslamiyet öncesi ve halk ürünlerini türü ve eseriyle eşleştirirsin.",
+            "Tiyatro Unsurları.",
+            "İslamiyet öncesi Türk edebiyatında yazı dili ve destan geleneği vardır; Dede Korkut Hikâyeleri, Oğuz Kağan Destanı başlıca eserlerdir. İslamiyet öncesi Türkçenin yazılı örnekleri: Kutadgu Bilig (Yusuf Has Hâcib), Divânu Lugâti't-Türk (Kaşgarlı Mahmud), Atabetü'l-Hakayık (Edip Ahmet Yükneki), Kötebigü (Ahmed Yesevî).\\n\\nHalk edebiyatı sözlü gelenekte yaşar: koşma (beyit dizisi, hece ölçüsü, kafiye düzeni a-a-b-a), koşuk (destansı, serbest), deyiş (bir dörtlük), ağıt, mani, ninni, semai. Âşık geleneğinde saz eşliğinde söylenir: Pir Sultan Abdal, Karacaoğlan, Dadaloğlu.\\n\\nDivan ve halk edebiyatı, hece ölçüsü vs. aruz, yazılı vs. sözlü, alfabetik vs. hece nazm ayrımıyla karşılaştırılır.",
+            "Örnek 1: Dede Korkut Hikâyeleri, Oğuzların kahramanlıklarını anlatır.\\nÖrnek 2: Koşmada genelde a-a-b-a kafiye düzeni görülür.\\nÖrnek 3: Dadaloğlu, aşık edebiyatının önde gelen isimlerindendir.",
+            "• İslamiyet öncesi en bilinen eserler: Dede Korkut, Kutadgu Bilig.\\n• Halk edebiyatı sözlü ve hece ölçülüdür.\\n• Koşma, dörtlüklerle kurulur.",
+            "• Divan ile halk edebiyatını karıştırmak.\\n• Koşma ile kasideyi aynı sanmak.",
+            "Divânu Lugâti't-Türk'ün eser sahibi kimdir?", 4, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("Kutadgu Bilig'i kim yazmıştır?", "Kaşgarlı Mahmud", "Yusuf Has Hâcib", "Edip Ahmet", "Ali Şir Nevâi", "B", "11. yüzyılda Yusuf Has Hâcib tarafından yazılmıştır."),
+                Q("Aşağıdakilerden hangisi halk edebiyatı türlerinden biridir?", "Gazel", "Kaside", "Koşma", "Mesnevi", "C", "Koşma, halk edebiyatının sözlü geleneğinde yaygındır."),
+                Q("Dede Korkut Hikâyeleri hangi dönemin ürünüdür?", "İslamiyet öncesi Türk edebiyatı", "Tanzimat", "Cumhuriyet", "Servet-i Fünun", "A", "Oğuzların destansı hikâyeleridir.")
+            ],
+            [
+                E("İslamiyet öncesi Türk edebiyatının iki yazılı eserini yazınız.", "Eser-sahip.", "Kutadgu Bilig (Yusuf Has Hâcib), Divânu Lugâti't-Türk (Kaşgarlı Mahmud).", "İkisi de 11. yüzyıl ürünleridir."),
+                E("Koşma ile maninin farkını yazınız.", "Dörtlük sayısı.", "Koşma birkaç dörtlükten oluşur; mani tek dörtlüktür.", "İkisi de hece ölçülü halk türüdür.")
+            ]),
+
+        Topic("ayt-edeb-05", "ayt-edebiyat", "Divan Edebiyatı",
+            "Gazel, kaside, mesnevi, beyit-kıta ve aruz ölçüsü; edebî sanatlar.",
+            "Divan türlerini ayırt eder, edebî sanatları metinde tanırsın.",
+            "Halk Edebiyatı ve İslamiyet Öncesi Türk Edebiyatı.",
+            "Divan edebiyatı, aruz ölçüsü ve yükle son sözcük kuralıyla yazılır. Nazım türleri: beyit (en küçük birim), kıta (beyit tekrarı olmayan dörtlük), gazel (5-15 beyit, konu aşk, son beyitte şair adı - müstesna), kaside (methiye, mersiye, nasihat), mesnevi (çift kafiye, hikâye edici), rubai, terci-i bend, sone.\\n\\nİslamiyet öncesi yerine Divan edebiyatında konular aşk, tasavvuf, doğa, içki etrafında döner. Klasik dönem: Fuzûlî, Bâkî, Nedim. Osmanlı Divanında divan-ı kebir, nazm-ı hafif gibi adlandırmalar vardır.\\n\\nEdebî sanatlar: teşbih (benzetme), istiare (benzetme yoluyla anlatım), kinaye (çift anlam), mecaz, cinas (ses benzerliği), tekrar, hüsn-i ta'lil (gerçeğe uydurma açıklama). Söz sanatları, metnin katmanlı anlamını oluşturur.",
+            "Örnek 1: 'Aşk gibi benden sana bir eser kalmadı' (Nedim) — cinas.\\nÖrnek 2: Gazelde son beyitte mahlas (şair adı) bulunur.\\nÖrnek 3: Mesnevide beyitler çift kafiyeyle bağlanır.",
+            "• Aruz, ölçülü hece değil, vurguya dayalıdır.\\n• Gazel, aşk konulu ve son beyidi mahlaslıdır.\\n• Kinaye, aynı sesle iki anlam taşır.",
+            "• Gazel ile rubaiyi karıştırmak (rubai dörtlüktür).\\n• Teşbih ile istiareyi aynı sanmak.",
+            "Gazelin son beyitinde hangi öğe bulunur?", 5, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("Gazelin son beyitinde genellikle ne vardır?", "Şairin adı (mahlas)", "Tarih", "Yer adı", "Konu özeti", "A", "Mahlas, gazelin imza beytidir."),
+                Q("Çift kafiyeyle yazılan, hikâye edici nazım türü hangisidir?", "Gazel", "Kaside", "Mesnevi", "Rubai", "C", "Mesnevi, çift kafiyeyle uzun anlatımlar kurar."),
+                Q("Aşağıdakilerden hangisi edebî sanatlardan biridir?", "Teşbih", "Paragraf", "Makale", "Haber metni", "A", "Teşbih, benzetme sanatıdır.")
+            ],
+            [
+                E("Gazel ile rubaiyi şekil bakımından ayırınız.", "Beyit sayısı.", "Gazel 5-15 beyit; rubai tek dörtlüktür.", "İkisinde de kafiye düzeni olabilir."),
+                E("Kinaye sanatını bir örnekle açıklayınız.", "Çift anlam.", "Aynı ses, iki anlam taşır (ör. 'gül' çiçek ve gülümseme).", "Anlam katmanı, metni zenginleştirir.")
+            ]),
+
+        Topic("ayt-edeb-06", "ayt-edebiyat", "Tanzimat ve Servet-i Fünun Edebiyatı",
+            "Şinasi, Namık Kemal, Abdülhak Hamit; Halit Ziya ve Servet-i Fünun dönemi özellikleri.",
+            "Dönemleri yazar-eser eşleşmesiyle ayırt edersin.",
+            "Divan Edebiyatı.",
+            "Tanzimat I. Dönem: Şinasi (tercüme-ilk makale, Şair ve Şarkı), Namık Kemal (Vatan Yahut Silistre - tiyatro, şiirde serbest müstakil nazım, roman ve makale), Recaizade Mahmud Ekrem (küçük hikâye). Amaç: toplumu uyandırmak, batılılaşma.\\n\\nTanzimat II. Dönem: Abdülhak Hamit Tarhan (şiirde serbest nazım), Sami Paşazade Sezai (küçük hikâye/realizm), Emile Zola etkisi. Servet-i Fünun: halke şairleri; şiirde musiki, renk, heyecan; romanda psikolojik derinlik: Halit Ziya (Aşk-ı Memnu, Mai ve Siyah, Fırtına), Mehmet Rauf (Eylül), Hüseyin Cahit Yalçın, Cenap Şahabettin, Tevfik Fikret (Şiir ve Hayat).\\n\\nServet-i Fünun dergisi etrafında toplanan topluluk, edebiyatta sanat anlayışını öne çıkarır; batı tesirinin en yoğun yaşandığı dönemdir.",
+            "Örnek 1: Namık Kemal, 'Vatan Yahut Silistre' ile tiyatroyu tanıttı.\\nÖrnek 2: Halit Ziya, psikolojik romanın ustasıdır.\\nÖrnek 3: Fikret, Servet-i Fünun'un güçlü şiir ustasıdır.",
+            "• Tanzimat amaççıdır (uyandırma), Servet-i Fünun sanatçıdır (estetik).\\n• Serbest müstakil nazım, Namık Kemal ile şiirimize girmiştir.\\n• Servet-i Fünun, dergi adıyla anılır.",
+            "• Dönemleri yazarlarla karıştırmak.\\n• Servet-i Fünun'u Tanzimat sanmak.",
+            "'Aşk-ı Memnu' romanının yazarı kimdir?", 6, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("'Aşk-ı Memnu' romanını kim yazmıştır?", "Mehmet Rauf", "Halit Ziya", "Namık Kemal", "Recâizâde", "B", "Halit Ziya, Servet-i Fünun dönemi roman ustasıdır."),
+                Q("Serbest müstakil nazım hangi dönem şiirimizde görülür?", "Tanzimat", "İslamiyet öncesi", "Cumhuriyet (öncesi Halk edebiyatı)", "Divan (klasik)", "A", "Tanzimat'ta Namık Kemal ile serbest nazım başlar."),
+                Q("Servet-i Fünun edebiyatının öncelikli yönelimi nedir?", "Toplumu uyandırmak", "Sanat ve estetik", "Sözlü gelenek", "Dini anlatı", "B", "Bu dönem, sanat anlayışını öne çıkarır.")
+            ],
+            [
+                E("Tanzimat ile Servet-i Fünun'u iki farkla karşılaştırınız.", "Amaç-sanat.", "Tanzimat: toplumsal fayda; Servet-i Fünun: sanat ve estetik.", "İkisi de batı etkisindedir."),
+                E("Namık Kemal'in edebiyatımıza katkısını iki maddeyle yazınız.", "Katkı.", "Serbest müstakil nazım ve tiyatro (Vatan Yahut Silistre).", "Ayrıca roman ve makalede de öncüdür.")
+            ]),
+
+        Topic("ayt-edeb-07", "ayt-edebiyat", "Millî Edebiyat ve Cumhuriyet Dönemi Edebiyatı",
+            "Mehmet Âkif, Yahya Kemal, Nâzım Hikmet, Orhan Veli; Cumhuriyet dönemi türleri.",
+            "Cumhuriyet dönemi yazarlarını eserleriyle eşleştirirsin.",
+            "Tanzimat ve Servet-i Fünun Edebiyatı.",
+            "Millî Edebiyat: Mehmet Âkif Ersoy (Safahat - millet ve iman temaları), Yahya Kemal Beyatlı (Açık Deniz, Süleymaniye'de Bayram Sabahı - kalın ülkü, tarihsel bilinç), Ali Suavi, Emin Belkıs. Şiirde hece ölçüsü ve millî söylem öne çıkar.\\n\\nCumhuriyet dönemi: Nâzım Hikmet (yeni bir şiir dili, toplumcu içerik, serbest ölçü), Orhan Veli (Garip Akımı - sade dil, gündelik hayat, İkinci Yeni'ye zemin), Attilâ İlhan, Fazıl Hüsnü Dağlarca, Cahit Külebi. Romanda: Yakup Kadri (Kara Bir Gün), Halide Edib (Ateşten Gömlek), Reşat Nuri Güntekin (Çalıkuşu).\\n\\nTürk tiyatrosunda Muhsin Ertuğrul, Ahmet Kutsi Tecer; edebiyat dergileri ve topluluklar dönemin yönünü belirler.",
+            "Örnek 1: Safahat, Mehmet Âkif'in şiir kitabıdır.\\nÖrnek 2: Orhan Veli, Garip manifestosunun şairlerindendir.\\nÖrnek 3: Nâzım Hikmet, serbest ölçüyle toplumcu şiir kurdu.",
+            "• Mehmet Âkif = Safahat; Yahya Kemal = kalın ülkü.\\n• Garip Akımı: Orhan Veli, Oktay Rifat, Melih Cevdet.\\n• Cumhuriyet romanında toplumsal konular işlenir.",
+            "• Dönemleri yazarlarla karıştırmak.\\n• Safahat'ı romana sanmak.",
+            "Safahat'ın şairi kimdir?", 7, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("'Safahat' adlı eserin şairi kimdir?", "Yahya Kemal", "Mehmet Âkif Ersoy", "Nâzım Hikmet", "Orhan Veli", "B", "Mehmet Âkif, Safahat ile millî konuları işledi."),
+                Q("Garip Akımı'nın önde gelen şairi hangisidir?", "Attilâ İlhan", "Orhan Veli", "Cahit Külebi", "Fazıl Hüsnü Dağlarca", "B", "Orhan Veli, sade dil ve gündelik hayatla öne çıktı."),
+                Q("Yahya Kemal'in şiirinde öne çıkan temel hangisidir?", "Gündelik mizah", "Kalın ülkü ve tarihsel bilinç", "Toplumculuk", "Serbest çocuk dili", "B", "Kalın ülkü, Yahya Kemal'in şiirinin merkezindedir.")
+            ],
+            [
+                E("Mehmet Âkif ile Nâzım Hikmet'i tema açısından ayırınız.", "Konu.", "Âkif: iman-millet; Nâzım: toplum ve yeni şiir dili.", "İkisi de millî/bağımsızlık duygusunu taşır."),
+                E("Orhan Veli'nin şiir anlayışını iki özellikle yazınız.", "Garip.", "Sade dil, gündelik hayatın konusu olması.", "Edebî şiiri gündelikle buluşturdu.")
+            ]),
+
+        Topic("ayt-edeb-08", "ayt-edebiyat", "Metin Çözümleme ve Edebî Sanatlar",
+            "Anlatım biçimleri, söz sanatları, metin türleri ve çözümleme adımları.",
+            "Metni türü, anlatımı ve sanatlarıyla bütün olarak çözümilersin.",
+            "Millî Edebiyat ve Cumhuriyet Dönemi Edebiyatı.",
+            "Metin çözümleme, metni türüne göre okuma becerisidir: anlatım biçimi (açıklayıcı, tartışmacı, öyküleyici, betimleyici), bakış açısı (birinci-üçüncü kişi), olay örgüsü, tema ve dil özellikleri belirlenir.\\n\\nEdebî sanatlar: teşbih (benzetme), istiare (benzetme yoluyla anlatım), kinaye (çift anlam), mecaz, cinas (ses benzerliği), kişileştirme (teşhis), abartma (mübalağa), tekrar. Söz sanatları, metne katmanlı anlam kazandırır.\\n\\nAnlatım bozuklukları: öge eksikliği, gereksiz tekrar, sıralama hatası, özne-yüklem uyuşmazlığı. Paragrafta ana düşünce ile yardımcı düşünceler ayırt edilir; giriş-gelişme-sonuç yapısı okunur.",
+            "Örnek 1: 'Yollar yoruldu' — kişileştirme (teşhis).\\nÖrnek 2: Açıklayıcı metinde amaç bilgi vermektir.\\nÖrnek 3: Üçüncü kişi anlatıcı, olayları dışarıdan aktarır.",
+            "• Söz sanatları, anlam katmanını artırır.\\n• Anlatım biçimi, metnin amacını gösterir.\\n• Çözümleme, kanıtla ilerler (metinden örnek).",
+            "• Teşbih ile istiareyi karıştırmak.\\n• Ana düşünceyi yardımcı düşünce sanmak.",
+            "Aşağıdakilerden hangisi abartma (mübalağa) sanatının örneğidir?", 8, 20,
+            ["ogm-yks", "eba"],
+            [
+                Q("'Gözler deniz, kaşları yay' benzetmesinde hangi sanat vardır?", "Teşbih", "Kinaye", "Mübalağa", "İstiare", "A", "Deniz ve yay benzetme araçlarıdır."),
+                Q("Üçüncü kişi anlatıcının özelliği nedir?", "Olayları kendi yaşar", "Olayları dışarıdan aktarır", "Sadece konuşur", "Şiir okur", "B", "Anlatıcı, karakterlerin iç dünyasını aktarabilir."),
+                Q("Ana düşünce nedir?", "Yardımcı düşünce", "Paragrafın taşıdığı temel yargı", "Örnek", "Bağlaç", "B", "Paragrafın savunduğu temel düşüncedir.")
+            ],
+            [
+                E("Teşbih ile istiarenin farkını yazınız.", "Araç kullanımı.", "Teşbihte benzetme açıkça vardır (gibi, sanki); istiaredes sanılan öğe doğrudan söylenir.", "'Dilimdeki diken' istiaredir."),
+                E("Bir metni çözümleme adımlarını sıralayınız.", "Sıra.", "Tür → anlatım biçimi → olay/düşünce → dil özellikleri → yorum.", "Her adım metinden kanıtla desteklenir.")
+            ]),
+
         // ---------------- PYTHON ----------------
         Topic("py-tem-01", "python-temel", "Değişkenler ve Veri Tipleri",
             "Python'da değişken tanımlama, sayısal ve metinsel veri tipleri; tür dönüşümü.",
@@ -2273,6 +3673,106 @@ public static class EducationContentCatalog
             ],
             [
                 E("return ile print arasındaki farkı yazınız.", "Çıktı ile döndürülen değeri ayırın.", "print ekrana yazar, return değeri döndürür.", "print sonucu ekrana basar; return ise değeri fonksiyonun çağırdığı yere verir.")
+            ]),
+
+        Topic("py-tem-04", "python-temel", "Listeler ve Demetler",
+            "Liste oluşturma, indeksleme, dilimleme, liste metotları ve demetler.",
+            "Liste işlemleri yapar, liste ile demeti ayırırsın.",
+            "Fonksiyonlar ve Modüller.",
+            "Liste, sıralı ve değiştirilebilir bir koleksiyondur: [1, 2, 3]. İndeks 0'dan başlar; eksi indeksler sondan sayar. Dilimleme ile alt liste alınır: liste[1:3]. Sık kullanılan metotlar: append (sona ekler), insert, remove, pop, sort, len.\\n\\nDemet (tuple), değiştirilemez: (1, 2, 3). Sabit veriler (koordinat, renk) için kullanılır; liste metotlarının çoğu uygulanamaz. Tek elemanlı demet virgülle ayrılır: (5,).\\n\\nListeler iç içe geçebilir (çok boyutlu) ve for döngüsüyle gezilir. append, listeyi yerinde değiştirir; + ile birleştirme, * ile çoğaltma yapılır.",
+            "Örnek: nums = [10, 20, 30]; nums[0] → 10; nums.append(40) → [10, 20, 30, 40].\\nÖrnek: nums[-1] son elemanı verir (40).\\nÖrnek: (1, 2) + (3,) → (1, 2, 3).",
+            "• İndeks 0'dan başlar.\\n• Liste değiştirilebilir, demet değiştirilemez.\\n• append tek bir eleman ekler.",
+            "• İndeksi 1'den sanmak.\\n• Demete eleman eklemeye çalışmak (TypeError).",
+            "[3, 1, 2] listesinde sort() sonrası sıra ne olur?", 4, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("Python'da listenin ilk elemanının indeksi kaçtır?", "0", "1", "-1", "2", "A", "Python'da indeksleme 0'dan başlar."),
+                Q("Listenin sonuna eleman eklemek için hangi metot kullanılır?", "add", "append", "insert", "push", "B", "append, listenin sonuna tek eleman ekler."),
+                Q("Demet (tuple) için hangisi doğrudur?", "Değiştirilebilir", "Değiştirilemez", "Sırasızdır", "Her zaman boştur", "B", "Demette eleman değiştirilemez.")
+            ],
+            [
+                E("nums = [5, 10] listesine 15 ekleyip yazdırınız.", "append.", "[5, 10, 15]", "nums.append(15) listeyi yerinde değiştirir."),
+                E("Liste ile demeti iki farkla ayırınız.", "Değişebilirlik.", "Liste değişebilir (append vb.), demet değişmez; sözdizimi [] ve ().", "Demet sabit veri için tercih edilir.")
+            ]),
+
+        Topic("py-tem-05", "python-temel", "Sözlükler ve Kümeler",
+            "Sözlük (dict) oluşturma, erişim, döngü; kümeler (set) ve işlemleri.",
+            "Sözlükte veri saklar, küme işlemlerini yaparsın.",
+            "Listeler ve Demetler.",
+            "Sözlük, anahtar-değer çiftlerinden oluşur: {'ad': 'Ayşe', 'yaş': 15}. Anahtara erişim: d['ad'] veya d.get('ad', varsayılan). Anahtar tekrar edemez; değer değiştirilebilir. items(), keys(), values() metotlarıyla gezilir.\\n\\nKüme (set), benzersiz elemanlar tutar: {1, 2, 3}. Birleşim (|), kesişim (&), fark (-) işlemleri yapılır; tekrarları otomatik temizler. Sıralı değildir.\\n\\nSözlük, yapılandırılmış veri saklamada (JSON benzeri), küme ise tekil topluluklarda kullanılır. Döngüyle anahtarlar gezilebilir: for k in d:.",
+            "Örnek: d = {'x': 1}; d['x'] → 1; d['y'] = 2 sözlüğe ekler.\\nÖrnek: {1, 2, 2, 3} → {1, 2, 3}.\\nÖrnek: {1,2} & {2,3} → {2}.",
+            "• Anahtar benzersizdir, değer serbesttir.\\n• Küme tekrarları barındırmaz.\\n• d.get(), eksik anahtarda hata vermez.",
+            "• Anahtar ile değeri karıştırmak.\\n• Kümeyi sıralı sanmak.",
+            "Bir sözlükte anahtar 'ad' olan değere erişmek için hangi ifade kullanılır?", 5, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("Sözlükte anahtar-değer ilişkisi nasıl tanımlanır?", "Süslü parantezlerle: {anahtar: değer}", "Köşeli parantezlerle", "Parantezlerle", "Noktalı virgülle", "A", "dict literal süslü parantezle yazılır."),
+                Q("Küme (set) için hangisi doğrudur?", "Benzer olmayan eleman tutar", "Sıralıdır", "Anahtar-değer tutar", "Değiştirilemez", "A", "set, tekil elemanları saklar."),
+                Q("Sözlükten eksik anahtar için güvenli erişim hangisidir?", "d[anahtar] her zaman", "d.get(anahtar, varsayılan)", "d.add()", "d.popitem()", "B", "get, varsayılan değerle hata vermez.")
+            ],
+            [
+                E("Bir sözlüğe yeni kayıt ekleyip okuma biçimini yazınız.", "Erişim.", "d['yeni'] = 10; print(d['yeni']).", "Anahtar yoksa d.get ile varsayılan verilir."),
+                E("Küme birleşimi ile kesişimini örnek gösteriniz.", "Operatörler.", "{1,2} | {2,3} → {1,2,3}; {1,2} & {2,3} → {2}.", "Birleşim tümü, kesişim ortak elemanları verir.")
+            ]),
+
+        Topic("py-tem-06", "python-temel", "Dosya İşlemleri",
+            "Dosya açma, okuma-yazma, satır satır işleme ve with bloğu.",
+            "Dosyalara veri yazar, okur; kaynakları güvenle kapatırsın.",
+            "Sözlükler ve Kümeler.",
+            "Dosya, open() ile açılır: open('veri.txt', 'r') okuma, 'w' yazma (dosyayı siler), 'a' ekleme modudur. read() tüm içeriği, readline() tek satır, for döngüsü satır satır okur.\\n\\nwith bloğu, dosyayı blok sonunda otomatik kapatır: with open('f.txt', encoding='utf-8') as f: — kaynak sızıntısını önler. Yazma: f.write('metin'), f.writelines([...]).\\n\\nCSV ve JSON işlemleri için csv ve json modülleri kullanılır: json.load ile okuma, json.dump ile yazma. Kodlamada utf-8, Türkçe karakterler için önerilir.",
+            "Örnek: with open('notlar.txt', 'w', encoding='utf-8') as f: f.write('Merhaba').\\nÖrnek: satırlar = f.readlines() satırları liste olarak verir.\\nÖrnek: json.dump(veri, f) nesneyi JSON'a çevirip yazar.",
+            "• with bloğu dosyayı otomatik kapatır.\\n• 'w' modu dosyayı silip yeniden oluşturur.\\n• encoding='utf-8' Türkçe karakterler için gereklidir.",
+            "• Dosyayı kapatmayı unutmak.\\n• 'w' ile ekleme sanmak ('a' ekleme modudur).",
+            "Dosyaya satırlar eklemek için hangi mod kullanılır?", 6, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("Dosyayı okumak için hangi mod kullanılır?", "w", "r", "a", "x", "B", "r (read) okuma modudur."),
+                Q("with open() bloğunun avantajı nedir?", "Dosyayı otomatik kapatması", "Dosyayı silmesi", "Hızı artırması", "Çevrimdışı çalışması", "A", "Blok sonunda kaynak serbest bırakılır."),
+                Q("Dosyanın sonuna ek yapmak için hangi mod kullanılır?", "r", "w", "a", "b", "C", "a (append) sona ekler, dosyayı silmez.")
+            ],
+            [
+                E("Bir dosyayı güvenli okuma biçimini yazınız.", "with + encoding.", "with open('f.txt', encoding='utf-8') as f: icerik = f.read().", "with, kapatmayı garanti eder."),
+                E("w ile a modunu ayırınız.", "Davranış.", "w dosyayı silip yeniden yazar, a sonuna ekler.", "Mevcut veriyi korumak isteyen a kullanır.")
+            ]),
+
+        Topic("py-tem-07", "python-temel", "Hata Yönetimi ve Hata Ayıklama",
+            "try/except blokları, yaygın hata türleri ve hata ayıklama yöntemleri.",
+            "Hataları yakalar, anlaşılır hata mesajları üretirsin.",
+            "Dosya İşlemleri.",
+            "Python hataları exceptions olarak fırlatılır: SyntaxError (yazım), ValueError (değer uyuşmazlığı, int('abc')), IndexError (liste sınırı), KeyError (sözlük anahtarı), TypeError (tür uyuşmazlığı), FileNotFoundError.\\n\\ntry/except ile yakalanır: try kod except ValueError as hata: işleyiş. finally her koşulda çalışır (kapatma, temizlik). Hata yutmak yerine anlaşılır mesaj üretmek veya yeniden fırlatmak (raise) gerekir.\\n\\nHata ayıklama: print ile ara değer, assert ile koşul denetimi, pdb veya IDE breakpoint. İyi hata yönetimi, programın çökmesini önler ve kullanıcının anlayacağı geri bildirim sağlar.",
+            "Örnek: try: n = int(girdi) except ValueError: print('Sayı giriniz').\\nÖrnek: assert x > 0, 'Pozitif olmalı'.\\nÖrnek: finally, dosyayı her durumda kapatır.",
+            "• Hata, programı durdurmak zorunda değildir.\\n• finally her koşulda çalışır.\\n• AssertionError, koşul ihlalinde fırlatılır.",
+            "• Hataları tamamen yutup gizlemek.\\n• Tüm hataları aynı except ile geçiştirmek.",
+            "Bir sayıyı int'e çevirmekte hata olursa hangi istisna fırlatılır?", 7, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("int('abc') çağrısında hangi hata oluşur?", "SyntaxError", "ValueError", "FileNotFoundError", "KeyError", "B", "Dönüştürülemeyen metin ValueError fırlatır."),
+                Q("try/except bloğunda finally ne zaman çalışır?", "Hata olduğunda", "Hata olmadığında", "Her koşulda", "Hiç çalışmadan", "C", "finally temizlik işleri için garanti bloktur."),
+                Q("Koşul sağlanmadığında denetim için hangi ifade kullanılır?", "assert", "print", "input", "pass", "A", "assert, koşul ihlalinde AssertionError fırlatır.")
+            ],
+            [
+                E("try-except-finally yapısını örnek kodla yazınız.", "Yapı.", "try: işlem except Hata: mesaj finally: kapat.", "finally, kaynak güvenliği için kullanılır."),
+                E("Bir programda hata ayıklama için iki yöntem yazınız.", "Araçlar.", "print ile ara değer, assert ile koşul denetimi (veya IDE breakpoint).", "Hata kaynağını daraltmak esastır.")
+            ]),
+
+        Topic("py-tem-08", "python-temel", "Sınıflar ve Nesne Yönelimli Programlama",
+            "class, __init__, metotlar, nesne oluşturma ve basit kalıtım.",
+            "Sınıf tanımlar, nesnelerle çalışır, kalıtımı uygularsın.",
+            "Hata Yönetimi ve Hata Ayıklama.",
+            "Sınıf, nesneler için şablondur: class Ogrenci: içinde __init__ kurucu metodu attributları başlatır. self, nesnenin kendisidir; metotlarda ilk parametredir. Nesne: og = Ogrenci('Ali', 100).\\n\\nMetotlar, sınıfın davranışını tanımlar (not_ortalamasi()). Encapsulation için tek alt çizgi ile korunan alanlar (_alan) ve property kullanılır.\\n\\nKalıtım: class Burslu(Ogrenci): yeni sınıf mevcut sınıfı genişletir; super() ile üst sınıf kurucusu çağrılır. Polimorfizm, aynı metot adının farklı sınıflarda farklı davranmasıdır. OOP, kodun yeniden kullanılabilirliğini ve düzenini artırır.",
+            "Örnek: class Kedi: def ses(self): return 'miyav'.\\nÖrnek: class Kopek(Kedi): pass — Kopek, Kedi'nin özelliğini miras alır.\\nÖrnek: super().__init__(...) üst kurucuyu çağırır.",
+            "• self, nesnenin kendisidir.\\n• __init__, nesne oluşturulurken çalışır.\\n• Kalıtım, miras ile kod tekrarını azaltır.",
+            "• self parametresini atlamak.\\n• Sınıfı nesneyle karıştırmak (şablon vs örnek).",
+            "Python'da sınıf kurucusu olarak kullanılan metot hangisidir?", 8, 25,
+            ["yazbel", "btk-akademi", "w3schools"],
+            [
+                Q("Python'da sınıf kurucusu (constructor) hangisidir?", "__init__", "__main__", "init", "start", "A", "__init__ nesne oluşturulurken otomatik çağrılır."),
+                Q("Bir metotta 'self' neyi temsil eder?", "Sınıfı", "Nesnenin kendisini", "Modülü", "Dosyayı", "B", "self, çağrılan nesneye referanstır."),
+                Q("Kalıtım için hangi sözdizimi kullanılır?", "class B(A):", "B inherits A", "class B <- A", "import B(A)", "A", "Üst sınıf, parantez içinde yazılır.")
+            ],
+            [
+                E("Bir sınıf tanımlayıp bir nesne oluşturunuz.", "class + __init__.", "class Ogrenci: def __init__(self, ad): self.ad = ad → og = Ogrenci('Ali').", "self parametresi zorunludur."),
+                E("Kalıtımın sağladığı iki avantajı yazınız.", "Yeniden kullanım.", "Kod tekrarının azalması ve davranışların genişletilebilmesi.", "Alt sınıf, üst sınıfın metotlarını kullanır.")
             ])
 
     ];
