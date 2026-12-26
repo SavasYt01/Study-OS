@@ -10,7 +10,12 @@
     <Version>0.9.0</Version>
     <Authors>Study OS</Authors>
     <Description>Personal offline-first learning workspace.</Description>
-    <ApplicationIcon Condition="Exists('Assets\StudyOS.ico')">Assets\StudyOS.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\StudyOS.ico</ApplicationIcon>
+    <!-- Tek dosya publish ayarları: WPF native kütüphaneleri EXE'ye gömülür
+         ve ilk açılışta çıkarılır. Bu olmadan single-file paket
+         DllNotFoundException ile çöker (dotnet/runtime#61279). -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
 
   <ItemGroup>

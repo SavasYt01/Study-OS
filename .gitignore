@@ -35,6 +35,10 @@ build*.txt
 test_output.txt
 patch.txt
 
+# Publish / installer outputs
+publish/
+dist/
+
 # OS / temp
 .DS_Store
 Thumbs.db
