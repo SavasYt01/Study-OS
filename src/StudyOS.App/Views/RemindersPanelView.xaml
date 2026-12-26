@@ -55,7 +55,7 @@
                         <CheckBox Content="Paz" IsChecked="{Binding IsSunday}" />
                     </StackPanel>
                     <Button Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
-                            Command="{Binding AddAsyncCommand}" HorizontalAlignment="Left"
+                            Command="{Binding AddCommand}" HorizontalAlignment="Left"
                             Margin="{StaticResource SpacingTop8}" AutomationProperties.AutomationId="ReminderAdd" />
                 </StackPanel>
             </Border>

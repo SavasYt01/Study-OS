@@ -314,7 +314,7 @@
                                          ToolTip="Aranacak içerik; boş bırakılırsa seçili konunun adı kullanılır" />
                                 <Button Content="Video ara" Command="{Binding SearchVideosCommand}"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Margin="8,0,0,0" />
-                                <Button Content="Wikimedia'da ara" Command="{Binding SearchWikiAsyncCommand}"
+                                <Button Content="Wikimedia'da ara" Command="{Binding SearchWikiCommand}"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Margin="8,0,0,0" />
                             </WrapPanel>
                             <TextBlock Text="{Binding DiscoverMessage}" FontSize="{StaticResource FontSizeCaption}"

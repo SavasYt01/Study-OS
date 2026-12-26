@@ -31,7 +31,7 @@
                                   Margin="{StaticResource SpacingRight8}"
                                   AutomationProperties.AutomationId="HabitNewScheduleKind" />
                         <Button Grid.Column="2" Content="Ekle" Style="{StaticResource PrimaryActionButtonStyle}"
-                                Command="{Binding AddAsyncCommand}" AutomationProperties.AutomationId="HabitAdd" />
+                                Command="{Binding AddCommand}" AutomationProperties.AutomationId="HabitAdd" />
                     </Grid>
                     <TextBox Text="{Binding NewDescription, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource FieldTextBoxStyle}" Margin="{StaticResource SpacingTop8}"
