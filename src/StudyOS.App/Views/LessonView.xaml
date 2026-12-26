@@ -407,6 +407,45 @@
                             </StackPanel>
                         </Border>
                         </StackPanel>
+
+                        <controls:SectionHeader Title="İnternet Kaynakları" Subtitle="Konuyu internette ara: video, PDF, kitap ve makale; sonuç tarayıcıda açılır." Glyph="&#xE71B;" Margin="0,4,0,10" />
+                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBox Text="{Binding SourceQuery, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}"
+                                         AutomationProperties.AutomationId="InternetSourceQuery" />
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button Content="İnternet kaynaklarını ara" Command="{Binding SearchInternetSourcesCommand}"
+                                            Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8"
+                                            AutomationProperties.AutomationId="SearchInternetSources" />
+                                    <TextBlock Text="{Binding SourceSearchStatus}" Style="{StaticResource BlackTextCaptionStyle}"
+                                               VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </WrapPanel>
+                                <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,0,0,8"
+                                             Visibility="{Binding IsSourceSearchBusy, Converter={StaticResource BoolToVisibility}}" />
+                                <ItemsControl ItemsSource="{Binding InternetSources}"
+                                              Visibility="{Binding HasInternetSources, Converter={StaticResource BoolToVisibility}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource BlackCardStyle}" Padding="12" Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Text="{Binding KindLabel}" Style="{StaticResource BlackTextCaptionStyle}"
+                                                                   Foreground="{StaticResource BlackAccentBrush}" Margin="0,0,8,0" />
+                                                        <TextBlock Text="{Binding Provider}" Style="{StaticResource BlackTextCaptionStyle}" />
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextSectionStyle}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                                    <TextBlock Text="{Binding Subtitle}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                    <TextBlock Text="{Binding LicenseLabel}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                                    <Button Content="Tarayıcıda aç" Command="{Binding DataContext.OpenInternetSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding Url}" Style="{StaticResource BlackPrimaryButtonStyle}"
+                                                            HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>

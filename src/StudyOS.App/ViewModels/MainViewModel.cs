@@ -5,6 +5,7 @@ using System.Globalization;
 using StudyOS.App.Data;
 using StudyOS.App.Models;
 using StudyOS.App.Services;
+using StudyOS.App.Services.Integration;
 using StudyOS.App.Services.Learning;
 using StudyOS.App.Views;
 
@@ -167,7 +168,9 @@ public partial class MainViewModel : ObservableObject
         _lessonCatalog = _catalog;
         _yksCatalog = new CourseCatalogViewModel(educationContent);
         _yksCatalog.SetExamFilter("YKS");
-        _lesson = new LessonViewModel(_learning, _aiTutor);
+        _lesson = new LessonViewModel(
+            _learning, _aiTutor,
+            youTubeKeyProvider: () => AiSettingsStore.GetYouTubeApiKeyAsync(entities));
         _globalSearch = new GlobalSearchViewModel(new GlobalSearchService(entities));
         _globalSearch.OpenRequested += OnSearchResultRequested;
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);

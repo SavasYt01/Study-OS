@@ -1,15 +1,26 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Services.Integration;
 
 namespace StudyOS.App.ViewModels;
 
 public sealed partial class LessonViewModel : ObservableObject
 {
-    public LessonViewModel(LearningHubViewModel learning, AiTutorViewModel billy)
+    private readonly LessonSourceService _sources;
+    private readonly Func<Task<string?>>? _youTubeKeyProvider;
+
+    public LessonViewModel(
+        LearningHubViewModel learning,
+        AiTutorViewModel billy,
+        Func<Task<string?>>? youTubeKeyProvider = null,
+        LessonSourceService? sources = null)
     {
         Learning = learning;
         Billy = billy;
+        _youTubeKeyProvider = youTubeKeyProvider;
+        _sources = sources ?? new LessonSourceService();
         Learning.PropertyChanged += OnLearningPropertyChanged;
     }
 
@@ -36,11 +47,13 @@ public sealed partial class LessonViewModel : ObservableObject
             if (Learning.SelectedTopic is { } topic)
             {
                 ContextLabel = $"{Learning.SelectedTrack?.Title} · {topic.Title}";
+                ResetInternetSources(topic.Title);
                 await Billy.SetTopicContextAsync(topic.Key, topic.Title);
             }
             else
             {
                 ContextLabel = "Bir ders seçin";
+                ResetInternetSources("");
                 // Ders seçimi kalktığında Billy'nin konu bağlamı, seçili öğretim
                 // konusu ve açık oturumu da temizlenmeli; aksi halde eski dersin
                 // bağlamıyla sohbet devam eder. Null→null dahil her clear,
@@ -67,4 +80,88 @@ public sealed partial class LessonViewModel : ObservableObject
 
     public event Action<string?>? OpenBillyRequested;
     public event Action<string?>? NavigateRequested;
+
+    // --- İnternet kaynakları (Open Library + Wikipedia + Internet Archive + YouTube) ---
+
+    private readonly ObservableCollection<LessonSourceItem> _internetSources = [];
+
+    public ObservableCollection<LessonSourceItem> InternetSources => _internetSources;
+
+    [ObservableProperty] private string sourceQuery = "";
+    [ObservableProperty] private bool isSourceSearchBusy;
+    [ObservableProperty] private bool hasInternetSources;
+    [ObservableProperty] private string sourceSearchStatus =
+        "Konu başlığını internette ara: video, PDF, kitap ve makale sonuçları burada listelenir.";
+
+    private void ResetInternetSources(string topicTitle)
+    {
+        _internetSources.Clear();
+        OnPropertyChanged(nameof(InternetSources));
+        HasInternetSources = false;
+        SourceQuery = topicTitle;
+        SourceSearchStatus = string.IsNullOrWhiteSpace(topicTitle)
+            ? "Konu başlığını internette ara: video, PDF, kitap ve makale sonuçları burada listelenir."
+            : $"“{topicTitle}” için internette kaynak ara.";
+    }
+
+    [RelayCommand]
+    private async Task SearchInternetSourcesAsync()
+    {
+        if (IsSourceSearchBusy) return;
+        var query = (SourceQuery ?? "").Trim();
+        if (query.Length < 3)
+        {
+            SourceSearchStatus = "Arama için en az üç karakter yaz.";
+            return;
+        }
+
+        IsSourceSearchBusy = true;
+        try
+        {
+            // YouTube anahtarı yoksa diğer üç kaynak yine çalışır (yalıtılmış).
+            string? youTubeKey = null;
+            try
+            {
+                youTubeKey = _youTubeKeyProvider is null ? null : await _youTubeKeyProvider();
+            }
+            catch
+            {
+                // Anahtar okunamazsa anahtarsız devam et; arama çökmez.
+            }
+
+            var outcome = await _sources.SearchAsync(query, youTubeKey);
+            _internetSources.Clear();
+            foreach (var item in outcome.Items)
+            {
+                _internetSources.Add(item);
+            }
+            HasInternetSources = _internetSources.Count > 0;
+            SourceSearchStatus = outcome.StatusMessage;
+        }
+        catch (Exception ex)
+        {
+            // Beklenmeyen hata: sahte sonuç yok, açık hata mesajı var.
+            HasInternetSources = _internetSources.Count > 0;
+            SourceSearchStatus = "Kaynak araması başarısız: " + ex.Message;
+        }
+        finally
+        {
+            IsSourceSearchBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenInternetSource(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        try
+        {
+            System.Diagnostics.Process.Start(
+                new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            SourceSearchStatus = "Bağlantı açılamadı: " + ex.Message;
+        }
+    }
 }
