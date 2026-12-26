@@ -52,8 +52,14 @@
                             <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,7">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" />
-                                    <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,5,0,0" />
-                                    <TextBlock Text="{Binding EstimatedMinutes, StringFormat={}{0} dk}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,3,0,0" />
+                                    <DockPanel Margin="0,5,0,0">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressPercent, StringFormat={}{0} %}" Style="{StaticResource BlackTextCaptionStyle}" />
+                                        <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource BlackTextCaptionStyle}" />
+                                    </DockPanel>
+                                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,5,0,0"
+                                                 Style="{StaticResource BlackProgressBarStyle}"
+                                                 AutomationProperties.Name="Konu ilerlemesi" />
+                                    <TextBlock Text="{Binding EstimatedMinutes, StringFormat={}{0} dk}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -124,6 +130,44 @@
                                 <TextBlock Text="{Binding Learning.CurrentStep.Title}" Style="{StaticResource BlackTextSectionStyle}" />
                                 <TextBlock Text="{Binding Learning.CurrentStep.Description}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,7,0,0" />
                                 <TextBlock Text="{Binding Learning.LearningStateLabel}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackAccentBrush}" Margin="0,10,0,0" />
+                                <ItemsControl ItemsSource="{Binding Learning.SessionSteps}" Margin="0,10,0,0">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Command="{Binding DataContext.Learning.SelectStepCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"
+                                                    Style="{StaticResource BlackGhostButtonStyle}"
+                                                    Padding="8,5" Margin="0,0,6,6"
+                                                    AutomationProperties.Name="{Binding Title}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Border Width="22" Height="22" CornerRadius="11" Margin="0,0,6,0">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{StaticResource BlackHoverBrush}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                                        <Setter Property="Background" Value="{StaticResource BlackSuccessBrush}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                                        <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                        <TextBlock Text="{Binding Number}" FontSize="{StaticResource FontSizeMeta}" FontWeight="Bold"
+                                                                   Foreground="{StaticResource BlackTextPrimaryBrush}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextCaptionStyle}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                                 <WrapPanel Margin="0,12,0,0">
                                     <Button Content="Önceki adım" Command="{Binding Learning.PreviousStepCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
                                     <Button Content="Sonraki adım" Command="{Binding Learning.NextStepCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8" />
@@ -132,9 +176,49 @@
                         </Border>
 
                         <controls:SectionHeader Title="{Binding Learning.CurrentStepContentTitle}" Subtitle="Veritabanındaki gerçek ders içeriği; adımlar arasında içerik değişir." Glyph="&#xE8FD;" Margin="0,0,0,10" />
-                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,10">
-                            <TextBlock Text="{Binding Learning.CurrentStepContent}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" />
-                        </Border>
+                        <ItemsControl ItemsSource="{Binding Learning.CurrentStepBlocks}" Margin="0,0,0,10">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                    <!-- Düz paragraf bloğu -->
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,8"
+                                            Visibility="{Binding IsParagraph, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{Binding Text}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" />
+                                    </Border>
+                                    <!-- Madde listesi bloğu -->
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,8"
+                                            Visibility="{Binding IsList, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,0,0,5">
+                                                        <TextBlock DockPanel.Dock="Left" Text="•" FontWeight="Bold"
+                                                                   Foreground="{StaticResource BlackAccentBrush}" Margin="0,0,8,0" />
+                                                        <TextBlock Text="{Binding}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" />
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                    <!-- Örnek / şema bloğu: aksanlı çerçeve + sabit genişlikli yazı tipi -->
+                                    <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,8" Padding="12,10"
+                                            BorderThickness="3,0,0,0" BorderBrush="{StaticResource BlackAccentBrush}"
+                                            AutomationProperties.Name="Örnekler"
+                                            Visibility="{Binding IsExample, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl ItemsSource="{Binding Lines}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" FontFamily="Consolas" FontSize="{StaticResource FontSizeBody}"
+                                                               Foreground="{StaticResource BlackTextSecondaryBrush}"
+                                                               TextWrapping="Wrap" Margin="0,0,0,4" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
                         <StackPanel>
                             <StackPanel.Visibility>

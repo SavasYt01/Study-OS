@@ -59,6 +59,28 @@ public sealed record TopicListItem(
     public string StatusLabel => LearningProgressPolicy.Label(LearningStage);
     public string StageKey => LearningProgressPolicy.Key(LearningStage);
     public string StageDescription => LearningProgressPolicy.Description(LearningStage);
+
+    /// <summary>
+    /// Konu çalışma ilerlemesi (0–100): kaynak, mini test ve alıştırmalar
+    /// eşit ağırlıklı üç kalem üzerinden hesaplanır. Tüm girdiler gerçek
+    /// ilerleme kayıtlarıdır (uydurma/placeholder değer yoktur).
+    /// </summary>
+    public double ProgressPercent
+    {
+        get
+        {
+            var score = (ResourceOpened ? 1d : 0d)
+                      + (QuizSolved ? 1d : 0d);
+            var parts = 2d;
+            if (TotalExerciseCount > 0)
+            {
+                score += Math.Min(1d, (double)SolvedExerciseCount / TotalExerciseCount);
+                parts += 1d;
+            }
+
+            return Math.Round(100d * score / parts, MidpointRounding.AwayFromZero);
+        }
+    }
 }
 
 public sealed record TopicProgressInfo(
@@ -95,6 +117,102 @@ public sealed record TopicProgressInfo(
     public string NextReviewLabel => DateTime.TryParse(NextReviewAt, out var date)
         ? $"Sonraki tekrar: {date:dd.MM.yyyy HH:mm}"
         : "Planlanmış tekrar yok";
+}
+
+/// <summary>
+/// Ders içeriğinin görüntülenebilir bloğu. Açıklama metni paragraf,
+/// madde listesi (•) ve örnek satırlarına ayrılır; arayüz her bloğu
+/// kendi biçiminde sunar (düz metin, madde listesi, vurgulu örnek alanı).
+/// </summary>
+public sealed record LessonContentBlock(string Kind, IReadOnlyList<string> Lines)
+{
+    public const string Paragraph = "paragraph";
+    public const string List = "list";
+    public const string Example = "example";
+
+    public bool IsParagraph => Kind == Paragraph;
+    public bool IsList => Kind == List;
+    public bool IsExample => Kind == Example;
+
+    /// <summary>Blok satırlarının tek metin birleşimi (erişilebilirlik için).</summary>
+    public string Text => string.Join(Environment.NewLine, Lines);
+
+    /// <summary>
+    /// Çok satırlı ders açıklamasını bloklara ayırır: boş satır blok sonu,
+    /// "• " satırları madde listesi, "Örnek" ile başlayan satırlar örnek
+    /// alanıdır. Boş metin boş liste verir.
+    /// </summary>
+    public static IReadOnlyList<LessonContentBlock> Parse(string? content)
+    {
+        var blocks = new List<LessonContentBlock>();
+        if (string.IsNullOrWhiteSpace(content)) return blocks;
+
+        var paragraph = new List<string>();
+        var list = new List<string>();
+        var example = new List<string>();
+
+        void FlushParagraph()
+        {
+            if (paragraph.Count == 0) return;
+            blocks.Add(new LessonContentBlock(Paragraph, paragraph));
+            paragraph = [];
+        }
+
+        void FlushList()
+        {
+            if (list.Count == 0) return;
+            blocks.Add(new LessonContentBlock(List, list));
+            list = [];
+        }
+
+        void FlushExample()
+        {
+            if (example.Count == 0) return;
+            blocks.Add(new LessonContentBlock(Example, example));
+            example = [];
+        }
+
+        foreach (var raw in content.Replace("\r\n", "\n").Split('\n'))
+        {
+            var line = raw.TrimEnd();
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                FlushParagraph();
+                FlushList();
+                FlushExample();
+                continue;
+            }
+
+            var text = line.TrimStart();
+            if (text.StartsWith("Örnek", StringComparison.Ordinal))
+            {
+                FlushParagraph();
+                FlushList();
+                example.Add(text);
+                continue;
+            }
+
+            if (text.StartsWith("•", StringComparison.Ordinal))
+            {
+                FlushParagraph();
+                FlushExample();
+                var item = text.StartsWith("• ", StringComparison.Ordinal)
+                    ? text[2..]
+                    : text[1..].TrimStart();
+                if (!string.IsNullOrWhiteSpace(item)) list.Add(item);
+                continue;
+            }
+
+            FlushList();
+            FlushExample();
+            paragraph.Add(text);
+        }
+
+        FlushParagraph();
+        FlushList();
+        FlushExample();
+        return blocks;
+    }
 }
 
 /// <summary>Oturum içi adım; veritabanına yazılmaz, ilerleme mevcut kayıtlardan türetilir.</summary>

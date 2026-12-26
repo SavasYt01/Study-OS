@@ -778,6 +778,13 @@ public sealed partial class LearningHubViewModel : ObservableObject
         Environment.NewLine + Environment.NewLine,
         parts.Where(part => !string.IsNullOrWhiteSpace(part)));
 
+    /// <summary>
+    /// Adım içeriğinin bloklara ayrılmış hâli: paragraf, madde listesi ve
+    /// örnek alanları arayüzde ayrı biçimlerde sunulur (LessonView).
+    /// </summary>
+    public IReadOnlyList<LessonContentBlock> CurrentStepBlocks =>
+        LessonContentBlock.Parse(CurrentStepContent);
+
     public bool CanGoNext
     {
         get
@@ -840,6 +847,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
         OnPropertyChanged(nameof(CanGoPrevious));
         OnPropertyChanged(nameof(CurrentStepContentTitle));
         OnPropertyChanged(nameof(CurrentStepContent));
+        OnPropertyChanged(nameof(CurrentStepBlocks));
         ShowReviewPanel = value == "review";
     }
 
@@ -847,6 +855,27 @@ public sealed partial class LearningHubViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CurrentStepContentTitle));
         OnPropertyChanged(nameof(CurrentStepContent));
+        OnPropertyChanged(nameof(CurrentStepBlocks));
+    }
+
+    // Özet alanları canlı güncellenir (quiz yanıtı/alıştırma); "quiz" ve
+    // "result" adımlarının içeriği de bunlarla tazelensin.
+    partial void OnQuizSummaryChanged(string value)
+    {
+        OnPropertyChanged(nameof(CurrentStepContent));
+        OnPropertyChanged(nameof(CurrentStepBlocks));
+    }
+
+    partial void OnPracticeSummaryChanged(string value)
+    {
+        OnPropertyChanged(nameof(CurrentStepContent));
+        OnPropertyChanged(nameof(CurrentStepBlocks));
+    }
+
+    partial void OnLearningStateLabelChanged(string value)
+    {
+        OnPropertyChanged(nameof(CurrentStepContent));
+        OnPropertyChanged(nameof(CurrentStepBlocks));
     }
 
     partial void OnIsBusyChanged(bool value)

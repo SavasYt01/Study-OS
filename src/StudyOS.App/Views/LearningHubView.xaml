@@ -87,7 +87,13 @@
                                             <TextBlock Text=" • " FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" />
                                             <TextBlock Text="{Binding EstimatedMinutes, StringFormat='{}{0} dk'}" FontSize="{StaticResource FontSizeCaption}"
                                                        Foreground="{StaticResource TextMutedBrush}" />
+                                            <TextBlock Text=" • " FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}" />
+                                            <TextBlock Text="{Binding ProgressPercent, StringFormat='{}{0} %'}" FontSize="{StaticResource FontSizeCaption}"
+                                                       Foreground="{StaticResource TextMutedBrush}" />
                                         </StackPanel>
+                                        <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,6,0,0"
+                                                     Style="{StaticResource BlackProgressBarStyle}"
+                                                     AutomationProperties.Name="Konu ilerlemesi" />
                                         <!-- Faz 21 (P21-01): önkoşulu karşılanmamış konu rozeti -->
                                         <TextBlock Text="{Binding PrerequisiteBadge}" FontSize="{StaticResource FontSizeCaption}"
                                                    Foreground="{StaticResource WarningBrush}" TextWrapping="Wrap" Margin="0,3,0,0"
