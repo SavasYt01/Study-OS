@@ -73,7 +73,7 @@ public sealed class FreeCodeCampCurriculumProvider : IEducationSourceProvider
         try
         {
             const string query =
-                "query($name: String!) { superblock(dashedName: $name) { title blocks { dashedName title } } }";
+                "query($name: String!) { superblock(dashedName: $name) { name dashedName blocks blockObjects { name dashedName } } }";
             using var doc = await PostGraphQLAsync(query, new { name = sourceId }, cancellationToken);
             if (!doc.RootElement.TryGetProperty("data", out var data) ||
                 !data.TryGetProperty("superblock", out var superblock) ||
@@ -82,19 +82,25 @@ public sealed class FreeCodeCampCurriculumProvider : IEducationSourceProvider
                 throw new KeyNotFoundException($"'{sourceId}' süper bloğu freeCodeCamp müfredatında bulunamadı.");
             }
 
-            var title = superblock.TryGetProperty("title", out var titleElement)
-                ? titleElement.GetString() ?? sourceId : sourceId;
+            var title = superblock.TryGetProperty("name", out var nameElement)
+                ? nameElement.GetString() ?? sourceId : sourceId;
             var blockCount = 0;
             var firstBlocks = new List<string>();
+            // 2026-12 şeması: blocks artık string dizisi (dashedName'ler);
+            // okunur başlıklar blockObjects üzerinden alınır.
             if (superblock.TryGetProperty("blocks", out var blocks) && blocks.ValueKind == JsonValueKind.Array)
             {
                 blockCount = blocks.GetArrayLength();
-                foreach (var block in blocks.EnumerateArray().Take(5))
+            }
+            if (superblock.TryGetProperty("blockObjects", out var blockObjects) &&
+                blockObjects.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var block in blockObjects.EnumerateArray().Take(5))
                 {
-                    if (block.TryGetProperty("title", out var blockTitle) &&
-                        !string.IsNullOrWhiteSpace(blockTitle.GetString()))
+                    if (block.TryGetProperty("name", out var blockName) &&
+                        !string.IsNullOrWhiteSpace(blockName.GetString()))
                     {
-                        firstBlocks.Add(blockTitle.GetString()!);
+                        firstBlocks.Add(blockName.GetString()!);
                     }
                 }
             }
@@ -144,22 +150,23 @@ public sealed class FreeCodeCampCurriculumProvider : IEducationSourceProvider
 
     private async Task<IReadOnlyList<SuperblockRef>> QuerySuperblocksAsync(CancellationToken cancellationToken)
     {
-        const string query = "query { curriculum { superblocks { dashedName title } } }";
+        // 2026-12 şeması: curriculum { superblocks { dashedName title } } kaldırıldı;
+        // üst düzey superblocks alanı { name, dashedName } nesneleri döndürür.
+        const string query = "query { superblocks { name dashedName } }";
         using var doc = await PostGraphQLAsync(query, variables: null, cancellationToken);
         if (!doc.RootElement.TryGetProperty("data", out var data) ||
-            !data.TryGetProperty("curriculum", out var curriculum) ||
-            !curriculum.TryGetProperty("superblocks", out var blocks) ||
+            !data.TryGetProperty("superblocks", out var blocks) ||
             blocks.ValueKind != JsonValueKind.Array)
         {
             throw new InvalidOperationException(
-                "GraphQL yanıtı şeması beklenenden farklı (curriculum.superblocks listesi yok).");
+                "GraphQL yanıtı şeması beklenenden farklı (superblocks listesi yok).");
         }
 
         var result = new List<SuperblockRef>();
         foreach (var block in blocks.EnumerateArray())
         {
             var dashedName = block.TryGetProperty("dashedName", out var dashed) ? dashed.GetString() : null;
-            var title = block.TryGetProperty("title", out var titleElement) ? titleElement.GetString() : null;
+            var title = block.TryGetProperty("name", out var titleElement) ? titleElement.GetString() : null;
             if (string.IsNullOrWhiteSpace(dashedName) || string.IsNullOrWhiteSpace(title))
             {
                 continue;

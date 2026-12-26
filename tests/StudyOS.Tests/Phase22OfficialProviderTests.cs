@@ -15,15 +15,20 @@ namespace StudyOS.Tests;
 /// <summary>P22-02 — resmî sağlayıcılar: freeCodeCamp GraphQL metadata, Microsoft Learn ve YazBel bağlantıları.</summary>
 public sealed class Phase22OfficialProviderTests
 {
+    // 2026-12 GraphQL şeması: üst düzey superblocks { name dashedName } listesi.
     private const string CurriculumJson =
-        "{\"data\":{\"curriculum\":{\"superblocks\":[" +
-        "{\"dashedName\":\"responsive-web-design\",\"title\":\"Responsive Web Design\"}," +
-        "{\"dashedName\":\"javascript-algorithms\",\"title\":\"JavaScript Algorithms and Data Structures\"}" +
-        "]}}}";
+        "{\"data\":{\"superblocks\":[" +
+        "{\"dashedName\":\"responsive-web-design\",\"name\":\"Responsive Web Design\"}," +
+        "{\"dashedName\":\"javascript-algorithms\",\"name\":\"JavaScript Algorithms and Data Structures\"}" +
+        "]}}";
 
+    // 2026-12 şeması: Superblock.title kaldırıldı (name); blocks string dizisi,
+    // okunur başlıklar blockObjects üzerinden gelir.
     private const string SuperblockJson =
-        "{\"data\":{\"superblock\":{\"title\":\"Responsive Web Design\",\"blocks\":[" +
-        "{\"dashedName\":\"b1\",\"title\":\"HTML Basics\"},{\"dashedName\":\"b2\",\"title\":\"CSS Basics\"}]}}}";
+        "{\"data\":{\"superblock\":{\"name\":\"Responsive Web Design\"," +
+        "\"dashedName\":\"responsive-web-design\",\"blocks\":[\"b1\",\"b2\"]," +
+        "\"blockObjects\":[{\"dashedName\":\"b1\",\"name\":\"HTML Basics\"}," +
+        "{\"dashedName\":\"b2\",\"name\":\"CSS Basics\"}]}}}";
 
     [Fact]
     public async Task FreeCodeCampSearch_MapsSuperblocksToMetadataItems()
