@@ -158,7 +158,7 @@ public class SeedUpdateTests
             ORDER BY m.sort_order;
             """;
         var before = await repository.QueryAsync(sql, ("$key", TopicKey));
-        Assert.Equal(3, before.Count);
+        Assert.Equal(4, before.Count);
         var firstId = before[0].Id;
         var correct = Assert.Single(await repository.QueryAsync(
             "SELECT correct_option FROM questions WHERE id = $id;", ("$id", firstId))).Text("correct_option")!;

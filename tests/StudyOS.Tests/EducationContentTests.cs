@@ -120,8 +120,8 @@ public class EducationContentTests
         Assert.NotNull(detail);
         Assert.Equal("TYT Matematik", (await service.GetTracksAsync())[0].Title);
         Assert.Contains("parantez, üs", detail.Explanation, StringComparison.Ordinal);
-        Assert.Equal(3, detail.Questions.Count);
-        Assert.Equal(2, detail.Exercises.Count);
+        Assert.Equal(4, detail.Questions.Count);
+        Assert.Equal(3, detail.Exercises.Count);
         Assert.Equal(EducationContentCatalog.Topics.Single(topic => topic.Key == "tyt-mat-01").ResourceKeys.Count,
             detail.Resources.Count);
         Assert.Contains(detail.Resources, resource => resource.IsVideo);

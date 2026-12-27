@@ -111,7 +111,7 @@ public class LearningSessionTests
         Assert.Contains(correct, wrongChoice.Feedback, StringComparison.Ordinal);
         Assert.Equal(1, viewModel.QuizAnsweredCount);
         Assert.Equal(0, viewModel.QuizCorrectCount);
-        Assert.Contains("1/3", viewModel.QuizSummary, StringComparison.Ordinal);
+        Assert.Contains("1/4", viewModel.QuizSummary, StringComparison.Ordinal);
     }
 
     [Fact]

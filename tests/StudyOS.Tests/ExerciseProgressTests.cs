@@ -29,7 +29,7 @@ public class ExerciseProgressTests
         var detail = await service.GetTopicAsync("tyt-mat-01");
         Assert.NotNull(detail);
         Assert.All(detail.Exercises, exercise => Assert.False(string.IsNullOrWhiteSpace(exercise.ExerciseKey)));
-        Assert.Equal(2, detail.Progress.TotalExerciseCount);
+        Assert.Equal(3, detail.Progress.TotalExerciseCount);
         Assert.Equal(1, detail.Progress.TotalVideoCount);
     }
 
@@ -48,7 +48,7 @@ public class ExerciseProgressTests
         Assert.True(detail.Exercises[0].IsSolved);
         Assert.False(detail.Exercises[1].IsSolved);
         Assert.Equal(1, detail.Progress.SolvedExerciseCount);
-        Assert.Equal(2, detail.Progress.TotalExerciseCount);
+        Assert.Equal(3, detail.Progress.TotalExerciseCount);
 
         var legacy = await repository.QueryAsync(
             "SELECT status, exercise_solved FROM topic_progress WHERE topic_key = $key;", ("$key", topicKey));
