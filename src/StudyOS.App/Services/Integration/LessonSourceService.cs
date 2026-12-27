@@ -21,7 +21,8 @@ public sealed record LessonSourceItem(
     string Subtitle,
     string Url,
     string Provider,
-    string LicenseLabel)
+    string LicenseLabel,
+    string? SourceId = null)
 {
     public string KindLabel => Kind switch
     {
@@ -31,6 +32,13 @@ public sealed record LessonSourceItem(
         LessonSourceKind.Makale => "Makale",
         _ => "Kaynak",
     };
+
+    /// <summary>
+    /// İndirme yalnızca Internet Archive PDF/video sonuçlarında sunulur;
+    /// diğer sağlayıcılar yalnızca bağlantı (lisans) sağlar.
+    /// </summary>
+    public bool CanDownload => SourceId is not null &&
+        (Kind == LessonSourceKind.Pdf || Kind == LessonSourceKind.Video);
 }
 
 /// <summary>Birleşik arama sonucu: en az bir sağlayıcı başarılıysa Succeeded=true.</summary>
@@ -105,7 +113,8 @@ public sealed class LessonSourceService
                 items.Add(new LessonSourceItem(
                     LessonSourceKind.Video, item.Title,
                     $"{item.Creator} · Internet Archive video",
-                    item.DetailUrl, "Internet Archive", ArchiveLicense));
+                    item.DetailUrl, "Internet Archive", ArchiveLicense,
+                    SourceId: item.Identifier));
             }
             foreach (var item in archive.Items.Where(i => !i.IsVideo).Take(3))
             {
@@ -113,7 +122,8 @@ public sealed class LessonSourceService
                 items.Add(new LessonSourceItem(
                     LessonSourceKind.Pdf, item.Title,
                     $"{item.Creator}{year} · PDF/metin",
-                    item.DetailUrl, "Internet Archive", ArchiveLicense));
+                    item.DetailUrl, "Internet Archive", ArchiveLicense,
+                    SourceId: item.Identifier));
             }
         }
         else

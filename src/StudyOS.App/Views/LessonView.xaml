@@ -422,6 +422,10 @@
                                 </WrapPanel>
                                 <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,0,0,8"
                                              Visibility="{Binding IsSourceSearchBusy, Converter={StaticResource BoolToVisibility}}" />
+                                <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,0,0,8"
+                                             Visibility="{Binding IsDownloadBusy, Converter={StaticResource BoolToVisibility}}" />
+                                <TextBlock Text="{Binding DownloadStatus}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           Visibility="{Binding DownloadStatus, Converter={StaticResource StringToVisibility}}" />
                                 <ItemsControl ItemsSource="{Binding InternetSources}"
                                               Visibility="{Binding HasInternetSources, Converter={StaticResource BoolToVisibility}}">
                                     <ItemsControl.ItemTemplate>
@@ -436,9 +440,14 @@
                                                     <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextSectionStyle}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                                     <TextBlock Text="{Binding Subtitle}" Style="{StaticResource BlackTextBodyStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                                     <TextBlock Text="{Binding LicenseLabel}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                                                    <Button Content="Tarayıcıda aç" Command="{Binding DataContext.OpenInternetSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding Url}" Style="{StaticResource BlackPrimaryButtonStyle}"
-                                                            HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                                    <WrapPanel Margin="0,8,0,0">
+                                                        <Button Content="Tarayıcıda aç" Command="{Binding DataContext.OpenInternetSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding Url}" Style="{StaticResource BlackPrimaryButtonStyle}"
+                                                                Margin="0,0,8,0" />
+                                                        <Button Content="İndir" Command="{Binding DataContext.DownloadInternetSourceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                                                Visibility="{Binding CanDownload, Converter={StaticResource BoolToVisibility}}" />
+                                                    </WrapPanel>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>

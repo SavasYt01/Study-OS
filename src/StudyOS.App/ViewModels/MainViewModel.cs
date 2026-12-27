@@ -170,7 +170,8 @@ public partial class MainViewModel : ObservableObject
         _yksCatalog.SetExamFilter("YKS");
         _lesson = new LessonViewModel(
             _learning, _aiTutor,
-            youTubeKeyProvider: () => AiSettingsStore.GetYouTubeApiKeyAsync(entities));
+            youTubeKeyProvider: () => AiSettingsStore.GetYouTubeApiKeyAsync(entities),
+            downloads: new LibraryDownloadService(entities));
         _globalSearch = new GlobalSearchViewModel(new GlobalSearchService(entities));
         _globalSearch.OpenRequested += OnSearchResultRequested;
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);

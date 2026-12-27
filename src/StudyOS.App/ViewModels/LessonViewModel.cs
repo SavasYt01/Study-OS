@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Services;
 using StudyOS.App.Services.Integration;
 
 namespace StudyOS.App.ViewModels;
@@ -10,17 +11,20 @@ public sealed partial class LessonViewModel : ObservableObject
 {
     private readonly LessonSourceService _sources;
     private readonly Func<Task<string?>>? _youTubeKeyProvider;
+    private readonly LibraryDownloadService? _downloads;
 
     public LessonViewModel(
         LearningHubViewModel learning,
         AiTutorViewModel billy,
         Func<Task<string?>>? youTubeKeyProvider = null,
-        LessonSourceService? sources = null)
+        LessonSourceService? sources = null,
+        LibraryDownloadService? downloads = null)
     {
         Learning = learning;
         Billy = billy;
         _youTubeKeyProvider = youTubeKeyProvider;
         _sources = sources ?? new LessonSourceService();
+        _downloads = downloads;
         Learning.PropertyChanged += OnLearningPropertyChanged;
     }
 
@@ -163,5 +167,55 @@ public sealed partial class LessonViewModel : ObservableObject
         {
             SourceSearchStatus = "Bağlantı açılamadı: " + ex.Message;
         }
+    }
+
+    // --- Yerel kütüphaneye indirme (Internet Archive PDF/video) ---
+
+    [ObservableProperty] private bool isDownloadBusy;
+    [ObservableProperty] private string downloadStatus = "";
+
+    [RelayCommand]
+    private async Task DownloadInternetSourceAsync(LessonSourceItem? item)
+    {
+        if (item is null || IsDownloadBusy) return;
+        if (!item.CanDownload)
+        {
+            DownloadStatus = "Bu kaynak yalnızca bağlantı olarak sunulur; indirme yok.";
+            return;
+        }
+        if (_downloads is null)
+        {
+            DownloadStatus = "İndirme bu oturumda kullanılamıyor.";
+            return;
+        }
+
+        IsDownloadBusy = true;
+        DownloadStatus = $"“{item.Title}” indiriliyor…";
+        try
+        {
+            // Akış kopyalama UI thread'ini dondurmasın; raporlar sıralı gelsin
+            // diye Progress<T> yerine senkron bildirim kullanılır.
+            var progress = new InlineProgress(percent =>
+                DownloadStatus = $"“{item.Title}” indiriliyor… %{percent:0}");
+            var outcome = await Task.Run(() => _downloads.DownloadArchiveItemAsync(
+                item.SourceId!, item.Title,
+                item.Kind == LessonSourceKind.Video,
+                progress));
+            DownloadStatus = outcome.Message;
+        }
+        catch (Exception ex)
+        {
+            DownloadStatus = "İndirme başarısız: " + ex.Message;
+        }
+        finally
+        {
+            IsDownloadBusy = false;
+        }
+    }
+
+    /// <summary>Çağrılan thread'de doğrudan bildiren IProgress (sıralılık için).</summary>
+    private sealed class InlineProgress(Action<double> handler) : IProgress<double>
+    {
+        public void Report(double value) => handler(value);
     }
 }
