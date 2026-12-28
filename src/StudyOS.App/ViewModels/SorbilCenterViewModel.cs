@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StudyOS.App.Models;
 using StudyOS.App.Services;
 using StudyOS.App.Services.Integration;
 using StudyOS.App.Services.Integration.Sorbil;
@@ -49,7 +50,15 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
 
         ActivityTypes = ExternalLearningDefaults.ActivityTypes;
         MappingTypes = ExternalLearningDefaults.MappingTypes;
-        RouteModeOptions = ["StudyOSPrimary", "SorbilPrimary", "Hybrid", "Disabled"];
+        ActivityTypeOptions = ActivityTypes
+            .Select(value => new LookupItem(value, ExternalLearningDefaults.GetActivityTypeLabel(value)))
+            .ToArray();
+        MappingTypeOptions = MappingTypes
+            .Select(value => new LookupItem(value, ExternalLearningDefaults.GetMappingTypeLabel(value)))
+            .ToArray();
+        RouteModeOptions = ExternalLearningService.RouteModes
+            .Select(mode => new LookupItem(mode, ExternalLearningService.GetRouteModeLabel(mode)))
+            .ToArray();
         NewCourseCategory = Categories[0];
         NewEventType = ActivityTypes[1];
         NewEventDate = DateTime.Today;
@@ -67,7 +76,9 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     public IReadOnlyList<string> Categories { get; }
     public IReadOnlyList<string> ActivityTypes { get; }
     public IReadOnlyList<string> MappingTypes { get; }
-    public IReadOnlyList<string> RouteModeOptions { get; }
+    public IReadOnlyList<LookupItem> ActivityTypeOptions { get; }
+    public IReadOnlyList<LookupItem> MappingTypeOptions { get; }
+    public IReadOnlyList<LookupItem> RouteModeOptions { get; }
 
     public ObservableCollection<ExternalCourseItem> Courses { get; } = [];
     public ObservableCollection<ExternalLearningEventItem> Events { get; } = [];

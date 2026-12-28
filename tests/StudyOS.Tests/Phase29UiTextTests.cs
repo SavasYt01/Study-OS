@@ -83,6 +83,25 @@ public sealed class Phase29UiTextTests
     // ---- Sorbil Merkezi: sorbil.org Eğitimler düzeni ----
 
     [Fact]
+    public void SorbilCenterView_UsesReadableLabelsWithoutChangingStoredKeys()
+    {
+        Assert.Equal("Ders başladı", ExternalLearningDefaults.GetActivityTypeLabel("lesson_started"));
+        Assert.Equal("Destekleyici eşleştirme", ExternalLearningDefaults.GetMappingTypeLabel("supplementary"));
+        Assert.Equal("Sorbil öncelikli", ExternalLearningService.GetRouteModeLabel(ExternalLearningService.SorbilPrimary));
+
+        var mapping = new ExternalCourseMappingItem(1, 2, "track", "topic", "skill", "supplementary", true);
+        Assert.Equal("supplementary", mapping.MappingType);
+        Assert.Equal("Destekleyici eşleştirme", mapping.MappingTypeLabel);
+
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "SorbilCenterView.xaml"));
+        Assert.Contains("Binding ActivityTypeOptions", xaml);
+        Assert.Contains("Binding MappingTypeOptions", xaml);
+        Assert.Contains("Binding ActivityTypeLabel", xaml);
+        Assert.Contains("Binding MappingTypeLabel", xaml);
+        Assert.Contains("SelectedValuePath=\"Value\"", xaml);
+    }
+
+    [Fact]
     public void SorbilCenterView_UsesSummaryKpisAndCategoryChips()
     {
         var xaml = File.ReadAllText(TestPaths.AppFile("Views", "SorbilCenterView.xaml"));

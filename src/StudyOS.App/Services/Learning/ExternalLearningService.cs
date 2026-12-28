@@ -432,6 +432,16 @@ public sealed class ExternalLearningService(EntityRepository repository)
     /// <summary>Rota tamamen duraklatılmış mı? (Disabled yalnız)</summary>
     public static bool IsRoutePaused(string mode) => mode == Disabled;
 
+    /// <summary>Kullanıcıya gösterilecek kısa rota modu etiketi.</summary>
+    public static string GetRouteModeLabel(string mode) => mode switch
+    {
+        StudyOSPrimary => "StudyOS öncelikli",
+        SorbilPrimary => "Sorbil öncelikli",
+        Hybrid => "Karma",
+        Disabled => "Devre dışı",
+        _ => mode
+    };
+
     /// <summary>Kullanıcıya gösterilecek mod davranışı açıklaması.</summary>
     public static string GetRouteModeBehaviorLabel(string mode) => mode switch
     {

@@ -26,7 +26,10 @@ public sealed record ExternalLearningEventItem(
     string? TopicMappingKey,
     string? UserNote,
     string DataOrigin,
-    string CourseTitle = "");
+    string CourseTitle = "")
+{
+    public string ActivityTypeLabel => ExternalLearningDefaults.GetActivityTypeLabel(ActivityType);
+}
 
 /// <summary>Harici kurs ile Study OS müfredatı arasındaki kullanıcı onaylı eşleştirme.</summary>
 public sealed record ExternalCourseMappingItem(
@@ -36,7 +39,10 @@ public sealed record ExternalCourseMappingItem(
     string InternalTopicKey,
     string SkillKey,
     string MappingType,
-    bool IsConfirmedByUser);
+    bool IsConfirmedByUser)
+{
+    public string MappingTypeLabel => ExternalLearningDefaults.GetMappingTypeLabel(MappingType);
+}
 
 /// <summary>Harici öğrenme özeti; yerel ustalık/mastery değerlerini içermez.</summary>
 public sealed record ExternalProgressSummary(
@@ -83,6 +89,25 @@ public static class ExternalLearningDefaults
 
     public static readonly IReadOnlyList<string> DataOrigins =
         ["manual", "official_api", "official_export"];
+
+    public static string GetActivityTypeLabel(string? value) => value switch
+    {
+        "course_started" => "Kurs başladı",
+        "lesson_started" => "Ders başladı",
+        "lesson_completed" => "Ders tamamlandı",
+        "course_completed" => "Kurs tamamlandı",
+        "practice_completed" => "Alıştırma tamamlandı",
+        "certificate_received" => "Sertifika alındı",
+        _ => value ?? string.Empty
+    };
+
+    public static string GetMappingTypeLabel(string? value) => value switch
+    {
+        "primary" => "Birincil eşleştirme",
+        "supplementary" => "Destekleyici eşleştirme",
+        "reference" => "Başvuru eşleştirme",
+        _ => value ?? string.Empty
+    };
 
     public static bool IsActivityType(string? value) =>
         !string.IsNullOrWhiteSpace(value) && ActivityTypes.Contains(value, StringComparer.Ordinal);

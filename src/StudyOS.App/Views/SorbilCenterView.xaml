@@ -280,8 +280,9 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="0,0,10,10">
                             <TextBlock Text="ETKİNLİK TÜRÜ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding ActivityTypes}"
-                                      SelectedItem="{Binding NewEventType}"
+                            <ComboBox ItemsSource="{Binding ActivityTypeOptions}"
+                                      SelectedValuePath="Value" SelectedValue="{Binding NewEventType}"
+                                      DisplayMemberPath="Label"
                                       Style="{StaticResource BlackComboBoxStyle}"
                                       AutomationProperties.Name="Etkinlik türü" />
                         </StackPanel>
@@ -322,7 +323,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding ActivityType}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding ActivityTypeLabel}" FontWeight="SemiBold" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding CourseTitle}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                             <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeMeta}">
                                                 <Run Text="{Binding ActivityDateUtc, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
@@ -368,8 +369,9 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Margin="0,0,0,10">
                             <TextBlock Text="EŞLEŞTİRME TÜRÜ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding MappingTypes}"
-                                      SelectedItem="{Binding MappingType}"
+                            <ComboBox ItemsSource="{Binding MappingTypeOptions}"
+                                      SelectedValuePath="Value" SelectedValue="{Binding MappingType}"
+                                      DisplayMemberPath="Label"
                                       Style="{StaticResource BlackComboBoxStyle}"
                                       AutomationProperties.Name="Eşleştirme türü" />
                         </StackPanel>
@@ -387,7 +389,7 @@
                                     <WrapPanel>
                                         <TextBlock Text="{Binding InternalTopicKey}" Margin="0,0,8,0" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <TextBlock Text="{Binding SkillKey}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{Binding MappingType}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding MappingTypeLabel}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                         <CheckBox Content="Onaylı" IsChecked="{Binding IsConfirmedByUser}"
                                                   Command="{Binding DataContext.ToggleMappingConfirmedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   CommandParameter="{Binding}" Margin="0,0,8,0" />
@@ -415,7 +417,8 @@
                                                        VerticalAlignment="Center" Margin="0,0,8,8" />
                                             <ComboBox Width="170" Margin="0,0,8,8" VerticalAlignment="Center"
                                                       ItemsSource="{Binding DataContext.RouteModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                      SelectedItem="{Binding Mode}" />
+                                                      SelectedValuePath="Value" SelectedValue="{Binding Mode}"
+                                                      DisplayMemberPath="Label" />
                                             <Button Content="Uygula" Command="{Binding DataContext.SetRouteModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" Margin="0,0,0,8" />
                                         </WrapPanel>
