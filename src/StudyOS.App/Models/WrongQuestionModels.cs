@@ -92,7 +92,11 @@ public sealed record WrongQuestionTopicGroup(
         : $"{SubjectName} · {Count} soru";
 }
 
-public sealed record WrongQuestionLookupOption(long? Value, string Display);
+public sealed record WrongQuestionLookupOption(long? Value, string Display)
+{
+    /// <summary>ComboBox seçim kutusu ham record metni yerine okunur etiket gösterir.</summary>
+    public override string ToString() => Display;
+}
 
 /// <summary>Hata türü dağılımı: açık yanlışların nedenine göre adet.</summary>
 public sealed record WrongReasonSummaryRow(string Reason, int Count)

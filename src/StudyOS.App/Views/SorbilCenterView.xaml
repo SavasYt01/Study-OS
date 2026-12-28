@@ -13,91 +13,139 @@
             <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
                 <TextBlock Text="&#xE821;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}"
                            Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" />
-                <TextBlock Text="Sorbil Merkezi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
+                <TextBlock Text="Sorbil Merkezi — üyelik ve kurs yönetimi" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" />
             </StackPanel>
             <TextBlock Text="{Binding SyncNote}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
 
-            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <!-- Boş mesajlar satır yüksekliği bırakmasın (iç içe/boşluk şikayeti). -->
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Visibility="{Binding ErrorMessage, Converter={StaticResource StringToVisibility}}" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,8"
+                       Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibility}}" />
 
-            <!-- Üyelik (manuel metadata) -->
-            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
-                <StackPanel>
-                    <TextBlock Text="Üyelik (manuel kayıt)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="180" Margin="0,0,8,8"
-                                 Text="{Binding Package, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Paket" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="120" Margin="0,0,8,8"
-                                 Text="{Binding PackageType, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Paket türü" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="130" Margin="0,0,8,8"
-                                 Text="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Üyelik başlangıcı (YYYY-AA-GG)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="130" Margin="0,0,8,8"
-                                 Text="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Üyelik bitişi (YYYY-AA-GG)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="130" Margin="0,0,8,8"
-                                 Text="{Binding NextRenewalDate, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Sonraki yenileme (YYYY-AA-GG)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="120" Margin="0,0,8,8"
-                                 Text="{Binding MembershipStatus, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Üyelik durumu" />
-                    </WrapPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Content="Üyeliği kaydet" Command="{Binding SaveMembershipCommand}" Margin="0,0,8,0" />
-                        <TextBlock Text="{Binding MembershipNote}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <!-- Özet istatistikler (sorbil.org üst özet düzeni: büyük sayı + küçük etiket) -->
+            <WrapPanel Margin="0,0,0,4">
+                <Border Style="{StaticResource CardStyle}" Padding="18,14" Margin="0,0,10,10" MinWidth="150">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ExternalMinutesValue}" FontSize="{StaticResource FontSizeMetric}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Harici süre (Sorbil)" FontSize="{StaticResource FontSizeMeta}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
                     </StackPanel>
-                </StackPanel>
-            </Border>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Padding="18,14" Margin="0,0,10,10" MinWidth="150">
+                    <StackPanel>
+                        <TextBlock Text="{Binding InternalMinutesValue}" FontSize="{StaticResource FontSizeMetric}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Study OS süresi" FontSize="{StaticResource FontSizeMeta}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Padding="18,14" Margin="0,0,10,10" MinWidth="150">
+                    <StackPanel>
+                        <TextBlock Text="{Binding CombinedMinutesValue}" FontSize="{StaticResource FontSizeMetric}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Toplam (harici + yerel ayrı kayıt)" FontSize="{StaticResource FontSizeMeta}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Padding="18,14" Margin="0,0,10,10" MinWidth="150">
+                    <StackPanel>
+                        <TextBlock Text="{Binding ActiveCoursesValue}" FontSize="{StaticResource FontSizeMetric}"
+                                   FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="Aktif kurs" FontSize="{StaticResource FontSizeMeta}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
 
-            <!-- Birleşik özet: harici ve yerel süre ayrı -->
-            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
-                <WrapPanel>
-                    <TextBlock Text="{Binding ExternalMinutesLabel}" Margin="0,0,16,4" />
-                    <TextBlock Text="{Binding InternalMinutesLabel}" Margin="0,0,16,4" />
-                    <TextBlock Text="{Binding CombinedLabel}" Margin="0,0,16,4" />
-                    <TextBlock Text="{Binding ActiveCoursesLabel}" Margin="0,0,16,4" />
-                </WrapPanel>
-            </Border>
+            <!-- Kategori çipleri (sorbil.org Eğitimler filtresi) -->
+            <TextBlock Text="KATEGORİLER" Style="{StaticResource OverlineTextStyle}" Margin="0,4,0,6" />
+            <ItemsControl ItemsSource="{Binding CategoryChips}" Margin="0,0,0,6">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding SetCategoryFilterCommand}"
+                                CommandParameter="{Binding Key}"
+                                Margin="0,0,8,8" Padding="14,7" Cursor="Hand"
+                                AutomationProperties.Name="{Binding Key}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                            <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource TextOnAccentBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                            <TextBlock Text="{Binding Key}" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
-            <!-- Yeni kurs -->
-            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
+            <!-- Kurslar: sorbil.org kart düzeni (görsel yerine kategori rozeti + başlık + meta + aksiyon) -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,4,0,12">
                 <StackPanel>
-                    <TextBlock Text="Kurs ekle (yalnızca metadata + resmî bağlantı)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="220" Margin="0,0,8,8"
-                                 Text="{Binding NewCourseTitle, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Kurs adı" />
-                        <ComboBox Width="160" Margin="0,0,8,8" ItemsSource="{Binding Categories}"
-                                  SelectedItem="{Binding NewCourseCategory}" AutomationProperties.Name="Kategori" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="120" Margin="0,0,8,8"
-                                 Text="{Binding NewCourseLevel, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Seviye (opsiyonel)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="260" Margin="0,0,8,8"
-                                 Text="{Binding NewCourseUrl, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Sorbil kurs bağlantısı" />
-                        <Button Content="Kurs ekle" Command="{Binding AddCourseCommand}" VerticalAlignment="Center" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-
-            <!-- Kurslar -->
-            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
-                <StackPanel>
-                    <TextBlock Text="Kurslarım" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
-                    <TextBlock Text="Henüz kurs eklenmedi. Sahte kurs gösterilmez." Foreground="{StaticResource TextSecondaryBrush}">
+                    <TextBlock Text="Eğitimlerim" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="Sorbil'de kayıtlı kurslarınız; yalnızca metadata ve resmî bağlantı saklanır."
+                               FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <TextBlock Text="Henüz kurs eklenmedi. Sahte kurs gösterilmez."
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8">
                         <TextBlock.Visibility>
                             <Binding Path="HasCourses" Converter="{StaticResource InverseBoolToVisibility}" />
                         </TextBlock.Visibility>
                     </TextBlock>
-                    <ItemsControl ItemsSource="{Binding Courses}">
+                    <ItemsControl ItemsSource="{Binding FilteredCourses}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}" Padding="12,10" Margin="0,0,0,6">
+                                <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}"
+                                        Padding="14,12" Margin="0,0,10,10" Width="300">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                                        <TextBlock Text="{Binding Category}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{Binding Url}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <Button Content="Sorbil'de Aç" Command="{Binding DataContext.OpenCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" Margin="0,0,8,0" />
-                                            <Button Content="Plana ekle" Command="{Binding DataContext.AddToPlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" Margin="0,0,8,0" />
-                                            <Button Content="Seç / Etkinlik gir" Command="{Binding DataContext.SelectCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </StackPanel>
+                                        <WrapPanel Margin="0,0,0,6">
+                                            <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                                <TextBlock Text="{Binding Category}" />
+                                            </Border>
+                                            <Border Background="{StaticResource SurfaceRaisedBrush}" CornerRadius="{StaticResource RadiusPill}"
+                                                    Padding="10,4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Level}" FontSize="{StaticResource FontSizeCaption}"
+                                                           FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            </Border>
+                                        </WrapPanel>
+                                        <TextBlock Text="{Binding Title}" Style="{StaticResource CardTitleStyle}"
+                                                   TextWrapping="Wrap" Margin="0,0,0,6" />
+                                        <TextBlock FontSize="{StaticResource FontSizeMeta}" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextWrapping="Wrap" Margin="0,0,0,4">
+                                            <Run Text="{Binding TotalMinutes, Mode=OneWay}" /><Run Text=" dk" />
+                                            <Run Text="· Son çalışma: " />
+                                            <Run Text="{Binding LastStudiedAt, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding Url}" FontSize="{StaticResource FontSizeCaption}"
+                                                   Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis"
+                                                   MaxWidth="272" Margin="0,0,0,10" />
+                                        <WrapPanel>
+                                            <Button Content="Sorbil'de Aç" Style="{StaticResource BlackPrimaryButtonStyle}"
+                                                    Command="{Binding DataContext.OpenCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Margin="0,0,8,8" />
+                                            <Button Content="Plana ekle" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                                    Command="{Binding DataContext.AddToPlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Margin="0,0,8,8" />
+                                            <Button Content="Seç / Etkinlik gir" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                                    Command="{Binding DataContext.SelectCourseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}" Margin="0,0,0,8" />
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -106,26 +154,157 @@
                 </StackPanel>
             </Border>
 
-            <!-- Hızlı etkinlik kaydı -->
+            <!-- Üyelik (etiketli alanlar) -->
             <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Çalışma kaydı (manuel)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
-                    <TextBlock Text="{Binding SelectedCourse.Title, StringFormat='Seçili kurs: {0}'}" Margin="0,0,0,8">
+                    <TextBlock Text="Üyelik (manuel kayıt)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding MembershipNote}" FontSize="{StaticResource FontSizeCaption}"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,10">
+                            <TextBlock Text="PAKET" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding Package, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Paket" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,10,10">
+                            <TextBlock Text="PAKET TÜRÜ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding PackageType, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Paket türü" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                            <TextBlock Text="ÜYELİK DURUMU" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding MembershipStatus, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Örn. aktif / dolu — boş bırakılabilir"
+                                     AutomationProperties.Name="Üyelik durumu" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="BAŞLANGIÇ (YYYY-AA-GG)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding StartDate, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Üyelik başlangıcı (YYYY-AA-GG)" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="BİTİŞ (YYYY-AA-GG)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding EndDate, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Üyelik bitişi (YYYY-AA-GG)" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2">
+                            <TextBlock Text="SONRAKİ YENİLEME (YYYY-AA-GG)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NextRenewalDate, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Sonraki yenileme (YYYY-AA-GG)" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Üyeliği kaydet" Command="{Binding SaveMembershipCommand}"
+                            Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <!-- Yeni kurs (etiketli alanlar) -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Kurs ekle (yalnızca metadata + resmî bağlantı)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,10,10">
+                            <TextBlock Text="KURS ADI" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NewCourseTitle, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Kurs adı" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,10,10">
+                            <TextBlock Text="KATEGORİ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding Categories}"
+                                      SelectedItem="{Binding NewCourseCategory}"
+                                      Style="{StaticResource BlackComboBoxStyle}"
+                                      AutomationProperties.Name="Kategori" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                            <TextBlock Text="SEVİYE (OPSİYONEL)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NewCourseLevel, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Seviye (opsiyonel)" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,10,0">
+                            <TextBlock Text="SORBİL KURS BAĞLANTISI" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NewCourseUrl, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Yalnızca sorbil.org bağlantısı"
+                                     AutomationProperties.Name="Sorbil kurs bağlantısı" />
+                        </StackPanel>
+                        <Button Grid.Row="1" Grid.Column="2" Content="Kurs ekle" Command="{Binding AddCourseCommand}"
+                                Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Left"
+                                VerticalAlignment="Bottom" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Hızlı etkinlik kaydı (etiketli alanlar) -->
+            <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Çalışma kaydı (manuel)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding SelectedCourse.Title, StringFormat='Seçili kurs: {0}'}"
+                               FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource AccentBrush}"
+                               TextWrapping="Wrap" Margin="0,0,0,10">
                         <TextBlock.Visibility>
                             <Binding Path="HasSelectedCourse" Converter="{StaticResource BoolToVisibility}" />
                         </TextBlock.Visibility>
                     </TextBlock>
-                    <WrapPanel>
-                        <ComboBox Width="180" Margin="0,0,8,8" ItemsSource="{Binding ActivityTypes}"
-                                  SelectedItem="{Binding NewEventType}" AutomationProperties.Name="Etkinlik türü" />
-                        <DatePicker Width="150" Margin="0,0,8,8" SelectedDate="{Binding NewEventDate}"
-                                    AutomationProperties.Name="Çalışma tarihi (geçmiş tarih girilebilir)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="90" Margin="0,0,8,8"
-                                 Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Süre (dk)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="260" Margin="0,0,8,8"
-                                 Text="{Binding NewEventNote, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Not" />
-                        <Button Content="Kaydet" Command="{Binding AddEventCommand}" VerticalAlignment="Center" />
-                    </WrapPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="2*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,10">
+                            <TextBlock Text="ETKİNLİK TÜRÜ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding ActivityTypes}"
+                                      SelectedItem="{Binding NewEventType}"
+                                      Style="{StaticResource BlackComboBoxStyle}"
+                                      AutomationProperties.Name="Etkinlik türü" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,10">
+                            <TextBlock Text="ÇALIŞMA TARİHİ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <DatePicker SelectedDate="{Binding NewEventDate}"
+                                        AutomationProperties.Name="Çalışma tarihi (geçmiş tarih girilebilir)" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,10,10">
+                            <TextBlock Text="SÜRE (DK)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Süre (dk)" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="0,0,0,10">
+                            <TextBlock Text="NOT" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding NewEventNote, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Not" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Kaydet" Command="{Binding AddEventCommand}"
+                            Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Left" />
                 </StackPanel>
             </Border>
 
@@ -139,17 +318,20 @@
                                 <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}" Padding="10,8" Margin="0,0,0,4">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" MinWidth="0" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="{Binding ActivityType}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{Binding CourseTitle}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                            <TextBlock Text="{Binding ActivityDateUtc, StringFormat={}{0:yyyy-MM-dd HH:mm}}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                            <TextBlock Text="{Binding DurationMinutes, StringFormat={}{0} dk}" />
+                                            <TextBlock Text="{Binding ActivityType}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding CourseTitle}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="{StaticResource FontSizeMeta}">
+                                                <Run Text="{Binding ActivityDateUtc, Mode=OneWay, StringFormat={}{0:yyyy-MM-dd HH:mm}}" />
+                                                <Run Text=" · " />
+                                                <Run Text="{Binding DurationMinutes, Mode=OneWay}" /><Run Text=" dk" />
+                                            </TextBlock>
                                             <TextBlock Text="{Binding UserNote}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                         </StackPanel>
-                                        <Button Grid.Column="1" Content="Sil" VerticalAlignment="Top"
+                                        <Button Grid.Column="1" Content="Sil" VerticalAlignment="Top" Margin="8,0,0,0"
                                                 Command="{Binding DataContext.DeleteEventCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
                                     </Grid>
@@ -163,32 +345,55 @@
             <!-- Müfredat eşleştirme (kullanıcı onaylı) -->
             <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Müfredat eşleştirme (harici ilerleme ≠ yerel ustalık)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
-                    <WrapPanel>
-                        <ComboBox Width="320" Margin="0,0,8,8" ItemsSource="{Binding MappingTopics}"
-                                  SelectedItem="{Binding SelectedMappingTopic}" DisplayMemberPath="Display"
-                                  AutomationProperties.Name="İç konu (müfredattan seç)" />
-                        <TextBox Style="{StaticResource FieldTextBoxStyle}" Width="160" Margin="0,0,8,8"
-                                 Text="{Binding MappingSkillKey, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Beceri anahtarı" />
-                        <ComboBox Width="150" Margin="0,0,8,8" ItemsSource="{Binding MappingTypes}"
-                                  SelectedItem="{Binding MappingType}" AutomationProperties.Name="Eşleştirme türü" />
-                        <CheckBox Content="Kullanıcı onaylı" IsChecked="{Binding MappingConfirmed}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <Button Content="Eşleştirme ekle" Command="{Binding AddMappingCommand}" VerticalAlignment="Center" />
+                    <TextBlock Text="Müfredat eşleştirme (harici ilerleme ≠ yerel ustalık)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,10" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,10">
+                            <TextBlock Text="İÇ KONU (MÜFREDATTAN)" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding MappingTopics}"
+                                      SelectedItem="{Binding SelectedMappingTopic}"
+                                      DisplayMemberPath="Display"
+                                      Style="{StaticResource BlackComboBoxStyle}"
+                                      AutomationProperties.Name="İç konu (müfredattan seç)" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,10">
+                            <TextBlock Text="BECERİ ANAHTARI" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                     Text="{Binding MappingSkillKey, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.Name="Beceri anahtarı" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="0,0,0,10">
+                            <TextBlock Text="EŞLEŞTİRME TÜRÜ" Style="{StaticResource FieldLabelStyle}" Margin="0,0,0,4" />
+                            <ComboBox ItemsSource="{Binding MappingTypes}"
+                                      SelectedItem="{Binding MappingType}"
+                                      Style="{StaticResource BlackComboBoxStyle}"
+                                      AutomationProperties.Name="Eşleştirme türü" />
+                        </StackPanel>
+                    </Grid>
+                    <WrapPanel Margin="0,0,0,10">
+                        <CheckBox Content="Kullanıcı onaylı" IsChecked="{Binding MappingConfirmed}"
+                                  VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Button Content="Eşleştirme ekle" Command="{Binding AddMappingCommand}"
+                                Style="{StaticResource BlackPrimaryButtonStyle}" />
                     </WrapPanel>
                     <ItemsControl ItemsSource="{Binding Mappings}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}" Padding="10,8" Margin="0,0,0,4">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding InternalTopicKey}" Margin="0,0,8,0" />
-                                        <TextBlock Text="{Binding SkillKey}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{Binding MappingType}" Margin="0,0,8,0" />
+                                    <WrapPanel>
+                                        <TextBlock Text="{Binding InternalTopicKey}" Margin="0,0,8,0" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding SkillKey}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding MappingType}" Margin="0,0,8,0" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
                                         <CheckBox Content="Onaylı" IsChecked="{Binding IsConfirmedByUser}"
                                                   Command="{Binding DataContext.ToggleMappingConfirmedCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   CommandParameter="{Binding}" Margin="0,0,8,0" />
                                         <Button Content="Kaldır" Command="{Binding DataContext.RemoveMappingCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 CommandParameter="{Binding}" />
-                                    </StackPanel>
+                                    </WrapPanel>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -205,13 +410,15 @@
                             <DataTemplate>
                                 <Border Background="{StaticResource SurfaceBrush}" CornerRadius="{StaticResource RadiusSmall}" Padding="10,8" Margin="0,0,0,4">
                                     <StackPanel>
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Title}" Width="220" VerticalAlignment="Center" />
-                                            <ComboBox Width="160" Margin="0,0,8,0" ItemsSource="{Binding DataContext.RouteModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        <WrapPanel>
+                                            <TextBlock Text="{Binding Title}" MaxWidth="280" TextWrapping="Wrap"
+                                                       VerticalAlignment="Center" Margin="0,0,8,8" />
+                                            <ComboBox Width="170" Margin="0,0,8,8" VerticalAlignment="Center"
+                                                      ItemsSource="{Binding DataContext.RouteModeOptions, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                       SelectedItem="{Binding Mode}" />
                                             <Button Content="Uygula" Command="{Binding DataContext.SetRouteModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" />
-                                        </StackPanel>
+                                                    CommandParameter="{Binding}" Margin="0,0,0,8" />
+                                        </WrapPanel>
                                         <TextBlock Text="{Binding EnforcementLabel}" FontSize="{StaticResource FontSizeMeta}"
                                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding GuardDescription}" FontSize="{StaticResource FontSizeMeta}"

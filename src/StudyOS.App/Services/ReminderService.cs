@@ -7,7 +7,9 @@ namespace StudyOS.App.Services;
 /// <summary>
 /// Uygulama içi hatırlatma merkezi: tek seferlik/günlük/hafta içi/haftalık/
 /// belirli gün hatırlatmaları; erteleme, tamamlatma ve tetiklenme kaydı.
-/// Sistem başlangıcına ekleme, overlay veya tepsi balonu yapılmaz.
+/// Sistem başlangıcına ekleme, overlay veya tepsi balonu yapılmaz; OS
+/// düzeyinde uyarı yalnızca görev çubuğu yanıp sönmesidir (WindowFlasher),
+/// içerik uygulama içi bildirim şeridinde gösterilir.
 /// </summary>
 public sealed class ReminderService(EntityRepository repository)
 {

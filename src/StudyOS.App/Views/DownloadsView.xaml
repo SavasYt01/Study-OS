@@ -1,0 +1,143 @@
+<UserControl x:Class="StudyOS.App.Views.DownloadsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+    </UserControl.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch" Margin="0,0,4,24">
+
+            <controls:PageHeader Overline="İNTERNET KAYNAKLARI"
+                                 Title="İndirme Geçmişi"
+                                 Subtitle="İnternet Archive'dan indirdiğin PDF ve videolar; dosya durumu ve boyutu gerçek diskten okunur."
+                                 Glyph="&#xE896;" Margin="0,0,0,14">
+                <controls:PageHeader.Actions>
+                    <controls:Toolbar Label="İndirme özeti">
+                        <controls:Toolbar.InnerContent>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0"
+                                        AutomationProperties.AutomationId="DownloadsTotalPill">
+                                    <TextBlock Text="{Binding TotalCount, StringFormat={}{0} indirme}" />
+                                </Border>
+                                <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0"
+                                        AutomationProperties.AutomationId="DownloadsSizePill">
+                                    <TextBlock Text="{Binding TotalSizeLabel, StringFormat={}{0} yer kaplıyor}" />
+                                </Border>
+                                <Border Style="{StaticResource PillStyle}"
+                                        AutomationProperties.AutomationId="DownloadsMissingPill">
+                                    <TextBlock Text="{Binding MissingCount, StringFormat={}{0} eksik}" />
+                                </Border>
+                            </StackPanel>
+                        </controls:Toolbar.InnerContent>
+                    </controls:Toolbar>
+                </controls:PageHeader.Actions>
+            </controls:PageHeader>
+
+            <controls:Skeleton Label="İndirme geçmişi yükleniyor…" Margin="0,0,0,12"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource SuccessBrush}"
+                       FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       AutomationProperties.LiveSetting="Polite"
+                       AutomationProperties.AutomationId="DownloadsStatus" />
+
+            <controls:EmptyState Text="Henüz indirilmiş dosyan yok. İçerik Merkezi → İnternet Kaynakları bölümünde bir konu aratıp Internet Archive kaynağından PDF veya video indirebilirsin."
+                                 Glyph="&#xE896;" Margin="0,0,0,14"
+                                 Visibility="{Binding HasItems, Converter={StaticResource InverseBoolToVisibility}}" />
+
+            <ItemsControl ItemsSource="{Binding Items}" AutomationProperties.AutomationId="DownloadsList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="{StaticResource SurfaceBrush}"
+                                BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                CornerRadius="{StaticResource RadiusMedium}" Padding="14,12"
+                                Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap"
+                                               FontWeight="SemiBold"
+                                               AutomationProperties.AutomationId="DownloadTitle" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                        <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding KindLabel}" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding SourceLabel}" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding DateLabel}" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding SizeLabel}" />
+                                        </Border>
+                                        <Border Style="{StaticResource PillStyle}">
+                                            <TextBlock Text="{Binding StatusLabel}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground"
+                                                                Value="{StaticResource SuccessBrush}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding FileExists}"
+                                                                         Value="False">
+                                                                <Setter Property="Foreground"
+                                                                        Value="{StaticResource DangerBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding PathOrUrl}" TextTrimming="CharacterEllipsis"
+                                               FontSize="{StaticResource FontSizeCaption}"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="0,6,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Aç"
+                                            Style="{StaticResource PrimaryActionButtonStyle}"
+                                            Padding="10,6" Margin="0,0,6,0"
+                                            Command="{Binding DataContext.OpenCommand,
+                                                RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="DownloadOpenButton" />
+                                    <Button Content="Klasörde göster"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Padding="10,6" Margin="0,0,6,0"
+                                            Command="{Binding DataContext.RevealCommand,
+                                                RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="DownloadRevealButton" />
+                                    <Button Content="Sil"
+                                            Style="{StaticResource SecondaryActionButtonStyle}"
+                                            Foreground="{StaticResource DangerBrush}"
+                                            Padding="10,6"
+                                            Command="{Binding DataContext.DeleteCommand,
+                                                RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="DownloadDeleteButton" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -21,6 +21,18 @@ public sealed record DashboardFadingTopicRow(string Subject, string Topic, int C
 }
 
 /// <summary>
+/// Genel Bakış haftalık grafiğinin tek günü: study_sessions'tan gelen gerçek
+/// dakikalar. <see cref="BarHeight"/> piksel değil, grafik içi orandır (0..96);
+/// gün etiketi ve bugün bayrağı sunum tarafında kullanılır.
+/// </summary>
+public sealed record WeeklyDayBar(
+    string DayLabel,
+    int Minutes,
+    string MinutesLabel,
+    double BarHeight,
+    bool IsToday);
+
+/// <summary>
 /// Genel Bakış sayfası yalnızca gerçek veritabanı kayıtlarını gösterir.
 /// Görevler study_tasks; konu ilerlemesi content_topics + topic_progress;
 /// çalışma ritmi study_sessions tablosundan gelir. Veri yoksa boş durum gösterilir.
@@ -202,6 +214,16 @@ public partial class DashboardViewModel : ObservableObject
     // atlanan gün kaybolmaz (kural 3.5: cezalandırıcı gamification yasak).
     public ObservableCollection<DailyMissionRow> DailyMissions { get; } = [];
 
+    // Faz 27: son 7 günün gerçek çalışma süresi (gün gün bar grafiği).
+    public ObservableCollection<WeeklyDayBar> WeeklyBars { get; } = [];
+    [ObservableProperty] private string weeklyChartSummary = "";
+    [ObservableProperty] private bool hasWeeklyActivity;
+
+    /// <summary>Bar grafiğinin azami yüksekliği (piksel); tek kaynak, XAML'de tekrarlanmaz.</summary>
+    private const double ChartBarMaxHeight = 96;
+
+    private static readonly string[] DayAbbreviations = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+
     [ObservableProperty] private bool hasDailyMissions;
 
     private async Task LoadDailyMissionsAsync(CancellationToken cancellationToken)
@@ -337,6 +359,70 @@ public partial class DashboardViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Son 7 günün (bugün dahil) gerçek çalışma süresi: study_sessions
+    /// tablosundan gün gün toplanır. Kayıt olmayan gün sıfır bar gösterir;
+    /// hiç veri yoksa özet metni boş durumu bildirir.
+    /// </summary>
+    private async Task LoadWeeklyChartAsync(CancellationToken cancellationToken)
+    {
+        var rows = await _entities.QueryAsync("""
+            SELECT date(started_at) AS day, COALESCE(SUM(duration_seconds), 0) AS seconds
+            FROM study_sessions
+            WHERE date(started_at) >= date('now', '-6 days')
+            GROUP BY date(started_at);
+            """);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var secondsByDay = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var row in rows)
+        {
+            if (row.Text("day") is { } day)
+            {
+                secondsByDay[day] = Convert.ToInt32(row.Number("seconds"));
+            }
+        }
+
+        var today = DateTime.Today;
+        var entries = new List<(DateTime Date, int Seconds)>(7);
+        var totalSeconds = 0;
+        var maxSeconds = 1;
+        for (var offset = 6; offset >= 0; offset--)
+        {
+            var date = today.AddDays(-offset);
+            secondsByDay.TryGetValue(date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), out var seconds);
+            entries.Add((date, seconds));
+            totalSeconds += seconds;
+            maxSeconds = Math.Max(maxSeconds, seconds);
+        }
+
+        WeeklyBars.Clear();
+        foreach (var (date, seconds) in entries)
+        {
+            var minutes = seconds / 60;
+            var height = seconds == 0
+                ? 0d
+                : Math.Max(4d, Math.Round(seconds * ChartBarMaxHeight / maxSeconds, 1));
+            WeeklyBars.Add(new WeeklyDayBar(
+                DayAbbreviations[(int)date.DayOfWeek],
+                minutes,
+                minutes > 0 ? $"{minutes} dk" : "—",
+                height,
+                date == today));
+        }
+
+        HasWeeklyActivity = totalSeconds > 0;
+        if (totalSeconds == 0)
+        {
+            WeeklyChartSummary = "Son 7 gün: kayıtlı çalışma oturumu yok.";
+            return;
+        }
+
+        var busiest = entries.OrderByDescending(e => e.Seconds).First();
+        WeeklyChartSummary =
+            $"Son 7 gün: {totalSeconds / 60} dk · en yoğun gün {busiest.Date:dd.MM} ({busiest.Seconds / 60} dk).";
+    }
+
     public async Task LoadAsync(CancellationToken cancellationToken = default)
     {
         RefreshGreeting(); // gece yarısı açık kalan uygulamada tarih/karşılama güncel kalsın
@@ -446,6 +532,9 @@ public partial class DashboardViewModel : ObservableObject
 
             // Faz 5 (PLOS): üç ana öğrenme alanının gerçek veri özeti.
             await LoadLearningAreasAsync(cancellationToken);
+
+            // Faz 27: son 7 günün gün gün çalışma süresi (grafik).
+            await LoadWeeklyChartAsync(cancellationToken);
 
             // Son çalışılan ders/konu: kullanıcı kaldığı yerden devam edebilsin.
             var lastStudy = await _entities.QueryAsync("""

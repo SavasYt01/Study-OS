@@ -204,6 +204,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Border Grid.Row="0" Background="{StaticResource WarningSoftBrush}" BorderBrush="{StaticResource WarningBorderBrush}" BorderThickness="1"
                         CornerRadius="{StaticResource BlackRadiusLarge}" Padding="16,12" Margin="0,0,0,14"
@@ -220,7 +221,34 @@
                                 Command="{Binding OpenSetupCommand}" />
                     </Grid>
                 </Border>
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
+                <!-- Faz 27: vadesi gelen hatırlatma bildirim şeridi -->
+                <Border Grid.Row="1" Background="{StaticResource CyanSoftBrush}" BorderBrush="{StaticResource AccentSecondaryBrush}" BorderThickness="1"
+                        CornerRadius="{StaticResource BlackRadiusLarge}" Padding="16,12" Margin="0,0,0,14"
+                        Visibility="{Binding ReminderBannerVisible, Converter={StaticResource BoolToVisibility}}"
+                        AutomationProperties.AutomationId="ReminderBanner"
+                        AutomationProperties.LiveSetting="Polite">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding ReminderBannerTitle}" Style="{StaticResource BlackFieldLabelStyle}"
+                                       Foreground="{StaticResource AccentSecondaryBrush}" />
+                            <TextBlock Text="{Binding ReminderBannerMessage}" Style="{StaticResource BlackTextBodyStyle}"
+                                       Margin="0,5,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="10 dk ertele" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                    Margin="0,0,8,0" Command="{Binding SnoozeReminderBannerCommand}"
+                                    AutomationProperties.AutomationId="ReminderBannerSnooze" />
+                            <Button Content="Hatırlatmalar" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                    Margin="0,0,8,0" Command="{Binding OpenReminderBannerCommand}"
+                                    AutomationProperties.AutomationId="ReminderBannerOpen" />
+                            <Button Content="Kapat" Style="{StaticResource BlackPrimaryButtonStyle}"
+                                    Command="{Binding DismissReminderBannerCommand}"
+                                    AutomationProperties.AutomationId="ReminderBannerDismiss" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}">
                     <ProgressBar Width="110" Height="4" IsIndeterminate="True" Margin="{StaticResource SpacingRight8}" VerticalAlignment="Center" />
                     <TextBlock Text="Uygulama hazırlanıyor…" Style="{StaticResource BlackTextCaptionStyle}" VerticalAlignment="Center" />
                 </StackPanel>

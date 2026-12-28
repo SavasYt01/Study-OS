@@ -33,6 +33,20 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         _plans = plans;
         _external = external;
         Categories = SorbilIntegrationService.Categories;
+        CategoryChips.Clear();
+        CategoryChips.Add(new SorbilCategoryChip(AllCategoriesFilter));
+        foreach (var category in Categories)
+        {
+            CategoryChips.Add(new SorbilCategoryChip(category));
+        }
+
+        // İlk yüklemede seçili çip senkronize edilir (değişiklik olayı eşit
+        // değer nedeniyle tetiklenmez).
+        foreach (var chip in CategoryChips)
+        {
+            chip.IsSelected = string.Equals(chip.Key, SelectedCategoryFilter, StringComparison.Ordinal);
+        }
+
         ActivityTypes = ExternalLearningDefaults.ActivityTypes;
         MappingTypes = ExternalLearningDefaults.MappingTypes;
         RouteModeOptions = ["StudyOSPrimary", "SorbilPrimary", "Hybrid", "Disabled"];
@@ -71,8 +85,13 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     [ObservableProperty] private string? startDate;
     [ObservableProperty] private string? endDate;
     [ObservableProperty] private string? nextRenewalDate;
-    [ObservableProperty] private string membershipStatus = "unknown";
+    // "unknown" servis varsayılanıdır; arayüzde boş bırakılır (etiket altında ipucu vardır).
+    [ObservableProperty] private string membershipStatus = "";
     [ObservableProperty] private string membershipNote = "Üyelik manuel kaydedilir; otomatik doğrulanmaz. Ödeme/parola saklanmaz.";
+
+    // Faz 29: kategori filtresi (sorbil.org Eğitimler çipleri gibi); gerçek kursları süzer.
+    [ObservableProperty] private string selectedCategoryFilter = AllCategoriesFilter;
+    public const string AllCategoriesFilter = "Tümü";
 
     // Yeni kurs formu
     [ObservableProperty] private string newCourseTitle = "";
@@ -95,11 +114,36 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     [ObservableProperty] private ExternalCourseItem? selectedCourse;
     [ObservableProperty] private RouteModeItem? selectedRoute;
 
-    [ObservableProperty] private string externalMinutesLabel = "Harici süre: 0 dk";
-    [ObservableProperty] private string internalMinutesLabel = "Study OS süresi: 0 dk";
-    [ObservableProperty] private string combinedLabel = "Toplam: 0 dk";
-    [ObservableProperty] private string activeCoursesLabel = "Aktif kurs: 0";
+    // Faz 29: özet KPI kartları (sorbil.org tarzı büyük sayı + küçük etiket).
+    [ObservableProperty] private string externalMinutesValue = "0 dk";
+    [ObservableProperty] private string internalMinutesValue = "0 dk";
+    [ObservableProperty] private string combinedMinutesValue = "0 dk";
+    [ObservableProperty] private string activeCoursesValue = "0";
     [ObservableProperty] private string syncNote = "Otomatik senkronizasyon yok — tüm ilerleme manuel kayıtlıdır.";
+
+    /// <summary>Kategori çipleri: "Tümü" + gerçek Sorbil kategorileri; seçili çip vurgulanır.</summary>
+    public ObservableCollection<SorbilCategoryChip> CategoryChips { get; } = [];
+
+    /// <summary>Seçili kategoriye göre süzülmüş kurslar; "Tümü" seçiliyken tümü.</summary>
+    public IEnumerable<ExternalCourseItem> FilteredCourses =>
+        SelectedCategoryFilter == AllCategoriesFilter
+            ? Courses
+            : Courses.Where(c => string.Equals(c.Category, SelectedCategoryFilter, StringComparison.Ordinal));
+
+    /// <summary>Çip tıklaması: seçili kategoriyi değiştirir.</summary>
+    [RelayCommand]
+    private void SetCategoryFilter(string? key) =>
+        SelectedCategoryFilter = string.IsNullOrWhiteSpace(key) ? AllCategoriesFilter : key;
+
+    partial void OnSelectedCategoryFilterChanged(string value)
+    {
+        foreach (var chip in CategoryChips)
+        {
+            chip.IsSelected = string.Equals(chip.Key, value, StringComparison.Ordinal);
+        }
+
+        OnPropertyChanged(nameof(FilteredCourses));
+    }
 
     public bool HasCourses => Courses.Count > 0;
     public bool HasEvents => Events.Count > 0;
@@ -153,7 +197,8 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         StartDate = membership.StartDate;
         EndDate = membership.EndDate;
         NextRenewalDate = membership.NextRenewalDate;
-        MembershipStatus = membership.Status;
+        // Servis varsayılanı "unknown" İngilizce kalır; arayüzde boş gösterilir.
+        MembershipStatus = membership.Status == "unknown" ? "" : membership.Status;
 
         Courses.Clear();
         foreach (var course in await _sorbil.ListCoursesAsync())
@@ -161,6 +206,7 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
             Courses.Add(course);
         }
         OnPropertyChanged(nameof(HasCourses));
+        OnPropertyChanged(nameof(FilteredCourses));
 
         Events.Clear();
         foreach (var item in await _sorbil.ListEventsAsync())
@@ -170,11 +216,11 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         OnPropertyChanged(nameof(HasEvents));
 
         var summary = await _sorbil.GetSummaryAsync();
-        ExternalMinutesLabel = $"Harici süre: {summary.TotalMinutes} dk";
-        ActiveCoursesLabel = $"Aktif kurs: {summary.ActiveCourses}";
+        ExternalMinutesValue = $"{summary.TotalMinutes} dk";
+        ActiveCoursesValue = summary.ActiveCourses.ToString();
         var internalStats = await _external.GetInternalStudyStatsAsync();
-        InternalMinutesLabel = $"Study OS süresi: {internalStats.Minutes} dk";
-        CombinedLabel = $"Toplam: {summary.TotalMinutes + internalStats.Minutes} dk (harici + yerel ayrı kayıt)";
+        InternalMinutesValue = $"{internalStats.Minutes} dk";
+        CombinedMinutesValue = $"{summary.TotalMinutes + internalStats.Minutes} dk";
 
         RouteModes.Clear();
         foreach (var track in EducationContentCatalog.Tracks)
@@ -195,7 +241,8 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         try
         {
             await _sorbil.SaveMembershipAsync(new SorbilMembershipInfo(
-                Package, PackageType, StartDate, EndDate, NextRenewalDate, MembershipStatus));
+                Package, PackageType, StartDate, EndDate, NextRenewalDate,
+                string.IsNullOrWhiteSpace(MembershipStatus) ? "unknown" : MembershipStatus.Trim()));
             StatusMessage = "Üyelik bilgileri kaydedildi (manuel, doğrulanmadı).";
         }
         catch (Exception ex)
@@ -469,5 +516,21 @@ public sealed partial class RouteModeItem : ObservableObject
     [ObservableProperty] private string mode;
 }
 
-/// <summary>Müfredat konusu; eşleştirme formunda elle anahtar yerine seçim listesi olarak sunulur.</summary>
-public sealed record CurriculumTopicItem(string Key, string TrackKey, string Display);
+/// <summary>
+/// Müfredat eşleştirme formu konu seçeneği. ToString, ComboBox seçim kutusunda
+/// ham record metni yerine okunur "rota → konu" etiketini gösterir.
+/// </summary>
+public sealed record CurriculumTopicItem(string Key, string TrackKey, string Display)
+{
+    public override string ToString() => Display;
+}
+
+/// <summary>Sorbil kategori çipi; seçiliyken vurgulanır (sorbil.org Eğitimler filtresi).</summary>
+public sealed partial class SorbilCategoryChip : ObservableObject
+{
+    public SorbilCategoryChip(string key) => Key = key;
+
+    public string Key { get; }
+
+    [ObservableProperty] private bool isSelected;
+}

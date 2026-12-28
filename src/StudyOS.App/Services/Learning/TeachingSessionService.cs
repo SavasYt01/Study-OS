@@ -5,8 +5,14 @@ using StudyOS.App.Models;
 
 namespace StudyOS.App.Services.Learning;
 
-/// <summary>AI Öğretmen için seçilebilir konu.</summary>
-public sealed record TeachingTopicOption(string Key, string Title, string TrackKey);
+/// <summary>
+/// AI Öğretmen için seçilebilir konu. ToString, ComboBox seçim kutusunda
+/// ham record metni yerine okunur konu başlığını gösterir.
+/// </summary>
+public sealed record TeachingTopicOption(string Key, string Title, string TrackKey)
+{
+    public override string ToString() => Title;
+}
 
 /// <summary>Öğretim oturumunun anlık durumu.</summary>
 public sealed record TeachingSessionState(

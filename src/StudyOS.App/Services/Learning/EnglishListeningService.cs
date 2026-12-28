@@ -10,7 +10,11 @@ public sealed record ListeningExercise(
     string Key,
     string Sentence,
     string SourceTitle,
-    string HintTr);
+    string HintTr)
+{
+    /// <summary>ComboBox seçim kutusu ham record metni yerine okunur kaynak başlığı gösterir.</summary>
+    public override string ToString() => SourceTitle;
+}
 
 /// <summary>Dinleme cevabının değerlendirmesi. Telaffuz puanı değildir.</summary>
 public sealed record ListeningEvaluation(

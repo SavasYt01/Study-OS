@@ -24,6 +24,8 @@ public partial class MainViewModel : ObservableObject
     private readonly PlannerViewModel _planner;
     private readonly PlanViewModel _plan;
     public PlanViewModel Plan => _plan;
+    public FocusViewModel Focus => _focus;
+    public DashboardViewModel Dashboard => _dashboard;
     private readonly SettingsViewModel _settings;
     private readonly LearningHubViewModel _learning;
     private readonly LearningHomeViewModel _home;
@@ -79,8 +81,17 @@ public partial class MainViewModel : ObservableObject
     private readonly FocusViewModel _focus;
     private readonly NotesViewModel _notes;
     private readonly ReadingViewModel _reading;
+    private readonly DownloadsViewModel _downloads;
+    private readonly MixedQuizViewModel _mixedQuiz;
+    private readonly ReminderService _reminderService;
+    // Faz 27: vadesi gelen hatırlatma oturumda bir kez duyurulur. Anahtar,
+    // vade kimliğidir (erteleme yeni vade, onaylama yeni gün üretir).
+    private readonly Dictionary<long, string> _notifiedReminderSlots = [];
+    private Reminder? _bannerReminder;
     private NotesView? _notesView;
     private ReadingView? _readingView;
+    private DownloadsView? _downloadsView;
+    private MixedQuizView? _mixedQuizView;
 
     // B25: sık ziyaret edilen sayfaların görselleri cache'lenir; VM'ler zaten kalıcı
     // olduğu için DataContext değişmez, böylece scroll pozisyonu korunur ve her
@@ -152,10 +163,11 @@ public partial class MainViewModel : ObservableObject
             teaching: _services?.Teaching,
             memory: _services?.StudentMemory);
         _achievements = new AchievementsViewModel(entities, achievements: _services?.Achievements, profiles: _repository);
+        _reminderService = new ReminderService(entities);
         _focus = new FocusViewModel(
             entities,
             habitService: new HabitService(entities),
-            reminderService: new ReminderService(entities),
+            reminderService: _reminderService,
             roomService: new FocusRoomService(entities));
         var educationContent = _services?.EducationContent ?? new EducationContentService(entities);
         _learning = new LearningHubViewModel(educationContent, entities,
@@ -210,6 +222,9 @@ public partial class MainViewModel : ObservableObject
         _settings.RequestEditProfile += () => RequestSetup?.Invoke();
         _notes = new NotesViewModel(entities);
         _reading = new ReadingViewModel(entities);
+        _downloads = new DownloadsViewModel(new DownloadHistoryService(entities));
+        _mixedQuiz = new MixedQuizViewModel(
+            new QuestionBankService(entities), new EducationContentService(entities));
         _mindGym = new MindGymViewModel(entities);
         _help = new HelpViewModel();
         _help.NavigateRequested += OnNavigateRequested;
@@ -280,6 +295,10 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool hasRecommended;
     [ObservableProperty] private bool isBusy;
     [ObservableProperty] private string scopeLabel = "Profil kapsamı seçilmedi";
+    // Faz 27: hatırlatma bildirim şeridi (MainWindow'da gösterilir).
+    [ObservableProperty] private bool reminderBannerVisible;
+    [ObservableProperty] private string reminderBannerTitle = "";
+    [ObservableProperty] private string reminderBannerMessage = "";
 
     // Tek bir benzersiz anahtar kümesinden beslenir: önerilen kısayollar ile
     // bölüm menüleri aynı sayfayı iki kez göstermez, ikisi de aynı aktif stili üretmez.
@@ -452,10 +471,10 @@ public partial class MainViewModel : ObservableObject
     }
 
     private static readonly string[] WorkspaceKeys =
-        ["dashboard", "explore", "yks", "tyt", "ayt", "plan", "planner", "subjects", "learning", "topic-map", "questions", "wrongbook", "exams", "learning-hub"];
+        ["dashboard", "classic-dashboard", "explore", "yks", "tyt", "ayt", "plan", "planner", "subjects", "learning", "topic-map", "questions", "mixed-quiz", "wrongbook", "exams", "learning-hub"];
     private static readonly string[] ContentKeys = ["course-center", "resource-catalog"];
     private static readonly string[] GrowthKeys = ["analytics", "history", "achievements", "focus", "ai", "mind"];
-    private static readonly string[] OtherKeys = ["english", "coding", "library", "notes", "reading", "sorbil", "help"];
+    private static readonly string[] OtherKeys = ["english", "coding", "library", "downloads", "notes", "reading", "sorbil", "help"];
 
     /// <summary>
     /// Tüm bölümler aynı anahtar listesinden üretilir; önerilen kısayolların
@@ -475,16 +494,16 @@ public partial class MainViewModel : ObservableObject
 
     private void RebuildShellMenuSections()
     {
-        FillShell(ShellPrimaryNavItems, ["dashboard", "explore", "my-courses"]);
-        FillShell(ShellExamNavItems, ["yks", "tyt", "ayt", "exams", "wrongbook"]);
-        FillShell(ShellLearningNavItems, ["english", "coding", "resource-catalog", "notes"]);
+        FillShell(ShellPrimaryNavItems, ["dashboard", "classic-dashboard", "explore", "my-courses"]);
+        FillShell(ShellExamNavItems, ["yks", "tyt", "ayt", "exams", "mixed-quiz", "wrongbook"]);
+        FillShell(ShellLearningNavItems, ["english", "coding", "resource-catalog", "downloads", "notes"]);
         FillShell(ShellAiNavItems, ["ai"]);
         FillShell(ShellGrowthNavItems, ["analytics", "history", "plan"]);
 
         var legacyKeys = new List<string>
         {
-            "planner", "subjects", "learning", "topic-map", "questions",
-            "course-center", "library", "reading", "achievements", "focus", "mind"
+            "planner", "subjects", "learning", "topic-map", "questions", "mixed-quiz",
+            "course-center", "library", "downloads", "reading", "achievements", "focus", "mind"
         };
         if (_sorbil is not null) legacyKeys.Add("sorbil");
         FillShell(LegacyToolItems, [.. legacyKeys]);
@@ -513,6 +532,7 @@ public partial class MainViewModel : ObservableObject
     private static NavigationItem CreateNavItem(string key) => key switch
     {
         "dashboard" => new(key, "Ana Sayfa", "\uE80F"),
+        "classic-dashboard" => new(key, "Genel Bakış", "\uE80F"),
         "explore" => new(key, "Keşfet", "\uE8B7"),
         "my-courses" => new(key, "Eğitimlerim", "\uE8F1"),
         "yks" => new(key, "YKS Merkezi", "\uE9D5"),
@@ -522,6 +542,8 @@ public partial class MainViewModel : ObservableObject
         "plan" => new(key, "Haftalık Plan", "\uE8FD"),
         "ai" => new(key, "Billy AI Öğretmen", "\uE99A"),
         "library" => new(key, "Kütüphanem", "\uE8F1"),
+        "downloads" => new(key, "İndirme Geçmişi", "\uE896"),
+        "mixed-quiz" => new(key, "Karma Test", "\uE897"),
         "notes" => new(key, "Notlarım", "\uE70B"),
         "reading" => new(key, "Okuma Takibi", "\uE736"),
         "mind" => new(key, "Zihin Antrenmanı", "\uE945"),
@@ -634,6 +656,94 @@ public partial class MainViewModel : ObservableObject
         await catalog.SelectTrackForDetailAsync(track);
         if (generation != _navigationGeneration) return;
         await NavigateAsync(ReferenceEquals(catalog, _yksCatalog) ? "yks-course-detail" : "course-detail");
+    }
+
+    /// <summary>
+    /// Faz 27: vadesi gelen hatırlatmaları tarar ve yeni olanları bildirim
+    /// şeridine taşır (öncelik sırası korunur). Aynı vade oturumda yalnız bir
+    /// kez duyurulur: erteleme yeni vade yaratır, onaylama sonraki gün yeniden
+    /// çağırır. Dönen değer bu kontrolde duyurulan hatırlatma sayısıdır;
+    /// pencere yanıp sönmesi MainWindow tarafında bu sayıya bakılır.
+    /// </summary>
+    public async Task<int> CheckDueRemindersAsync(DateTime? now = null)
+    {
+        var moment = now ?? DateTime.Now;
+        IReadOnlyList<Reminder> due;
+        try
+        {
+            due = await _reminderService.GetDueNowAsync(moment);
+        }
+        catch (Exception exception)
+        {
+            await _entities.LogErrorAsync(exception.ToString(), "MainViewModel.CheckDueRemindersAsync");
+            return 0;
+        }
+
+        var notified = 0;
+        Reminder? banner = null;
+        foreach (var reminder in due)
+        {
+            // Vade kimliği: erteleme varsa erteleme anı, tekrarlıysa gün,
+            // 'once' için tek seferlik pusu. Duyurulmuşsa atla.
+            var slot = reminder.SnoozedUntil
+                ?? (reminder.ScheduleKind == ReminderScheduleKinds.Once
+                    ? "once"
+                    : moment.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            if (_notifiedReminderSlots.TryGetValue(reminder.Id, out var seen) && seen == slot)
+            {
+                continue;
+            }
+            _notifiedReminderSlots[reminder.Id] = slot;
+            notified++;
+            // GetDueNowAsync öncelik (high → normal → low) sırası döndürür.
+            banner ??= reminder;
+        }
+
+        if (banner is null || notified == 0) return notified;
+
+        _bannerReminder = banner;
+        ReminderBannerTitle = $"HATIRLATMA · {banner.RemindAt}";
+        ReminderBannerMessage = string.IsNullOrWhiteSpace(banner.Description)
+            ? banner.Title
+            : $"{banner.Title} — {banner.Description}";
+        ReminderBannerVisible = true;
+        return notified;
+    }
+
+    /// <summary>Şeridi kapatır; vade bugünkü kaldığı için yeniden duyurulmaz.</summary>
+    [RelayCommand]
+    private void DismissReminderBanner()
+    {
+        ReminderBannerVisible = false;
+        _bannerReminder = null;
+    }
+
+    /// <summary>Hatırlatmayı 10 dakika erteler; yeni vade gelince şerit yeniden çıkar.</summary>
+    [RelayCommand]
+    private async Task SnoozeReminderBannerAsync()
+    {
+        var reminder = _bannerReminder;
+        ReminderBannerVisible = false;
+        _bannerReminder = null;
+        if (reminder is null) return;
+        try
+        {
+            await _reminderService.SnoozeAsync(reminder.Id, DateTime.Now, 10);
+        }
+        catch (Exception exception)
+        {
+            await _entities.LogErrorAsync(exception.ToString(), "MainViewModel.SnoozeReminderBannerAsync");
+        }
+    }
+
+    /// <summary>Şeritten Odak &amp; Hatırlatmalar panelindeki hatırlatmalar sekmesine gider.</summary>
+    [RelayCommand]
+    private async Task OpenReminderBannerAsync()
+    {
+        ReminderBannerVisible = false;
+        _bannerReminder = null;
+        _focus.SwitchTabCommand.Execute("reminders");
+        await NavigateAsync("focus");
     }
 
     [RelayCommand]
@@ -814,6 +924,24 @@ public partial class MainViewModel : ObservableObject
             CurrentPageKey = key;
             CurrentPage = _pdfWorkspace;
             await _pdfWorkspace.LoadAsync();
+            return;
+        }
+
+        if (key == "downloads")
+        {
+            CurrentPageTitle = "İndirme Geçmişi";
+            CurrentPageKey = key;
+            CurrentPage = _downloadsView ??= new DownloadsView { DataContext = _downloads };
+            await _downloads.LoadCommand.ExecuteAsync(null);
+            return;
+        }
+
+        if (key == "mixed-quiz")
+        {
+            CurrentPageTitle = "Karma Test";
+            CurrentPageKey = key;
+            CurrentPage = _mixedQuizView ??= new MixedQuizView { DataContext = _mixedQuiz };
+            await _mixedQuiz.LoadSetupCommand.ExecuteAsync(null);
             return;
         }
 

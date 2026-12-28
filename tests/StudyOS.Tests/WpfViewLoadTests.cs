@@ -46,10 +46,12 @@ public sealed class WpfViewLoadTests
                 new MindGymView(),
                 new HabitsPanelView(),
                 new RemindersPanelView(),
-                new OnboardingWindow()
+                new OnboardingWindow(),
+                new DownloadsView(),
+                new MixedQuizView()
             ];
 
-            Assert.Equal(32, views.Length);
+            Assert.Equal(34, views.Length);
             var cardStyle = (Style)Application.Current.Resources["CardStyle"];
             Assert.NotNull(cardStyle.BasedOn);
             var heroStyle = (Style)Application.Current.Resources["HeroCardStyle"];

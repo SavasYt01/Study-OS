@@ -74,7 +74,8 @@ public sealed class OllamaTutorProvider : ITutorChatProvider
     public OllamaTutorProvider(HttpClient? httpClient = null, string? endpoint = null, string? model = null)
     {
         _http = httpClient ?? new HttpClient();
-        _endpoint = string.IsNullOrWhiteSpace(endpoint) ? "http://localhost:11434" : endpoint.TrimEnd('/');
+        // Faz 28: allowlist — yalnız loopback uç nokta kabul edilir.
+        _endpoint = AiEndpointGuard.ForLocalProvider(endpoint, "http://localhost:11434", "Ollama");
         _model = string.IsNullOrWhiteSpace(model) ? "llama3.2:3b" : model!;
     }
 
@@ -423,7 +424,7 @@ public class ExternalTutorProvider : ITutorChatProvider, ITutorUsageChatProvider
 /// Özel/üçüncü taraf uç noktalar ancak bilinçli esnekliğin korunduğu
 /// "Harici sağlayıcı" modunda kullanılabilir.
 /// </summary>
-internal static class AiEndpointGuard
+public static class AiEndpointGuard
 {
     public static string ForOfficialProvider(string? endpoint, string officialBaseUrl, string providerLabel)
     {
@@ -446,6 +447,36 @@ internal static class AiEndpointGuard
                 $"{providerLabel} yalnızca resmî uç noktaya varsayılan HTTPS portu (443) ile istek gönderebilir " +
                 $"({official.Host}); '{uri.Host}:{uri.Port}' reddedildi. " +
                 "Özel uç nokta için 'Harici sağlayıcı' modunu kullanın.",
+                nameof(endpoint));
+        }
+        return candidate;
+    }
+
+    /// <summary>
+    /// Yerel (Ollama) sağlayıcı: istekler yalnızca loopback host'a gider
+    /// (localhost, 127.0.0.1, ::1); http/https ve her port serbest — Ollama
+    /// özel portta da çalışabilir. Uzak/internet adresi reddedilir: öğrenme
+    /// bağlamı "Yerel AI" etiketiyle internete sızmaz. Uzak sunucu gerekiyorsa
+    /// bilinçli "Harici sağlayıcı" modu kullanılır.
+    /// </summary>
+    public static string ForLocalProvider(string? endpoint, string defaultEndpoint, string providerLabel)
+    {
+        var candidate = string.IsNullOrWhiteSpace(endpoint) ? defaultEndpoint : endpoint.Trim().TrimEnd('/');
+        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri))
+        {
+            throw new ArgumentException(
+                $"{providerLabel} uç noktası geçerli bir absolute URL değil: {candidate}", nameof(endpoint));
+        }
+
+        var isHttpScheme =
+            string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+        if (!isHttpScheme || !uri.IsLoopback)
+        {
+            throw new ArgumentException(
+                $"{providerLabel} yalnızca yerel (loopback) uç noktaya istek gönderebilir; " +
+                $"'{uri.Host}:{uri.Port}' reddedildi. Öğrenme bağlamı internete çıkmaz. " +
+                "Uzak sunucu için 'Harici sağlayıcı' modunu kullanın.",
                 nameof(endpoint));
         }
         return candidate;

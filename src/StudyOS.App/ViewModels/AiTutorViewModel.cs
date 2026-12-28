@@ -156,9 +156,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private bool _providerSelectionTouched;
     private bool _suppressProviderSelectionChange;
 
+    /// <summary>Faz 28: Ollama kurulum rehberi yalnız "Yerel AI" seçiliyken görünür.</summary>
+    public bool IsOllamaSelected => SelectedProvider == ProviderOllama;
+
     partial void OnSelectedProviderChanged(string value)
     {
         if (!_suppressProviderSelectionChange) _providerSelectionTouched = true;
+        OnPropertyChanged(nameof(IsOllamaSelected));
     }
 
     private string SelectedKind => SelectedProvider switch

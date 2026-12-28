@@ -1,0 +1,274 @@
+<UserControl x:Class="StudyOS.App.Views.MixedQuizView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:StudyOS.App.Controls"
+             xmlns:converters="clr-namespace:StudyOS.App.Converters"
+             Background="Transparent">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
+
+        <Style x:Key="OptionAnswerStyle" TargetType="Button"
+               BasedOn="{StaticResource SecondaryActionButtonStyle}">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAnswered}" Value="True">
+                    <Setter Property="IsEnabled" Value="False" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag}" Value="Correct">
+                    <Setter Property="BorderBrush" Value="{StaticResource SuccessBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Tag}" Value="Wrong">
+                    <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="FeedbackTextStyle" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="FontSize" Value="{StaticResource FontSizeLabel}" />
+            <Setter Property="Foreground" Value="{StaticResource SuccessBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding WasCorrect}" Value="False">
+                    <Setter Property="Foreground" Value="{StaticResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="{StaticResource ContentMaxWidth}" HorizontalAlignment="Stretch" Margin="0,0,4,24">
+
+            <controls:PageHeader Overline="SORU BANKASI"
+                                 Title="Karma Test"
+                                 Subtitle="Soru bankasından rastgele seçilen gerçek sorularla çoktan seçmeli test; her cevap yanlışlarım ve tekrar akışına işlenir."
+                                 Glyph="&#xE897;" Margin="0,0,0,14" />
+
+            <controls:Skeleton Label="Soru bankası hazırlanıyor…" Margin="0,0,0,12"
+                               Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <controls:InlineError Text="{Binding ErrorMessage}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding SetupStatus}" Foreground="{StaticResource SuccessBrush}"
+                       FontSize="{StaticResource FontSizeLabel}" TextWrapping="Wrap" Margin="0,0,0,10"
+                       AutomationProperties.LiveSetting="Polite"
+                       AutomationProperties.AutomationId="MixedQuizStatus" />
+
+            <!-- KURULUM -->
+            <controls:SectionCard Header="Test ayarları" Glyph="&#xE713;"
+                                  IconBackground="{StaticResource CyanSoftBrush}"
+                                  IconForeground="{StaticResource AccentSecondaryBrush}"
+                                  Margin="0,0,0,14"
+                                  Visibility="{Binding IsSetupVisible, Converter={StaticResource BoolToVisibility}}">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Kapsam" FontSize="{StaticResource FontSizeLabel}"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding TrackOptions}"
+                                          SelectedValuePath="Key" DisplayMemberPath="Label"
+                                          SelectedValue="{Binding SelectedTrackKey}"
+                                          Style="{StaticResource BlackComboBoxStyle}"
+                                          AutomationProperties.AutomationId="MixedQuizTrackSelect" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                <TextBlock Text="Soru sayısı" FontSize="{StaticResource FontSizeLabel}"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           Margin="0,0,0,4" />
+                                <ComboBox ItemsSource="{Binding CountOptions}"
+                                          SelectedItem="{Binding SelectedCount}"
+                                          Style="{StaticResource BlackComboBoxStyle}"
+                                          AutomationProperties.AutomationId="MixedQuizCountSelect" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox Content="Yalnızca henüz doğru çözülmemiş sorular"
+                                  IsChecked="{Binding OnlyUnanswered}"
+                                  FontSize="{StaticResource FontSizeLabel}"
+                                  Margin="0,12,0,0"
+                                  AutomationProperties.AutomationId="MixedQuizOnlyUnanswered" />
+                        <Button Content="Testi başlat" Style="{StaticResource PrimaryActionButtonStyle}"
+                                HorizontalAlignment="Left" Padding="16,8" Margin="0,14,0,0"
+                                Command="{Binding StartCommand}"
+                                AutomationProperties.AutomationId="MixedQuizStartButton" />
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <!-- TEST -->
+            <controls:SectionCard Header="Test" Glyph="&#xE897;"
+                                  IconBackground="{StaticResource CyanSoftBrush}"
+                                  IconForeground="{StaticResource AccentSecondaryBrush}"
+                                  Margin="0,0,0,14"
+                                  Visibility="{Binding IsQuizVisible, Converter={StaticResource BoolToVisibility}}">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource PillStyle}" Margin="0,0,6,0"
+                                    AutomationProperties.AutomationId="MixedQuizProgressPill">
+                                <TextBlock Text="{Binding ProgressLabel}" />
+                            </Border>
+                            <Border Style="{StaticResource PillStyle}"
+                                    AutomationProperties.AutomationId="MixedQuizScorePill">
+                                <TextBlock Text="{Binding ScoreLabel}" />
+                            </Border>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding CurrentQuestion.TrackTitle}" FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,2" />
+                        <TextBlock Text="{Binding CurrentQuestion.TopicTitle}" FontSize="{StaticResource FontSizeSmall}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding CurrentQuestion.Prompt}" FontSize="{StaticResource FontSizeBody}"
+                                   TextWrapping="Wrap" Margin="0,0,0,12" FontWeight="SemiBold"
+                                   AutomationProperties.AutomationId="MixedQuizPrompt" />
+
+                        <Button Style="{StaticResource OptionAnswerStyle}" Tag="{Binding OptionAState}"
+                                Command="{Binding AnswerCommand}" CommandParameter="A"
+                                AutomationProperties.AutomationId="MixedQuizOptionA">
+                            <Button.Content>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusPill}"
+                                            Background="{StaticResource SurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="A" FontSize="{StaticResource FontSizeLabel}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentQuestion.OptionA}"
+                                               TextWrapping="Wrap" FontSize="{StaticResource FontSizeBody}"
+                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button.Content>
+                        </Button>
+
+                        <Button Style="{StaticResource OptionAnswerStyle}" Tag="{Binding OptionBState}"
+                                Command="{Binding AnswerCommand}" CommandParameter="B"
+                                AutomationProperties.AutomationId="MixedQuizOptionB">
+                            <Button.Content>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusPill}"
+                                            Background="{StaticResource SurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="B" FontSize="{StaticResource FontSizeLabel}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentQuestion.OptionB}"
+                                               TextWrapping="Wrap" FontSize="{StaticResource FontSizeBody}"
+                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button.Content>
+                        </Button>
+
+                        <Button Style="{StaticResource OptionAnswerStyle}" Tag="{Binding OptionCState}"
+                                Command="{Binding AnswerCommand}" CommandParameter="C"
+                                AutomationProperties.AutomationId="MixedQuizOptionC">
+                            <Button.Content>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusPill}"
+                                            Background="{StaticResource SurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="C" FontSize="{StaticResource FontSizeLabel}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentQuestion.OptionC}"
+                                               TextWrapping="Wrap" FontSize="{StaticResource FontSizeBody}"
+                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button.Content>
+                        </Button>
+
+                        <Button Style="{StaticResource OptionAnswerStyle}" Tag="{Binding OptionDState}"
+                                Command="{Binding AnswerCommand}" CommandParameter="D"
+                                AutomationProperties.AutomationId="MixedQuizOptionD">
+                            <Button.Content>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="24" Height="24" CornerRadius="{StaticResource RadiusPill}"
+                                            Background="{StaticResource SurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
+                                            VerticalAlignment="Center">
+                                        <TextBlock Text="D" FontSize="{StaticResource FontSizeLabel}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CurrentQuestion.OptionD}"
+                                               TextWrapping="Wrap" FontSize="{StaticResource FontSizeBody}"
+                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button.Content>
+                        </Button>
+
+                        <TextBlock Text="{Binding FeedbackText}" Style="{StaticResource FeedbackTextStyle}"
+                                   Margin="0,4,0,0" Visibility="{Binding IsAnswered, Converter={StaticResource BoolToVisibility}}"
+                                   AutomationProperties.LiveSetting="Assertive"
+                                   AutomationProperties.AutomationId="MixedQuizFeedback" />
+
+                        <Button Content="Sonraki soru" Style="{StaticResource PrimaryActionButtonStyle}"
+                                HorizontalAlignment="Left" Padding="16,8" Margin="0,12,0,0"
+                                Visibility="{Binding IsAnswered, Converter={StaticResource BoolToVisibility}}"
+                                Command="{Binding NextCommand}"
+                                AutomationProperties.AutomationId="MixedQuizNextButton" />
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <!-- SONUÇ -->
+            <controls:SectionCard Header="Test sonucu" Glyph="&#xE73E;"
+                                  IconBackground="{StaticResource SuccessSoftBrush}"
+                                  IconForeground="{StaticResource SuccessBrush}"
+                                  Margin="0,0,0,14"
+                                  Visibility="{Binding IsResultVisible, Converter={StaticResource BoolToVisibility}}">
+                <controls:SectionCard.InnerContent>
+                    <StackPanel>
+                        <TextBlock Text="{Binding ResultLabel}" FontSize="{StaticResource FontSizeMetric}"
+                                   FontWeight="SemiBold"
+                                   AutomationProperties.AutomationId="MixedQuizResultLabel" />
+                        <TextBlock Text="{Binding ScoreLabel}" FontSize="{StaticResource FontSizeLabel}"
+                                   Foreground="{StaticResource TextSecondaryBrush}" Margin="0,6,0,0" />
+                        <TextBlock Text="Cevapların yanlışlarım defterine ve tekrar kuyruğuna yazıldı."
+                                   FontSize="{StaticResource FontSizeCaption}"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,8,0,0"
+                                   TextWrapping="Wrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                            <Button Content="Yeni test" Style="{StaticResource PrimaryActionButtonStyle}"
+                                    Padding="16,8" Margin="0,0,8,0" Command="{Binding StartNewCommand}"
+                                    AutomationProperties.AutomationId="MixedQuizNewTestButton" />
+                            <Button Content="Ayarlar dön" Style="{StaticResource SecondaryActionButtonStyle}"
+                                    Padding="16,8" Command="{Binding RestartCommand}"
+                                    AutomationProperties.AutomationId="MixedQuizRestartButton" />
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SectionCard.InnerContent>
+            </controls:SectionCard>
+
+            <controls:EmptyState Text="Soru bankasında henüz soru yok. İçerik Merkezi'nden bir konu çalıştığında sorular buraya düşer."
+                                 Glyph="&#xE897;" Margin="0,0,0,14"
+                                 Visibility="{Binding HasQuestions, Converter={StaticResource InverseBoolToVisibility}}" />
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

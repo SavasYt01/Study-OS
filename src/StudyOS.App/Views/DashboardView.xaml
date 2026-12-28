@@ -359,6 +359,68 @@
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="12,7" />
                             </Grid>
                         </Border>
+                        <!-- Son 7 gün çalışma grafiği: study_sessions verisinden gerçek dakikalar -->
+                        <Border Style="{StaticResource SlotBorderStyle}" Margin="0,6,0,0" Padding="12,8">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="SON 7 GÜN" FontSize="{StaticResource FontSizeCaption}" FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding WeeklyChartSummary}"
+                                               FontSize="{StaticResource FontSizeMeta}"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               TextWrapping="Wrap" TextAlignment="Right" />
+                                </Grid>
+                                <ItemsControl ItemsSource="{Binding WeeklyBars}" Margin="0,8,0,0"
+                                              AutomationProperties.AutomationId="WeeklyActivityChart"
+                                              AutomationProperties.Name="{Binding WeeklyChartSummary}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="44" Margin="0,0,6,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="100" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="0" VerticalAlignment="Bottom"
+                                                        Height="{Binding BarHeight}"
+                                                        CornerRadius="{StaticResource RadiusMedium}"
+                                                        ToolTip="{Binding MinutesLabel}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="{StaticResource SurfaceTintBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                                                    <Setter Property="Background" Value="{StaticResource AccentBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                </Border>
+                                                <StackPanel Grid.Row="1">
+                                                    <TextBlock Text="{Binding MinutesLabel}" FontSize="{StaticResource FontSizeMeta}"
+                                                               Foreground="{StaticResource TextSecondaryBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                    <TextBlock Text="{Binding DayLabel}" FontSize="{StaticResource FontSizeCaption}"
+                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Text="Çalışma oturumlarından hesaplanır; oturum kaydı olmayan gün boş görünür."
+                                           FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
                         <!-- Harici öğrenme (Sorbil): yalnızca manuel kayıt varsa görünür -->
                         <Border Style="{StaticResource SlotBorderStyle}" Margin="0,6,0,0" Padding="12,8"
                                 Visibility="{Binding HasExternalLearning, Converter={StaticResource BoolToVisibility}}">

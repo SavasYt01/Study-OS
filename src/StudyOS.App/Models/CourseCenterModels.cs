@@ -1,7 +1,11 @@
 namespace StudyOS.App.Models;
 
 /// <summary>Konuya bağlanabilecek kütüphane PDF'i.</summary>
-public sealed record LibraryPdfCandidate(long Id, string Title);
+public sealed record LibraryPdfCandidate(long Id, string Title)
+{
+    /// <summary>ComboBox seçim kutusu ham record metni yerine okunur başlık gösterir.</summary>
+    public override string ToString() => Title;
+}
 
 /// <summary>Konunun Planner'daki görevi (study_tasks satırı).</summary>
 public sealed record CourseTaskRow(

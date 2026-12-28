@@ -8,6 +8,9 @@ namespace StudyOS.App.ViewModels;
 
 public sealed partial class BookItem : ObservableObject
 {
+    /// <summary>ComboBox seçim kutusu ham sınıf adı yerine okunur kitap başlığı gösterir.</summary>
+    public override string ToString() => Title;
+
     public BookItem(long id, string title, string author, int totalPages, int currentPage, string status)
     {
         Id = id;

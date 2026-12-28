@@ -19,6 +19,9 @@ public sealed record ContentTrackItem(
 
     /// <summary>0–100 aralığında, kayıtlı konu ilerlemesinden türetilmiş gerçek yüzdelik.</summary>
     public double ProgressPercent => TopicCount == 0 ? 0 : Math.Round(100d * LearnedCount / TopicCount);
+
+    /// <summary>ComboBox seçim kutusu ham record metni yerine okunur ders başlığı gösterir.</summary>
+    public override string ToString() => Title;
 }
 
 public sealed record TopicListItem(
@@ -45,6 +48,9 @@ public sealed record TopicListItem(
     /// <summary>Liste rozeti: karşılanmamış önkoşul başlıkları; kilit yoksa boş.</summary>
     public string PrerequisiteBadge =>
         string.IsNullOrWhiteSpace(PrerequisiteLabel) ? "" : "Önkoşul: " + PrerequisiteLabel;
+
+    /// <summary>ComboBox seçim kutusu ham record metni yerine okunur konu başlığı gösterir.</summary>
+    public override string ToString() => Title;
 
     public LearningStage LearningStage => LearningProgressPolicy.Derive(
         Status,

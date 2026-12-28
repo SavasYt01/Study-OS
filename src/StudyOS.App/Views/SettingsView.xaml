@@ -172,6 +172,32 @@
                                     Margin="8,0,0,0" Command="{Binding SaveYouTubeApiKeyCommand}"
                                     AutomationProperties.AutomationId="SaveYouTubeApiKey" />
                         </Grid>
+                        <TextBlock Text="Ücretsiz anahtar nasıl alınır (yaklaşık iki dakika):"
+                                   FontSize="{StaticResource FontSizeLabel}" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                                   Margin="{StaticResource SpacingTop8}"
+                                   AutomationProperties.AutomationId="YouTubeApiKeyGuideTitle" />
+                        <StackPanel Margin="{StaticResource SpacingTop4}">
+                            <TextBlock Text="1. console.cloud.google.com adresine git, Google hesabıyla giriş yap ve yeni bir proje oluştur."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="YouTubeApiKeyStep1" />
+                            <TextBlock Text="2. APIler ve Hizmetler → Kütüphane → “YouTube Data API v3” → Etkinleştir."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="YouTubeApiKeyStep2" />
+                            <TextBlock Text="3. Kimlik Bilgileri → Kimlik Bilgisi Oluştur → API anahtarı → kopyala."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="YouTubeApiKeyStep3" />
+                            <TextBlock Text="4. Güvenlik → API kısıtlamaları → anahtarı yalnız YouTube Data API v3 için kısıtla (kota bütçeni korur)."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="YouTubeApiKeyStep4" />
+                            <TextBlock Text="5. Anahtarı yukarıdaki alana yapıştır ve Kaydet. Anahtar DPAPI ile şifrelenir; koda ve GitHub'a asla yazılmaz."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" AutomationProperties.AutomationId="YouTubeApiKeyStep5" />
+                            <TextBlock Text="Günlük kota 10.000 birimdir (video araması 100 birim). Anahtar olmadan videolar elle bağlantıyla eklenmeye devam eder; sahte sonuç üretilmez."
+                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
+                                       TextWrapping="Wrap" Margin="{StaticResource SpacingTop4}"
+                                       AutomationProperties.AutomationId="YouTubeApiKeyQuotaNote" />
+                        </StackPanel>
                         <TextBlock Text="OGM Materyal (ogmmateryal.eba.gov.tr) ve ÖSYM (osym.gov.tr) belgelenmiş bir API sunmaz; resmî içerik bağlantıları Ders Merkezi'nden elle eklenir."
                                    FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextMutedBrush}"
                                    TextWrapping="Wrap" Margin="{StaticResource SpacingTop4}" />

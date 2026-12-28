@@ -47,8 +47,8 @@ public sealed record LessonSourceSearchOutcome(
 
 /// <summary>
 /// Bir konu başlığını birden çok anahtarsız/ücretsiz kaynağa aynı anda sorar:
-/// Internet Archive (PDF + video), Open Library (kitap), Wikipedia (makale) ve
-/// — yalnızca kullanıcı anahtarı varsa — YouTube (video).
+/// Internet Archive (PDF + video), Open Library (kitap), Wikipedia (makale),
+/// arXiv (bilimsel makale) ve — yalnızca kullanıcı anahtarı varsa — YouTube (video).
 /// Sağlayıcılar birbirinden yalıtılmıştır: biri hata verirse diğerleri sonuç
 /// dönmeye devam eder; asla sahte veri üretilmez.
 /// </summary>
@@ -63,17 +63,20 @@ public sealed class LessonSourceService
     private readonly WikimediaService _wikimedia;
     private readonly ArchiveOrgService _archiveOrg;
     private readonly YouTubeService _youTube;
+    private readonly ArxivService _arxiv;
 
     public LessonSourceService(
         OpenLibraryService? openLibrary = null,
         WikimediaService? wikimedia = null,
         ArchiveOrgService? archiveOrg = null,
-        YouTubeService? youTube = null)
+        YouTubeService? youTube = null,
+        ArxivService? arxiv = null)
     {
         _openLibrary = openLibrary ?? new OpenLibraryService();
         _wikimedia = wikimedia ?? new WikimediaService();
         _archiveOrg = archiveOrg ?? new ArchiveOrgService();
         _youTube = youTube ?? new YouTubeService();
+        _arxiv = arxiv ?? new ArxivService();
     }
 
     public async Task<LessonSourceSearchOutcome> SearchAsync(
@@ -91,6 +94,7 @@ public sealed class LessonSourceService
         var archiveTask = _archiveOrg.SearchAsync(trimmed, cancellationToken);
         var openLibraryTask = _openLibrary.SearchAsync(trimmed, cancellationToken);
         var wikimediaTask = _wikimedia.SearchAsync(trimmed, cancellationToken);
+        var arxivTask = _arxiv.SearchAsync(trimmed, cancellationToken);
         var youTubeTask = !string.IsNullOrWhiteSpace(youTubeApiKey)
             ? _youTube.SearchAsync(trimmed, youTubeApiKey, cancellationToken)
             : Task.FromResult<YouTubeSearchOutcome?>(null);
@@ -98,6 +102,7 @@ public sealed class LessonSourceService
         var archive = await archiveTask;
         var openLibrary = await openLibraryTask;
         var wikimedia = await wikimediaTask;
+        var arxiv = await arxivTask;
         var youTube = await youTubeTask;
 
         var items = new List<LessonSourceItem>();
@@ -184,10 +189,33 @@ public sealed class LessonSourceService
             failedProviders.Add("Wikipedia");
         }
 
+        if (arxiv.Succeeded)
+        {
+            succeededProviders.Add("arXiv");
+            foreach (var paper in arxiv.Papers.Take(3))
+            {
+                var year = paper.PublishedLabel.Length >= 4
+                    ? $" · {paper.PublishedLabel[..4]}"
+                    : "";
+                var authorLabel = string.IsNullOrWhiteSpace(paper.Authors)
+                    ? "Bilimsel makale"
+                    : paper.Authors;
+                items.Add(new LessonSourceItem(
+                    LessonSourceKind.Makale, paper.Title,
+                    $"{authorLabel}{year} · arXiv",
+                    paper.DetailUrl, "arXiv", ArxivService.LicenseLabel));
+            }
+        }
+        else
+        {
+            failedProviders.Add("arXiv");
+        }
+
         if (succeededProviders.Count == 0)
         {
             var reason = failedProviders.Count > 0
-                ? string.Join("; ", new[] { archive.ErrorMessage, openLibrary.ErrorMessage, wikimedia.ErrorMessage }
+                ? string.Join("; ", new[]
+                    { archive.ErrorMessage, openLibrary.ErrorMessage, wikimedia.ErrorMessage, arxiv.ErrorMessage }
                     .Where(m => !string.IsNullOrWhiteSpace(m)))
                 : "Bilinmeyen hata.";
             return new LessonSourceSearchOutcome(

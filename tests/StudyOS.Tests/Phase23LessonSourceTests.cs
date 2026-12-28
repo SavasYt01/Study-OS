@@ -42,6 +42,20 @@ public sealed class Phase23LessonSourceTests
         "\"title\":\"Matematik Anlatım\",\"channelTitle\":\"Ders TV\"," +
         "\"publishedAt\":\"2024-05-01T00:00:00Z\"}}]}";
 
+    private const string ArxivXml =
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+        "<feed xmlns=\"http://www.w3.org/2005/Atom\">\n" +
+        "  <entry>\n" +
+        "    <id>http://arxiv.org/abs/2401.12345v1</id>\n" +
+        "    <published>2024-01-15T00:00:00Z</published>\n" +
+        "    <title>Derivatives and Their\n      Applications</title>\n" +
+        "    <summary>Derivatives describe rates of change.</summary>\n" +
+        "    <author><name>Ali Veli</name></author>\n" +
+        "    <author><name>Ayşe Demir</name></author>\n" +
+        "    <link href=\"http://arxiv.org/abs/2401.12345v1\" rel=\"alternate\" type=\"text/html\"/>\n" +
+        "  </entry>\n" +
+        "</feed>";
+
     [Fact]
     public async Task ArchiveOrgSearch_ParsesDocs_AndBuildsDetailUrls()
     {
@@ -85,6 +99,7 @@ public sealed class Phase23LessonSourceTests
         Assert.Contains(LessonSourceKind.Pdf, result.Items.Select(i => i.Kind));
         Assert.Contains(LessonSourceKind.Kitap, result.Items.Select(i => i.Kind));
         Assert.Contains(LessonSourceKind.Makale, result.Items.Select(i => i.Kind));
+        Assert.Contains(result.Items, i => i.Provider == "arXiv");
         Assert.All(result.Items, item =>
         {
             Assert.StartsWith("https://", item.Url);
@@ -95,6 +110,7 @@ public sealed class Phase23LessonSourceTests
         Assert.Contains("Open Library", result.StatusMessage);
         Assert.Contains("Wikipedia", result.StatusMessage);
         Assert.Contains("YouTube", result.StatusMessage);
+        Assert.Contains("arXiv", result.StatusMessage);
     }
 
     [Fact]
@@ -133,7 +149,8 @@ public sealed class Phase23LessonSourceTests
             new OpenLibraryService(ClientWith(Error)),
             new WikimediaService(ClientWith(Error)),
             new ArchiveOrgService(ClientWith(Error)),
-            new YouTubeService(ClientWith(Error)));
+            new YouTubeService(ClientWith(Error)),
+            new ArxivService(ClientWith(Error)));
 
         var result = await failing.SearchAsync("matematik", youTubeApiKey: "test-key");
 
@@ -149,7 +166,9 @@ public sealed class Phase23LessonSourceTests
         var service = new LessonSourceService(
             new OpenLibraryService(new HttpClient(handler)),
             new WikimediaService(new HttpClient(handler)),
-            new ArchiveOrgService(new HttpClient(handler)));
+            new ArchiveOrgService(new HttpClient(handler)),
+            new YouTubeService(new HttpClient(handler)),
+            new ArxivService(new HttpClient(handler)));
 
         var result = await service.SearchAsync("ab");
 
@@ -197,7 +216,9 @@ public sealed class Phase23LessonSourceTests
         var service = new LessonSourceService(
             new OpenLibraryService(new HttpClient(handler)),
             new WikimediaService(new HttpClient(handler)),
-            new ArchiveOrgService(new HttpClient(handler)));
+            new ArchiveOrgService(new HttpClient(handler)),
+            new YouTubeService(new HttpClient(handler)),
+            new ArxivService(new HttpClient(handler)));
         var learning = new LearningHubViewModel(new EducationContentService(repository), repository);
         var viewModel = new LessonViewModel(
             learning, new AiTutorViewModel(repository), null, service);
@@ -216,7 +237,8 @@ public sealed class Phase23LessonSourceTests
         archiveJson is null
             ? new ArchiveOrgService(ClientWith(Error))
             : new ArchiveOrgService(ClientReturning(archiveJson)),
-        new YouTubeService(ClientReturning(YouTubeJson)));
+        new YouTubeService(ClientReturning(YouTubeJson)),
+        new ArxivService(ClientReturning(ArxivXml)));
 
     private static readonly Func<HttpRequestMessage, HttpResponseMessage> Error =
         _ => new HttpResponseMessage(HttpStatusCode.InternalServerError);
