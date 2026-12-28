@@ -73,6 +73,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _services?.AutomaticBackup.Dispose();
         _singleInstance?.Dispose();
         base.OnExit(e);
     }
@@ -199,6 +200,7 @@ public partial class App : Application
         MainWindow = mainWindow;
         ShutdownMode = ShutdownMode.OnMainWindowClose;
         mainWindow.Show();
+        _services?.AutomaticBackup.Start();
     }
 
     private void SaveWindowPreferences(MainWindow window)

@@ -25,6 +25,7 @@ public sealed class AppServices
         Errors = new AppErrorReporter(Entities);
         Onboarding = new OnboardingService(Profiles);
         Backup = new BackupService(context);
+        AutomaticBackup = new AutomaticBackupService(Backup, errors: Errors);
         WindowPreferences = new WindowPreferencesService(context);
         StudentContext = new StudentContextService(Entities, Errors);
         LearningHistory = new LearningHistoryService(Entities);
@@ -119,6 +120,8 @@ public sealed class AppServices
     public OnboardingService Onboarding { get; }
 
     public BackupService Backup { get; }
+
+    public AutomaticBackupService AutomaticBackup { get; }
 
     public WindowPreferencesService WindowPreferences { get; }
 

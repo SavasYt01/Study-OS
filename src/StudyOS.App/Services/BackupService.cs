@@ -1,4 +1,5 @@
 using System.IO;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -49,9 +50,14 @@ public sealed class BackupService
     private const int MaxRestoreEntryCount = 2048;
     private const long MaxRestoreEntrySizeBytes = 128L * 1024 * 1024;
     private const long MaxRestoreTotalSizeBytes = 512L * 1024 * 1024;
+    public const int AutomaticBackupRetentionCount = 7;
+    private const string AutomaticBackupFilePrefix = "studyos_auto";
     private readonly DatabaseContext _context;
     private readonly Func<string, CancellationToken, Task> _migrateAfterRestore;
     private readonly Action<string, string, string?> _replaceFile;
+
+    private string DefaultBackupDirectory => Path.Combine(
+        Path.GetDirectoryName(_context.DatabasePath)!, "backups");
 
     public BackupService(DatabaseContext context)
         : this(context, MigrateAfterRestoreDefault, File.Replace)
@@ -80,19 +86,27 @@ public sealed class BackupService
     /// Veritabanını, attachment dosyalarını ve SHA-256 manifestini tek bir .zip
     /// arşivinde paketler. Mevcut DB-only yedek formatıyla uyumlu kalır.
     /// </summary>
-    public async Task<string> CreateFullBackupAsync(
+    public Task<string> CreateFullBackupAsync(
         string? directory = null,
         AttachmentStorageService? attachments = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CreateFullBackupCoreAsync(directory, attachments, cancellationToken, "studyos_full");
+
+    private async Task<string> CreateFullBackupCoreAsync(
+        string? directory,
+        AttachmentStorageService? attachments,
+        CancellationToken cancellationToken,
+        string filePrefix,
+        DateTime? timestamp = null)
     {
-        var targetDirectory = directory ?? Path.Combine(
-            Path.GetDirectoryName(_context.DatabasePath)!, "backups");
+        var targetDirectory = directory ?? DefaultBackupDirectory;
+        var createdAt = timestamp ?? DateTime.Now;
         Directory.CreateDirectory(targetDirectory);
-        var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        var zipPath = Path.Combine(targetDirectory, $"studyos_full_{stamp}.zip");
+        var stamp = createdAt.ToString("yyyyMMdd_HHmmss");
+        var zipPath = Path.Combine(targetDirectory, $"{filePrefix}_{stamp}.zip");
         if (File.Exists(zipPath))
         {
-            zipPath = Path.Combine(targetDirectory, $"studyos_full_{stamp}_{Guid.NewGuid():N}.zip");
+            zipPath = Path.Combine(targetDirectory, $"{filePrefix}_{stamp}_{Guid.NewGuid():N}.zip");
         }
 
         var storage = attachments ?? new AttachmentStorageService();
@@ -178,7 +192,7 @@ public sealed class BackupService
 
                 var manifest = new BackupManifest(
                     FormatVersion: 1,
-                    CreatedAt: DateTime.Now.ToString("O"),
+                    CreatedAt: createdAt.ToString("O"),
                     DatabaseSchemaVersion: schemaVersion,
                     DatabaseEntry: "database.db",
                     Attachments: entries);
@@ -199,6 +213,29 @@ public sealed class BackupService
         {
             DeleteIfExists(tempDbPath);
         }
+    }
+
+    /// <summary>
+    /// Bugünden önce başarılı bir otomatik tam yedek yoksa DB + ek dosyaları
+    /// ZIP olarak oluşturur ve yalnızca otomatik yedeklerde son 7 kaydı korur.
+    /// </summary>
+    public async Task<string?> RunAutomaticIfDueAsync(
+        DateTime now,
+        string? directory = null,
+        AttachmentStorageService? attachments = null,
+        CancellationToken cancellationToken = default)
+    {
+        var targetDirectory = directory ?? DefaultBackupDirectory;
+        Directory.CreateDirectory(targetDirectory);
+        if (HasAutomaticBackupOnOrAfter(targetDirectory, now.Date))
+        {
+            return null;
+        }
+
+        var path = await CreateFullBackupCoreAsync(
+            targetDirectory, attachments, cancellationToken, AutomaticBackupFilePrefix, now);
+        PruneAutomaticBackups(targetDirectory);
+        return path;
     }
 
     public Task RestoreAsync(string backupPath, CancellationToken cancellationToken = default) =>
@@ -749,6 +786,51 @@ public sealed class BackupService
         await DatabaseMigrationService.VerifyBackupAsync(path, expectedVersion, cancellationToken);
         PruneOldBackups(targetDirectory);
         return path;
+    }
+
+    private static bool HasAutomaticBackupOnOrAfter(string directory, DateTime date)
+    {
+        return Directory.EnumerateFiles(directory, AutomaticBackupFilePrefix + "_*.zip")
+            .Select(GetAutomaticBackupDate)
+            .Any(candidate => candidate >= date);
+    }
+
+    private static DateTime GetAutomaticBackupDate(string path)
+    {
+        const string prefix = AutomaticBackupFilePrefix + "_";
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (name.StartsWith(prefix, StringComparison.Ordinal) &&
+            name.Length >= prefix.Length + 15 &&
+            DateTime.TryParseExact(
+                name.Substring(prefix.Length, 15), "yyyyMMdd_HHmmss",
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+        {
+            return parsed;
+        }
+
+        // Dosya adı bozulmuşsa bile mevcut otomatik yedeği yok saymayalım.
+        return File.GetLastWriteTime(path);
+    }
+
+    private static void PruneAutomaticBackups(string directory)
+    {
+        try
+        {
+            var files = Directory.GetFiles(directory, AutomaticBackupFilePrefix + "_*.zip")
+                .OrderByDescending(GetAutomaticBackupDate)
+                .ThenByDescending(path => path, StringComparer.Ordinal)
+                .ToArray();
+            foreach (var file in files.Skip(AutomaticBackupRetentionCount))
+            {
+                try { DeleteIfExists(file); }
+                catch (IOException) { /* kullanımda olabilir; sonraki yedekte denenir */ }
+                catch (UnauthorizedAccessException) { /* erişim yok; atla */ }
+            }
+        }
+        catch (DirectoryNotFoundException)
+        {
+            // Yedek dizini bu arada silindiyse sonraki çalıştırmada yeniden oluşturulur.
+        }
     }
 
     /// <summary>
