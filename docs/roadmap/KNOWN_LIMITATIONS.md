@@ -1,12 +1,12 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v39, 877 test
+- **HEAD:** bkz. `git log -1` — şema v40, 1044 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
 
 - **Resmî API/resmî dışa aktarma yok.** Sorbil ilerlemesi yalnızca kullanıcı tarafından manuel girilir; otomatik senkronizasyon yoktur.
-- **Üyelik metadata'sı doğrulanmamıştır.** Manuel girilen paket/tarih bilgileri `IsVerified=false` olarak saklanır.
+- **Üyelik metadata'sı doğrulanmamıştır.** Manuel girilen paket/tarih bilgileri `IsVerified=false` olarak saklanır; tarih alanları serbest metin metadata'sıdır ve otomatik biçim validasyonu yoktur.
 - **Sorbil içerik kopyalanmaz.** Kurs kartları yalnızca kullanıcının verdiği başlık/URL metadata'sıdır; video/soru/Billy konuşması alınmaz.
 - **Dashboard/Analytics kartları manuel kayıtla beslenir.** Harici/yerel/birleşik süre kartları vardır; bunlar otomatik senkronizasyon değil, yalnızca kullanıcı tarafından girilen kayıtları gösterir.
 - **Pasifleştirme guard'ı sınırlı.** Guard envanterinde yalnızca `ingilizce-a1` (İngilizce günlük ders) vardır; diğer rotalar için `route-mode` ayarı yalnızca tercih kaydıdır. Dört modun davranışı ayrılmıştır: `SorbilPrimary` ve `Disabled` guard'lı rotada yerel günlük dersi durdurur (farklı mesajlarla), `Hybrid` durdurmaz, `StudyOSPrimary` varsayılandır.
@@ -15,8 +15,8 @@
 
 ## AI
 
-- **Offline öğretmen LLM değildir.** Anahtar kelime + gerçek veri sayılarıyla kısa yanıt üretir.
-  Rehberli ders adımları (`TeachingSessionService`) ve cevap değerlendirmesi
+- **Offline öğretmen LLM değildir.** `LocalRuleTeacher`, saklanan v40 adım içeriklerinden (onaylı örnek: `tyt-mat-01`) deterministik konu anlatımı/örnek ve mevcut soru ilişkilerinden mini sınav üretir; diğer konularda legacy içerik fallback'ı kullanılır.
+  Rehberli ders adımları (`TeachingSessionService`) ve aktif oturumdaki cevap değerlendirmesi
   (`TeachingAnswerEvaluator`) kural tabanlıdır; LLM gibi serbest ders anlatmaz.
 - **Groq/Gemini bulut sağlayıcıları** gerçek API anahtarı, ağ ve sağlayıcı kotası gerektirir; ücretsiz/sınırsız garanti yoktur. Testler sahte HTTP handler kullanır; gerçek API çağrısı yapılmamıştır.
 - **Gemini ücretsiz katmanı** girdi verilerini ürün geliştirmede kullanabilir; etkinleştirmeden önce ayrı gizlilik onayı gerekir.
@@ -35,6 +35,8 @@
   `legacy_review_schedule`); tek projeksiyon yoktur.
 - **Mastery 14 günlük pencereye** dayanır; gerileme 21 gün kuralıyla.
 - **Yetersiz veri** durumunda mastery kesin hüküm vermez (bu doğru davranıştır).
+- **v40 adım içerikleri:** `topic_step_contents` yalnızca onaylı `tyt-mat-01` örneğini tohumlar; diğer konularda legacy alanlar kullanılır. Mevcut kullanıcı metinleri ezilmez.
+- **B-47:** Her yanlış seçeneğe ayrı açıklama ve soru zorluk alanı henüz yoktur; mevcut genel `explanation` ve deterministik yanlış geri bildirimi korunur.
 
 ## İngilizce
 
@@ -65,13 +67,12 @@
   doğrulanmadan ileri seviye öneri üretilmez, rota dışı ileri içerik uydurulmaz.
 - **Sözdizimi renklendirmeli kod editörü yok.** Düz metin kutusuyla kod girilir.
 - **Otomatik birim testi çalıştırma yok.** Görev kontrolleri desen tabanlıdır.
-- **Python ve oyun geliştirme yolu yok.**
+- **Python Başlangıç rotası vardır (12 konu), ancak kod çalıştırma sandbox'ı yoktur; tam Python müfredatı değildir. Oyun geliştirme yolu henüz yoktur.**
 - **Proje laboratuvarı** (Faz 8) adım tamamlamayı kural tabanlı + Roslyn denetimiyle değerlendirir; kodu çalıştırmaz.
 
 ## TYT/AYT
 
-- Yalnızca **TYT Matematik** (15 konu) mevcuttı; **Faz 9 ile 8 yeni rota eklendi**: TYT Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya ve AYT Matematik (24 konu/soru/alıştırma).
-- Diğer TYT dersleri (Felsefe, Din Kültürü) ve AYT'nın diğer dalları henüz eklenmemiştir.
+- **Katalog kapsamı:** TYT Matematik (15 konu), Türkçe, Geometri, Fizik, Kimya, Biyoloji, Tarih, Coğrafya, Felsefe ve Din Kültürü; AYT Matematik, Fizik, Kimya, Biyoloji ve Edebiyat rotaları mevcuttur. Tam MEB/YKS müfredatı değildir.
 - Yanlış nedeni kullanıcı seçimiyle kaydedilir; otomatik sınıflandırma yoktur.
 
 ## İçerik
@@ -89,7 +90,7 @@
 - **Doğrulanamayan siteler katalogda yok:** Testkolik, OnlineDers.org, DersNotu.net, BiDersNotu, Lise Notlarım, Maarif PDF, Türkçenin Matematiği, DersCalisiyorum, Matbaz, Özer Aydın, Kesit Python, TechPy, Kablosuz Kedi, Kirelden, GGelingo, EngLinks. Tekil doğrulama sonrası link-only olarak eklenebilir; doğrulanmadan etkinleştirilmez.
 - **Link-only kaynakların sayfa/ücret doğrulaması:** Bazı kaynakların sayfa içeriği veya ücret bilgisi bu oturumda doğrulanamadı; `last_verified_at` boştur veya notta belirtilmiştir.
 - **AnkiConnect yok:** Anki yalnızca resmî bağlantı olarak sunulur; kullanıcı kendi CSV/TSV kartlarını elle yönetebilir, başkalarının kartlarını çekmez.
-- **Python öğrenme yolu yok:** Python kaynakları katalog ve sağlayıcılarda bulunur; ayrı müfredat track'i henüz yoktur.
+- **Python Başlangıç rotası mevcuttur (12 konu):** Python kaynakları katalog ve sağlayıcılarda bulunur; kod çalıştırma sandbox'ı ve tam Python müfredatı henüz yoktur.
 
 ## Teknik
 
@@ -100,15 +101,19 @@
 - Hassas veri maskeleme (`SensitiveDataRedactor`) yalnızca merkezi hata kaydı yolunda uygulanır;
   başka bir yere bilinçli olarak yazılmamalıdır.
 
+## Arayüz doğrulaması
+
+- **Görsel QA:** B-141/B-143, B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır; kod incelemesiyle görsel doğrulama yapılmadı.
+
 ## Dokümantasyon
 
-- README/CHANGELOG/ACCEPTANCE_CRITERIA/PHASE_STATUS tutarlıdır (şema v39, 877 test, Sorbil entegrasyonu `ed02d8f`).
+- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1044 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v39) / test (877) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1044) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
 
 ## İçerik kapsamı (Faz 3)
 
-- **Yeni branşlar başlangıç içeriğidir:** TYT Felsefe, TYT Din Kültürü, AYT Fizik, AYT Kimya, AYT Biyoloji, AYT Edebiyat ve Python Başlangıç rotaları her biri 3 konu ile başlar; tam MEB/YKS müfredatını veya tam Python müfredatını temsil etmez.
+- **Yeni branşlar başlangıç içeriğidir:** TYT Felsefe, TYT Din Kültürü, AYT Fizik, AYT Kimya, AYT Biyoloji, AYT Edebiyat ve Python Başlangıç rotalarının her biri 12 konudur; tam MEB/YKS müfredatını veya tam Python müfredatını temsil etmez.
 - **İngilizce sesli değerlendirme:** Mikrofon/STT olmadığından konuşma/telaffuz puanı üretilmez.
 
 ## AI öğretmen (Faz 4)
