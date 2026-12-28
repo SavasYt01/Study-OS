@@ -181,8 +181,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="STUDY OS" Style="{StaticResource BlackFieldLabelStyle}" />
-                        <TextBlock Text="{Binding CurrentPageTitle}" Style="{StaticResource TextDisplayStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" Margin="0,4,0,0" />
+                        <TextBlock Text="{Binding CurrentPageTitle, StringFormat='STUDY OS / {0}'}" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackTextSecondaryBrush}" />
                     </StackPanel>
                     <TextBox Grid.Column="1" Text="{Binding GlobalSearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackSearchBoxStyle}"
                              Margin="24,0" MaxWidth="560" HorizontalAlignment="Stretch" AutomationProperties.Name="Genel arama"
