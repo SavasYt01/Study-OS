@@ -138,12 +138,12 @@ public sealed class LibraryDownloadService
                 throw new DownloadTooLargeException(totalBytes);
             }
 
+            long copied = 0;
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = new FileStream(
                 partPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
                 var buffer = new byte[81920];
-                long copied = 0;
                 int read;
                 var lastReported = -1;
                 while ((read = await source.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
@@ -165,11 +165,13 @@ public sealed class LibraryDownloadService
                         }
                     }
                 }
-                if (copied == 0)
-                {
-                    return new LibraryDownloadOutcome(
-                        false, "İndirilen dosya boş; kaynak sunucu içerik döndürmedi.", null, null);
-                }
+            }
+
+            if (copied == 0)
+            {
+                TryDelete(partPath);
+                return new LibraryDownloadOutcome(
+                    false, "İndirilen dosya boş; kaynak sunucu içerik döndürmedi.", null, null);
             }
 
             // Kısmi dosya yalnızca başarıdan sonra gerçek adına taşınır.

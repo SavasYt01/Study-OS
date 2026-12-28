@@ -216,6 +216,35 @@ public sealed class Phase24LibraryDownloadTests
     }
 
     [Fact]
+    public async Task Download_EmptyResponse_LeavesNoPartialFileAndNoRow()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var handler = new ArchiveHandler
+        {
+            DownloadContent = new ByteArrayContent(Array.Empty<byte>()),
+        };
+        var root = CreateTempRoot();
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "ornek-esya", "Boş PDF", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("boş", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(root) && Directory.EnumerateFiles(root).Any());
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
     public async Task Download_SameFileTwice_ReusesRowWithoutSecondDownload()
     {
         using var temp = new TempDatabase();
