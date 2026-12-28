@@ -113,7 +113,7 @@
                             Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
                     <Button Content="Dersi durdur" Command="{Binding StopTeachingCommand}"
                             Style="{StaticResource BlackGhostButtonStyle}" Margin="0,0,8,8" />
-                    <Button Content="Yanıt istemini iptal et" Command="{Binding CancelAskCommand}"
+                    <Button Content="Yanıt isteğini iptal et" Command="{Binding CancelAskCommand}"
                             Style="{StaticResource BlackGhostButtonStyle}" Margin="0,0,0,8" />
                 </WrapPanel>
             </StackPanel>

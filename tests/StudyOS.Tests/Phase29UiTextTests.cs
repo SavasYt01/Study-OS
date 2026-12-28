@@ -226,6 +226,15 @@ public sealed class Phase29UiTextTests
         }
     }
 
+    [Fact]
+    public void BillyCancelAction_UsesCorrectTurkishWording()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "BillyView.xaml"));
+
+        Assert.Contains("Content=\"Yanıt isteğini iptal et\"", xaml);
+        Assert.DoesNotContain("Yanıt istemini iptal et", xaml);
+    }
+
     private static int CountOccurrences(string text, string needle)
     {
         var count = 0;
