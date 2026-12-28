@@ -98,7 +98,7 @@ public sealed class TeachingSessionService
 
     /// <summary>Yeni öğretim oturumu açar ve ilk adımı döndürür.</summary>
     public async Task<(TeachingSessionState State, TeachingStep Step)> StartAsync(
-        string topicKey, string mode = ModeGuided, string difficulty = "standard")
+        string topicKey, string mode = ModeGuided, string difficulty = "standard", int? startStep = null)
     {
         if (string.IsNullOrWhiteSpace(topicKey))
             throw new ArgumentException("Konu anahtarı boş olamaz.", nameof(topicKey));
@@ -110,6 +110,9 @@ public sealed class TeachingSessionService
         var detail = await _content.GetTopicAsync(topicKey)
             ?? throw new InvalidOperationException("Konu bulunamadı.");
         var steps = TeachingContextBuilder.BuildSteps(detail, difficulty);
+        if (steps.Count == 0)
+            throw new InvalidOperationException("Bu konu için öğretim adımı üretilemedi.");
+        var initialStep = startStep is null ? 0 : Math.Clamp(startStep.Value, 0, steps.Count - 1);
         var sessionKey = "teach:" + Guid.NewGuid().ToString("N");
 
         var id = await _repository.InsertAsync("teaching_sessions", new Dictionary<string, object?>
@@ -119,20 +122,47 @@ public sealed class TeachingSessionService
             ["mode"] = mode,
             ["difficulty"] = difficulty,
             ["status"] = "active",
-            ["step"] = 0,
+            ["step"] = initialStep,
             ["total_steps"] = steps.Count,
             ["report"] = "",
             ["started_at"] = Now()
         });
 
-        await InsertTeacherTurnAsync(id, 0, steps[0]);
+        await InsertTeacherTurnAsync(id, 0, steps[initialStep]);
         await _activities.RecordAsync(new LearningActivityRecord(
             "teaching-start:" + sessionKey, "ai", "teaching_started", topicKey,
             Detail: mode + "/" + difficulty));
 
         var state = new TeachingSessionState(
-            id, sessionKey, topicKey, detail.Title, mode, difficulty, "active", 0, steps.Count, "");
-        return (state, steps[0]);
+            id, sessionKey, topicKey, detail.Title, mode, difficulty, "active", initialStep, steps.Count, "");
+        return (state, steps[initialStep]);
+    }
+
+    /// <summary>Mevcut soru kayıtlarından ilk mini test adımında yeni bir oturum açar.</summary>
+    public async Task<(TeachingSessionState State, TeachingStep Step)> StartMiniQuizAsync(
+        string topicKey, string difficulty = "standard")
+    {
+        var detail = await _content.GetTopicAsync(topicKey)
+            ?? throw new InvalidOperationException("Konu bulunamadı.");
+        var steps = TeachingContextBuilder.BuildSteps(detail, difficulty);
+        var quizIndex = -1;
+        for (var index = 0; index < steps.Count; index++)
+        {
+            if (steps[index].Kind == TeachingContextBuilder.KindQuiz)
+            {
+                quizIndex = index;
+                break;
+            }
+        }
+        if (quizIndex < 0)
+            throw new InvalidOperationException("Bu konu için mini test sorusu bulunamadı.");
+
+        var existing = await GetActiveSessionAsync(topicKey);
+        if (existing is not null)
+        {
+            await AbandonAsync(existing.Id);
+        }
+        return await StartAsync(topicKey, ModePractice, difficulty, quizIndex);
     }
 
     /// <summary>Açık oturumun durumunu okur; yoksa null.</summary>

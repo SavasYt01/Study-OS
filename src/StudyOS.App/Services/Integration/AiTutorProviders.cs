@@ -641,12 +641,26 @@ public sealed class AiProviderManager
         string systemPrompt,
         IReadOnlyList<ChatTurn> turns,
         StudentContext context,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        LocalTeacherContext? localContext = null,
+        LocalRuleTeacher? localTeacher = null)
     {
         var offline = new OfflineTutorProvider();
+
+        async Task<(string Text, string Model)> OfflineChatAsync()
+        {
+            if (localContext is not null && localTeacher is not null)
+            {
+                var text = await localTeacher.RespondAsync(
+                    localContext.UserMessage, localContext, context, cancellationToken);
+                return (text, string.Empty);
+            }
+            return await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+        }
+
         if (preferredKind == OfflineTutorProvider.KindName)
         {
-            var (text, _) = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            var (text, _) = await OfflineChatAsync();
             return new ChatAnswer(text, OfflineTutorProvider.KindName, null, null);
         }
 
@@ -666,7 +680,7 @@ public sealed class AiProviderManager
             }
             catch (Exception ex)
             {
-                var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                var unavailable = await OfflineChatAsync();
                 return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
                     $"Auto sağlayıcı hatası: {ex.Message}", null);
             }
@@ -685,7 +699,7 @@ public sealed class AiProviderManager
         }
         catch (Exception ex)
         {
-            var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            var unavailable = await OfflineChatAsync();
             return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
                 $"Sağlayıcı oluşturulamadı: {ex.Message}", null);
         }
@@ -694,7 +708,7 @@ public sealed class AiProviderManager
             var (available, message) = await provider.CheckAvailabilityAsync(cancellationToken);
             if (!available)
             {
-                var fallback = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+                var fallback = await OfflineChatAsync();
                 return new ChatAnswer(fallback.Text, OfflineTutorProvider.KindName, message, null);
             }
         }
@@ -704,7 +718,7 @@ public sealed class AiProviderManager
         }
         catch (Exception ex)
         {
-            var unavailable = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+            var unavailable = await OfflineChatAsync();
             return new ChatAnswer(unavailable.Text, OfflineTutorProvider.KindName,
                 $"Sağlayıcı denetlenemedi: {ex.Message}", null);
         }
@@ -746,7 +760,7 @@ public sealed class AiProviderManager
             }
         }
 
-        var offlineAnswer = await offline.ChatAsync(systemPrompt, turns, context, cancellationToken);
+        var offlineAnswer = await OfflineChatAsync();
         return new ChatAnswer(offlineAnswer.Text, OfflineTutorProvider.KindName, lastError, null);
     }
 }

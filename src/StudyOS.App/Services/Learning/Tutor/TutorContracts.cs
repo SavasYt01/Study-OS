@@ -11,6 +11,23 @@ public sealed record ChatTurn(string Role, string Content)
 /// Faz 18-A — Öğretmen orkestratörüne giden yapılandırılmış istek.
 /// Tüm alanlar servis katmanında hazırlanır; ViewModel yalnızca UI durumu taşır.
 /// </summary>
+public enum LocalTeacherIntent
+{
+    Chat,
+    ExplainTopic,
+    ShowExample,
+    CreateMiniQuiz,
+    EvaluateAnswer
+}
+
+/// <summary>Çevrimdışı deterministik öğretmen için yapılandırılmış istek bağlamı.</summary>
+public sealed record LocalTeacherContext(
+    string UserMessage,
+    string? TopicKey,
+    TeachingStep? ActiveStep,
+    long? TeachingSessionId,
+    LocalTeacherIntent Intent);
+
 public sealed record TutorRequest(
     string UserMessage,
     string Mode,
@@ -18,7 +35,9 @@ public sealed record TutorRequest(
     StudentContext Student,
     string? TopicKey = null,
     long? SessionId = null,
-    TeachingStep? ActiveStep = null)
+    TeachingStep? ActiveStep = null,
+    LocalTeacherIntent Intent = LocalTeacherIntent.Chat,
+    long? TeachingSessionId = null)
 {
     public const string ModeChat = "chat";
     public const string ModeGuided = "guided";

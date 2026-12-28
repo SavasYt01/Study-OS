@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Data;
@@ -32,6 +33,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private TeachingStep? _currentStep;
     private long? _sessionId;
     private CancellationTokenSource? _askCts;
+    private LocalTeacherIntent _quickIntent = LocalTeacherIntent.Chat;
     private int _topicContextGeneration;
     private string? _contextTopicKey;
 
@@ -605,6 +607,22 @@ public sealed partial class AiTutorViewModel : ObservableObject
         }
     }
 
+    private async Task RefreshMiniQuizSessionAsync(string? topicKey)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey)) return;
+        try
+        {
+            var state = await _teaching.GetActiveSessionAsync(topicKey);
+            if (state is null) return;
+            var step = await _teaching.GetCurrentStepAsync(state);
+            ApplyStep(state, step);
+        }
+        catch (Exception ex)
+        {
+            await TryLogAsync(ex, "ai.mini_quiz.refresh");
+        }
+    }
+
     private void ApplyStep(TeachingSessionState state, TeachingStep? step)
     {
         var previousContextTopic = _teachingState is { IsActive: true } previous
@@ -758,9 +776,49 @@ public sealed partial class AiTutorViewModel : ObservableObject
     public async Task QuickAskAsync(string? text)
     {
         if (IsBusy || string.IsNullOrWhiteSpace(text)) return;
-        Prompt = text.Trim();
-        await AskAsync();
+        var intent = ParseQuickIntent(text);
+        if (intent == LocalTeacherIntent.EvaluateAnswer && CanSubmitTeachingAnswer)
+        {
+            // Kullanıcının yazdığı cevap Prompt'tadır; hızlı buton metnini üzerine yazmayız.
+            await SubmitTeachingAnswerAsync();
+            return;
+        }
+
+        _quickIntent = intent;
+        Prompt = intent == LocalTeacherIntent.Chat ? text.Trim() : DefaultQuickPrompt(intent);
+        try
+        {
+            await AskAsync();
+        }
+        finally
+        {
+            _quickIntent = LocalTeacherIntent.Chat;
+        }
     }
+
+    private static LocalTeacherIntent ParseQuickIntent(string? text)
+    {
+        var value = (text ?? string.Empty).ToLower(new CultureInfo("tr-TR")).Trim();
+        if (value.Contains("değerlendir") || value.Contains("degerlendir") || value == "evaluate")
+            return LocalTeacherIntent.EvaluateAnswer;
+        if (value.Contains("örnek") || value.Contains("ornek") || value == "example")
+            return LocalTeacherIntent.ShowExample;
+        if ((value.Contains("mini") && (value.Contains("sınav") || value.Contains("sinav") || value.Contains("test"))) ||
+            value is "quiz" or "mini")
+            return LocalTeacherIntent.CreateMiniQuiz;
+        if ((value.Contains("konu") && value.Contains("anlat")) || value == "explain")
+            return LocalTeacherIntent.ExplainTopic;
+        return LocalTeacherIntent.Chat;
+    }
+
+    private static string DefaultQuickPrompt(LocalTeacherIntent intent) => intent switch
+    {
+        LocalTeacherIntent.ExplainTopic => "Bu konuyu bana adım adım anlat.",
+        LocalTeacherIntent.ShowExample => "Bu konuya bir örnek göster.",
+        LocalTeacherIntent.CreateMiniQuiz => "Bu konu için bana mini sınav hazırla.",
+        LocalTeacherIntent.EvaluateAnswer => "Cevabımı değerlendir ve hatanın nedenini açıkla.",
+        _ => string.Empty
+    };
 
     /// <summary>Aktif ders varsa onun konusu; yoksa seçili konu (bağlam için).</summary>
     private string? ActiveTopicKey =>
@@ -817,7 +875,9 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 context,
                 TopicKey: requestTopicKey,
                 SessionId: requestSessionId,
-                ActiveStep: requestStep);
+                ActiveStep: requestStep,
+                Intent: _quickIntent,
+                TeachingSessionId: _teachingState?.Id);
             var answer = await _tutor.AskAsync(request, askToken);
 
             // Konu bağlamı isteğin ortasında değiştiyse (ders ekranından konu
@@ -854,6 +914,10 @@ public sealed partial class AiTutorViewModel : ObservableObject
             SessionLabel = _sessionId is null ? "Yeni sohbet" : "Sohbet oturumu · " + label;
             History.Insert(0, $"Sen: {question}\nÖğretmen {label}: {shown}");
             if (string.Equals(Prompt, question, StringComparison.Ordinal)) Prompt = string.Empty;
+            if (_quickIntent == LocalTeacherIntent.CreateMiniQuiz)
+            {
+                await RefreshMiniQuizSessionAsync(requestTopicKey);
+            }
         }
         catch (OperationCanceledException)
         {

@@ -23,6 +23,7 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
     private readonly StudentContextService _studentContext;
     private readonly EducationContentService _content;
     private readonly TeachingSessionService _teaching;
+    private readonly LocalRuleTeacher _localTeacher;
     private readonly LearningActivityService _activities;
 
     public TutorOrchestrator(
@@ -37,6 +38,7 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         _studentContext = studentContext ?? new StudentContextService(repository);
         _content = content ?? new EducationContentService(repository);
         _teaching = teaching ?? new TeachingSessionService(repository);
+        _localTeacher = new LocalRuleTeacher(repository, _content, _teaching);
         _activities = new LearningActivityService(repository);
     }
 
@@ -64,8 +66,12 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         var systemPrompt = TutorPromptBuilder.BuildSystemPrompt(contextText, request.Mode);
 
         var turns = new List<ChatTurn>(recent) { ChatTurn.User(request.UserMessage) };
+        var localContext = new LocalTeacherContext(
+            request.UserMessage, request.TopicKey, request.ActiveStep,
+            request.TeachingSessionId, request.Intent);
         var answer = await _providers.AskChatAsync(
-            request.PreferredProvider, systemPrompt, turns, request.Student, cancellationToken);
+            request.PreferredProvider, systemPrompt, turns, request.Student,
+            cancellationToken, localContext, _localTeacher);
 
         var turnIndex = await NextTurnIndexAsync(session.Id);
         var parsed = TutorResponseParser.TryParse(answer.Answer);
