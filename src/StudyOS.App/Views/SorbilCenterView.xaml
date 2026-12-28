@@ -98,7 +98,7 @@
                     <TextBlock Text="Sorbil'de kayıtlı kurslarınız; yalnızca metadata ve resmî bağlantı saklanır."
                                FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextSecondaryBrush}"
                                TextWrapping="Wrap" Margin="0,0,0,10" />
-                    <TextBlock Text="Henüz kurs eklenmedi. Sahte kurs gösterilmez."
+                    <TextBlock Text="Henüz kurs eklenmedi. Kendi kurslarını yukarıdaki formdan ekleyebilirsin."
                                Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,8">
                         <TextBlock.Visibility>
                             <Binding Path="HasCourses" Converter="{StaticResource InverseBoolToVisibility}" />

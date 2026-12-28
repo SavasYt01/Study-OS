@@ -19,10 +19,10 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
-            <controls:SectionHeader Title="Verin ve sağlayıcın" Subtitle="SQLite kayıtları ve API anahtarları mevcut güvenli saklama yöntemiyle korunur." Glyph="&#xE713;" Margin="0,0,0,12" />
+            <controls:SectionHeader Title="Veriler ve sağlayıcı" Subtitle="Verilerin bu bilgisayarda SQLite’ta saklanır; API anahtarların şifrelenerek korunur." Glyph="&#xE713;" Margin="0,0,0,12" />
             <Border Style="{StaticResource BlackCardStyle}">
                 <StackPanel>
-                    <TextBlock Text="Ayarlar bölümünden profil, yedekleme ve AI sağlayıcısı tercihlerini yönetebilirsin. Çevrimdışı öğretmen, gerçek bulut AI gibi etiketlenmez." Style="{StaticResource BlackTextBodyStyle}" />
+                    <TextBlock Text="Ayarlar bölümünden profil, yedekleme ve AI sağlayıcısı tercihlerini yönetebilirsin. Billy çevrimdışı modda kural tabanlı çalışır; bulut AI için Ayarlar’dan sağlayıcı seçebilirsin." Style="{StaticResource BlackTextBodyStyle}" />
                     <Button Content="Ayarları aç" Command="{Binding OpenSettingsCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" HorizontalAlignment="Left" Margin="0,14,0,0" />
                 </StackPanel>
             </Border>

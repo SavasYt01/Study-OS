@@ -151,7 +151,7 @@ public sealed class OfflineTutorService
         var sb = new StringBuilder(" Özet:");
         if (context.PendingReviews > 0) sb.Append($" {context.PendingReviews} tekrar bekliyor;");
         if (context.OpenTasks > 0) sb.Append($" {context.OpenTasks} açık görev var;");
-        if (context.UnmasteredCards > 0) sb.Append($" {context.UnmasteredCards} kart ustalaşmadı;");
+        if (context.UnmasteredCards > 0) sb.Append($" {context.UnmasteredCards} kartta henüz ustalaşmadın;");
         if (sb.ToString().EndsWith(';')) sb.Length--;
         sb.Append('.');
         return sb.ToString();

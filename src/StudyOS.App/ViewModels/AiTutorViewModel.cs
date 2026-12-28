@@ -219,7 +219,7 @@ public sealed partial class AiTutorViewModel : ObservableObject
             }
             var context = await _studentContext.BuildAsync();
             ProviderStatusMessage = context.HasData
-                ? $"Bağlam hazır: {context.PendingReviews} tekrar, {context.OpenTasks} açık görev, {context.UnmasteredCards} kart ustalaşmadı."
+                ? $"Bağlam hazır: {context.PendingReviews} tekrar, {context.OpenTasks} açık görev, {context.UnmasteredCards} kartta henüz ustalaşmadın."
                 : "Bağlam: henüz yeterli çalışma verisi yok; ilk dersini başlat.";
 
             // Faz 3: rehberli ders konuları gerçek içerik tablosundan yüklenir.
