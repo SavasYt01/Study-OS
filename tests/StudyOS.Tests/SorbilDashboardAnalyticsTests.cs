@@ -159,7 +159,8 @@ public sealed class SorbilDashboardAnalyticsTests
 
             var enforced = new RouteModeItem("ingilizce-a1", "İngilizce A1", "SorbilPrimary", true, "guard");
             Assert.True(enforced.IsEnforced);
-            Assert.Contains("guard'ı aktif", enforced.EnforcementLabel);
+            Assert.Contains("Kaynak kısıtlaması aktif", enforced.EnforcementLabel);
+            Assert.DoesNotContain("guard entegrasyonu eksik", preferenceOnly.EnforcementLabel);
 
             // Sorbil Merkezi yüklediğinde her rota için doğru etiket üretilir.
             var external = new ExternalLearningService(repository);

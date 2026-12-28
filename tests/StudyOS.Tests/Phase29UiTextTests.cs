@@ -102,6 +102,20 @@ public sealed class Phase29UiTextTests
     }
 
     [Fact]
+    public void SorbilCenterView_RouteGuidanceUsesUserLanguage()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "SorbilCenterView.xaml"));
+        var viewModel = File.ReadAllText(TestPaths.AppFile("ViewModels", "SorbilCenterViewModel.cs"));
+        var service = File.ReadAllText(TestPaths.AppFile("Services", "Learning", "ExternalLearningService.cs"));
+
+        Assert.Contains("varsayılan: StudyOS öncelikli", xaml);
+        Assert.Contains("CommandParameter=\"{Binding}\" Style=\"{StaticResource BlackPrimaryButtonStyle}\"", xaml);
+        Assert.DoesNotContain("guard entegrasyonu eksik", viewModel);
+        Assert.DoesNotContain("EnglishHubViewModel", service);
+        Assert.DoesNotContain("kelime tekrarı/SRS", service);
+    }
+
+    [Fact]
     public void SorbilCenterView_UsesSummaryKpisAndCategoryChips()
     {
         var xaml = File.ReadAllText(TestPaths.AppFile("Views", "SorbilCenterView.xaml"));

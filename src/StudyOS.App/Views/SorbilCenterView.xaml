@@ -406,7 +406,7 @@
             <!-- Rota bazlı kaynak modu (geri alınabilir) -->
             <Border Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Rota bazlı kaynak modu (varsayılan: StudyOSPrimary)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="Rota bazlı kaynak modu (varsayılan: StudyOS öncelikli)" Style="{StaticResource CardTitleStyle}" Margin="0,0,0,8" />
                     <ItemsControl ItemsSource="{Binding RouteModes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -420,7 +420,7 @@
                                                       SelectedValuePath="Value" SelectedValue="{Binding Mode}"
                                                       DisplayMemberPath="Label" />
                                             <Button Content="Uygula" Command="{Binding DataContext.SetRouteModeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}" Margin="0,0,0,8" />
+                                                    CommandParameter="{Binding}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,0,8" />
                                         </WrapPanel>
                                         <TextBlock Text="{Binding EnforcementLabel}" FontSize="{StaticResource FontSizeMeta}"
                                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />

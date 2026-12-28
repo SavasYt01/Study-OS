@@ -446,9 +446,10 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
         {
             await _external.SetRouteModeAsync(route.TrackKey, route.Mode);
             var behavior = ExternalLearningService.GetRouteModeBehaviorLabel(route.Mode);
+            var modeLabel = ExternalLearningService.GetRouteModeLabel(route.Mode);
             StatusMessage = ExternalLearningService.IsRouteGuardEnforced(route.TrackKey)
-                ? $"'{route.Title}' kaynak modu: {route.Mode}. {behavior}"
-                : $"'{route.Title}' kaynak modu: {route.Mode} olarak kaydedildi. {behavior} NOT: Bu rota için pasifleştirme guard'ı henüz entegre değil; seçim yalnızca tercih kaydıdır, yerel içerik üretimi değişmez.";
+                ? $"'{route.Title}' kaynak modu: {modeLabel}. {behavior}"
+                : $"'{route.Title}' kaynak modu: {modeLabel} olarak kaydedildi. {behavior} Bu rota için kaynak kısıtlaması etkin değil; seçim yalnızca tercih olarak kaydedilir, yerel içerik üretimi değişmez.";
         }
         catch (Exception ex)
         {
@@ -502,8 +503,8 @@ public sealed partial class SorbilCenterViewModel : ObservableObject
     public static int DayOffsetOf(DateTime date) => ((int)date.DayOfWeek + 6) % 7;
 }
 
-/// <summary>Rota bazlı harici/yerel kaynak modu satırı; varsayılan StudyOSPrimary'dır.
-/// IsEnforced false ise modu değişmek yalnızca tercih kaydıdır; guard entegrasyonu eksiktir.</summary>
+/// <summary>Rota bazlı harici/yerel kaynak modu satırı; varsayılan StudyOS öncelikli modudur.
+/// IsEnforced false ise modu değişmek yalnızca tercih kaydıdır; kaynak kısıtlaması entegre değildir.</summary>
 public sealed partial class RouteModeItem : ObservableObject
 {
     public RouteModeItem(string trackKey, string title, string mode, bool isEnforced = false, string? guardDescription = null)
@@ -521,8 +522,8 @@ public sealed partial class RouteModeItem : ObservableObject
     public string? GuardDescription { get; }
 
     public string EnforcementLabel => IsEnforced
-        ? "Pasifleştirme guard'ı aktif"
-        : "Yalnızca tercih kaydı — guard entegrasyonu eksik";
+        ? "Kaynak kısıtlaması aktif"
+        : "Yalnızca tercih kaydı — bu rota için kaynak kısıtlaması etkin değil";
 
     [ObservableProperty] private string mode;
 }

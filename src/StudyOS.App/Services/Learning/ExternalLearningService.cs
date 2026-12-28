@@ -446,9 +446,9 @@ public sealed class ExternalLearningService(EntityRepository repository)
     public static string GetRouteModeBehaviorLabel(string mode) => mode switch
     {
         StudyOSPrimary => "Yerel ders sistemi etkin: yerel içerik üretimi birincil kaynaktır.",
-        SorbilPrimary => "Sorbil ana kaynak: guard'lı rotada yerel günlük ders pasif; harici etkinlikler manuel izlenir, veriler korunur.",
+        SorbilPrimary => "Sorbil ana kaynak: kısıtlamalı rotada yerel günlük ders üretimi durur; harici etkinlikler manuel izlenir, veriler korunur.",
         Hybrid => "Yerel ders + Sorbil birlikte: yerel günlük ders üretimi devam eder; harici etkinlikler manuel olarak birlikte izlenir.",
-        Disabled => "Rota devre dışı (duraklatıldı): guard'lı rotada yerel günlük ders üretimi durur; tüm kullanıcı verileri korunur, istediğiniz zaman yeniden etkinleştirilebilir.",
+        Disabled => "Rota devre dışı (duraklatıldı): kısıtlamalı rotada yerel günlük ders üretimi durur; tüm kullanıcı verileri korunur, istediğiniz zaman yeniden etkinleştirilebilir.",
         _ => mode
     };
 
@@ -474,7 +474,7 @@ public sealed class ExternalLearningService(EntityRepository repository)
     public static readonly IReadOnlyDictionary<string, string> EnforcedRouteGuards =
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["ingilizce-a1"] = "EnglishHubViewModel günlük ders üretimini pasifleştirir; kelime tekrarı/SRS ve beceri panosu etkilenmez."
+            ["ingilizce-a1"] = "İngilizce A1 günlük ders üretimini pasifleştirir; kelime tekrarı ve beceri panosu etkilenmez."
         };
 
     /// <summary>Seçilen rota için pasifleştirme guard'ı gerçek kodda var mı?</summary>
