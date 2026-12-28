@@ -47,4 +47,23 @@ public sealed class Stage4CommonUiTests
         Assert.DoesNotContain("BlackAccentBrush", focusTrigger, StringComparison.Ordinal);
         Assert.Contains("BlackAccentBrush", style[activeStart..], StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void EmptyLists_UseSharedEmptyState_WithBusyAwareCountBindings()
+    {
+        AssertEmptyState("BillyView.xaml", "History.Count");
+        AssertEmptyState("AiTutorView.xaml", "History.Count");
+        AssertEmptyState("CourseCenterView.xaml", "Courses.Count");
+        AssertEmptyState("SorbilCenterView.xaml", "Events.Count");
+    }
+
+    private static void AssertEmptyState(string viewName, string countBinding)
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", viewName));
+        Assert.Contains("xmlns:controls=\"clr-namespace:StudyOS.App.Controls\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("<controls:EmptyState", xaml, StringComparison.Ordinal);
+        Assert.Contains($"Path=\"{countBinding}\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("Path=\"IsBusy\"", xaml, StringComparison.Ordinal);
+        Assert.Contains("EmptyStateVisibility", xaml, StringComparison.Ordinal);
+    }
 }

@@ -25,6 +25,15 @@
                     <Button Content="Sağlayıcıyı kontrol et" Command="{Binding CheckProviderCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,8,0,0" />
                 </StackPanel>
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,0">
+                    <StackPanel>
+                    <controls:EmptyState Text="Henüz sohbet yok. ‘Yeni sohbet’ ile başla." Glyph="&#xE8B7;" Margin="0,0,0,8">
+                        <controls:EmptyState.Visibility>
+                            <MultiBinding Converter="{StaticResource EmptyStateVisibility}">
+                                <Binding Path="History.Count" />
+                                <Binding Path="IsBusy" />
+                            </MultiBinding>
+                        </controls:EmptyState.Visibility>
+                    </controls:EmptyState>
                     <ItemsControl ItemsSource="{Binding History}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -34,6 +43,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
                 </ScrollViewer>
             </Grid>
         </Border>
