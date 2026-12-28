@@ -316,6 +316,15 @@ public sealed record ResourceItem(
     public string WatchButtonLabel => IsWatched ? "İzlemeyi kaldır" : "Bu kaynağı izledim";
 }
 
+/// <summary>Bir ders adımının ayrı ve sıralı içeriği.</summary>
+public sealed record TopicStepContent(
+    long Id,
+    string TopicKey,
+    string StepKey,
+    string Title,
+    string Content,
+    int SortOrder);
+
 public sealed record TopicDetail(
     string Key,
     string TrackKey,
@@ -337,6 +346,9 @@ public sealed record TopicDetail(
     string Note)
 {
     public bool IsReady => ContentStatus == "ready";
+
+    /// <summary>Yeni adım metinleri; eski veritabanları/kataloglar için boş listeyle fallback.</summary>
+    public IReadOnlyList<TopicStepContent> StepContents { get; init; } = [];
 }
 
 public sealed record ResourceFilter(

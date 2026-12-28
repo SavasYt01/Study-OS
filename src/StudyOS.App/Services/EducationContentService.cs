@@ -252,6 +252,21 @@ public sealed class EducationContentService(EntityRepository repository)
             """,
             ("$key", topicKey));
         var countRow = counts[0];
+        var stepRows = await repository.QueryAsync(
+            """
+            SELECT id, topic_key, step_key, title, content_text, sort_order
+            FROM topic_step_contents
+            WHERE topic_key = $key
+            ORDER BY sort_order, id;
+            """,
+            ("$key", topicKey));
+        var stepContents = stepRows.Select(step => new TopicStepContent(
+            Convert.ToInt64(step.Number("id")),
+            step.Text("topic_key") ?? "",
+            step.Text("step_key") ?? "",
+            step.Text("title") ?? "",
+            step.Text("content_text") ?? "",
+            Convert.ToInt32(step.Number("sort_order")))).ToList();
 
         return new TopicDetail(
             topicKey,
@@ -285,7 +300,7 @@ public sealed class EducationContentService(EntityRepository repository)
                 Convert.ToInt32(countRow.Number("attempt_total")),
                 Convert.ToInt32(countRow.Number("question_total")),
                 countRow.Text("next_review_at")),
-            row.Text("note_content") ?? "");
+            row.Text("note_content") ?? "") { StepContents = stepContents };
     }
 
     public async Task<IReadOnlyList<string>> GetResourceTopicsAsync()

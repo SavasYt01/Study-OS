@@ -59,7 +59,9 @@ public static class DatabaseSchema
     public const int Version38 = 38;
     /// <summary>P1-02: provider_id + external_event_id için koşullu UNIQUE indeks (DB seviyesinde tekillik).</summary>
     public const int Version39 = 39;
-    public const int CurrentVersion = Version39;
+    /// <summary>Ders adımlarının ayrı metinlerle saklanması: yalnızca eklemeli tablo.</summary>
+    public const int Version40 = 40;
+    public const int CurrentVersion = Version40;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1688,6 +1690,28 @@ public static class DatabaseSchema
             WHERE external_event_id IS NOT NULL AND external_event_id <> '';
         """;
 
+    /// <summary>
+    /// v40: Her ders adımının metni ayrı tutulur. Migration yalnızca yeni tablo
+    /// ve indeks oluşturur; mevcut içerik, ilerleme veya kullanıcı notu silinmez.
+    /// </summary>
+    public const string Version40Script = """
+        CREATE TABLE IF NOT EXISTS topic_step_contents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            topic_key TEXT NOT NULL REFERENCES content_topics(stable_key) ON DELETE CASCADE,
+            step_key TEXT NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            content_text TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            UNIQUE (topic_key, step_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS ix_topic_step_contents_topic
+            ON topic_step_contents(topic_key, sort_order);
+        """;
+
+    public static readonly string[] Version40Tables =
+        ["topic_step_contents"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1726,7 +1750,8 @@ public static class DatabaseSchema
         .. Version14Tables, .. Version15Tables, .. Version16Tables, .. Version17Tables, .. Version18Tables, .. Version19Tables, .. Version20Tables, .. Version21Tables, .. Version22Tables, .. Version23Tables, .. Version24Tables,
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
         .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
-        .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables, .. Version38Tables
+        .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables, .. Version38Tables,
+        .. Version40Tables
     ];
 
     public static readonly string[] RequiredIndexes =
@@ -1755,6 +1780,7 @@ public static class DatabaseSchema
         "ix_ai_chat_sessions_status", "ix_ai_interactions_session", "ix_student_memory_notes_topic",
         "ix_english_wrong_words_open", "ix_material_source_pages_draft",
         "ix_material_citations_draft", "ix_resource_catalog_provider",
-        "ix_external_events_course", "ix_external_events_provider", "ix_external_mappings_course"
+        "ix_external_events_course", "ix_external_events_provider", "ix_external_mappings_course",
+        "ix_topic_step_contents_topic"
     ];
 }
