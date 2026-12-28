@@ -245,6 +245,90 @@ public sealed class Phase24LibraryDownloadTests
     }
 
     [Fact]
+    public async Task Download_InterruptedStream_DeletesPartialFileAndNoRow()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var content = new ByteArrayContent(PdfBytes);
+        content.Headers.ContentLength = PdfBytes.Length + 100;
+        var handler = new ArchiveHandler { DownloadContent = content };
+        var root = CreateTempRoot();
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "ornek-esya", "Eksik Akış", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("kesildi", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(root) && Directory.EnumerateFiles(root).Any());
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Download_NetworkException_UsesNetworkErrorMessage()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var handler = new ArchiveHandler
+        {
+            DownloadException = new HttpRequestException("simulated network failure"),
+        };
+        var root = CreateTempRoot();
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "ornek-esya", "Ağ Hatası", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("Ağ hatası", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(root) && Directory.EnumerateFiles(root).Any());
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Download_DiskFailure_UsesDiskErrorMessage()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var handler = new ArchiveHandler();
+        var root = Path.Combine(Path.GetTempPath(), "studyos-disk-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(root, "not a directory");
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "ornek-esya", "Disk Hatası", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("Disk", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+        }
+        finally
+        {
+            if (File.Exists(root)) File.Delete(root);
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
     public async Task Download_SameFileTwice_ReusesRowWithoutSecondDownload()
     {
         using var temp = new TempDatabase();
@@ -401,6 +485,7 @@ public sealed class Phase24LibraryDownloadTests
         public bool FailMetadata { get; set; }
         public bool FailDownload { get; set; }
         public HttpContent? DownloadContent { get; set; }
+        public Exception? DownloadException { get; set; }
         public int MetadataCalls { get; private set; }
         public int DownloadCalls { get; private set; }
 
@@ -419,6 +504,10 @@ public sealed class Phase24LibraryDownloadTests
             }
 
             DownloadCalls++;
+            if (DownloadException is not null)
+            {
+                throw DownloadException;
+            }
             if (FailDownload)
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));

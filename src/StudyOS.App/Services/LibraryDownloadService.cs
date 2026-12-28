@@ -123,10 +123,10 @@ public sealed class LibraryDownloadService
         try
         {
             Directory.CreateDirectory(RootDirectory);
-            using var response = await _http.GetAsync(
-                downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var response = await GetResponseAsync(downloadUrl, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
+                TryDelete(partPath);
                 return new LibraryDownloadOutcome(
                     false, $"İndirme başarısız: Internet Archive {((int)response.StatusCode)} döndürdü.",
                     null, null);
@@ -139,15 +139,17 @@ public sealed class LibraryDownloadService
             }
 
             long copied = 0;
-            await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
+            await using (var source = await OpenSourceAsync(response.Content, cancellationToken))
             await using (var target = new FileStream(
                 partPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
                 var buffer = new byte[81920];
-                int read;
                 var lastReported = -1;
-                while ((read = await source.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
+                while (true)
                 {
+                    var read = await ReadSourceAsync(source, buffer.AsMemory(), cancellationToken);
+                    if (read == 0) break;
+
                     if (read > limit - copied)
                     {
                         throw new DownloadTooLargeException(copied + read);
@@ -172,6 +174,15 @@ public sealed class LibraryDownloadService
                 TryDelete(partPath);
                 return new LibraryDownloadOutcome(
                     false, "İndirilen dosya boş; kaynak sunucu içerik döndürmedi.", null, null);
+            }
+
+            if (totalBytes > 0 && copied != totalBytes)
+            {
+                TryDelete(partPath);
+                return new LibraryDownloadOutcome(
+                    false,
+                    $"Veri akışı kesildi: {copied}/{totalBytes} bayt alındı; indirme tamamlanmadı.",
+                    null, null);
             }
 
             // Kısmi dosya yalnızca başarıdan sonra gerçek adına taşınır.
@@ -204,20 +215,92 @@ public sealed class LibraryDownloadService
             TryDelete(partPath);
             return new LibraryDownloadOutcome(false, "İndirme iptal edildi.", null, null);
         }
-        catch (HttpRequestException)
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             TryDelete(partPath);
-            return new LibraryDownloadOutcome(false, "Çevrimdışı: indirme yapılamadı.", null, null);
+            return new LibraryDownloadOutcome(
+                false, "Ağ zaman aşımı: indirme tamamlanamadı.", null, null);
+        }
+        catch (HttpRequestException ex)
+        {
+            TryDelete(partPath);
+            return new LibraryDownloadOutcome(
+                false, "Ağ hatası: indirme sırasında bağlantı koptu. " + ex.Message, null, null);
+        }
+        catch (IOException ex) when (ex.InnerException is HttpRequestException)
+        {
+            TryDelete(partPath);
+            return new LibraryDownloadOutcome(
+                false, "Ağ hatası: veri akışı okunamadı. " + ex.Message, null, null);
         }
         catch (IOException ex)
         {
             TryDelete(partPath);
-            return new LibraryDownloadOutcome(false, "Dosya yazılamadı: " + ex.Message, null, null);
+            return new LibraryDownloadOutcome(
+                false, "Disk hatası: indirilen dosya yazılamadı. " + ex.Message, null, null);
         }
         catch (UnauthorizedAccessException ex)
         {
             TryDelete(partPath);
-            return new LibraryDownloadOutcome(false, "Klasöre erişilemedi: " + ex.Message, null, null);
+            return new LibraryDownloadOutcome(
+                false, "Disk/klasör hatası: indirme klasörüne erişilemedi. " + ex.Message, null, null);
+        }
+        catch (Exception)
+        {
+            TryDelete(partPath);
+            throw;
+        }
+    }
+
+    private async Task<HttpResponseMessage> GetResponseAsync(
+        string downloadUrl, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _http.GetAsync(
+                downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (IOException ex)
+        {
+            throw new HttpRequestException("Bağlantı kurulamadı.", ex);
+        }
+    }
+
+    private static async Task<Stream> OpenSourceAsync(
+        HttpContent content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await content.ReadAsStreamAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (IOException ex)
+        {
+            throw new HttpRequestException("Veri akışı açılamadı.", ex);
+        }
+    }
+
+    private static async Task<int> ReadSourceAsync(
+        Stream source, Memory<byte> buffer, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await source.ReadAsync(buffer, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (IOException ex)
+        {
+            throw new HttpRequestException("Veri akışı okunamadı.", ex);
         }
     }
 
