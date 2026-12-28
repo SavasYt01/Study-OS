@@ -103,6 +103,11 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                 inserted += await UpsertQuestionsAsync(scoped, topic.Key, topic.Questions);
             }
 
+            foreach (var step in EducationStepContentCatalog.StepContents)
+            {
+                inserted += await InsertStepContentIfMissingAsync(scoped, step);
+            }
+
             await BackfillExerciseKeysAsync(scoped);
             await BackfillLegacyProgressOnceAsync(scoped);
         }, cancellationToken);
@@ -543,6 +548,36 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                 }
             }
         }
+
+        ValidateStepContentCatalog(topicKeys);
+    }
+
+    private static void ValidateStepContentCatalog(IReadOnlyCollection<string> topicKeys)
+    {
+        var topicSet = new HashSet<string>(topicKeys, StringComparer.Ordinal);
+        var stepSet = new HashSet<string>(EducationStepContentCatalog.StepKeys, StringComparer.Ordinal);
+        EnsureUnique(
+            EducationStepContentCatalog.StepContents.Select(step => $"{step.TopicKey}|{step.StepKey}"),
+            "ders adımı");
+        EnsureUnique(
+            EducationStepContentCatalog.StepContents.Select(step => $"{step.TopicKey}|{step.SortOrder}"),
+            "ders adımı sırası");
+
+        foreach (var step in EducationStepContentCatalog.StepContents)
+        {
+            if (!topicSet.Contains(step.TopicKey))
+            {
+                throw new InvalidOperationException($"'{step.TopicKey}' adım metni bilinmeyen konuya bağlı.");
+            }
+            if (!stepSet.Contains(step.StepKey))
+            {
+                throw new InvalidOperationException($"'{step.TopicKey}' için bilinmeyen adım anahtarı: {step.StepKey}");
+            }
+            if (string.IsNullOrWhiteSpace(step.Title) || string.IsNullOrWhiteSpace(step.Content))
+            {
+                throw new InvalidOperationException($"'{step.TopicKey}/{step.StepKey}' adım metni boş olamaz.");
+            }
+        }
     }
 
     private static void EnsureUnique(IEnumerable<string> values, string label)
@@ -565,6 +600,26 @@ public sealed class EducationContentSeedService(EntityRepository repository)
         "OfficialEmbed" => SourceCapabilities.OfficialEmbed | SourceCapabilities.MetadataOnly,
         _ => SourceCapabilities.LinkOnly | SourceCapabilities.MetadataOnly
     };
+
+    private static async Task<int> InsertStepContentIfMissingAsync(
+        EntityRepository repository,
+        TopicStepContentSeed step)
+    {
+        var existing = await repository.QueryAsync(
+            "SELECT id FROM topic_step_contents WHERE topic_key = $topic AND step_key = $step;",
+            ("$topic", step.TopicKey), ("$step", step.StepKey));
+        if (existing.Count > 0) return 0;
+
+        await repository.InsertAsync("topic_step_contents", new Dictionary<string, object?>
+        {
+            ["topic_key"] = step.TopicKey,
+            ["step_key"] = step.StepKey,
+            ["title"] = step.Title,
+            ["content_text"] = step.Content,
+            ["sort_order"] = step.SortOrder
+        });
+        return 1;
+    }
 
     private static async Task<int> UpsertAsync(
         EntityRepository repository,

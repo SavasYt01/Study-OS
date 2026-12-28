@@ -53,20 +53,21 @@ public static class TeachingContextBuilder
         var hard = difficulty == "hard";
         var easy = difficulty == "easy";
 
-        var concept = FirstNonEmpty(detail.Explanation, detail.Summary, detail.Objectives);
+        var concept = FirstNonEmpty(StepContent(detail, "concept"), detail.Explanation, detail.Summary, detail.Objectives);
         steps.Add(new TeachingStep(
             steps.Count, KindConcept, Label(KindConcept),
             concept.Length > 0 ? concept : "Bu konu için açıklama metni henüz eklenmemiş.",
             "Bölümü okuyup devam et.", null, null, [], null));
 
-        if (!string.IsNullOrWhiteSpace(detail.Examples))
+        var examples = FirstNonEmpty(StepContent(detail, "example"), detail.Examples);
+        if (!string.IsNullOrWhiteSpace(examples))
         {
             steps.Add(new TeachingStep(
-                steps.Count, KindExample, Label(KindExample), detail.Examples,
+                steps.Count, KindExample, Label(KindExample), examples,
                 "Örneği inceleyip devam et.", null, null, [], null));
         }
 
-        var rules = JoinParts(detail.Rules, detail.CommonMistakes);
+        var rules = JoinParts(FirstNonEmpty(StepContent(detail, "mistakes"), detail.Rules), detail.CommonMistakes);
         if (rules.Length > 0)
         {
             steps.Add(new TeachingStep(
@@ -158,6 +159,10 @@ public static class TeachingContextBuilder
         return string.Join("\n", parts);
     }
 
-    private static string FirstNonEmpty(params string[] values) =>
+    private static string? StepContent(TopicDetail detail, string stepKey) =>
+        detail.StepContents.FirstOrDefault(step => step.StepKey == stepKey &&
+            !string.IsNullOrWhiteSpace(step.Content))?.Content;
+
+    private static string FirstNonEmpty(params string?[] values) =>
         values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? "";
 }

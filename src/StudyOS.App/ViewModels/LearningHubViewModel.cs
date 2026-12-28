@@ -746,7 +746,13 @@ public sealed partial class LearningHubViewModel : ObservableObject
     public LearningSessionStep? CurrentStep =>
         SessionSteps.FirstOrDefault(step => step.IsCurrent);
 
-    public string CurrentStepContentTitle => CurrentStepKey switch
+    private string? StoredStepTitle => Detail?.StepContents
+        .FirstOrDefault(step => step.StepKey == CurrentStepKey && !string.IsNullOrWhiteSpace(step.Title))?.Title;
+
+    private string? StoredStepContent => Detail?.StepContents
+        .FirstOrDefault(step => step.StepKey == CurrentStepKey && !string.IsNullOrWhiteSpace(step.Content))?.Content;
+
+    public string CurrentStepContentTitle => StoredStepTitle ?? (CurrentStepKey switch
     {
         "concept" => "Temel kavramlar",
         "explanation" => "Konu anlatımı",
@@ -758,21 +764,35 @@ public sealed partial class LearningHubViewModel : ObservableObject
         "status" => "Durum ve not",
         "review" => "Sonraki tekrar",
         _ => "Konuya giriş"
-    };
+    });
 
-    public string CurrentStepContent => CurrentStepKey switch
+    public string CurrentStepContent
     {
-        "concept" => JoinText(Detail?.Summary, Detail?.Objectives, Detail?.Prerequisites),
-        "explanation" => JoinText(Detail?.Explanation, Detail?.Rules),
-        "example" => JoinText(Detail?.Examples, Detail?.Exercise),
-        "mistakes" => JoinText(Detail?.CommonMistakes, Detail?.Rules),
-        "practice" => JoinText(Detail?.Exercise, Detail?.Summary),
-        "quiz" => QuizSummary,
-        "result" => JoinText(LearningStateLabel, PracticeSummary, QuizSummary),
-        "status" => "Konu durumunu gerçek ilerleme kayıtlarına işle ve kişisel notunu buradan kaydet.",
-        "review" => Detail?.Progress.NextReviewLabel ?? "Tekrar takvimi henüz oluşturulmadı.",
-        _ => JoinText(Detail?.Summary, Detail?.Objectives)
-    };
+        get
+        {
+            var fallback = CurrentStepKey switch
+            {
+                "concept" => JoinText(Detail?.Summary, Detail?.Objectives, Detail?.Prerequisites),
+                "explanation" => JoinText(Detail?.Explanation, Detail?.Rules),
+                "example" => JoinText(Detail?.Examples, Detail?.Exercise),
+                "mistakes" => JoinText(Detail?.CommonMistakes, Detail?.Rules),
+                "practice" => JoinText(Detail?.Exercise, Detail?.Summary),
+                "quiz" => QuizSummary,
+                "result" => JoinText(LearningStateLabel, PracticeSummary, QuizSummary),
+                "status" => "Konu durumunu gerçek ilerleme kayıtlarına işle ve kişisel notunu buradan kaydet.",
+                "review" => Detail?.Progress.NextReviewLabel ?? "Tekrar takvimi henüz oluşturulmadı.",
+                _ => JoinText(Detail?.Summary, Detail?.Objectives)
+            };
+            var stored = StoredStepContent;
+            if (string.IsNullOrWhiteSpace(stored)) return fallback;
+
+            // Sonuç, durum ve tekrar adımları dinamik ilerleme verisini korur;
+            // katalog metni yalnızca ek yönerge olarak eklenir.
+            return CurrentStepKey is "result" or "status" or "review"
+                ? JoinText(stored, fallback)
+                : stored;
+        }
+    }
 
     private static string JoinText(params string?[] parts) => string.Join(
         Environment.NewLine + Environment.NewLine,

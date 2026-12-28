@@ -450,6 +450,13 @@ public sealed record ExerciseSeed(
     string Answer,
     string Solution);
 
+public sealed record TopicStepContentSeed(
+    string TopicKey,
+    string StepKey,
+    string Title,
+    string Content,
+    int SortOrder);
+
 public sealed record TopicSeed(
     string Key,
     string TrackKey,
