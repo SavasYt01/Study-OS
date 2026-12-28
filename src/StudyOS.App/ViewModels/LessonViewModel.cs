@@ -158,14 +158,15 @@ public sealed partial class LessonViewModel : ObservableObject
     private void OpenInternetSource(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return;
-        try
+        if (!EducationLinkOpener.IsAllowedUrl(url))
         {
-            System.Diagnostics.Process.Start(
-                new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            SourceSearchStatus = "Yalnızca http/https bağlantıları açılabilir.";
+            return;
         }
-        catch (Exception ex)
+
+        if (!EducationLinkOpener.Open(url))
         {
-            SourceSearchStatus = "Bağlantı açılamadı: " + ex.Message;
+            SourceSearchStatus = "Bağlantı tarayıcıda açılamadı.";
         }
     }
 
