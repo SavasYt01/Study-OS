@@ -88,7 +88,7 @@ public sealed class DesignTokenTests
     {
         var expectations = new Dictionary<string, string>
         {
-            ["MainWindow.xaml"] = "TextDisplayStyle",
+            ["MainWindow.xaml"] = "BlackTextCaptionStyle",
             ["Views/DashboardView.xaml"] = "TextDisplayStyle",
             ["Views/AiTutorView.xaml"] = "TextH1Style",
             ["Views/OnboardingWindow.xaml"] = "TextH1Style",
@@ -102,6 +102,13 @@ public sealed class DesignTokenTests
             var xaml = File.ReadAllText(TestPaths.AppFile(file.Split('/')));
             Assert.Contains($"Style=\"{{StaticResource {style}}}\"", xaml, StringComparison.Ordinal);
         }
+
+        var mainWindow = File.ReadAllText(TestPaths.AppFile("MainWindow.xaml"));
+        Assert.Contains("CurrentPageTitle, StringFormat='STUDY OS / {0}'", mainWindow, StringComparison.Ordinal);
+        Assert.DoesNotContain(
+            "Text=\"{Binding CurrentPageTitle}\" Style=\"{StaticResource TextDisplayStyle}\"",
+            mainWindow,
+            StringComparison.Ordinal);
 
         // Sayfa başlığı bileşeni SectionTitleStyle kullanır; bu stil TextH1Style
         // üzerine kurulduğu için tüm ortak başlıklar aynı hiyerarşiyi paylaşır.
