@@ -1,0 +1,30 @@
+name: Release
+
+# GitHub Release'e exe yükler. Yerel ağdan tek parça upload inactivity
+# timeout'unda kesildiği için CI (GitHub içi ağ) kullanılır.
+on:
+  workflow_dispatch:
+
+jobs:
+  publish-and-upload:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Kaynak kodu al
+        uses: actions/checkout@v4
+
+      - name: .NET SDK kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # Testler lokalde çift taraflı koşuldu (1007/1007 Debug + Release);
+      # bu iş yalnızca publish + yükleme aracıdır.
+      - name: Publish (single-file exe)
+        run: dotnet publish src/StudyOS.App/StudyOS.App.csproj -c Release --nologo -o publish_out
+
+      - name: Release'e yükle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload v0.9.0 publish_out/StudyOS.exe --clobber
