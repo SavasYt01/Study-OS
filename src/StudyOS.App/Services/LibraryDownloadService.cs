@@ -94,12 +94,7 @@ public sealed class LibraryDownloadService
         var limit = isVideo ? MaxVideoBytes : MaxPdfBytes;
         if (file.SizeBytes > limit)
         {
-            var limitMb = limit / (1024 * 1024);
-            var sizeMb = file.SizeBytes / (1024 * 1024);
-            return new LibraryDownloadOutcome(
-                false,
-                $"Dosya çok büyük ({sizeMb} MB); sınır {limitMb} MB. Tarayıcıda açıp kaynak sürümü kullanabilirsin.",
-                null, null);
+            return TooLargeOutcome(file.SizeBytes, limit);
         }
 
         var localPath = BuildLocalPath(id, file.Name);
@@ -138,6 +133,11 @@ public sealed class LibraryDownloadService
             }
 
             var totalBytes = response.Content.Headers.ContentLength ?? file.SizeBytes;
+            if (totalBytes > limit)
+            {
+                throw new DownloadTooLargeException(totalBytes);
+            }
+
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = new FileStream(
                 partPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
@@ -148,6 +148,11 @@ public sealed class LibraryDownloadService
                 var lastReported = -1;
                 while ((read = await source.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
                 {
+                    if (read > limit - copied)
+                    {
+                        throw new DownloadTooLargeException(copied + read);
+                    }
+
                     await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                     copied += read;
                     if (totalBytes > 0)
@@ -187,6 +192,11 @@ public sealed class LibraryDownloadService
                 $"{(isVideo ? "Video" : "PDF")} indirildi ve kütüphaneye eklendi; Kütüphane modülünde açabilirsin.",
                 itemId, localPath);
         }
+        catch (DownloadTooLargeException ex)
+        {
+            TryDelete(partPath);
+            return TooLargeOutcome(ex.ActualBytes, limit);
+        }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             TryDelete(partPath);
@@ -207,6 +217,21 @@ public sealed class LibraryDownloadService
             TryDelete(partPath);
             return new LibraryDownloadOutcome(false, "Klasöre erişilemedi: " + ex.Message, null, null);
         }
+    }
+
+    private static LibraryDownloadOutcome TooLargeOutcome(long actualBytes, long limit)
+    {
+        var limitMb = limit / (1024 * 1024);
+        var sizeMb = actualBytes / (1024 * 1024);
+        return new LibraryDownloadOutcome(
+            false,
+            $"Dosya çok büyük ({sizeMb} MB); sınır {limitMb} MB. Tarayıcıda açıp kaynak sürümü kullanabilirsin.",
+            null, null);
+    }
+
+    private sealed class DownloadTooLargeException(long actualBytes) : Exception
+    {
+        public long ActualBytes { get; } = actualBytes;
     }
 
     /// <summary>

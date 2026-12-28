@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
@@ -119,6 +120,66 @@ public sealed class Phase24LibraryDownloadTests
 
             var rows = await repository.QueryAsync("SELECT id FROM library_items;");
             Assert.Empty(rows);
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Download_ResponseLengthOverLimit_StopsAndDeletesPartialFile()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var content = new ByteArrayContent(PdfBytes);
+        content.Headers.ContentLength = LibraryDownloadService.MaxPdfBytes + 1;
+        var handler = new ArchiveHandler { DownloadContent = content };
+        var root = CreateTempRoot();
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "ornek-esya", "Çok Büyük PDF", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("çok büyük", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(root) && Directory.EnumerateFiles(root).Any());
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
+        }
+        finally
+        {
+            DeleteTempRoot(root);
+        }
+    }
+
+    [Fact]
+    public async Task Download_StreamOverLimit_StopsAndDeletesPartialFile()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        var handler = new ArchiveHandler
+        {
+            MetadataJson =
+                "{\"files\":[{\"name\":\"dev.pdf\",\"format\":\"Text PDF\",\"size\":\"1\"}]}",
+            DownloadContent = new StreamContent(
+                new GeneratedStream(LibraryDownloadService.MaxPdfBytes + 1)),
+        };
+        var root = CreateTempRoot();
+        try
+        {
+            var service = CreateService(repository, handler, root);
+
+            var outcome = await service.DownloadArchiveItemAsync(
+                "dev-esya", "Akış Sınırı Aşan PDF", isVideo: false);
+
+            Assert.False(outcome.Succeeded);
+            Assert.Contains("çok büyük", outcome.Message, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(root) && Directory.EnumerateFiles(root).Any());
+            Assert.Empty(await repository.QueryAsync("SELECT id FROM library_items;"));
         }
         finally
         {
@@ -268,11 +329,49 @@ public sealed class Phase24LibraryDownloadTests
         catch (UnauthorizedAccessException) { /* aynı */ }
     }
 
+    private sealed class GeneratedStream(long byteCount) : Stream
+    {
+        private long _remaining = byteCount;
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) =>
+            ReadCore(buffer.AsMemory(offset, count));
+        public override ValueTask<int> ReadAsync(
+            Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return new ValueTask<int>(ReadCore(buffer));
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        private int ReadCore(Memory<byte> buffer)
+        {
+            if (_remaining == 0) return 0;
+            var count = (int)Math.Min(buffer.Length, _remaining);
+            buffer.Span.Fill(0);
+            _remaining -= count;
+            return count;
+        }
+    }
+
     private sealed class ArchiveHandler : HttpMessageHandler
     {
         public string MetadataJson { get; set; } = Phase24LibraryDownloadTests.MetadataJson;
         public bool FailMetadata { get; set; }
         public bool FailDownload { get; set; }
+        public HttpContent? DownloadContent { get; set; }
         public int MetadataCalls { get; private set; }
         public int DownloadCalls { get; private set; }
 
@@ -295,11 +394,15 @@ public sealed class Phase24LibraryDownloadTests
             {
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
             }
+            var content = DownloadContent ?? new ByteArrayContent(PdfBytes);
             var response = new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new ByteArrayContent(PdfBytes),
+                Content = content,
             };
-            response.Content.Headers.ContentLength = PdfBytes.Length;
+            if (DownloadContent is null)
+            {
+                response.Content.Headers.ContentLength = PdfBytes.Length;
+            }
             return Task.FromResult(response);
         }
     }
