@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using Xunit;
 
@@ -14,6 +15,19 @@ public sealed class LessonLayoutTests
         Assert.Contains("Grid.Row=\"3\" MaxHeight=\"240\"", xaml);
         Assert.Contains("VerticalScrollBarVisibility=\"Auto\"", xaml);
         Assert.Contains("AutomationProperties.Name=\"Billy'ye sor\"", xaml);
+    }
+
+    [Fact]
+    public void LessonStepperAndNavigationAreOutsideContentScrollViewer()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+        var stepperIndex = xaml.IndexOf("ItemsSource=\"{Binding Learning.SessionSteps}\"", StringComparison.Ordinal);
+        var contentScrollIndex = xaml.IndexOf("<ScrollViewer Grid.Row=\"1\" VerticalScrollBarVisibility=\"Auto\" HorizontalScrollBarVisibility=\"Disabled\">", StringComparison.Ordinal);
+
+        Assert.True(stepperIndex >= 0);
+        Assert.True(contentScrollIndex > stepperIndex);
+        Assert.Contains("Content=\"Önceki adım\"", xaml);
+        Assert.Contains("Content=\"Sonraki adım\"", xaml);
     }
 
     [Fact]
