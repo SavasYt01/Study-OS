@@ -7,6 +7,16 @@ namespace StudyOS.Tests;
 public sealed class LessonLayoutTests
 {
     [Fact]
+    public void BillyPanel_BottomActionsUseBoundedScrolling()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Controls", "BillyPanel.xaml"));
+
+        Assert.Contains("Grid.Row=\"3\" MaxHeight=\"240\"", xaml);
+        Assert.Contains("VerticalScrollBarVisibility=\"Auto\"", xaml);
+        Assert.Contains("AutomationProperties.Name=\"Billy'ye sor\"", xaml);
+    }
+
+    [Fact]
     public void LessonLeftPanel_SeparatesTracksAndTopicsWithBoundedScrolling()
     {
         var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));

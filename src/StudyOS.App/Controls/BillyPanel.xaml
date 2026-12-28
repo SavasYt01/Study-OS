@@ -36,7 +36,8 @@
                                TextWrapping="Wrap" Margin="0,8,0,0" Visibility="{Binding FallbackNotice, Converter={StaticResource StringToVisibility}}" />
                 </StackPanel>
             </ScrollViewer>
-            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+            <ScrollViewer Grid.Row="3" MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+            <StackPanel>
                 <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}"
                          AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" AutomationProperties.Name="Billy mesajı" />
                 <WrapPanel Margin="0,8,0,0">
@@ -50,6 +51,7 @@
                 <Button Content="Soru sor" Command="{Binding AskCommand}" Style="{StaticResource BlackPrimaryButtonStyle}"
                         HorizontalAlignment="Stretch" AutomationProperties.Name="Billy'ye sor" />
             </StackPanel>
+            </ScrollViewer>
         </Grid>
     </Border>
 </UserControl>
