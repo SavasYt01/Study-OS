@@ -288,6 +288,31 @@ public sealed class PdfWorkspaceTests : IDisposable
     }
 
     [Fact]
+    public async Task SelectTool_RequiresLoadedPageAndIdleState()
+    {
+        var (entities, wrongQuestions) = await CreateServicesAsync();
+        var annotations = new PdfAnnotationService(entities, wrongQuestions);
+        var viewModel = new PdfWorkspaceViewModel(
+            new PdfDocumentService(), annotations, wrongQuestions,
+            new ModuleViewModel(ModuleCatalog.All["library"], entities));
+
+        Assert.False(viewModel.CanSelectTool);
+        Assert.False(viewModel.SelectToolCommand.CanExecute(PdfAnnotationTools.Ink));
+        viewModel.SelectToolCommand.Execute(PdfAnnotationTools.Ink);
+        Assert.Equal(PdfAnnotationTools.Navigate, viewModel.ActiveTool);
+
+        viewModel.IsPageLoaded = true;
+        Assert.True(viewModel.CanSelectTool);
+        viewModel.SelectToolCommand.Execute(PdfAnnotationTools.Ink);
+        Assert.Equal(PdfAnnotationTools.Ink, viewModel.ActiveTool);
+
+        viewModel.IsBusy = true;
+        Assert.False(viewModel.CanSelectTool);
+        viewModel.SelectToolCommand.Execute(PdfAnnotationTools.Highlight);
+        Assert.Equal(PdfAnnotationTools.Ink, viewModel.ActiveTool);
+    }
+
+    [Fact]
     public void CropPngRegion_ReturnsSmallerImage_AndPreservesFullPage()
     {
         // 100x60 gerçek boyutlu bir PNG üret.

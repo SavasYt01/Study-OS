@@ -273,17 +273,17 @@
 
                             <WrapPanel Orientation="Horizontal">
                                 <Button Content="Gezinme" Command="{Binding SelectToolCommand}" CommandParameter="navigate"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Kalem" Command="{Binding SelectToolCommand}" CommandParameter="ink"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Fosforlu" Command="{Binding SelectToolCommand}" CommandParameter="highlight"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Metin Notu" Command="{Binding SelectToolCommand}" CommandParameter="text"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Silgi" Command="{Binding SelectToolCommand}" CommandParameter="eraser"
-                                        Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Soru Alanı Seç" Command="{Binding SelectToolCommand}" CommandParameter="crop"
-                                        Style="{StaticResource PrimaryActionButtonStyle}" Padding="9,5" Margin="0,0,8,4" />
+                                        IsEnabled="{Binding CanSelectTool}" Style="{StaticResource PrimaryActionButtonStyle}" Padding="9,5" Margin="0,0,8,4" />
                                 <Button Content="Geri Al" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
                                         Style="{StaticResource SecondaryActionButtonStyle}" Padding="8,5" Margin="0,0,6,4" />
                                 <Button Content="Yinele" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"

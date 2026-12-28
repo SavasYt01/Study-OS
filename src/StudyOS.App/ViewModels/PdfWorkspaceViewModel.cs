@@ -62,6 +62,7 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     /// <summary>Harici AI sağlayıcısına kaynak metni göndermek için açık kullanıcı onayı.</summary>
     [ObservableProperty] private bool allowExternalAiForMaterial;
     public bool CanInteract => !IsBusy;
+    public bool CanSelectTool => IsPageLoaded && CanInteract;
 
     public ObservableCollection<PdfLibraryDocument> PdfDocuments { get; } = [];
     [ObservableProperty] private PdfLibraryDocument? selectedDocument;
@@ -111,7 +112,17 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
     public event Func<string?>? RequestPdfFile;
     public event Action? AnnotationsChanged;
 
-    partial void OnIsBusyChanged(bool value) => OnPropertyChanged(nameof(CanInteract));
+    partial void OnIsBusyChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanInteract));
+        OnPropertyChanged(nameof(CanSelectTool));
+        SelectToolCommand.NotifyCanExecuteChanged();
+    }
+    partial void OnIsPageLoadedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanSelectTool));
+        SelectToolCommand.NotifyCanExecuteChanged();
+    }
     partial void OnCurrentPageChanged(int value)
     {
         PageInputText = value.ToString(CultureInfo.InvariantCulture);
@@ -271,8 +282,12 @@ public sealed partial class PdfWorkspaceViewModel : ObservableObject
         SelectedDocument = PdfDocuments.FirstOrDefault(d => d.LibraryItemId == id);
     }
 
-    [RelayCommand]
-    private void SelectTool(string tool) => ActiveTool = tool;
+    [RelayCommand(CanExecute = nameof(CanSelectTool))]
+    private void SelectTool(string tool)
+    {
+        if (!CanSelectTool) return;
+        ActiveTool = tool;
+    }
 
     [RelayCommand]
     private Task NextPageAsync() => GoToPageAsync(CurrentPage + 1);
