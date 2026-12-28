@@ -24,8 +24,8 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource BlackHoverBrush}" /><Setter Property="Foreground" Value="{StaticResource BlackTextPrimaryBrush}" /></Trigger>
                         <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{StaticResource BlackActiveBrush}" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlackTextSecondaryBrush}" /><Setter TargetName="Bd" Property="BorderThickness" Value="2" /></Trigger>
                         <Trigger Property="Tag" Value="Active"><Setter TargetName="Bd" Property="Background" Value="{StaticResource BlackActiveBrush}" /><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlackAccentBrush}" /><Setter TargetName="Indicator" Property="Visibility" Value="Visible" /><Setter Property="Foreground" Value="{StaticResource BlackTextPrimaryBrush}" /></Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BlackAccentBrush}" /><Setter TargetName="Bd" Property="BorderThickness" Value="2" /></Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.45" /></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

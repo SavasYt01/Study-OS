@@ -24,4 +24,27 @@ public sealed class Stage4CommonUiTests
         Assert.Contains("<controls:PageHeader", settings, StringComparison.Ordinal);
         Assert.Contains("Title=\"Ayarlar\"", settings, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void BlackNavStyle_SeparatesKeyboardFocusFromActiveSelection()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Resources", "Black", "Navigation.xaml"));
+        var styleStart = xaml.IndexOf("x:Key=\"BlackNavButtonStyle\"", StringComparison.Ordinal);
+        Assert.True(styleStart >= 0);
+        var styleEnd = xaml.IndexOf("</Style>", styleStart, StringComparison.Ordinal);
+        Assert.True(styleEnd > styleStart);
+        var style = xaml[styleStart..styleEnd];
+
+        var focusStart = style.IndexOf("Property=\"IsKeyboardFocused\"", StringComparison.Ordinal);
+        var activeStart = style.IndexOf("Property=\"Tag\" Value=\"Active\"", StringComparison.Ordinal);
+        Assert.True(focusStart >= 0);
+        Assert.True(activeStart > focusStart, "Aktif rota tetikleyicisi klavye odağından sonra gelmeli.");
+        var focusEnd = style.IndexOf("</Trigger>", focusStart, StringComparison.Ordinal);
+        Assert.True(focusEnd > focusStart);
+        var focusTrigger = style[focusStart..focusEnd];
+
+        Assert.Contains("BlackTextSecondaryBrush", focusTrigger, StringComparison.Ordinal);
+        Assert.DoesNotContain("BlackAccentBrush", focusTrigger, StringComparison.Ordinal);
+        Assert.Contains("BlackAccentBrush", style[activeStart..], StringComparison.Ordinal);
+    }
 }
