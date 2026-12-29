@@ -186,6 +186,12 @@ public sealed class RuntimeRegressionTests
                 var host = Assert.IsType<ContentControl>(window.FindName("PageHost"));
                 Assert.IsType<SettingsView>(host.Content);
 
+                var settingsButton = Descendants(sidebar).OfType<Button>()
+                    .Single(button => Equals(button.CommandParameter, "settings"));
+                Assert.True(settingsButton.IsVisible);
+                Assert.True(settingsButton.ActualWidth > 0 && settingsButton.ActualHeight > 0,
+                    "Ayarlar menü düğmesi görünmez veya sıfır boyutlu.");
+
                 foreach (var button in Descendants(sidebar).OfType<Button>().Where(button => button.IsVisible))
                 {
                     var left = button.TranslatePoint(new Point(0, 0), sidebar).X;
