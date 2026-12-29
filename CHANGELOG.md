@@ -5,8 +5,10 @@
 - **B-47:** Eklemeli v41 `question_details` tablosu eklendi; onaylı `tyt-mat-01` dört sorusunda zorluk ve A–D şık açıklamaları seed edildi. questions satırları/ID'leri, kullanıcı geçmişi ve mevcut özel metadata korunur; diğer konulara içerik uydurulmaz.
 - **Geri bildirim:** Seçilen yanlış şıkkın özel açıklaması genel `explanation` fallback'inden öncelikli; bilinmeyen zorluk `Belirtilmedi` gösterilir ve soru sırasından zorluk üretilmez.
 - **Modüller:** Klasik dashboard menüdeki açık tekrar kaldırıldı, ayrı rota korundu. AI'da BillyView kanonik sunum oldu; hızlı tekrar, öğretim ilerlemesi, hafıza notları, virtualization ve responsive davranış korundu; `classic-ai` kanonik `ai` rotasına yönlendirilir.
+- **B-143:** Billy alt aksiyonlarının küçük pencerelerde viewport dışına taşması düzeltildi; başlık kartı scroll sınırlı, giriş alanı kompakt hale getirildi ve 700/500/400 px regresyon testleri eklendi.
+- **B-58/B-80/B-124:** Mevcut Plan başlığı, rota seçimi ve Ayarlar sidebar davranışı çalışma zamanı testleriyle doğrulandı; bu üç bulgu için ürün değişikliği yapılmadı.
 - **Sürüm:** `StudyOS.App.csproj` versiyonu CHANGELOG'daki `v0.13.0` ile eşlendi.
-- **Doğrulama:** Release build 0 hata; `LessonSourceService.cs:100` mevcut `CS8619` uyarısı devam ediyor. **1053/1053 Release testi geçti**, atlanan test yok.
+- **Doğrulama:** Release build 0 hata; `LessonSourceService.cs:100` mevcut `CS8619` uyarısı devam ediyor. **1064/1064 Release testi geçti**, atlanan test yok.
 
 ## 2026-12-28 — Güncel çalışma (v40 / 4. aşama)
 

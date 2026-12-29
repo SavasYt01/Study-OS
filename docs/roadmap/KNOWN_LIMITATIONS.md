@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v41, 1053 test
+- **HEAD:** bkz. `git log -1` — şema v41, 1064 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -103,13 +103,13 @@
 
 ## Arayüz doğrulaması
 
-- **Görsel QA:** B-141 için çalışma alanı ve native pencere stili regresyon testleri eklendi; B-143 alt kesilmesi ile B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır.
+- **Görsel QA:** B-141 için çalışma alanı/native pencere testleri, B-143 için Billy viewport regresyon testleri eklendi; B-58, B-80 ve B-124 çalışma zamanı testleriyle doğrulandı. Kullanıcı ekran görüntüsüyle son görsel QA ayrıca yapılabilir.
 
 ## Dokümantasyon
 
-- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v41, 1053 test, uygulama 0.13.0). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
+- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v41, 1064 test, uygulama 0.13.0). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm:** `StudyOS.App.csproj` versiyonu `0.13.0`, CHANGELOG'daki `v0.13.0` ile eşlenmiştir. Güncel durum şema (v41) / test (1053) / HEAD: bkz. `git log -1`; eski installer dosyaları kapsam dışıdır.
+- **Sürüm:** `StudyOS.App.csproj` versiyonu `0.13.0`, CHANGELOG'daki `v0.13.0` ile eşlenmiştir. Güncel durum şema (v41) / test (1064) / HEAD: bkz. `git log -1`; eski installer dosyaları kapsam dışıdır.
 
 ## İçerik kapsamı (Faz 3)
 
