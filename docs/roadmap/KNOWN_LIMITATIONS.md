@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v40, 1044 test
+- **HEAD:** bkz. `git log -1` — şema v40, 1046 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -107,9 +107,9 @@
 
 ## Dokümantasyon
 
-- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1044 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
+- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1046 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1044) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1046) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
 
 ## İçerik kapsamı (Faz 3)
 
