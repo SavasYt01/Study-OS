@@ -7,8 +7,9 @@
 - **Ortak UI:** Koyu DatePicker ve takvim şablonları, üst bar breadcrumb başlığı, sidebar odağı/aktif seçim ayrımı, ortak boş durumlar ve doğrulanan Türkçe metin düzeltmeleri yapıldı. Model adları değiştirilmedi.
 - **B-58:** Haftalık Plan gün başlığında gün/rozet ile `+` butonu ayrı grid sütunlarına alındı; dar kartta üst üste binme riski regresyon testiyle kapatıldı.
 - **B-125:** Ayarlar profil butonu profil yokken `Kurulumu başlat`, profil varken `Profili düzenle` olarak durumla eşleştirildi.
+- **B-141/B-143:** Pencere boyutunun çalışma alanından taşması nedeniyle başlık çubuğunun ekran dışında kalması düzeltildi; native caption/minimize/maximize ve çalışma alanı regresyon testleri eklendi.
 - **Tek kullanıcı:** Tekrar/legacy ekran ve modül adayları listelendi; hiçbir modül veya ekran silinmedi.
-- **Doğrulama:** Release build 0 hata; `LessonSourceService.cs:100` mevcut `CS8619` uyarısı devam ediyor. **1046/1046 Release testi geçti**, atlanan test yok. Gerçek kullanıcı verisine ve push’a dokunulmadı.
+- **Doğrulama:** Release build 0 hata; `LessonSourceService.cs:100` mevcut `CS8619` uyarısı devam ediyor. **1048/1048 Release testi geçti**, atlanan test yok. Gerçek kullanıcı verisine ve push’a dokunulmadı.
 
 
 ## Faz B — Multi-Cloud AI (Groq + Gemini)

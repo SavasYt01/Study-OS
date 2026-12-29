@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-28):** Veritabanı şeması **v40** · **1046/1046** Release testi geçti · Release build **0 hata**; `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor.
+> **Güncel durum (2026-12-28):** Veritabanı şeması **v40** · **1048/1048** Release testi geçti · Release build **0 hata**; `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor.
 
 ## 📋 İçindekiler
 
@@ -79,7 +79,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 - **SQLite veritabanı** — Yerel, WAL modu, foreign key
 - **Sürüm yönetimi** — Eklemeli migration (v1 → **v40**), veri silen migration yok
 - **Yedekleme** — Başlangıçta ve uygulama açıkken günlük otomatik tam ZIP yedek (son 7 otomatik yedek); manuel `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
-- **Testler** — **1046 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
+- **Testler** — **1048 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
 - **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
 - **WPF** — .NET 10, koyu tema, virtualization ve tasarım tokenları
 
@@ -313,7 +313,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 1046 test |
+| Test | xUnit 2.9.2 | 1048 test |
 
 ---
 
@@ -341,7 +341,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 1046 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 1048 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -423,7 +423,7 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **1046/1046 Release testi geçti**; Release build **0 hata**. `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **1048/1048 Release testi geçti**; Release build **0 hata**. `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
@@ -442,7 +442,7 @@ dotnet test -c Release
 - `MultiCloudAiTests` (3 test) — Faz B: Groq/Gemini istek dönüşümü, kullanım sayacı, 429/Retry-After, onaylı Auto failover, gizlilik varsayılanı ve ayrı DPAPI anahtarları
 - `AutomaticBackupTests`, `TopicStepContentTests`, `LocalRuleTeacherTests` — günlük otomatik yedek/koruma, v40 adım içeriği ve deterministik Billy/mini sınav akışları
 - `Stage4CommonUiTests`, `DatePickerThemeTests` — ortak UI, sidebar, boş durumlar ve koyu DatePicker/takvim regresyonları
-- `Stage5RegressionTests`, `P1P2RegressionTests` — B-58 Plan başlığı yerleşimi ve B-125 profil butonu durum regresyonları
+- `Stage5RegressionTests`, `WindowChromeRegressionTests`, `P1P2RegressionTests` — B-58 Plan başlığı, B-125 profil butonu ve B-141/B-143 pencere/çalışma alanı regresyonları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
 - `Phase19EnglishTests` — A1 müfredat çapası, beceri panosu, yanlış kelime SRS, kalıcı diyalog
 - `Phase18AiTutorTests` — öğretmen orkestratörü, fallback, hafıza
@@ -531,7 +531,7 @@ Her değişiklikte: Debug + Release build (0 uyarı/0 hata), ilgili ve regresyon
 Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 
 - **B-47:** Her yanlış seçeneğe ayrı açıklama ve soru zorluk alanı henüz yok; mevcut genel `explanation` korunur.
-- **Görsel QA:** B-141/B-143, B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır.
+- **Görsel QA:** B-141 için çalışma alanı ve native pencere stili regresyon testleri eklendi; B-143 alt kesilmesi ile B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır.
 - **OCR yok** — taranmış PDF'lerde metin çıkarılamaz; sistem bunu dürüstçe bildirir.
 - **Kod çalıştırılmaz** — değerlendirme statik → Roslyn denetimiyle sınırlıdır; sandbox'lı runner kullanıcı kararıyla ertelenmiştir (P20-04).
 - **Telaffuz/STT yok** — dinleme yalnızca TTS diktation'dır; konuşma metin tabanlıdır.

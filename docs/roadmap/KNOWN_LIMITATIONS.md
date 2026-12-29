@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v40, 1046 test
+- **HEAD:** bkz. `git log -1` — şema v40, 1048 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -103,13 +103,13 @@
 
 ## Arayüz doğrulaması
 
-- **Görsel QA:** B-141/B-143, B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır; kod incelemesiyle görsel doğrulama yapılmadı.
+- **Görsel QA:** B-141 için çalışma alanı ve native pencere stili regresyon testleri eklendi; B-143 alt kesilmesi ile B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır.
 
 ## Dokümantasyon
 
-- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1046 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
+- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1048 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1046) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1048) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
 
 ## İçerik kapsamı (Faz 3)
 
