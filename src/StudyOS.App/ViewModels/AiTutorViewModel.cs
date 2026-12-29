@@ -801,11 +801,20 @@ public sealed partial class AiTutorViewModel : ObservableObject
         var value = (text ?? string.Empty).ToLower(new CultureInfo("tr-TR")).Trim();
         if (value.Contains("değerlendir") || value.Contains("degerlendir") || value == "evaluate")
             return LocalTeacherIntent.EvaluateAnswer;
+        // "Yanlışımı açıkla" aktif ders/mini sınavda cevabın değerlendirilmesini ister.
+        if (value.Contains("yanlışımı") || value.Contains("yanlisimi"))
+            return LocalTeacherIntent.EvaluateAnswer;
         if (value.Contains("örnek") || value.Contains("ornek") || value == "example")
             return LocalTeacherIntent.ShowExample;
         if ((value.Contains("mini") && (value.Contains("sınav") || value.Contains("sinav") || value.Contains("test"))) ||
             value is "quiz" or "mini")
             return LocalTeacherIntent.CreateMiniQuiz;
+        // "basitleştirerek anlat" ibaresi "anlat" içerdiği için ExplainTopic'ten
+        // önce değerlendirilmeli.
+        if (value.Contains("basitleştir") || value.Contains("basitlestir"))
+            return LocalTeacherIntent.SimplifyTopic;
+        if (value.Contains("alıştırma") || value.Contains("alistirma"))
+            return LocalTeacherIntent.CreateExercise;
         if ((value.Contains("konu") && value.Contains("anlat")) || value == "explain")
             return LocalTeacherIntent.ExplainTopic;
         return LocalTeacherIntent.Chat;
@@ -817,6 +826,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
         LocalTeacherIntent.ShowExample => "Bu konuya bir örnek göster.",
         LocalTeacherIntent.CreateMiniQuiz => "Bu konu için bana mini sınav hazırla.",
         LocalTeacherIntent.EvaluateAnswer => "Cevabımı değerlendir ve hatanın nedenini açıkla.",
+        LocalTeacherIntent.SimplifyTopic => "Bu konuyu basitleştirerek anlat.",
+        LocalTeacherIntent.CreateExercise => "Bu konu için alıştırma oluştur.",
         _ => string.Empty
     };
 

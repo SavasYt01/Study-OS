@@ -96,6 +96,85 @@ public sealed class LocalRuleTeacherTests
         }
     }
 
+    [Fact]
+    public async Task QuickAsk_ExplainsLessonContextWithoutManualTopicSelection()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+        var viewModel = new AiTutorViewModel(repository, new EducationContentService(repository));
+
+        await viewModel.SetTopicContextAsync("tyt-mat-01", "Sayılar ve İşlemler");
+        await viewModel.QuickAskAsync("Bu konuyu bana adım adım anlat.");
+
+        Assert.Contains("İşlem önceliği", viewModel.Response);
+        Assert.DoesNotContain("Yerel öğretmen hazır", viewModel.Response);
+    }
+
+    [Fact]
+    public async Task SimplifyTopic_KeepsTopicRecords_AndLabelsOfflineOrigin()
+    {
+        var (temp, _, teacher, _) = await CreateAsync();
+        using (temp)
+        {
+            var simplified = await teacher.RespondAsync(
+                "Basitleştir", Context("tyt-mat-01", LocalTeacherIntent.SimplifyTopic), Student());
+
+            Assert.Contains("Basitleştirilmiş anlatım", simplified);
+            Assert.Contains("çevrimdışı kural tabanlı", simplified);
+            // Yanıt konu kaydından gelir; uydurma metin yoktur.
+            Assert.Contains("Sayı kümelerini ayırt edersin", simplified);
+            // Kısaltma gerçek: tam anlatımın devam cümlesi yanıta dahil edilmez.
+            Assert.Contains("Tam anlatım ders ekranındaki", simplified);
+            Assert.DoesNotContain("Bir kesrin paydası sıfır olamaz", simplified);
+            Assert.DoesNotContain("Yerel öğretmen hazır", simplified);
+        }
+    }
+
+    [Fact]
+    public async Task CreateExercise_ReturnsStoredExercises_OrHonestEmptyState()
+    {
+        var (temp, _, teacher, _) = await CreateAsync();
+        using (temp)
+        {
+            var exercises = await teacher.RespondAsync(
+                "Alıştırma oluştur", Context("tyt-mat-01", LocalTeacherIntent.CreateExercise), Student());
+            Assert.Contains("Alıştırmalar (konu kaydından)", exercises);
+            Assert.Contains("(2/3) ÷ (4/9)", exercises);
+            Assert.Contains("İpucu: Bölmeyi çarpmaya çevirin.", exercises);
+
+            var missing = await teacher.RespondAsync(
+                "Alıştırma oluştur", Context("missing-topic", LocalTeacherIntent.CreateExercise), Student());
+            Assert.Contains("bulunamadı", missing);
+
+            var noTopic = await teacher.RespondAsync(
+                "Alıştırma oluştur", Context(null, LocalTeacherIntent.CreateExercise), Student());
+            Assert.Contains("Önce bir konu seç", noTopic);
+        }
+    }
+
+    [Fact]
+    public async Task QuickAsk_SimplifyAndExercise_ReachMatchingTeacherResponses()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+        var viewModel = new AiTutorViewModel(repository, new EducationContentService(repository));
+
+        await viewModel.SetTopicContextAsync("tyt-mat-01", "Sayılar ve İşlemler");
+
+        // "basitleştirerek anlat" ibaresi "anlat" içerdiği için ExplainTopic'e
+        // düşmemeli; hızlı aksiyon doğru niyeti seçmek zorunda.
+        await viewModel.QuickAskAsync("Bu konuyu basitleştirerek anlat.");
+        Assert.Contains("Basitleştirilmiş anlatım", viewModel.Response);
+        Assert.DoesNotContain("Bir kesrin paydası sıfır olamaz", viewModel.Response);
+
+        await viewModel.QuickAskAsync("Bu konu için alıştırma oluştur.");
+        Assert.Contains("Alıştırmalar (konu kaydından)", viewModel.Response);
+    }
+
     private static async Task<(TempDatabase Temp, EntityRepository Repository, LocalRuleTeacher Teacher, TeachingSessionService Teaching)> CreateAsync()
     {
         var temp = new TempDatabase();

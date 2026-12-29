@@ -81,15 +81,124 @@
                 Visibility="{Binding IsBillyVisible, Converter={StaticResource BoolToVisibility}}">
             <Border.Style>
                 <Style TargetType="Border">
-                    <Setter Property="Width" Value="300" />
+                    <!-- Faz 30: yapay zeka alanı genişletildi; PDF önizleme küçük kartı altta. -->
+                    <Setter Property="Width" Value="400" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Source={x:Static services:LayoutState.Current}, Path=IsCompact}" Value="True">
-                            <Setter Property="Width" Value="280" />
+                            <Setter Property="Width" Value="340" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
             </Border.Style>
-            <controls:BillyPanel DataContext="{Binding Billy}" />
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <controls:BillyPanel Grid.Row="0" DataContext="{Binding Billy}" />
+                <!-- Faz 31: ders notları PDF'i — bölüm seçimi, önizleme ve
+                     kütüphanedeki üretilmiş dosyalar. Dürüst boş durum korunur. -->
+                <Border Grid.Row="1" Style="{StaticResource BlackCardStyle}" Padding="14" Margin="0,10,0,0" MaxHeight="340">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Text="PDF Önizleme" Style="{StaticResource BlackTextSectionStyle}" />
+
+                        <StackPanel Grid.Row="1" Margin="0,8,0,0">
+                            <TextBlock Text="Dahil edilecek bölümler" Style="{StaticResource BlackTextCaptionStyle}" />
+                            <ItemsControl ItemsSource="{Binding PdfSections}" Margin="0,6,0,0">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Padding="8,5" Margin="0,0,5,5"
+                                                Command="{Binding TogglePdfSectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Title}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource BlackGhostButtonStyle}">
+                                                    <Setter Property="Opacity" Value="0.6" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Opacity" Value="1" />
+                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <TextBlock Text="{Binding Title}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+
+                        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+                            <StackPanel>
+                                <Border BorderBrush="{StaticResource BlackBorderBrush}" BorderThickness="1"
+                                        CornerRadius="{StaticResource BlackRadiusMedium}" Padding="6"
+                                        Visibility="{Binding HasLessonPdfs, Converter={StaticResource BoolToVisibility}}">
+                                    <Image Source="{Binding PdfPreviewImage}" MaxHeight="130"
+                                           Stretch="Uniform" StretchDirection="DownOnly"
+                                           AutomationProperties.Name="PDF önizleme görseli" />
+                                </Border>
+
+                                <ItemsControl ItemsSource="{Binding LessonPdfs}" Margin="0,8,0,0"
+                                              Visibility="{Binding HasLessonPdfs, Converter={StaticResource BoolToVisibility}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,6">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{Binding MetaLabel}" Style="{StaticResource BlackTextCaptionStyle}"
+                                                               Foreground="{StaticResource BlackTextSecondaryBrush}" Margin="0,3,0,0" />
+                                                    <WrapPanel Margin="0,7,0,0">
+                                                        <Button Content="Önizle" Padding="10,5" Margin="0,0,6,0"
+                                                                Command="{Binding PreviewLessonPdfCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Style="{StaticResource BlackSecondaryButtonStyle}" />
+                                                        <Button Content="Aç" Padding="10,5"
+                                                                Command="{Binding OpenLessonPdfCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                Style="{StaticResource BlackGhostButtonStyle}" />
+                                                    </WrapPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <TextBlock Text="Henüz ders PDF'i oluşturulmadı." Style="{StaticResource BlackTextBodyStyle}"
+                                           Foreground="{StaticResource BlackTextSecondaryBrush}" TextWrapping="Wrap"
+                                           Visibility="{Binding HasLessonPdfs, Converter={StaticResource InverseBoolToVisibility}}" />
+                                <TextBlock Text="Seçili bölümler A4, yazdırılabilir bir PDF olarak üretilir ve kütüphaneye eklenir."
+                                           Style="{StaticResource BlackTextCaptionStyle}" Margin="0,5,0,0" TextWrapping="Wrap"
+                                           Visibility="{Binding HasLessonPdfs, Converter={StaticResource InverseBoolToVisibility}}" />
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                            <CheckBox Content="Cevap anahtarını dahil et" IsChecked="{Binding IncludeAnswerKey}"
+                                      AutomationProperties.Name="Cevap anahtarı dahil et" />
+                            <Button Content="PDF oluştur" Command="{Binding CreateLessonPdfCommand}"
+                                    Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Stretch"
+                                    Margin="0,8,0,0" AutomationProperties.Name="Ders PDF'i oluştur" />
+                            <ProgressBar IsIndeterminate="True" Style="{StaticResource BlackProgressBarStyle}" Margin="0,8,0,0"
+                                         Visibility="{Binding IsPdfBusy, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding PdfStatus}" Style="{StaticResource BlackTextCaptionStyle}"
+                                       TextWrapping="Wrap" Margin="0,7,0,0" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
         </Border>
 
         <Grid>
@@ -111,8 +220,11 @@
                         <TextBlock Text="{Binding Learning.StepProgressLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,6,0,0" />
                     </StackPanel>
                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                        <Button Content="Ders Notlarımı PDF Yap" Command="{Binding CreateLessonPdfCommand}"
+                                Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8"
+                                AutomationProperties.Name="Ders Notlarımı PDF Yap" />
                         <Button Content="Billy panelini gizle/göster" Command="{Binding ToggleBillyCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
-                        <Button Content="Billy'yi büyüt" Command="{Binding OpenFullBillyCommand}" Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,0,8" />
+                        <Button Content="Billy'yi büyüt" Command="{Binding OpenFullBillyCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,0,8" />
                     </WrapPanel>
                 </Grid>
                 <StackPanel Margin="0,12,0,0" Visibility="{Binding HasSelectedTopic, Converter={StaticResource BoolToVisibility}}">
@@ -175,6 +287,58 @@
                     </Border>
 
                     <StackPanel Visibility="{Binding HasSelectedTopic, Converter={StaticResource BoolToVisibility}}">
+                        <!-- Faz 33: orta alan — konu videosu ve mockup'taki sekmeler.
+                             Video yalnızca oynatılabilir gerçek kaynak varsa görünür. -->
+                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14"
+                                AutomationProperties.Name="Ders videosu">
+                            <StackPanel>
+                                <TextBlock Text="{Binding VideoTitle}" Style="{StaticResource BlackTextSectionStyle}"
+                                           TextWrapping="Wrap" Visibility="{Binding HasVideoPlayer, Converter={StaticResource BoolToVisibility}}" />
+                                <MediaElement x:Name="LessonVideo" Source="{Binding VideoSource, Mode=OneWay}"
+                                              LoadedBehavior="Manual" UnloadedBehavior="Stop"
+                                              MediaOpened="OnVideoMediaOpened"
+                                              Stretch="Uniform" MinHeight="160" MaxHeight="320"
+                                              Visibility="{Binding HasVideoPlayer, Converter={StaticResource BoolToVisibility}}"
+                                              AutomationProperties.Name="Ders video oynatıcısı" />
+                                <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasVideoPlayer, Converter={StaticResource BoolToVisibility}}">
+                                    <Button Content="Oynat/Duraklat" Click="OnToggleVideoPlayback" Padding="10,5" Margin="0,0,6,0"
+                                            Style="{StaticResource BlackSecondaryButtonStyle}"
+                                            AutomationProperties.Name="Videoyu oynat veya duraklat" />
+                                    <Button Content="Sesi kapat/aç" Click="OnToggleVideoMute" Padding="10,5" Margin="0,0,6,0"
+                                            Style="{StaticResource BlackGhostButtonStyle}"
+                                            AutomationProperties.Name="Video sesini kapat veya aç" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasVideoPlayer, Converter={StaticResource InverseBoolToVisibility}}">
+                                    <Button Content="Video kaynağını aç"
+                                            Command="{Binding Learning.OpenResourceCommand}"
+                                            CommandParameter="{Binding VideoResource}"
+                                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,5"
+                                            AutomationProperties.Name="Video kaynağını tarayıcıda aç" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding VideoStatus}" Style="{StaticResource BlackTextCaptionStyle}"
+                                           TextWrapping="Wrap" Margin="0,7,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <WrapPanel Margin="0,0,0,10"
+                                   AutomationProperties.Name="Ders sekmeleri">
+                            <Button Content="Konu Anlatımı" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="explanation"
+                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Konu Anlatımı sekmesi" />
+                            <Button Content="Örnekler" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="example"
+                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Örnekler sekmesi" />
+                            <Button Content="Alıştırmalar" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="practice"
+                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Alıştırmalar sekmesi" />
+                            <Button Content="Mini Test" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="quiz"
+                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Mini Test sekmesi" />
+                            <Button Content="Notlarım" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="status"
+                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Notlarım sekmesi" />
+                        </WrapPanel>
+
                         <Border Style="{StaticResource BlackHeroCardStyle}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBlock Text="{Binding Learning.CurrentStep.Title}" Style="{StaticResource BlackTextSectionStyle}" />

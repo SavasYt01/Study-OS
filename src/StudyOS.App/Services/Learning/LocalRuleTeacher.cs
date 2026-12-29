@@ -36,6 +36,8 @@ public sealed class LocalRuleTeacher
             LocalTeacherIntent.ShowExample => await ShowExampleAsync(context.TopicKey),
             LocalTeacherIntent.CreateMiniQuiz => await CreateMiniQuizAsync(context.TopicKey),
             LocalTeacherIntent.EvaluateAnswer => await EvaluateAnswerAsync(userMessage, context),
+            LocalTeacherIntent.SimplifyTopic => await SimplifyTopicAsync(context.TopicKey),
+            LocalTeacherIntent.CreateExercise => await CreateExerciseAsync(context.TopicKey),
             _ => await _offline.AnswerAsync(userMessage, student)
         };
     }
@@ -93,6 +95,75 @@ public sealed class LocalRuleTeacher
         var (state, step) = await _teaching.StartMiniQuizAsync(detail.Key);
         return $"Mini sınav oturumu başlatıldı ({state.DisplayStep}/{state.TotalSteps}).\n\n" +
                step.Prompt + "\n\nCevabını yaz; deterministik kontrol ve açıklama cevap gönderildiğinde gösterilir.";
+    }
+
+    /// <summary>
+    /// Faz 32 — "Konuyu basitleştir": konunun tam anlatımı yerine kısa, düz
+    /// bir özet üretir. Metin konu kaydından gelir; yeni içerik uydurulmaz ve
+    /// yanıtı çevrimdışı kural tabanlı öğretmenin ürettiği belirtilir.
+    /// </summary>
+    private async Task<string> SimplifyTopicAsync(string? topicKey)
+    {
+        var detail = await GetDetailAsync(topicKey);
+        if (detail is null) return MissingTopicMessage(topicKey);
+
+        var summary = detail.Summary;
+        if (string.IsNullOrWhiteSpace(summary)) summary = detail.Explanation;
+
+        var explanation = StepText(detail, "explanation");
+        if (string.IsNullOrWhiteSpace(explanation)) explanation = detail.Explanation;
+
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(summary)) parts.Add("Kısa özet:\n" + summary.Trim());
+        if (!string.IsNullOrWhiteSpace(detail.Objectives)) parts.Add("Neler öğreneceksin:\n" + detail.Objectives.Trim());
+        var opening = FirstSentences(explanation, 3);
+        if (!string.IsNullOrWhiteSpace(opening)) parts.Add("Adım adım:\n" + opening);
+
+        if (parts.Count == 0)
+        {
+            return "Bu konu için basitleştirilecek metin kaydı yok. Konu anlatımını açıp içeriği görebilirsin.";
+        }
+
+        return "Basitleştirilmiş anlatım (kısa özet; çevrimdışı kural tabanlı):\n\n" +
+               string.Join("\n\n", parts) +
+               "\n\nTam anlatım ders ekranındaki \"Konu Anlatımı\" adımında.";
+    }
+
+    /// <summary>
+    /// Faz 32 — "Alıştırma oluştur": konunun veritabanındaki gerçek alıştırma
+    /// kayıtlarını sıralar. Kayıt yoksa sahte soru üretmez, dürüst boş durum
+    /// döndürür.
+    /// </summary>
+    private async Task<string> CreateExerciseAsync(string? topicKey)
+    {
+        var detail = await GetDetailAsync(topicKey);
+        if (detail is null) return MissingTopicMessage(topicKey);
+        if (detail.Exercises.Count == 0)
+        {
+            return "Bu konu için alıştırma kaydı yok. Mini sınavla başlayabilirsin.";
+        }
+
+        var lines = detail.Exercises.Select((exercise, index) =>
+        {
+            var line = $"{index + 1}. {exercise.Prompt}";
+            if (!string.IsNullOrWhiteSpace(exercise.Hint)) line += "\n   İpucu: " + exercise.Hint.Trim();
+            return line;
+        });
+
+        return "Alıştırmalar (konu kaydından):\n\n" + string.Join("\n\n", lines) +
+               "\n\nCevabını yazarsan değerlendirebilirim.";
+    }
+
+    private static string FirstSentences(string? text, int count)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var trimmed = text.Trim();
+        var parts = trimmed.Split(['.', '!', '?'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(part => part.Trim())
+            .Where(part => part.Length > 0)
+            .Take(count)
+            .ToList();
+        return parts.Count == 0 ? trimmed : string.Join(". ", parts) + ".";
     }
 
     private async Task<string> EvaluateAnswerAsync(string userMessage, LocalTeacherContext context)

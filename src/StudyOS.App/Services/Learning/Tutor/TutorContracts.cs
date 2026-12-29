@@ -17,7 +17,10 @@ public enum LocalTeacherIntent
     ExplainTopic,
     ShowExample,
     CreateMiniQuiz,
-    EvaluateAnswer
+    EvaluateAnswer,
+    // Faz 32: ders ekranındaki hızlı aksiyonlar (Billy paneli).
+    SimplifyTopic,
+    CreateExercise
 }
 
 /// <summary>Çevrimdışı deterministik öğretmen için yapılandırılmış istek bağlamı.</summary>

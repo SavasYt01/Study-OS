@@ -40,4 +40,70 @@ public sealed class LessonLayoutTests
         Assert.Contains("ScrollViewer.VerticalScrollBarVisibility=\"Auto\"", xaml);
         Assert.DoesNotContain("Margin=\"0,28,0,0\"", xaml);
     }
+
+    [Fact]
+    public void LessonRightColumn_GivesBillyMoreRoomAndKeepsPdfPreviewSmall()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Yapay zeka paneli genişletildi (eski sabit 300px kaldırıldı).
+        Assert.Contains("<Setter Property=\"Width\" Value=\"400\" />", xaml);
+        Assert.DoesNotContain("<Setter Property=\"Width\" Value=\"300\" />", xaml);
+
+        // PDF önizleme, Billy'nin altında küçük bir kart olarak yer alır.
+        Assert.Contains("<controls:BillyPanel Grid.Row=\"0\"", xaml);
+        Assert.Contains("PDF Önizleme", xaml);
+        Assert.Contains("Grid.Row=\"1\" Style=\"{StaticResource BlackCardStyle}\"", xaml);
+    }
+
+    [Fact]
+    public void BillyPanel_QuickActions_MatchLessonScreenActions()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Controls", "BillyPanel.xaml"));
+
+        // Görseldeki beş hızlı aksiyonun hepsi gerçek komut bağlıdır.
+        foreach (var label in new[]
+                 {
+                     "Konuyu basitleştir", "3 örnek göster", "Alıştırma oluştur",
+                     "Mini sınav hazırla", "Yanlışımı açıkla"
+                 })
+        {
+            Assert.Contains($"Content=\"{label}\"", xaml);
+        }
+
+        Assert.Equal(5, CountOccurrences(xaml, "Command=\"{Binding QuickAskCommand}\""));
+        Assert.DoesNotContain("Content=\"Konuyu anlat\"", xaml);
+    }
+
+    [Fact]
+    public void LessonPdfPanel_IsWiredToRealCommands_AndKeepsHonestEmptyState()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Üretim, önizleme ve açma komutlara bağlı; ölü/"hazır" iddiası yok.
+        Assert.Contains("Content=\"Ders Notlarımı PDF Yap\"", xaml);
+        Assert.Contains("Command=\"{Binding CreateLessonPdfCommand}\"", xaml);
+        Assert.Contains("PreviewLessonPdfCommand", xaml);
+        Assert.Contains("OpenLessonPdfCommand", xaml);
+        Assert.Contains("ItemsSource=\"{Binding PdfSections}\"", xaml);
+        Assert.Contains("ItemsSource=\"{Binding LessonPdfs}\"", xaml);
+
+        // Dürüst boş durum: dosya yokken "hazır" iddiası ve sahte düğme olmamalı.
+        Assert.Contains("Henüz ders PDF'i oluşturulmadı.", xaml);
+        Assert.DoesNotContain("PDF düzenleyici hazır", xaml);
+        Assert.DoesNotContain("PDF Ayarlarını Aç", xaml);
+    }
+
+    private static int CountOccurrences(string text, string value)
+    {
+        var count = 0;
+        var index = text.IndexOf(value, StringComparison.Ordinal);
+        while (index >= 0)
+        {
+            count++;
+            index = text.IndexOf(value, index + value.Length, StringComparison.Ordinal);
+        }
+
+        return count;
+    }
 }

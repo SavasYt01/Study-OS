@@ -182,7 +182,9 @@ public partial class MainViewModel : ObservableObject
         _lesson = new LessonViewModel(
             _learning, _aiTutor,
             youTubeKeyProvider: () => AiSettingsStore.GetYouTubeApiKeyAsync(entities),
-            downloads: new LibraryDownloadService(entities));
+            downloads: new LibraryDownloadService(entities),
+            pdf: new LessonPdfExportService(entities),
+            pdfRenderer: new PdfDocumentService());
         _globalSearch = new GlobalSearchViewModel(new GlobalSearchService(entities));
         _globalSearch.OpenRequested += OnSearchResultRequested;
         _resourceCatalog = new ResourceCatalogViewModel(educationContent);

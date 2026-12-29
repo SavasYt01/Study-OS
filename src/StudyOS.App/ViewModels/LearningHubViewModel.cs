@@ -994,6 +994,24 @@ public sealed partial class LearningHubViewModel : ObservableObject
         RebuildSessionSteps();
     }
 
+    /// <summary>
+    /// Faz 33: ders ekranındaki sekmeler (Konu Anlatımı, Örnekler, …)
+    /// adım anahtarıyla doğrudan gerçek adıma gider. Geçersiz veya meşgul
+    /// durumda hiçbir şey yapmaz.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanInteract))]
+    private void SelectStepByKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key) || !StepKeys.Contains(key, StringComparer.Ordinal))
+        {
+            return;
+        }
+
+        _visitedSteps.Add(key);
+        CurrentStepKey = key;
+        RebuildSessionSteps();
+    }
+
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private void NextStep()
     {

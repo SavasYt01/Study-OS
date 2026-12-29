@@ -41,12 +41,23 @@
                 <TextBox Text="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}"
                          AcceptsReturn="True" MinHeight="64" TextWrapping="Wrap" AutomationProperties.Name="Billy mesajı" />
                 <WrapPanel Margin="0,8,0,0">
-                    <Button Content="Konuyu anlat" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuyu bana adım adım anlat."
-                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
-                    <Button Content="Örnek göster" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuya bir örnek göster."
-                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
-                    <Button Content="Mini sınav" Command="{Binding QuickAskCommand}" CommandParameter="Bu konu için bana mini sınav hazırla."
-                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6" />
+                    <!-- Faz 32: ders ekranı hızlı aksiyonları; her biri gerçek
+                         öğretmen niyetine bağlanır, ölü buton yoktur. -->
+                    <Button Content="Konuyu basitleştir" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuyu basitleştirerek anlat."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6"
+                            AutomationProperties.Name="Konuyu basitleştir" />
+                    <Button Content="3 örnek göster" Command="{Binding QuickAskCommand}" CommandParameter="Bu konuya üç örnek göster."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6"
+                            AutomationProperties.Name="Üç örnek göster" />
+                    <Button Content="Alıştırma oluştur" Command="{Binding QuickAskCommand}" CommandParameter="Bu konu için alıştırma oluştur."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6"
+                            AutomationProperties.Name="Alıştırma oluştur" />
+                    <Button Content="Mini sınav hazırla" Command="{Binding QuickAskCommand}" CommandParameter="Bu konu için bana mini sınav hazırla."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6"
+                            AutomationProperties.Name="Mini sınav hazırla" />
+                    <Button Content="Yanlışımı açıkla" Command="{Binding QuickAskCommand}" CommandParameter="Yanlışımı açıkla."
+                            Style="{StaticResource BlackSecondaryButtonStyle}" Padding="10,6" Margin="0,0,6,6"
+                            AutomationProperties.Name="Yanlışımı açıkla" />
                 </WrapPanel>
                 <Button Content="Soru sor" Command="{Binding AskCommand}" Style="{StaticResource BlackPrimaryButtonStyle}"
                         HorizontalAlignment="Stretch" AutomationProperties.Name="Billy'ye sor" />
