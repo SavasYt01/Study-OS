@@ -61,7 +61,8 @@ public static class DatabaseSchema
     public const int Version39 = 39;
     /// <summary>Ders adımlarının ayrı metinlerle saklanması: yalnızca eklemeli tablo.</summary>
     public const int Version40 = 40;
-    public const int CurrentVersion = Version40;
+    public const int Version41 = 41;
+    public const int CurrentVersion = Version41;
 
     public const string Version1Script = """
         CREATE TABLE IF NOT EXISTS app_settings (
@@ -1712,6 +1713,27 @@ public static class DatabaseSchema
     public static readonly string[] Version40Tables =
         ["topic_step_contents"];
 
+    /// <summary>
+    /// v41: Soru zorluğu ve şık bazlı açıklamalar için eklemeli yan tablo.
+    /// questions satırları, kimlikleri ve kullanıcı geçmişi değiştirilmez.
+    /// </summary>
+    public const string Version41Script = """
+        CREATE TABLE IF NOT EXISTS question_details (
+            question_id INTEGER PRIMARY KEY
+                REFERENCES questions(id) ON DELETE CASCADE,
+            difficulty TEXT NULL
+                CHECK (difficulty IS NULL OR difficulty IN ('easy','normal','hard')),
+            option_a_explanation TEXT NULL,
+            option_b_explanation TEXT NULL,
+            option_c_explanation TEXT NULL,
+            option_d_explanation TEXT NULL,
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        """;
+
+    public static readonly string[] Version41Tables =
+        ["question_details"];
+
     public static readonly string[] Version1Tables =
     [
         "app_settings", "subjects", "topics", "study_tasks",
@@ -1751,7 +1773,7 @@ public static class DatabaseSchema
         .. Version25Tables, .. Version26Tables, .. Version27Tables, .. Version28Tables, .. Version29Tables,
         .. Version30Tables, .. Version31Tables, .. Version32Tables, .. Version33Tables,
         .. Version34Tables, .. Version35Tables, .. Version36Tables, .. Version37Tables, .. Version38Tables,
-        .. Version40Tables
+        .. Version40Tables, .. Version41Tables
     ];
 
     public static readonly string[] RequiredIndexes =

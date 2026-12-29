@@ -256,7 +256,40 @@ public sealed record QuizQuestionItem(
     string OptionC,
     string OptionD,
     string Explanation,
-    string CorrectOption);
+    string CorrectOption,
+    string? Difficulty = null,
+    string? OptionAExplanation = null,
+    string? OptionBExplanation = null,
+    string? OptionCExplanation = null,
+    string? OptionDExplanation = null)
+{
+    public string DifficultyLabel => WrongQuestionMetadata.DifficultyLabel(Difficulty);
+
+    public string GetOptionText(string letter) => letter switch
+    {
+        "A" => OptionA,
+        "B" => OptionB,
+        "C" => OptionC,
+        "D" => OptionD,
+        _ => ""
+    };
+
+    public string? GetOptionExplanation(string letter) => letter switch
+    {
+        "A" => OptionAExplanation,
+        "B" => OptionBExplanation,
+        "C" => OptionCExplanation,
+        "D" => OptionDExplanation,
+        _ => null
+    };
+
+    public bool HasSameMetadata(QuizQuestionItem? other) => other is not null &&
+        Difficulty == other.Difficulty &&
+        OptionAExplanation == other.OptionAExplanation &&
+        OptionBExplanation == other.OptionBExplanation &&
+        OptionCExplanation == other.OptionCExplanation &&
+        OptionDExplanation == other.OptionDExplanation;
+}
 
 public sealed record LessonExerciseItem(
     long Id,
@@ -367,7 +400,8 @@ public sealed record QuizResult(
     string CorrectOption,
     string Explanation,
     bool RequiresReason = false,
-    bool RetryCompleted = false);
+    bool RetryCompleted = false,
+    string? ChosenOptionExplanation = null);
 
 public sealed record LearningReviewItem(
     string ItemKey,
@@ -443,6 +477,16 @@ public sealed record QuizSeed(
     string OptionD,
     string CorrectOption,
     string Explanation);
+
+/// <summary>Onaylanmış soru metadata'sı; yalnızca açıkça kataloglanan sorulara eklenir.</summary>
+public sealed record QuestionDetailSeed(
+    string TopicKey,
+    string Prompt,
+    string? Difficulty,
+    string? OptionAExplanation,
+    string? OptionBExplanation,
+    string? OptionCExplanation,
+    string? OptionDExplanation);
 
 public sealed record ExerciseSeed(
     string Prompt,
