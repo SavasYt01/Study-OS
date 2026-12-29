@@ -102,7 +102,6 @@ public partial class MainViewModel : ObservableObject
     private AnalyticsView? _analyticsView;
     private AchievementsView? _achievementsView;
     private FocusView? _focusView;
-    private AiTutorView? _aiTutorView;
     private CourseCenterView? _courseCenterView;
     private SettingsView? _settingsView;
     private readonly MindGymViewModel _mindGym;
@@ -471,7 +470,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     private static readonly string[] WorkspaceKeys =
-        ["dashboard", "classic-dashboard", "explore", "yks", "tyt", "ayt", "plan", "planner", "subjects", "learning", "topic-map", "questions", "mixed-quiz", "wrongbook", "exams", "learning-hub"];
+        ["dashboard", "explore", "yks", "tyt", "ayt", "plan", "planner", "subjects", "learning", "topic-map", "questions", "mixed-quiz", "wrongbook", "exams", "learning-hub"];
     private static readonly string[] ContentKeys = ["course-center", "resource-catalog"];
     private static readonly string[] GrowthKeys = ["analytics", "history", "achievements", "focus", "ai", "mind"];
     private static readonly string[] OtherKeys = ["english", "coding", "library", "downloads", "notes", "reading", "sorbil", "help"];
@@ -494,7 +493,7 @@ public partial class MainViewModel : ObservableObject
 
     private void RebuildShellMenuSections()
     {
-        FillShell(ShellPrimaryNavItems, ["dashboard", "classic-dashboard", "explore", "my-courses"]);
+        FillShell(ShellPrimaryNavItems, ["dashboard", "explore", "my-courses"]);
         FillShell(ShellExamNavItems, ["yks", "tyt", "ayt", "exams", "mixed-quiz", "wrongbook"]);
         FillShell(ShellLearningNavItems, ["english", "coding", "resource-catalog", "downloads", "notes"]);
         FillShell(ShellAiNavItems, ["ai"]);
@@ -751,6 +750,7 @@ public partial class MainViewModel : ObservableObject
     {
         var key = pageKey?.Trim().ToLowerInvariant();
         if (string.IsNullOrEmpty(key)) return;
+        key = key == "classic-ai" ? "ai" : key;
 
         // Sayfa değişimi, katalogda bekleyen TrackOpened navigasyonunu iptal
         // eder: geciken seçim tamamlandığında kullanıcı başka sayfadayken
@@ -1010,12 +1010,6 @@ public partial class MainViewModel : ObservableObject
                 CurrentPageTitle = "Billy AI Öğretmen";
                 CurrentPageKey = key;
                 CurrentPage = _billyView ??= new BillyView { DataContext = _aiTutor };
-                await _aiTutor.LoadHistoryAsync();
-                break;
-            case "classic-ai":
-                CurrentPageTitle = "AI Öğretmen";
-                CurrentPageKey = key;
-                CurrentPage = _aiTutorView ??= new AiTutorView { DataContext = _aiTutor };
                 await _aiTutor.LoadHistoryAsync();
                 break;
             case "course-center":

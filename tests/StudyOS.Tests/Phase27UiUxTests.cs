@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using StudyOS.App.Data;
 using StudyOS.App.Services;
 using StudyOS.App.ViewModels;
+using StudyOS.App.Views;
 using Xunit;
 
 namespace StudyOS.Tests;
@@ -172,11 +173,9 @@ public sealed class Phase27UiUxTests : IDisposable
     {
         var (viewModel, _) = await CreateMainViewModelAsync();
 
-        var allKeys = viewModel.WorkspaceNavItems.Select(i => i.Key)
-            .Concat(viewModel.ShellPrimaryNavItems.Select(i => i.Key))
-            .ToList();
-        // Faz 27 canlı doğrulaması: grafikli Genel Bakış sayfası menüden erişilebilir olmalı.
-        Assert.Contains("classic-dashboard", allKeys);
+        // Klasik dashboard ayrı rota olarak korunur; menüdeki açık tekrar kaldırılır.
+        Assert.DoesNotContain("classic-dashboard", viewModel.WorkspaceNavItems.Select(i => i.Key));
+        Assert.DoesNotContain("classic-dashboard", viewModel.ShellPrimaryNavItems.Select(i => i.Key));
 
         WpfTestRuntime.Run(() =>
         {
@@ -189,6 +188,22 @@ public sealed class Phase27UiUxTests : IDisposable
         Assert.Equal("Genel Bakış", viewModel.CurrentPageTitle);
         // Gezinme LoadAsync çağırır: haftalık grafik 7 gün dolu olur (veri yoksa sıfır bar).
         Assert.Equal(7, viewModel.Dashboard.WeeklyBars.Count);
+    }
+
+    [Fact]
+    public async Task ClassicAi_Alias_UsesCanonicalBillyRoute()
+    {
+        var (viewModel, _) = await CreateMainViewModelAsync();
+
+        WpfTestRuntime.Run(() =>
+        {
+            var navigation = viewModel.NavigateCommand.ExecuteAsync("classic-ai");
+            Assert.True(navigation.Wait(TimeSpan.FromSeconds(20)),
+                "Billy AI Öğretmen gezinmesi zaman aşımına uğradı.");
+        });
+
+        Assert.Equal("ai", viewModel.CurrentPageKey);
+        Assert.IsType<BillyView>(viewModel.CurrentPage);
     }
 
     // ---- Statik görünüm sözleşmeleri ----
