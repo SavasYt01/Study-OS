@@ -35,6 +35,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [ObservableProperty] private string summary = "Profil yükleniyor…";
+    [ObservableProperty] private string profileActionLabel = "Profili düzenle";
     [ObservableProperty] private string? errorMessage;
     [ObservableProperty] private string? statusMessage;
     [ObservableProperty] private string? lastBackupPath;
@@ -296,6 +297,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task LoadCoreAsync()
     {
         var profile = await _profiles.LoadAsync();
+        ProfileActionLabel = profile is null ? "Kurulumu başlat" : "Profili düzenle";
         Summary = profile is null
             ? "Henüz profil yok. Kurulumu tamamla ile oluşturabilirsin."
             : $"{profile.GradeLevel}. sınıf · Okul:{YesNo(profile.ScopeSchool)} TYT:{YesNo(profile.ScopeTyt)} " +

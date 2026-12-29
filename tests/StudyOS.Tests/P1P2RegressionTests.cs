@@ -174,6 +174,27 @@ public class P1P2RegressionTests
     }
 
     [Fact]
+    public async Task Settings_ProfileActionLabel_FollowsProfileExistence()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new StudentProfileRepository(temp.Context);
+        var viewModel = new SettingsViewModel(repository, new BackupService(temp.Context), new AcceptConfirmation());
+
+        await viewModel.LoadAsync();
+        Assert.Equal("Kurulumu başlat", viewModel.ProfileActionLabel);
+
+        await repository.SaveAsync(new StudentProfile
+        {
+            DisplayName = "Test",
+            GradeLevel = 12
+        }, [], []);
+        await viewModel.LoadAsync();
+
+        Assert.Equal("Profili düzenle", viewModel.ProfileActionLabel);
+    }
+
+    [Fact]
     public async Task ResourceCatalog_FiltersClearFavoritesAndStatus_UpdateFromDatabase()
     {
         using var temp = new TempDatabase();

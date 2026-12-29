@@ -16,7 +16,7 @@
                     <StackPanel>
                         <TextBlock Text="{Binding Summary}" Style="{StaticResource TextBodyStyle}" Foreground="{StaticResource TextSecondaryBrush}"
                                    TextWrapping="Wrap" LineHeight="22" />
-                        <Button Content="Profili düzenle" Style="{StaticResource SecondaryActionButtonStyle}"
+                        <Button Content="{Binding ProfileActionLabel}" Style="{StaticResource SecondaryActionButtonStyle}"
                                 AutomationProperties.AutomationId="ProfileEdit"
                                 Command="{Binding EditProfileCommand}" HorizontalAlignment="Left" Margin="0,14,0,0" />
                     </StackPanel>
