@@ -117,6 +117,10 @@
                                 <TextBlock Text="{Binding ProgressLabel}" />
                             </Border>
                             <Border Style="{StaticResource PillStyle}"
+                                    AutomationProperties.AutomationId="MixedQuizDifficultyPill">
+                                <TextBlock Text="{Binding CurrentQuestion.DifficultyLabel}" />
+                            </Border>
+                            <Border Style="{StaticResource PillStyle}"
                                     AutomationProperties.AutomationId="MixedQuizScorePill">
                                 <TextBlock Text="{Binding ScoreLabel}" />
                             </Border>

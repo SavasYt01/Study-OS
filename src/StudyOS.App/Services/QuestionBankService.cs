@@ -18,7 +18,33 @@ public sealed record BankQuestion(
     string TopicKey,
     string TopicTitle,
     string TrackKey,
-    string TrackTitle);
+    string TrackTitle,
+    string? Difficulty = null,
+    string? OptionAExplanation = null,
+    string? OptionBExplanation = null,
+    string? OptionCExplanation = null,
+    string? OptionDExplanation = null)
+{
+    public string DifficultyLabel => StudyOS.App.Models.WrongQuestionMetadata.DifficultyLabel(Difficulty);
+
+    public string GetOptionText(string letter) => letter switch
+    {
+        "A" => OptionA,
+        "B" => OptionB,
+        "C" => OptionC,
+        "D" => OptionD,
+        _ => ""
+    };
+
+    public string? GetOptionExplanation(string letter) => letter switch
+    {
+        "A" => OptionAExplanation,
+        "B" => OptionBExplanation,
+        "C" => OptionCExplanation,
+        "D" => OptionDExplanation,
+        _ => null
+    };
+}
 
 /// <summary>
 /// Faz 26: soru bankası — konu kataloğundaki gerçek sorulardan rastgele,
@@ -82,12 +108,15 @@ public sealed class QuestionBankService
             """
             SELECT q.id, q.prompt, q.option_a, q.option_b, q.option_c, q.option_d,
                    q.correct_option, q.explanation,
+                   d.difficulty, d.option_a_explanation, d.option_b_explanation,
+                   d.option_c_explanation, d.option_d_explanation,
                    t.stable_key AS topic_key, t.title AS topic_title,
                    tr.stable_key AS track_key, tr.title AS track_title
             FROM questions q
             JOIN lesson_quiz_map m ON m.question_id = q.id
             JOIN content_topics t ON t.stable_key = m.topic_key
             JOIN content_tracks tr ON tr.stable_key = t.track_key
+            LEFT JOIN question_details d ON d.question_id = q.id
             WHERE 1 = 1
             """);
 
@@ -127,7 +156,12 @@ public sealed class QuestionBankService
                 row.Text("topic_key") ?? "",
                 row.Text("topic_title") ?? "",
                 row.Text("track_key") ?? "",
-                row.Text("track_title") ?? ""));
+                row.Text("track_title") ?? "",
+                row.Text("difficulty"),
+                row.Text("option_a_explanation"),
+                row.Text("option_b_explanation"),
+                row.Text("option_c_explanation"),
+                row.Text("option_d_explanation")));
         }
         return questions;
     }

@@ -36,7 +36,8 @@ public sealed record ModuleDefinition(
     string? ListSelectSql = null,
     IReadOnlyList<string>? TimeFields = null,
     string ExtraTable = "",
-    IReadOnlyList<string>? ExtraFieldKeys = null);
+    IReadOnlyList<string>? ExtraFieldKeys = null,
+    string ExtraKeyColumn = "task_id");
 
 public static class ModuleCatalog
 {
@@ -66,6 +67,9 @@ public static class ModuleCatalog
 
     private static readonly FieldChoice[] OptionChoices =
     [new("A", "A"), new("B", "B"), new("C", "C"), new("D", "D")];
+
+    private static readonly FieldChoice[] DifficultyChoices =
+    [new("easy", "Kolay"), new("normal", "Orta"), new("hard", "Zor")];
 
     private static readonly FieldChoice[] BinaryChoices =
     [new("1", "Evet"), new("0", "Hayır")];
@@ -277,7 +281,12 @@ public static class ModuleCatalog
                 new ModuleField("option_c", "C seçeneği", ""),
                 new ModuleField("option_d", "D seçeneği", ""),
                 new ModuleField("correct_option", "Doğru seçenek", "A / B / C / D", "A", OptionChoices),
-                new ModuleField("explanation", "Açıklama (isteğe bağlı)", "")
+                new ModuleField("explanation", "Açıklama (isteğe bağlı)", ""),
+                new ModuleField("difficulty", "Zorluk (isteğe bağlı)", "Kolay / Orta / Zor", "", DifficultyChoices),
+                new ModuleField("option_a_explanation", "A şıkkı açıklaması (isteğe bağlı)", ""),
+                new ModuleField("option_b_explanation", "B şıkkı açıklaması (isteğe bağlı)", ""),
+                new ModuleField("option_c_explanation", "C şıkkı açıklaması (isteğe bağlı)", ""),
+                new ModuleField("option_d_explanation", "D şıkkı açıklaması (isteğe bağlı)", "")
             ],
             r => $"{r.Text("source_label") ?? "Kendi sorun"} · {r.Text("prompt") ?? "(soru)"}",
             r => $"{r.Text("source_label") ?? "Kendi sorun"} · Doğru: {r.Text("correct_option")} · " +
@@ -285,10 +294,16 @@ public static class ModuleCatalog
             ["subject_id", "topic_id"], [], ["prompt", "option_a", "option_b", "option_c", "option_d", "correct_option"],
             DeleteGuard: ModuleDeleteGuards.QuestionAsync, Ranges: IdRange,
             ListSelectSql: """
-                SELECT q.*, CASE WHEN m.question_id IS NULL THEN 'Kendi sorun' ELSE 'Yerleşik' END AS source_label
+                SELECT q.*, d.difficulty, d.option_a_explanation, d.option_b_explanation,
+                       d.option_c_explanation, d.option_d_explanation,
+                       CASE WHEN m.question_id IS NULL THEN 'Kendi sorun' ELSE 'Yerleşik' END AS source_label
                 FROM questions q
+                LEFT JOIN question_details d ON d.question_id = q.id
                 LEFT JOIN lesson_quiz_map m ON m.question_id = q.id
-                """);
+                """,
+            ExtraTable: "question_details",
+            ExtraFieldKeys: ["difficulty", "option_a_explanation", "option_b_explanation", "option_c_explanation", "option_d_explanation"],
+            ExtraKeyColumn: "question_id");
 
         yield return new ModuleDefinition(
             "wrongbook", "Yanlış Defterim",

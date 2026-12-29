@@ -32,7 +32,7 @@ public sealed partial class QuizChoiceViewModel(string letter, string text) : Ob
 }
 
 public sealed partial class QuizQuestionViewModel(
-    EducationContentService service, Func<Task> onAnswered, string levelLabel = "Orta") : ObservableObject
+    EducationContentService service, Func<Task> onAnswered, string levelLabel = "Belirtilmedi") : ObservableObject
 {
     private readonly EducationContentService _service = service;
     private readonly Func<Task> _onAnswered = onAnswered;
@@ -72,7 +72,7 @@ public sealed partial class QuizQuestionViewModel(
     }
 
     public QuizQuestionViewModel(QuizQuestionItem question, EducationContentService service, Func<Task> onAnswered)
-        : this(question, service, onAnswered, "Orta")
+        : this(question, service, onAnswered, "Belirtilmedi")
     {
     }
 
@@ -163,24 +163,23 @@ public sealed partial class QuizQuestionViewModel(
             if (choice.IsCorrect)
             {
                 choice.StateLabel = choice.IsSelected ? "✓ Doğru • senin seçimin" : "✓ Doğru cevap";
-                choice.Feedback = string.IsNullOrWhiteSpace(result.Explanation)
-                    ? "Doğru cevap."
-                    : result.Explanation;
+                choice.Feedback = Question.GetOptionExplanation(choice.Letter) ??
+                    (string.IsNullOrWhiteSpace(result.Explanation) ? "Doğru cevap." : result.Explanation);
             }
             else if (choice.IsWrongSelection)
             {
                 choice.StateLabel = "✗ Senin seçimin";
-                // Faz 2: seçilen ve doğru seçeneğin metinlerini karşılaştıran açıklama.
-                var chosenText = chosenChoice?.Text;
                 var correctChoice = Choices.FirstOrDefault(c =>
                     string.Equals(c.Letter, result.CorrectOption, StringComparison.OrdinalIgnoreCase));
                 choice.Feedback = Services.Learning.TeachingFeedbackService.BuildQuizWrongFeedback(
-                    chosen, chosenText, result.CorrectOption, correctChoice?.Text, result.Explanation);
+                    chosen, chosenChoice?.Text, result.CorrectOption, correctChoice?.Text,
+                    result.Explanation, result.ChosenOptionExplanation);
             }
             else
             {
                 choice.StateLabel = "";
-                choice.Feedback = "";
+                // Onaylanan şık açıklamaları yanıt sonrasında diğer yanlış şıklarda da görünür.
+                choice.Feedback = Question.GetOptionExplanation(choice.Letter) ?? "";
             }
         }
     }
@@ -496,7 +495,13 @@ public sealed partial class DueReviewViewModel(EducationContentService service, 
             FeedbackIsError = !result.IsCorrect;
             Feedback = result.IsCorrect
                 ? "Doğru. Açık hata kapandı; artık konu öğrenildi olarak işaretlenebilir."
-                : $"Yanlış. Doğru seçenek {result.CorrectOption}. {result.Explanation}";
+                : "Yanlış. " + Services.Learning.TeachingFeedbackService.BuildQuizWrongFeedback(
+                    letter,
+                    Choices.FirstOrDefault(choice => choice.Letter == letter)?.Text,
+                    result.CorrectOption,
+                    Choices.FirstOrDefault(choice => choice.Letter == result.CorrectOption)?.Text,
+                    result.Explanation,
+                    result.ChosenOptionExplanation);
             if (result.IsCorrect)
             {
                 IsDone = true;
@@ -642,11 +647,13 @@ public sealed partial class PlacementQuestionViewModel(
                 ? choice.IsSelected ? "✓ Doğru • senin seçimin" : "✓ Doğru cevap"
                 : choice.IsWrongSelection ? "✗ Senin seçimin" : "";
             choice.Feedback = choice.IsCorrect
-                ? string.IsNullOrWhiteSpace(result.Explanation) ? "Doğru cevap." : result.Explanation
+                ? Item.Question?.GetOptionExplanation(choice.Letter) ??
+                  (string.IsNullOrWhiteSpace(result.Explanation) ? "Doğru cevap." : result.Explanation)
                 : choice.IsWrongSelection
                     ? Services.Learning.TeachingFeedbackService.BuildQuizWrongFeedback(
-                        chosen, chosenChoice?.Text, result.CorrectOption, correctChoice?.Text, result.Explanation)
-                    : "";
+                        chosen, chosenChoice?.Text, result.CorrectOption, correctChoice?.Text,
+                        result.Explanation, result.ChosenOptionExplanation)
+                    : Item.Question?.GetOptionExplanation(choice.Letter) ?? "";
         }
     }
 }
@@ -1864,6 +1871,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
             && Exercises.Count == detail.Exercises.Count
             && QuizQuestions.Select(question => question.Question.Id)
                 .SequenceEqual(detail.Questions.Select(question => question.Id))
+            && QuizQuestions.Select(question => question.Question).Zip(detail.Questions)
+                .All(pair => pair.First.HasSameMetadata(pair.Second))
             && Exercises.Select(exercise => exercise.Exercise.Id)
                 .SequenceEqual(detail.Exercises.Select(exercise => exercise.Id));
 
@@ -1872,13 +1881,12 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
         if (!preserveChildren)
         {
-            var questionCount = detail.Questions.Count;
             QuizQuestions = detail.Questions
-                .Select((question, index) => new QuizQuestionViewModel(
+                .Select(question => new QuizQuestionViewModel(
                     question,
                     _service,
                     RefreshAfterQuizAsync,
-                    QuizLevelPolicy.For(index, questionCount),
+                    QuizLevelPolicy.For(question.Difficulty),
                     evidenceContextProvider: () => new LearningEvidenceContext(
                         SelectedTopic?.Key ?? topicKey, _activeLearningSessionId, _generation),
                     onQuizResultWithContext: OnQuizResultAsync))

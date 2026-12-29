@@ -375,6 +375,27 @@ public class TeachingFeedbackTests
     }
 
     [Fact]
+    public void QuizWrongFeedback_PrefersSpecificChosenOptionExplanation()
+    {
+        var feedback = StudyOS.App.Services.Learning.TeachingFeedbackService
+            .BuildQuizWrongFeedback("B", "Yanlış şık", "A", "Doğru şık",
+                "Genel açıklama", "Seçtiğin şıkta ortak payda hatası var.");
+
+        Assert.Contains("Seçtiğin şıkta ortak payda hatası var.", feedback, StringComparison.Ordinal);
+        Assert.DoesNotContain("Genel açıklama", feedback, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void QuizWrongFeedback_WithoutSpecificExplanation_KeepsGeneralFallback()
+    {
+        var feedback = StudyOS.App.Services.Learning.TeachingFeedbackService
+            .BuildQuizWrongFeedback("B", "Yanlış şık", "A", "Doğru şık",
+                "Genel açıklama", null);
+
+        Assert.Contains("Genel açıklama", feedback, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void QuizWrongFeedback_WithSameText_KeepsSingleComparison()
     {
         var feedback = StudyOS.App.Services.Learning.TeachingFeedbackService

@@ -62,7 +62,8 @@ public sealed record PlacementAnswerResult(
     string CorrectOption,
     string Explanation,
     bool TopicLearned,
-    string Message);
+    string Message,
+    string? ChosenOptionExplanation = null);
 
 /// <summary>
 /// Faz 21 (P21-02) — ölçme-first başlangıç seviyesi. Track sırasındaki konulardan
@@ -174,7 +175,8 @@ public sealed class PlacementService
             return new PlacementAnswerResult(
                 false, quiz.CorrectOption, quiz.Explanation, false,
                 $"Yanlış. Konu tekrar listesine girdi; doğru seçenek {quiz.CorrectOption}. " +
-                quiz.Explanation);
+                (quiz.ChosenOptionExplanation ?? quiz.Explanation),
+                quiz.ChosenOptionExplanation);
         }
 
         var learned = true;
@@ -200,7 +202,7 @@ public sealed class PlacementService
         });
 
         return new PlacementAnswerResult(
-            true, quiz.CorrectOption, quiz.Explanation, learned, message);
+            true, quiz.CorrectOption, quiz.Explanation, learned, message, quiz.ChosenOptionExplanation);
     }
 
     /// <summary>Konunun anlık ölçme durumu; cevap öncesi yeniden doğrulama için.</summary>
@@ -248,9 +250,12 @@ public sealed class PlacementService
         var rows = await _entities.QueryAsync(
             """
             SELECT q.id, q.prompt, q.option_a, q.option_b, q.option_c, q.option_d,
-                   q.explanation, q.correct_option
+                   q.explanation, q.correct_option,
+                   d.difficulty, d.option_a_explanation, d.option_b_explanation,
+                   d.option_c_explanation, d.option_d_explanation
             FROM lesson_quiz_map m
             JOIN questions q ON q.id = m.question_id
+            LEFT JOIN question_details d ON d.question_id = q.id
             WHERE m.topic_key = $key
             ORDER BY m.sort_order, m.question_id
             LIMIT 1;
@@ -270,6 +275,11 @@ public sealed class PlacementService
             row.Text("option_c") ?? "",
             row.Text("option_d") ?? "",
             row.Text("explanation") ?? "",
-            row.Text("correct_option") ?? "");
+            row.Text("correct_option") ?? "",
+            row.Text("difficulty"),
+            row.Text("option_a_explanation"),
+            row.Text("option_b_explanation"),
+            row.Text("option_c_explanation"),
+            row.Text("option_d_explanation"));
     }
 }

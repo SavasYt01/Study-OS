@@ -103,6 +103,8 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                 inserted += await UpsertQuestionsAsync(scoped, topic.Key, topic.Questions);
             }
 
+            inserted += await SeedQuestionDetailsAsync(scoped);
+
             foreach (var step in EducationStepContentCatalog.StepContents)
             {
                 inserted += await InsertStepContentIfMissingAsync(scoped, step);
@@ -550,6 +552,38 @@ public sealed class EducationContentSeedService(EntityRepository repository)
         }
 
         ValidateStepContentCatalog(topicKeys);
+        ValidateQuestionDetailCatalog();
+    }
+
+    private static void ValidateQuestionDetailCatalog()
+    {
+        var topics = EducationContentCatalog.Topics.ToDictionary(topic => topic.Key, StringComparer.Ordinal);
+        EnsureUnique(
+            EducationQuestionFeedbackCatalog.Details.Select(detail => $"{detail.TopicKey}|{detail.Prompt}"),
+            "soru metadata'sı");
+
+        foreach (var detail in EducationQuestionFeedbackCatalog.Details)
+        {
+            if (!topics.TryGetValue(detail.TopicKey, out var topic))
+            {
+                throw new InvalidOperationException($"'{detail.TopicKey}' metadata'sı bilinmeyen konuya bağlı.");
+            }
+            if (topic.Questions.Count(question => string.Equals(question.Prompt, detail.Prompt, StringComparison.Ordinal)) != 1)
+            {
+                throw new InvalidOperationException($"'{detail.TopicKey}' metadata'sı eşleşen tek soru bulamadı: {detail.Prompt}");
+            }
+            if (detail.Difficulty is not (null or "easy" or "normal" or "hard"))
+            {
+                throw new InvalidOperationException($"'{detail.TopicKey}' sorusunda geçersiz zorluk: {detail.Difficulty}");
+            }
+            if (string.IsNullOrWhiteSpace(detail.OptionAExplanation) ||
+                string.IsNullOrWhiteSpace(detail.OptionBExplanation) ||
+                string.IsNullOrWhiteSpace(detail.OptionCExplanation) ||
+                string.IsNullOrWhiteSpace(detail.OptionDExplanation))
+            {
+                throw new InvalidOperationException($"'{detail.TopicKey}' sorusunun dört şık açıklaması da dolu olmalı.");
+            }
+        }
     }
 
     private static void ValidateStepContentCatalog(IReadOnlyCollection<string> topicKeys)
@@ -578,6 +612,46 @@ public sealed class EducationContentSeedService(EntityRepository repository)
                 throw new InvalidOperationException($"'{step.TopicKey}/{step.StepKey}' adım metni boş olamaz.");
             }
         }
+    }
+
+    /// <summary>
+    /// Onaylanan metadata'yı yalnızca tek eşleşen mevcut soruya ekler.
+    /// Mevcut detay satırı veya kullanıcı tarafından değiştirilmiş metadata ezilmez.
+    /// </summary>
+    private static async Task<int> SeedQuestionDetailsAsync(EntityRepository repository)
+    {
+        var inserted = 0;
+        foreach (var detail in EducationQuestionFeedbackCatalog.Details)
+        {
+            var matches = await repository.QueryAsync(
+                """
+                SELECT q.id
+                FROM lesson_quiz_map m
+                JOIN questions q ON q.id = m.question_id
+                WHERE m.topic_key = $topic AND q.prompt = $prompt;
+                """,
+                ("$topic", detail.TopicKey), ("$prompt", detail.Prompt));
+            if (matches.Count != 1) continue;
+
+            inserted += await repository.ExecuteAsync(
+                """
+                INSERT INTO question_details (
+                    question_id, difficulty,
+                    option_a_explanation, option_b_explanation,
+                    option_c_explanation, option_d_explanation)
+                VALUES ($question_id, $difficulty,
+                    $option_a_explanation, $option_b_explanation,
+                    $option_c_explanation, $option_d_explanation)
+                ON CONFLICT(question_id) DO NOTHING;
+                """,
+                ("$question_id", matches[0].Id),
+                ("$difficulty", detail.Difficulty),
+                ("$option_a_explanation", detail.OptionAExplanation),
+                ("$option_b_explanation", detail.OptionBExplanation),
+                ("$option_c_explanation", detail.OptionCExplanation),
+                ("$option_d_explanation", detail.OptionDExplanation));
+        }
+        return inserted;
     }
 
     private static void EnsureUnique(IEnumerable<string> values, string label)

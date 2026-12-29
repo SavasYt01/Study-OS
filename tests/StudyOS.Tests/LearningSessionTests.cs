@@ -43,14 +43,12 @@ public class LearningSessionTests
     }
 
     [Theory]
-    [InlineData(0, 3, "Kolay")]
-    [InlineData(1, 3, "Orta")]
-    [InlineData(2, 3, "Zor")]
-    [InlineData(0, 1, "Orta")]
-    [InlineData(0, 2, "Kolay")]
-    [InlineData(1, 2, "Zor")]
-    public void QuizLevelPolicy_UsesQuestionOrder(int index, int count, string expected) =>
-        Assert.Equal(expected, QuizLevelPolicy.For(index, count));
+    [InlineData("easy", "Kolay")]
+    [InlineData("normal", "Orta")]
+    [InlineData("hard", "Zor")]
+    [InlineData(null, "Belirtilmedi")]
+    public void QuizLevelPolicy_UsesStoredDifficulty(string? difficulty, string expected) =>
+        Assert.Equal(expected, QuizLevelPolicy.For(difficulty));
 
     [Fact]
     public async Task LearningHub_BuildsTenStepsInRequiredOrder_AndNavigationMarksVisited()

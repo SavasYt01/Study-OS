@@ -123,23 +123,11 @@ public static class LearningProgressPolicy
 }
 
 /// <summary>
-/// Mini test sorularına şema değişikliği olmadan seviye etiketi verir.
-/// Etiket içerikteki soru sırasına göre belirlenir; ilk soru kolay, son soru zordur.
+/// Mini test sorularına yalnızca kayıtlı metadata ile seviye etiketi verir.
+/// Zorluk bilinmiyorsa uydurma değer yerine Belirtilmedi gösterilir.
 /// </summary>
 public static class QuizLevelPolicy
 {
-    public static string For(int index, int count)
-    {
-        if (count <= 1)
-        {
-            return "Orta";
-        }
-
-        if (index <= 0)
-        {
-            return "Kolay";
-        }
-
-        return index >= count - 1 ? "Zor" : "Orta";
-    }
+    public static string For(string? difficulty) =>
+        StudyOS.App.Models.WrongQuestionMetadata.DifficultyLabel(difficulty);
 }

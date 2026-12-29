@@ -853,15 +853,16 @@ public sealed partial class ModuleViewModel : ObservableObject
         if (extra.Count == 0) return;
         var columns = string.Join(", ", extra.Keys.Select(k => $"{k} = excluded.{k}"));
         var names = string.Join(", ", extra.Keys.Select(k => "$" + k));
+        var keyColumn = Definition.ExtraKeyColumn;
         var parameters = new List<(string Name, object? Value)> { ("$id", id) };
         parameters.AddRange(extra.Select(pair => (
             "$" + pair.Key,
             pair.Value is string text && string.IsNullOrWhiteSpace(text) ? DBNull.Value : pair.Value)));
         await repository.ExecuteAsync(
             $"""
-            INSERT INTO {Definition.ExtraTable} (task_id, {string.Join(", ", extra.Keys)})
+            INSERT INTO {Definition.ExtraTable} ({keyColumn}, {string.Join(", ", extra.Keys)})
             VALUES ($id, {names})
-            ON CONFLICT(task_id) DO UPDATE SET {columns}, updated_at = CURRENT_TIMESTAMP;
+            ON CONFLICT({keyColumn}) DO UPDATE SET {columns}, updated_at = CURRENT_TIMESTAMP;
             """,
             parameters.ToArray());
     }

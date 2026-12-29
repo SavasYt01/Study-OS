@@ -340,7 +340,9 @@ public sealed class TeachingSessionService
             var feedback = result.IsCorrect
                 ? "Doğru seçenek. Bu kanıt öğrenme kaydına işlendi."
                 : "Yanlış seçenek. Doğru cevap " + result.CorrectOption +
-                  (string.IsNullOrWhiteSpace(result.Explanation) ? "." : ". " + result.Explanation);
+                  (string.IsNullOrWhiteSpace(result.ChosenOptionExplanation ?? result.Explanation)
+                      ? "."
+                      : ". " + (result.ChosenOptionExplanation ?? result.Explanation));
             evaluation = new TeachingEvaluation(
                 result.IsCorrect, result.IsCorrect ? 1 : 0, feedback,
                 result.IsCorrect ? null : "Kavram/şık karışıklığı");

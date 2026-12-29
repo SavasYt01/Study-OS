@@ -628,7 +628,7 @@
                         Visibility="{Binding CurrentStepKey, Converter={StaticResource StringEqualsToVisibility}, ConverterParameter=quiz}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Text="&#xE9D5;" FontFamily="{StaticResource IconFont}" FontSize="{StaticResource FontSizeIcon}" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" Margin="{StaticResource SpacingRight8}" /><TextBlock Text="Mini değerlendirme" Style="{StaticResource CardTitleStyle}" VerticalAlignment="Center" /></StackPanel>
-                        <TextBlock Text="Sorular kolay, orta ve zor seviye etiketleriyle sıralanır. Yanlış yanıtta seçenek düzeyinde açıklama ve hata nedeni kaydı gösterilir."
+                        <TextBlock Text="Zorluk etiketleri kayıtlıysa gösterilir; bilinmeyen zorluk Belirtilmedi olarak görünür. Yanlış yanıtta seçenek düzeyinde açıklama ve hata nedeni kaydı gösterilir."
                                    FontSize="{StaticResource FontSizeSmall}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                                    Margin="0,0,0,10" />
                         <ItemsControl ItemsSource="{Binding QuizQuestions}">

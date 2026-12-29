@@ -36,7 +36,8 @@ public static class TeachingFeedbackService
     /// </summary>
     public static string BuildQuizWrongFeedback(
         string chosenLetter, string? chosenText,
-        string correctLetter, string? correctText, string? explanation)
+        string correctLetter, string? correctText, string? explanation,
+        string? chosenOptionExplanation = null)
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(chosenText))
@@ -56,9 +57,13 @@ public static class TeachingFeedbackService
             _ => parts[0] + ", " + parts[1] + "."
         };
 
-        return string.IsNullOrWhiteSpace(explanation)
+        var specific = string.IsNullOrWhiteSpace(chosenOptionExplanation)
+            ? null
+            : chosenOptionExplanation.Trim();
+        var feedbackExplanation = specific ?? explanation;
+        return string.IsNullOrWhiteSpace(feedbackExplanation)
             ? comparison
-            : (comparison.Length > 0 ? comparison + " " : "") + explanation.Trim();
+            : (comparison.Length > 0 ? comparison + " " : "") + feedbackExplanation.Trim();
     }
 
     /// <summary>"0,5", "1/2", "42", "3.14" gibi sayısal biçimleri kaba olarak ayırt eder;

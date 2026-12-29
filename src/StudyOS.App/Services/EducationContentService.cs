@@ -201,8 +201,11 @@ public sealed class EducationContentService(EntityRepository repository)
         var row = rows[0];
         var questions = await repository.QueryAsync(
             """
-            SELECT q.* FROM questions q
+            SELECT q.*, d.difficulty, d.option_a_explanation, d.option_b_explanation,
+                   d.option_c_explanation, d.option_d_explanation
+            FROM questions q
             JOIN lesson_quiz_map m ON m.question_id = q.id
+            LEFT JOIN question_details d ON d.question_id = q.id
             WHERE m.topic_key = $key
             ORDER BY m.sort_order, q.id;
             """,
@@ -524,7 +527,14 @@ public sealed class EducationContentService(EntityRepository repository)
     private async Task<QuizResult> AnswerQuizCoreAsync(EntityRepository db, long questionId, string normalized, int? durationSeconds = null)
     {
         var rows = await db.QueryAsync(
-            "SELECT prompt, correct_option, explanation FROM questions WHERE id = $id;",
+            """
+            SELECT q.prompt, q.correct_option, q.explanation,
+                   d.option_a_explanation, d.option_b_explanation,
+                   d.option_c_explanation, d.option_d_explanation
+            FROM questions q
+            LEFT JOIN question_details d ON d.question_id = q.id
+            WHERE q.id = $id;
+            """,
             ("$id", questionId));
         if (rows.Count == 0)
         {
@@ -535,6 +545,14 @@ public sealed class EducationContentService(EntityRepository repository)
         var explanation = rows[0].Text("explanation") ?? "";
         var correct = rows[0].Text("correct_option") ?? "";
         var isCorrect = correct == normalized;
+        var chosenExplanation = normalized switch
+        {
+            "A" => rows[0].Text("option_a_explanation"),
+            "B" => rows[0].Text("option_b_explanation"),
+            "C" => rows[0].Text("option_c_explanation"),
+            "D" => rows[0].Text("option_d_explanation"),
+            _ => null
+        };
         // Süre yalnızca ölçülmüşse yazılır; uydurma değer üretilmez.
         var clampedDuration = durationSeconds is > 0 and <= 7200 ? durationSeconds : null;
         await db.InsertAsync("question_attempts", new Dictionary<string, object?>
@@ -606,7 +624,7 @@ public sealed class EducationContentService(EntityRepository repository)
             await MasterReviewItemAsync(db, itemKey);
         }
 
-        return new QuizResult(isCorrect, correct, explanation, !isCorrect, isCorrect && hadOpenReview);
+        return new QuizResult(isCorrect, correct, explanation, !isCorrect, isCorrect && hadOpenReview, chosenExplanation);
     }
 
     /// <summary>Yanlış sorunun hata nedenini kaydeder; aynı kayıt yanlış defterine de işlenir.</summary>
@@ -1471,7 +1489,12 @@ public sealed class EducationContentService(EntityRepository repository)
         row.Text("option_a") ?? "", row.Text("option_b") ?? "",
         row.Text("option_c") ?? "", row.Text("option_d") ?? "",
         row.Text("explanation") ?? "",
-        row.Text("correct_option") ?? "");
+        row.Text("correct_option") ?? "",
+        row.Text("difficulty"),
+        row.Text("option_a_explanation"),
+        row.Text("option_b_explanation"),
+        row.Text("option_c_explanation"),
+        row.Text("option_d_explanation"));
 
     private static LessonExerciseItem MapExercise(EntityRow row) => new(
         row.Id,

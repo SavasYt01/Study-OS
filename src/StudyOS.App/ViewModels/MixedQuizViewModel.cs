@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StudyOS.App.Services;
 using StudyOS.App.Models;
+using StudyOS.App.Services.Learning;
 
 namespace StudyOS.App.ViewModels;
 
@@ -193,13 +194,19 @@ public sealed partial class MixedQuizViewModel : ObservableObject
             if (result.IsCorrect)
             {
                 CorrectCount++;
-                FeedbackText = "Doğru! " + (result.Explanation ?? "").Trim();
+                FeedbackText = "Doğru! " +
+                    (CurrentQuestion.GetOptionExplanation(normalized) ?? result.Explanation ?? "").Trim();
             }
             else
             {
                 WrongCount++;
-                FeedbackText = $"Yanlış. Doğru cevap {result.CorrectOption}. "
-                    + (result.Explanation ?? "").Trim();
+                FeedbackText = "Yanlış. " + TeachingFeedbackService.BuildQuizWrongFeedback(
+                    normalized,
+                    CurrentQuestion.GetOptionText(normalized),
+                    result.CorrectOption,
+                    CurrentQuestion.GetOptionText(result.CorrectOption),
+                    result.Explanation,
+                    result.ChosenOptionExplanation);
             }
 
             OnPropertyChanged(nameof(ScoreLabel));
