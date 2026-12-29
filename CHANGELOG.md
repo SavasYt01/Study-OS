@@ -1,5 +1,13 @@
 # Study OS - Sürüm Geçmişi
 
+## 2026-12-29 — Güncel çalışma (v41 / 0.13.0)
+
+- **B-47:** Eklemeli v41 `question_details` tablosu eklendi; onaylı `tyt-mat-01` dört sorusunda zorluk ve A–D şık açıklamaları seed edildi. questions satırları/ID'leri, kullanıcı geçmişi ve mevcut özel metadata korunur; diğer konulara içerik uydurulmaz.
+- **Geri bildirim:** Seçilen yanlış şıkkın özel açıklaması genel `explanation` fallback'inden öncelikli; bilinmeyen zorluk `Belirtilmedi` gösterilir ve soru sırasından zorluk üretilmez.
+- **Modüller:** Klasik dashboard menüdeki açık tekrar kaldırıldı, ayrı rota korundu. AI'da BillyView kanonik sunum oldu; hızlı tekrar, öğretim ilerlemesi, hafıza notları, virtualization ve responsive davranış korundu; `classic-ai` kanonik `ai` rotasına yönlendirilir.
+- **Sürüm:** `StudyOS.App.csproj` versiyonu CHANGELOG'daki `v0.13.0` ile eşlendi.
+- **Doğrulama:** Release build 0 hata; `LessonSourceService.cs:100` mevcut `CS8619` uyarısı devam ediyor. **1053/1053 Release testi geçti**, atlanan test yok.
+
 ## 2026-12-28 — Güncel çalışma (v40 / 4. aşama)
 
 - **Veri güvenliği:** Bağlantı/indirme hataları ve SQLite cache ayarı düzeltildi; uygulama açılışında ve açıkken günlük otomatik tam yedek, aynı gün mükerrer koruması ve son 7 otomatik yedek saklama eklendi. Manuel yedekler korunur.

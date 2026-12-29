@@ -2,7 +2,7 @@
 
 Windows için kişisel eğitim platformu: **TYT/AYT hazırlığı, ders ve konu yönetimi, soru çözümü, yanlış defteri, aralıklı tekrar (SRS), deneme analizi, AI öğretmen, İngilizce ve yazılım akademileri, PDF çalışma alanı ve izinli eğitim kaynakları ekosistemi** tek bir masaüstü uygulamasında.
 
-> **Güncel durum (2026-12-28):** Veritabanı şeması **v40** · **1048/1048** Release testi geçti · Release build **0 hata**; `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor.
+> **Güncel durum (2026-12-29):** Uygulama sürümü **0.13.0** · Veritabanı şeması **v41** · **1053/1053** Release testi geçti · Release build **0 hata**; `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor.
 
 ## 📋 İçindekiler
 
@@ -77,9 +77,9 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 ### Teknik Özellikler
 
 - **SQLite veritabanı** — Yerel, WAL modu, foreign key
-- **Sürüm yönetimi** — Eklemeli migration (v1 → **v40**), veri silen migration yok
+- **Sürüm yönetimi** — Eklemeli migration (v1 → **v41**), veri silen migration yok
 - **Yedekleme** — Başlangıçta ve uygulama açıkken günlük otomatik tam ZIP yedek (son 7 otomatik yedek); manuel `VACUUM INTO` + ZIP paket + SHA-256 manifest; restore'da koruyucu yedek ve otomatik geri alma
-- **Testler** — **1048 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
+- **Testler** — **1053 xUnit testi**, izole `TempDatabase`, gerçek ağ çağrısı yapan birim testi yok
 - **MVVM** — CommunityToolkit.Mvvm (`[ObservableProperty]`, `[RelayCommand]`)
 - **WPF** — .NET 10, koyu tema, virtualization ve tasarım tokenları
 
@@ -215,6 +215,7 @@ Dürüstlük kuralları:
 
 - **Birleşik etkinlik akışı** — `learning_activities` (v26): quiz, ders, ustalık, İngilizce beceri, yazılım ve AI etkileşimleri tek akışa yazılır.
 - **v40 ders adımı içerikleri** — `topic_step_contents` ile onaylı `tyt-mat-01` örneğinin 10 adımı ayrı metinlerle saklanır; diğer konularda mevcut/legacy içerik kullanılır ve kullanıcı metinleri ezilmez.
+- **v41 soru metadata'sı** — Onaylanan `tyt-mat-01` dört sorusunda zorluk ve A–D şık açıklamaları `question_details` yan tablosunda tutulur; diğer konularda bilinmeyen zorluk `Belirtilmedi` gösterilir ve genel açıklama fallback'i korunur.
 - **SRS (aralıklı tekrar)** — `ReviewSchedulingService` `[1,3,7,14,30]` kuralı; yanlış defteri ve kelime kartları kuyrukları.
 - **Kanıt tabanlı mastery** — `mastery_evidence`, 14 gün pencere, 21 gün regresyon; yetersiz veride kesin hüküm verilmez.
 - **Önkoşul ve placement** — TYT/AYT 2.0 (v34): önkoşul metninden kural üretme, ölçme-first rota başlangıcı, adım adım çözüm koçu.
@@ -231,6 +232,7 @@ Katmanlar: **View (XAML) → ViewModel (MVVM Toolkit) → Service (iş mantığ�
 | `AppServices` | Tüm servislerin tek kompozisyon kökü |
 | `EntityRepository` | Parametreli SQLite erişim katmanı; transaction desteği |
 | `EducationContentCatalog` / `EducationContentSeedService` | 20 yol / 249 konu / 41 kaynak tohumu; idempotent, transaction'lı seed |
+| `EducationQuestionFeedbackCatalog` | Onaylanan `tyt-mat-01` sorularının zorluk ve şık bazlı açıklamaları; diğer konulara metadata uydurulmaz |
 | `EducationContentService` | Katalog, konu, quiz, ilerleme ve kaynak okuma/yazma |
 | `IEducationSourceProvider` + `EducationSourceProviderRegistry` | Ortak kaynak sağlayıcı sözleşmesi; hata izolasyonu ve health |
 | `FreeCodeCampCurriculumProvider` | freeCodeCamp GraphQL metadata (yalnızca metaverisi) |
@@ -255,7 +257,7 @@ Mimari ve ürün kararlarının gerekçeleri: [DECISIONS.md](docs/roadmap/DECISI
 
 ## 🗄️ Veritabanı ve Migration
 
-SQLite, **eklemeli migration** yaklaşımı (v1 → **v40**). Mevcut kullanıcı verisi silinmez.
+SQLite, **eklemeli migration** yaklaşımı (v1 → **v41**). Mevcut kullanıcı verisi silinmez.
 
 | Sürüm | Önemli ekleme |
 |---|---|
@@ -271,13 +273,14 @@ SQLite, **eklemeli migration** yaklaşımı (v1 → **v40**). Mevcut kullanıcı
 | **v38** | **Sorbil entegrasyonu:** `external_courses`, `external_learning_events`, `external_course_mappings`, `integration_settings` |
 | **v39** | **P1-02 DB tekillik:** `ux_external_events_provider_event` — `(provider_id, external_event_id)` için koşullu UNIQUE indeks (mükerrer varsa migration durur, veri silinmez) |
 | **v40** | **Ders adımı içerikleri:** `topic_step_contents` — konu/step bazlı ayrı metinler; mevcut veriler korunur, kullanıcı metinleri ezilmez |
+| **v41** | **Soru metadata'sı:** `question_details` — zorluk ve A–D şık açıklamaları; questions satırları/ID'leri ve kullanıcı geçmişi korunur |
 
 ### Başlıca tablolar
 
 | Alan | Tablolar |
 |---|---|
 | Ders/konu | `subjects`, `content_tracks`, `content_topics`, `content_topic_notes`, `topic_progress` |
-| Soru/sınav | `questions`, `attempts`, `exam_results`, `question_errors`, `question_error_details` |
+| Soru/sınav | `questions`, `question_details`, `attempts`, `exam_results`, `question_errors`, `question_error_details` |
 | Öğrenme | `learning_activities`, `learning_review_items`, `mastery_evidence`, `study_sessions`, `weekly_plan_blocks`, `plan_templates` |
 | AI öğretmen | `teaching_sessions/turns/evaluations`, `ai_chat_sessions`, `ai_interactions`, `student_memory_notes` |
 | İngilizce | `english_lesson_runs/steps`, `english_skill_events`, `english_wrong_words`, `english_dialogue_state`, `flashcards` |
@@ -313,7 +316,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 | Roslyn | Microsoft.CodeAnalysis.CSharp 5.0.0 | Statik/sözdizimi/derleme denetimi (çalıştırma yok) |
 | Güvenlik | System.Security.Cryptography.ProtectedData 11.0.1 | DPAPI anahtar saklama |
 | Ses | System.Speech 8.0.0 | İngilizce dinleme (yerel TTS) |
-| Test | xUnit 2.9.2 | 1048 test |
+| Test | xUnit 2.9.2 | 1053 test |
 
 ---
 
@@ -322,7 +325,7 @@ Migration ekleme adımları: `DatabaseSchema.cs` → yeni sürüm; `DatabaseMigr
 ```text
 StudyOS_Starter/
 ├── src/StudyOS.App/
-│   ├── Data/              # SQLite, DatabaseSchema (v40), Migration, Repository
+│   ├── Data/              # SQLite, DatabaseSchema (v41), Migration, Repository
 │   ├── Models/            # Record tabanlı veri modelleri
 │   ├── Services/
 │   │   ├── Learning/      # PDF analyzer, taslak servisi, AI öğretmen, SRS
@@ -341,7 +344,7 @@ StudyOS_Starter/
 │   ├── Views/             # XAML sayfaları
 │   ├── Controls/          # Ortak kontroller
 │   └── Resources/         # Tema, style'lar
-├── tests/StudyOS.Tests/   # 1048 xUnit testi (izole TempDatabase)
+├── tests/StudyOS.Tests/   # 1053 xUnit testi (izole TempDatabase)
 ├── docs/
 │   ├── roadmap/           # Roadmap, faz durumu, limitler, kabul kriterleri, P22 matrisi
 │   ├── audits/            # Özellik matrisi ve teknik borç kaydı
@@ -423,11 +426,11 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 dotnet test -c Release
 ```
 
-**Sonuç:** **1048/1048 Release testi geçti**; Release build **0 hata**. `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
+**Sonuç:** **1053/1053 Release testi geçti**; Release build **0 hata**. `LessonSourceService.cs:100` mevcut `CS8619` nullability uyarısı devam ediyor. Birim testleri gerçek ağ çağrısı yapmaz; sağlayıcı testleri fake HTTP handler ile çalışır.
 
 ### Test kategorileri
 
-- `MigrationTests` — v1→v40 eklemeli migration ve idempotency
+- `MigrationTests` — v1→v41 eklemeli migration ve idempotency
 - `SorbilIntegrationTests` (13 test) — Sorbil Merkezi kurs/etkinlik/eşleştirme, dedupe, rota modu, mastery korunumu, backup/restore, v37→v38 migration, TYT/AYT regresyonu
 - `SorbilDashboardAnalyticsTests` (6 test) — Dashboard/Analytics harici öğrenme kartları, ayrı/birleşik süre, "kayıt yok" durumu, mastery korunumu, rota guard envanteri
 - `SorbilPhase12FixTests` (21 test) — Faz 1+2: plan günü (7 gün teorie), URL alan adı güvenliği, manuel dedupe, geçmiş tarih, rota mod davranışları, öğretmen hafızası bağlamı, eşleştirme validasyonu ve AI/plan kullanımı
@@ -440,7 +443,7 @@ dotnet test -c Release
 - `Phase22ContentProviderTests` (24 test) — provider/lisans/citation/onay güvenliği + **gerçek PDF ile uçtan uca senaryo**
 - `Phase22OfficialProviderTests` (10 test) — freeCodeCamp GraphQL metadata, Microsoft Learn/YazBel sağlayıcıları, katalog tohumları
 - `MultiCloudAiTests` (3 test) — Faz B: Groq/Gemini istek dönüşümü, kullanım sayacı, 429/Retry-After, onaylı Auto failover, gizlilik varsayılanı ve ayrı DPAPI anahtarları
-- `AutomaticBackupTests`, `TopicStepContentTests`, `LocalRuleTeacherTests` — günlük otomatik yedek/koruma, v40 adım içeriği ve deterministik Billy/mini sınav akışları
+- `AutomaticBackupTests`, `TopicStepContentTests`, `QuestionDetailsTests`, `LocalRuleTeacherTests` — günlük otomatik yedek/koruma, v40 adım içeriği, v41 şık metadata'sı ve deterministik Billy/mini sınav akışları
 - `Stage4CommonUiTests`, `DatePickerThemeTests` — ortak UI, sidebar, boş durumlar ve koyu DatePicker/takvim regresyonları
 - `Stage5RegressionTests`, `WindowChromeRegressionTests`, `P1P2RegressionTests` — B-58 Plan başlığı, B-125 profil butonu ve B-141/B-143 pencere/çalışma alanı regresyonları
 - `Phase20SoftwareTests` — yazılım rotası/önkoşul, kod koçu, aşamalı analiz
@@ -530,7 +533,7 @@ Her değişiklikte: Debug + Release build (0 uyarı/0 hata), ilgili ve regresyon
 
 Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 
-- **B-47:** Her yanlış seçeneğe ayrı açıklama ve soru zorluk alanı henüz yok; mevcut genel `explanation` korunur.
+- **B-47 kapsamı:** Onaylanan `tyt-mat-01` dört sorusunda v41 ile zorluk ve A–D şık açıklamaları vardır; diğer konularda metadata uydurulmaz, bilinmeyen zorluk `Belirtilmedi` gösterilir ve genel `explanation` fallback'i korunur.
 - **Görsel QA:** B-141 için çalışma alanı ve native pencere stili regresyon testleri eklendi; B-143 alt kesilmesi ile B-58, B-80 ve B-124 için gerçek ekran görünümü ayrıca doğrulanmalıdır.
 - **OCR yok** — taranmış PDF'lerde metin çıkarılamaz; sistem bunu dürüstçe bildirir.
 - **Kod çalıştırılmaz** — değerlendirme statik → Roslyn denetimiyle sınırlıdır; sandbox'lı runner kullanıcı kararıyla ertelenmiştir (P20-04).
@@ -552,9 +555,9 @@ Tam liste: [KNOWN_LIMITATIONS.md](docs/roadmap/KNOWN_LIMITATIONS.md). Özet:
 
 **4. aşama (2026-12-28):** ortak UI düzeltmeleri, v40 ders adımı içerikleri, deterministik Billy ve otomatik yedek tamamlandı; tek kullanıcı için sadeleştirme adayları listelendi, hiçbir modül silinmedi.
 
-**Kalan/ertelenen:**
+**5. aşama (2026-12-29):** B-47 için onaylı `tyt-mat-01` şık açıklamaları ve zorluk v41'e eklendi; açık dashboard/AI tekrarları veri koruyucu şekilde sadeleştirildi; uygulama sürümü 0.13.0 ile eşlendi.
 
-- B-47: her yanlış seçeneğe ayrı açıklama ve soru zorluk alanı — ayrı eklemeli şema/içerik onayı gerekir
+**Kalan/ertelenen:**
 - OCR (taranmış PDF) — ayrı faz olarak planlanmalı
 - AnkiConnect yerel entegrasyonu (opsiyonel)
 - Python Başlangıç'ın tam müfredata genişletilmesi (12 konu mevcut; kod çalıştırma sandbox'ı yok)

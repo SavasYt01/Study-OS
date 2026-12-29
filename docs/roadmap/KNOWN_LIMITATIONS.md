@@ -1,6 +1,6 @@
 # KNOWN LIMITATIONS
 
-- **HEAD:** bkz. `git log -1` — şema v40, 1048 test
+- **HEAD:** bkz. `git log -1` — şema v41, 1053 test
 - **Kural:** Bu sınırlar kullanıcıya dürüstçe gösterilmeli; "tamamlandı" gibi sunulmamalı.
 
 ## Sorbil entegrasyonu
@@ -36,7 +36,7 @@
 - **Mastery 14 günlük pencereye** dayanır; gerileme 21 gün kuralıyla.
 - **Yetersiz veri** durumunda mastery kesin hüküm vermez (bu doğru davranıştır).
 - **v40 adım içerikleri:** `topic_step_contents` yalnızca onaylı `tyt-mat-01` örneğini tohumlar; diğer konularda legacy alanlar kullanılır. Mevcut kullanıcı metinleri ezilmez.
-- **B-47:** Her yanlış seçeneğe ayrı açıklama ve soru zorluk alanı henüz yoktur; mevcut genel `explanation` ve deterministik yanlış geri bildirimi korunur.
+- **B-47 kapsamı:** Onaylanan `tyt-mat-01` dört sorusunda v41 `question_details` ile zorluk ve A–D şık açıklamaları vardır. Diğer konularda metadata uydurulmaz; bilinmeyen zorluk `Belirtilmedi` gösterilir ve mevcut genel `explanation` fallback'i korunur.
 
 ## İngilizce
 
@@ -107,9 +107,9 @@
 
 ## Dokümantasyon
 
-- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v40, 1048 test). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
+- **Bu aşamada README.md, CHANGELOG.md ve bu dosya kodla eşitleildi (şema v41, 1053 test, uygulama 0.13.0). Diğer roadmap/audit dosyaları bu aşamada güncellenmedi.**
 - Tarihsel audit/arşiv raporları 2026-12-21'de silindi (`docs/archive/`, `docs/roadmap/phases/`, eski `docs/audits/` raporları); güncel durum `PHASE_STATUS.md` ve bu dosyada izlenir. Kalan doküman haritası README'de.
-- **Sürüm numarası tutarsızlığı:** `StudyOS.App.csproj` versiyonu `0.9.0`, CHANGELOG en son `v0.13.0`'ı listeliyor. README sürüm numarası vermiyor; güncel durum şema (v40) / test (1048) / HEAD: bkz. `git log -1` ile ifade ediliyor. Tek sürüm kaynağına geçmek teknik borç olarak kayıtlı.
+- **Sürüm:** `StudyOS.App.csproj` versiyonu `0.13.0`, CHANGELOG'daki `v0.13.0` ile eşlenmiştir. Güncel durum şema (v41) / test (1053) / HEAD: bkz. `git log -1`; eski installer dosyaları kapsam dışıdır.
 
 ## İçerik kapsamı (Faz 3)
 
