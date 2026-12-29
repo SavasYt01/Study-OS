@@ -27,6 +27,8 @@ public partial class MainWindow : Window
             WindowState = preferences.Maximized ? WindowState.Maximized : WindowState.Normal;
         }
 
+        FitToWorkArea();
+
         Loaded += (_, _) => LayoutState.Current.Update(ActualWidth);
         Loaded += async (_, _) => await CheckDueRemindersAsync();
         SizeChanged += (_, e) => LayoutState.Current.Update(e.NewSize.Width);
@@ -40,6 +42,26 @@ public partial class MainWindow : Window
                 oldVm.PropertyChanged -= OnViewModelPropertyChanged;
             HookPageTransition(e.NewValue as INotifyPropertyChanged);
         };
+    }
+
+    /// <summary>Başlık çubuğunun ekran dışında kalmaması için pencereyi çalışma alanına sınırlar.</summary>
+    private void FitToWorkArea()
+    {
+        var workArea = SystemParameters.WorkArea;
+        if (workArea.Width <= 0 || workArea.Height <= 0) return;
+
+        MinWidth = Math.Min(MinWidth, workArea.Width);
+        MinHeight = Math.Min(MinHeight, workArea.Height);
+
+        Width = double.IsNaN(Width) || double.IsInfinity(Width)
+            ? workArea.Width
+            : Math.Min(Width, workArea.Width);
+        Height = double.IsNaN(Height) || double.IsInfinity(Height)
+            ? workArea.Height
+            : Math.Min(Height, workArea.Height);
+
+        Width = Math.Max(Width, MinWidth);
+        Height = Math.Max(Height, MinHeight);
     }
 
     private async void OnReminderTimerTick(object? sender, EventArgs e) => await CheckDueRemindersAsync();
