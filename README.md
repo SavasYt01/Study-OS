@@ -40,7 +40,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 - **Deneme sınavları** — TYT/AYT simülasyonu, ders bazında doğru/yanlış/boş/net ve kırılım
 - **Çalışma planlaması** — Haftalık plan blokları, öneri → uygulanabilirlik kontrolü → onay akışı, süre takibi
 - **İstatistikler** — İlerleme, ustalık (kanıt tabanlı), tekrar ihtiyaçları, deneme trendi
-- **AI öğretmen** — Çevrimdışı kural tabanlı, yerel Ollama ve harici API modları; rehberli ders oturumları ve çok turlu sohbet
+- **AI öğretmen** — Çevrimdışı kural tabanlı, bulut (Groq/Gemini) ve harici API modları; rehberli ders oturumları ve çok turlu sohbet
 - **İngilizce akademisi** — A1/A2 müfredatı, günlük ders, kelime kartları, dinleme (TTS diktation), beceri panosu, yanlış kelime SRS
 - **Yazılım akademisi** — C# rotası + önkoşul katmanı, algoritma laboratuvarı, proje laboratuvarı, kod koçu, aşamalı statik/Roslyn kod denetimi
 - **PDF çalışma alanı** — Render, işaretleme, yer imi, metin çıkarımı ve materyale dönüştürme
@@ -64,7 +64,7 @@ Study OS, öğrencinin tüm öğrenme süreçlerini tek bir uygulamada birleşti
 | **Yanlış Defteri** | Fotoğraf ekleme, hata nedeni, tür/konu gruplu analiz, aralıklı tekrar |
 | **Denemeler** | Ders bazında net/trend ve kırılım |
 | **Gelişim Analizi** | İlerleme, ustalık, tekrar, deneme trendi, 7 gün karşılaştırmalı içgörü |
-| **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, yerel Ollama, harici API; rehberli ders, çok turlu sohbet, bağlam ve hafıza |
+| **AI Öğretmen** | 3 mod: çevrimdışı kural tabanlı, bulut (Groq/Gemini), harici API; rehberli ders, çok turlu sohbet, bağlam ve hafıza |
 | **İngilizce** | A1 (18 konu) + A2 (12 konu) müfredatı, günlük ders çapası, kelime kartları, düzensiz fiiller, okuma, TTS dinleme, yazma kontrolü, diyalog, beceri panosu, yanlış kelime tekrarı |
 | **Yazılım Öğrenimi** | C# başlangıç rotası + önkoşul, algoritma laboratuvarı, proje laboratuvarı, kod koçu (ipucu/açıklama/inceleme), aşamalı kod denetimi (statik → Roslyn sözdizimi → Roslyn derleme denetimi; **kod çalıştırılmaz**) |
 | **PDF Çalışma** | Windows/PdfPig render, işaretleme, yer imi, metin çıkarımı, sayfalı materyal üretimi |
@@ -199,7 +199,7 @@ Detay: [SORBIL_INTEGRATION_AUDIT.md](docs/audits/SORBIL_INTEGRATION_AUDIT.md) ·
 Üç çalışma modu:
 
 1. **Çevrimdışı kural tabanlı / deterministik Billy** — her zaman çalışır; konu anlatımı, çözümlü örnek, mini sınav ve aktif oturumda cevap değerlendirmesi üretir; `[Çevrimdışı kural tabanlı]` etiketiyle sunulur, LLM değildir.
-2. **Yerel Ollama** — model yüklüysa çok turlu sohbet ve ders zenginleştirme.
+2. **Bulut (Groq / Gemini)** — DPAPI ile şifreli API anahtarı; çok turlu sohbet ve ders zenginleştirme. Model, isteğin en başında `%APPDATA%\StudyOS\skill.md` öğretmen beceri dosyasını okur (yoksa gömülü varsayılanla oluşturulur; dosyayı düzenlemen yeterlidir).
 3. **Harici OpenAI uyumlu API** — DPAPI ile şifreli anahtar; açık kullanıcı onayı ve ücret/kota gerçeği.
 
 Dürüstlük kuralları:
@@ -240,7 +240,7 @@ Katmanlar: **View (XAML) → ViewModel (MVVM Toolkit) → Service (iş mantığ�
 | `SourceMaterialDraftService` | PDF/TXT/MD/metin → taslak paketi; AI taslağı ve citation doğrulaması |
 | `MaterialReviewService` | Pending taslak → düzenle → onay/red; transaction'lı onay |
 | `PdfMaterialAnalyzer` / `PdfTextExtractionService` | PdfPig ile metin çıkarımı, sayfa/hash izleri, tarama tespiti |
-| `TutorOrchestrator` + sağlayıcılar | AI öğretmen orkestrasyonu; offline/Ollama/harici fallback zinciri |
+| `TutorOrchestrator` + sağlayıcılar | AI öğretmen orkestrasyonu; offline/bulut/harici fallback zinciri, skill.md enjeksiyonu |
 | `TeachingSessionService` | Rehberli ders oturumları ve değerlendirmesi |
 | `ReviewScheduler` | SRS `[1,3,7,14,30]` tekrar takvimi |
 | `StudyPlanService` | Haftalık plan blokları, sayaçlı oturumlar (transaction'lı), şablonlar |
@@ -397,7 +397,8 @@ Uygulamayı başlat → onboarding sihirbazını tamamla (sınıf, hedef, dersle
 
 ### 6. AI öğretmen kurulumu ve kullanımı
 - **Offline:** ek kurulum gerekmez; kural tabanlı mod her zaman çalışır.
-- **Ollama:** `http://localhost:11434` adresinde model yüklü olmalı → Ayarlar → AI sağlayıcı → Ollama → endpoint/model.
+- **Groq / Gemini:** Ayarlar → Yapay zekâ öğretmeni → API anahtarı gir → **Bulut AI ayarlarını kaydet** (anahtar DPAPI ile şifrelenir). **Bağlantıyı test et** de girilen anahtarı önce kaydeder. Gemini için ayrı gizlilik onayı ayrıca gereklidir.
+- **Öğretmen becerisi:** `%APPDATA%\StudyOS\skill.md` dosyası Groq/Gemini'ye gönderilen sistem prompt'unun ilk bölümüdür; metni düzenleyip kaydetmen yeni yanıtlara yansır.
 - **Harici API:** Ayarlar → harici sağlayıcı → endpoint/model → API anahtarı (DPAPI ile şifrelenir).
 - **YouTube API anahtarı:** ayrıca Ayarlar'dan girilir; video araması için gerekir.
 - Kullanım: **AI Öğretmen** → konu/soru yaz → rehberli ders veya çok turlu sohbet. `Konuyu anlat`, `Örnek göster` ve `Mini sınav hazırla` hızlı istekleri deterministik yerel içerikle çalışır; cevap değerlendirmesi ancak aktif rehberli oturumda yapılır. "Yeni sohbet" açık oturumu kapatır.
@@ -459,8 +460,11 @@ dotnet test -c Release
 
 ## ❓ SSS / Sorun Giderme
 
-**Ollama çalışmıyor, ne yapmalıyım?**  
-Ollama'nın kurulu ve modelin indirmiş olması gerekir (`http://localhost:11434`). Model yoksa uygulama offline kural tabanlı moda düşer; bu bir hata değildir.
+**API anahtarım "alınmıyor" / test ettiğimde anahtarı görmüyor.**  
+Anahtarı girdikten sonra **Bulut AI ayarlarını kaydet** de, **Bağlantıyı test et** de alanı önce şifreleyip saklar; ikisi de yeterlidir. Yine de "girilmedi" görünüyorsa kaydetmeden çıkmışsındır; alanı yeniden doldurup test/kaydet düğmesine bas.
+
+**Öğretmen çok "kendi" gibi yanıt vermiyor / kuralları beğenmiyorum.**  
+Groq ve Gemini'nin ilk okuduğu dosya `%APPDATA%\StudyOS\skill.md` dosyasıdır. Rolü ve davranış kurallarını düzenleyip kaydet; sonraki istek yeni içerikle gider. Dosya yoksa açılışta örnek içerikle otomatik oluşturulur.
 
 **API anahtarım çözülemedi / "çözülemedi" yazıyor.**  
 Anahtar DPAPI ile **_current Windows kullanıcısına_** bağlı şifrelenir. Yedekten farklı kullanıcıyla geri yükleme yapıldıysa veya Windows hesabı değiştiyse anahtarı Ayarlar'dan **yeniden girin**. Eski şifreli kayıt üzerine sessizce yazılmaz.

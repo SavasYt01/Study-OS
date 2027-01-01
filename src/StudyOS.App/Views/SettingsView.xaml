@@ -64,7 +64,7 @@
                                   Margin="0,0,0,14">
                 <controls:SectionCard.InnerContent>
                     <StackPanel>
-                        <TextBlock Text="Çevrimdışı öğretmen kural tabanlı çalışır ve kendini LLM olarak göstermez. Groq varsayılan bulut sağlayıcıdır; Gemini için ayrı gizlilik onayı gerekir. Eski Ollama/Harici ayarları geriye dönük uyumluluk için korunur ancak aktif seçenek olarak gösterilmez."
+                        <TextBlock Text="Çevrimdışı öğretmen kural tabanlı çalışır ve kendini LLM olarak göstermez. Groq varsayılan bulut sağlayıcıdır; Gemini için ayrı gizlilik onayı gerekir. Girilen API anahtarları 'Bulut AI ayarlarını kaydet' ile ya da 'Bağlantıyı test et' ile şifrelenip saklanır. Yerel Ollama sağlayıcısı kaldırıldı; eski seçimler otomatik olarak varsayılan sağlayıcıya düşer."
                                    FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                         <StackPanel Orientation="Horizontal" Margin="{StaticResource SpacingTop8}">
                             <TextBlock Text="Mod:" VerticalAlignment="Center" FontSize="{StaticResource FontSizeLabel}"

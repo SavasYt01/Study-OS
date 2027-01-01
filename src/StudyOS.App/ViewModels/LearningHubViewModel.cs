@@ -1125,7 +1125,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
             }
 
             _tutor ??= new TutorOrchestrator(
-                _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+                _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)),
+                skill: new AiSkillFileService());
             var coach = await _tutor.CoachExerciseAsync(
                 topicKey, exercise, revealLevel, provider);
             if (coach is null)
@@ -1133,7 +1134,7 @@ public sealed partial class LearningHubViewModel : ObservableObject
                 return cue.BuildText();
             }
 
-            var label = coach.ProviderKind == OllamaTutorProvider.KindName ? "Yerel AI" : "Harici AI";
+            var label = coach.ProviderKind == "ollama" ? "Yerel AI" : "Harici AI";
             var enriched = cue with { AiHint = coach.Hint, AiProviderLabel = label };
             return enriched.BuildText();
         }
@@ -1773,6 +1774,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
         {
             TrackSummaryLabel = "";
             TrackLearnedCount = 0;
+            TrackTotalCount = 0;
+            TrackLearnedPercent = 0;
             TrackInProgressCount = 0;
             TrackNeedsReviewCount = 0;
             return;
@@ -1781,6 +1784,8 @@ public sealed partial class LearningHubViewModel : ObservableObject
         TrackLearnedCount = Topics.Count(topic => topic.StageKey == LearningProgressPolicy.WellLearnedKey || topic.Status == "learned");
         TrackNeedsReviewCount = Topics.Count(topic => topic.StageKey == LearningProgressPolicy.NeedsReviewKey);
         TrackInProgressCount = total - TrackLearnedCount - TrackNeedsReviewCount;
+        TrackTotalCount = total;
+        TrackLearnedPercent = Math.Round(100d * TrackLearnedCount / total);
         TrackSummaryLabel = $"{TrackLearnedCount}/{total} konu öğrenildi · " +
                             $"{TrackInProgressCount} çalışılıyor · {TrackNeedsReviewCount} tekrar gerekli";
         RebuildLearningMap();
@@ -1823,6 +1828,10 @@ public sealed partial class LearningHubViewModel : ObservableObject
 
     [ObservableProperty] private string trackSummaryLabel = "";
     [ObservableProperty] private int trackLearnedCount;
+    /// <summary>Seçili rotanın toplam konu sayısı (İlerleme Durumu kartı "X/Y").</summary>
+    [ObservableProperty] private int trackTotalCount;
+    /// <summary>Öğrenilen konu oranı (0–100); mockup'taki ilerleme kartının yüzdesi.</summary>
+    [ObservableProperty] private double trackLearnedPercent;
     [ObservableProperty] private int trackInProgressCount;
     [ObservableProperty] private int trackNeedsReviewCount;
 

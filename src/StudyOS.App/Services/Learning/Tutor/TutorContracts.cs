@@ -40,11 +40,19 @@ public sealed record TutorRequest(
     long? SessionId = null,
     TeachingStep? ActiveStep = null,
     LocalTeacherIntent Intent = LocalTeacherIntent.Chat,
-    long? TeachingSessionId = null)
+    long? TeachingSessionId = null,
+    string? Screen = null)
 {
     public const string ModeChat = "chat";
     public const string ModeGuided = "guided";
     public const string ModeReview = "review";
+
+    /// <summary>Billy her yerde: isteğin gönderildiği ekran (ekran bağlamı önceliği).</summary>
+    public const string ScreenAi = "ai";
+    public const string ScreenLearning = "learning";
+    public const string ScreenEnglish = "english";
+    public const string ScreenSoftware = "software";
+    public const string ScreenPlan = "plan";
 }
 
 /// <summary>
@@ -61,7 +69,8 @@ public sealed record TutorResponse(
     string? FollowUp = null,
     string? Misconception = null,
     string NextAction = "continue",
-    string ConfidenceLabel = "medium")
+    string ConfidenceLabel = "medium",
+    IReadOnlyList<string>? AppliedActions = null)
 {
     public bool IsRuleBased => ProviderKind == "offline";
     public string ProviderLabel => ProviderKind switch
@@ -96,13 +105,44 @@ public sealed record TutorAnswerReview(
     string NextAction = "retry",
     string ConfidenceLabel = "low");
 
+/// <summary>
+/// Modelin isteyebileceği, izin verilen uygulama işlemi (eylem).
+/// Yalnız beyaz liste tipleri vardır; doğrulama ve yürütme
+/// <see cref="TutorActionExecutor"/>'dadır. Yıkıcı işlem (silme) yoktur.
+/// </summary>
+public sealed record TutorAction(
+    string Type,
+    string Title,
+    string? DueDate = null,
+    int? Minutes = null,
+    string? Detail = null,
+    string? Translation = null)
+{
+    public const string TypeAddTask = "add_task";
+    public const string TypeAddPlanBlock = "add_plan_block";
+    public const string TypeAddMemoryNote = "add_memory_note";
+    public const string TypeAddWord = "add_word";
+
+    public static bool IsSupportedType(string? type) => type is
+        TypeAddTask or TypeAddPlanBlock or TypeAddMemoryNote or TypeAddWord;
+}
+
 /// <summary>Modelin yapılandırılmış (JSON) çıktısından ayrıştırılan alanlar.</summary>
 public sealed record StructuredTutorFields(
     string? Answer,
     string? FollowUp,
     string? Misconception,
     string NextAction,
-    string ConfidenceLabel);
+    string ConfidenceLabel,
+    IReadOnlyList<TutorAction> Actions)
+{
+    public StructuredTutorFields(
+        string? Answer, string? FollowUp, string? Misconception,
+        string NextAction, string ConfidenceLabel)
+        : this(Answer, FollowUp, Misconception, NextAction, ConfidenceLabel, [])
+    {
+    }
+}
 
 /// <summary>Soğuk (kalıcı) sohbet oturumu bilgisi.</summary>
 public sealed record TutorChatSession(

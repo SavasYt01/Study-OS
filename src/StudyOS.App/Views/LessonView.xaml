@@ -9,7 +9,9 @@
         <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility" />
         <converters:StringEqualsToVisibilityConverter x:Key="StringEqualsToVisibility" />
         <converters:StepVisibilityConverter x:Key="StepVisibility" />
+        <converters:AlternationIndexNumberConverter x:Key="AlternationIndexNumber" />
     </UserControl.Resources>
+    <Grid>
     <DockPanel LastChildFill="True">
         <Border DockPanel.Dock="Left" Margin="0,0,12,0">
             <Border.Style>
@@ -30,7 +32,50 @@
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Text="EĞİTİM YOLLARI" Style="{StaticResource BlackFieldLabelStyle}" />
+                <StackPanel Grid.Row="0">
+                    <!-- Mockup ekran görüntüsündeki breadcrumb: gerçek seçili rota + konu. -->
+                    <DockPanel LastChildFill="True" Margin="0,0,0,10">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <TextBlock Text="‹" Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackAccentBrush}" />
+                            <TextBlock Text="{Binding Learning.SelectedTrack.Title}" Style="{StaticResource BlackTextCaptionStyle}"
+                                       Foreground="{StaticResource BlackTextSecondaryBrush}" Margin="4,0,0,0" />
+                            <TextBlock Text="›" Style="{StaticResource BlackTextCaptionStyle}" Margin="4,0,0,0" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding Learning.SelectedTopic.Title}" Style="{StaticResource BlackTextCaptionStyle}"
+                                   Foreground="{StaticResource BlackTextPrimaryBrush}" Margin="4,0,0,0"
+                                   TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+
+                    <!-- Mockup'taki rota kartı: seçili ders yolunun gerçek ilerlemesi. -->
+                    <Border Style="{StaticResource BlackCardStyle}" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <DockPanel>
+                                <Border DockPanel.Dock="Left" Width="34" Height="34" Margin="0,0,10,0"
+                                        CornerRadius="{StaticResource BlackRadiusMedium}" Background="{StaticResource BlackAccentSoftBrush}">
+                                    <TextBlock Text="π" FontSize="{StaticResource FontSizeH2}" FontWeight="Bold"
+                                               Foreground="{StaticResource BlackAccentBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Learning.SelectedTrack.Title}" Style="{StaticResource BlackTextBodyStyle}"
+                                               FontWeight="SemiBold" Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Learning.SelectedTrack.Description}" Style="{StaticResource BlackTextCaptionStyle}"
+                                               Foreground="{StaticResource BlackTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <DockPanel Margin="0,10,0,0">
+                                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center"
+                                           Text="{Binding Learning.SelectedTrack.ProgressPercent, StringFormat={}%{0}}"
+                                           Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackAccentBrush}" />
+                                <ProgressBar Value="{Binding Learning.SelectedTrack.ProgressPercent, Mode=OneWay}" Maximum="100"
+                                             Height="6" Margin="0,0,8,0" Style="{StaticResource BlackProgressBarStyle}"
+                                             AutomationProperties.Name="Ders yolu ilerlemesi" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="EĞİTİM YOLLARI" Style="{StaticResource BlackFieldLabelStyle}" />
+                </StackPanel>
                 <ScrollViewer Grid.Row="1" MaxHeight="180" VerticalScrollBarVisibility="Auto" Margin="0,10,0,14">
                 <ItemsControl ItemsSource="{Binding Learning.Tracks}">
                     <ItemsControl.ItemTemplate>
@@ -47,29 +92,68 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 </ScrollViewer>
-                <TextBlock Grid.Row="2" Text="KONULAR" Style="{StaticResource BlackFieldLabelStyle}" />
+                <!-- Mockup'taki "Konu Başlıkları": numaralı, öğrenilen konuda onay işaretli liste. -->
+                <TextBlock Grid.Row="2" Text="Konu Başlıkları" Style="{StaticResource BlackFieldLabelStyle}" />
                 <ListBox Grid.Row="3" ItemsSource="{Binding Learning.Topics}" SelectedItem="{Binding Learning.SelectedTopic}"
                          Margin="0,8,0,0" Background="Transparent" BorderThickness="0" Foreground="{StaticResource BlackTextPrimaryBrush}"
-                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" AlternationCount="1">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Style="{StaticResource BlackCardStyle}" Padding="10" Margin="0,0,0,7">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}" Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" />
-                                    <DockPanel Margin="0,5,0,0">
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ProgressPercent, StringFormat={}{0} %}" Style="{StaticResource BlackTextCaptionStyle}" />
-                                        <TextBlock Text="{Binding StatusLabel}" Style="{StaticResource BlackTextCaptionStyle}" />
-                                    </DockPanel>
-                                    <ProgressBar Value="{Binding ProgressPercent, Mode=OneWay}" Maximum="100" Height="4" Margin="0,5,0,0"
-                                                 Style="{StaticResource BlackProgressBarStyle}"
-                                                 AutomationProperties.Name="Konu ilerlemesi" />
-                                    <TextBlock Text="{Binding EstimatedMinutes, StringFormat={}{0} dk}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,4,0,0" />
-                                </StackPanel>
-                            </Border>
+                            <DockPanel LastChildFill="True" Margin="3,2">
+                                <TextBlock DockPanel.Dock="Left" MinWidth="22" Margin="0,0,8,0" VerticalAlignment="Center"
+                                           Text="{Binding (ItemsControl.AlternationIndex), Converter={StaticResource AlternationIndexNumber}}"
+                                           Style="{StaticResource BlackTextCaptionStyle}" Foreground="{StaticResource BlackTextSecondaryBrush}" />
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource BlackTextBodyStyle}"
+                                           Foreground="{StaticResource BlackTextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock DockPanel.Dock="Right" Text="✓" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           FontWeight="Bold" Foreground="{StaticResource BlackSuccessBrush}"
+                                           ToolTip="Öğrenildi">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Status}" Value="learned">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DockPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel Grid.Row="4" Margin="0,10,0,0">
+                    <!-- Mockup'taki İlerleme Durumu kartı: gerçek konu sayıları ve XP kuralı. -->
+                    <Border Style="{StaticResource BlackCardStyle}" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="İlerleme Durumu" Style="{StaticResource BlackTextSectionStyle}" />
+                            <DockPanel Margin="0,10,0,0">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="🏆" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" />
+                                    <StackPanel Margin="6,0,0,0">
+                                        <TextBlock Text="+50 XP" Style="{StaticResource BlackTextCaptionStyle}" FontWeight="Bold"
+                                                   Foreground="{StaticResource BlackSuccessBrush}" />
+                                        <TextBlock Text="Öğrenilen konu başına" Style="{StaticResource BlackTextCaptionStyle}"
+                                                   Foreground="{StaticResource BlackTextSecondaryBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Learning.TrackLearnedCount}" Style="{StaticResource BlackTextTitleStyle}" />
+                                    <TextBlock Text="/" Style="{StaticResource BlackTextTitleStyle}" Foreground="{StaticResource BlackTextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Learning.TrackTotalCount}" Style="{StaticResource BlackTextTitleStyle}" />
+                                    <TextBlock Text="{Binding Learning.TrackLearnedPercent, StringFormat={}%{0}}"
+                                               Style="{StaticResource BlackTextCaptionStyle}" Margin="6,6,0,0"
+                                               Foreground="{StaticResource BlackAccentBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <ProgressBar Value="{Binding Learning.TrackLearnedPercent, Mode=OneWay}" Maximum="100" Height="6"
+                                         Margin="0,10,0,0" Style="{StaticResource BlackProgressBarStyle}"
+                                         AutomationProperties.Name="Rota öğrenme ilerlemesi" />
+                            <TextBlock Text="{Binding Learning.TrackSummaryLabel}" Style="{StaticResource BlackTextCaptionStyle}"
+                                       Foreground="{StaticResource BlackTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
                     <Button Content="{Binding Learning.ReviewButtonLabel}" Command="{Binding Learning.ShowReviewCommand}"
                             Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,0,8" />
                     <TextBlock Text="{Binding Learning.StatusMessage}" Style="{StaticResource BlackTextCaptionStyle}" TextWrapping="Wrap" />
@@ -188,6 +272,8 @@
                         <StackPanel Grid.Row="3" Margin="0,10,0,0">
                             <CheckBox Content="Cevap anahtarını dahil et" IsChecked="{Binding IncludeAnswerKey}"
                                       AutomationProperties.Name="Cevap anahtarı dahil et" />
+                            <CheckBox Content="El yazısı için boş satırlar ekle" IsChecked="{Binding IncludeRuledLines}"
+                                      Margin="0,6,0,0" AutomationProperties.Name="El yazısı için boş satırlar ekle" />
                             <Button Content="PDF oluştur" Command="{Binding CreateLessonPdfCommand}"
                                     Style="{StaticResource BlackPrimaryButtonStyle}" HorizontalAlignment="Stretch"
                                     Margin="0,8,0,0" AutomationProperties.Name="Ders PDF'i oluştur" />
@@ -217,12 +303,18 @@
                         <Button Content="Eğitim detayına dön" Command="{Binding BackToCourseCommand}" Style="{StaticResource BlackGhostButtonStyle}" Padding="0" HorizontalAlignment="Left" />
                         <TextBlock Text="{Binding Learning.SelectedTrack.Title}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,8,0,0" />
                         <TextBlock Text="{Binding Learning.SelectedTopic.Title}" Style="{StaticResource BlackTextTitleStyle}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Learning.SelectedTopic.Summary}" Style="{StaticResource BlackTextBodyStyle}"
+                                   Foreground="{StaticResource BlackTextSecondaryBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Learning.StepProgressLabel}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,6,0,0" />
                     </StackPanel>
                     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
                         <Button Content="Ders Notlarımı PDF Yap" Command="{Binding CreateLessonPdfCommand}"
                                 Style="{StaticResource BlackPrimaryButtonStyle}" Margin="0,0,8,8"
                                 AutomationProperties.Name="Ders Notlarımı PDF Yap" />
+                        <Button Content="Kaynaklar" Click="OnScrollToResources" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                Margin="0,0,8,8" AutomationProperties.Name="Kaynaklara git" />
+                        <Button Content="Not Ekle" Command="{Binding ShowNotesCommand}" Style="{StaticResource BlackSecondaryButtonStyle}"
+                                Margin="0,0,8,8" AutomationProperties.Name="Nota git" />
                         <Button Content="Billy panelini gizle/göster" Command="{Binding ToggleBillyCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,8,8" />
                         <Button Content="Billy'yi büyüt" Command="{Binding OpenFullBillyCommand}" Style="{StaticResource BlackSecondaryButtonStyle}" Margin="0,0,0,8" />
                     </WrapPanel>
@@ -289,7 +381,7 @@
                     <StackPanel Visibility="{Binding HasSelectedTopic, Converter={StaticResource BoolToVisibility}}">
                         <!-- Faz 33: orta alan — konu videosu ve mockup'taki sekmeler.
                              Video yalnızca oynatılabilir gerçek kaynak varsa görünür. -->
-                        <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14"
+                        <Border x:Name="VideoCardBorder" Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14"
                                 AutomationProperties.Name="Ders videosu">
                             <StackPanel>
                                 <TextBlock Text="{Binding VideoTitle}" Style="{StaticResource BlackTextSectionStyle}"
@@ -307,6 +399,9 @@
                                     <Button Content="Sesi kapat/aç" Click="OnToggleVideoMute" Padding="10,5" Margin="0,0,6,0"
                                             Style="{StaticResource BlackGhostButtonStyle}"
                                             AutomationProperties.Name="Video sesini kapat veya aç" />
+                                    <Button Content="Tam ekran" Click="OnToggleVideoFullscreen" Padding="10,5"
+                                            Style="{StaticResource BlackGhostButtonStyle}"
+                                            AutomationProperties.Name="Videoyu tam ekran yap" />
                                 </WrapPanel>
                                 <WrapPanel Margin="0,8,0,0" Visibility="{Binding HasVideoPlayer, Converter={StaticResource InverseBoolToVisibility}}">
                                     <Button Content="Video kaynağını aç"
@@ -322,21 +417,77 @@
 
                         <WrapPanel Margin="0,0,0,10"
                                    AutomationProperties.Name="Ders sekmeleri">
+                            <!-- Mockup'taki aktif sekme vurgusu: seçili adım anahtarına bağlı. -->
                             <Button Content="Konu Anlatımı" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="explanation"
-                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
-                                    AutomationProperties.Name="Konu Anlatımı sekmesi" />
+                                    Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Konu Anlatımı sekmesi">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Learning.CurrentStepKey}" Value="explanation">
+                                                <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="Örnekler" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="example"
-                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
-                                    AutomationProperties.Name="Örnekler sekmesi" />
+                                    Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Örnekler sekmesi">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Learning.CurrentStepKey}" Value="example">
+                                                <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="Alıştırmalar" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="practice"
-                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
-                                    AutomationProperties.Name="Alıştırmalar sekmesi" />
+                                    Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Alıştırmalar sekmesi">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Learning.CurrentStepKey}" Value="practice">
+                                                <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="Mini Test" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="quiz"
-                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
-                                    AutomationProperties.Name="Mini Test sekmesi" />
+                                    Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Mini Test sekmesi">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Learning.CurrentStepKey}" Value="quiz">
+                                                <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="Notlarım" Command="{Binding Learning.SelectStepByKeyCommand}" CommandParameter="status"
-                                    Style="{StaticResource BlackSecondaryButtonStyle}" Padding="12,6" Margin="0,0,6,6"
-                                    AutomationProperties.Name="Notlarım sekmesi" />
+                                    Padding="12,6" Margin="0,0,6,6"
+                                    AutomationProperties.Name="Notlarım sekmesi">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BlackSecondaryButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Learning.CurrentStepKey}" Value="status">
+                                                <Setter Property="Background" Value="{StaticResource BlackAccentBrush}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                         </WrapPanel>
 
                         <Border Style="{StaticResource BlackHeroCardStyle}" Margin="0,0,0,14">
@@ -580,7 +731,7 @@
                         </Border>
                         </StackPanel>
 
-                        <controls:SectionHeader Title="İnternet Kaynakları" Subtitle="Konuyu internette ara: video, PDF, kitap ve makale; sonuç tarayıcıda açılır." Glyph="&#xE71B;" Margin="0,4,0,10" />
+                        <controls:SectionHeader x:Name="InternetSourcesHeader" Title="İnternet Kaynakları" Subtitle="Konuyu internette ara: video, PDF, kitap ve makale; sonuç tarayıcıda açılır." Glyph="&#xE71B;" Margin="0,4,0,10" />
                         <Border Style="{StaticResource BlackCardStyle}" Margin="0,0,0,14">
                             <StackPanel>
                                 <TextBox Text="{Binding SourceQuery, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource BlackTextBoxStyle}"
@@ -632,4 +783,17 @@
             </ScrollViewer>
         </Grid>
     </DockPanel>
+
+    <!-- Mockup'taki tam ekran: video kartı bu katmana taşınır; ESC veya
+         çift tıkla geri dönülür. Oynatma konumu code-behind'te korunur. -->
+    <Border x:Name="VideoFullscreenOverlay" Visibility="Collapsed" Panel.ZIndex="1000"
+            Background="#F20B0F14" MouseLeftButtonDown="OnOverlayMouseDown">
+        <Grid>
+            <Grid x:Name="VideoFullscreenHost" />
+            <TextBlock Text="ESC veya çift tıkla çık" Style="{StaticResource BlackTextCaptionStyle}"
+                       Foreground="{StaticResource BlackTextSecondaryBrush}"
+                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" />
+        </Grid>
+    </Border>
+    </Grid>
 </UserControl>

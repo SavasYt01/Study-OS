@@ -9,11 +9,31 @@ namespace StudyOS.App.Services.Learning.Tutor;
 /// çıkma, uydurma, emin değilse belirt, kısa öğret, takip sorusu sor.
 /// Quiz/cevap anahtarı kararının modelde olmadığı açıkça yazılır.
 /// </summary>
+///
+/// <param name="skillText">
+/// Verilirse (Groq/Gemini için <c>%APPDATA%\StudyOS\skill.md</c>) sistem
+/// prompt'unun İLK bölümü olarak eklenir: model önce öğretmen beceri dosyasını okur.
+/// </param>
+/// <param name="today">Bugünün tarihi; modele bağlamda verilir (tarih hesapları için).</param>
+/// <param name="allowActions">
+/// true ise modelin uygulama işlemi (görev/plan bloğu/not/kelime) üretmesine
+/// izin verilir; yalnızca ana sohbet yolunda kullanılır.
+/// </param>
 public static class TutorPromptBuilder
 {
-    public static string BuildSystemPrompt(string contextText, string mode)
+    public static string BuildSystemPrompt(
+        string contextText, string mode, string? skillText = null,
+        DateTime? today = null, bool allowActions = false)
     {
         var sb = new StringBuilder();
+
+        if (!string.IsNullOrWhiteSpace(skillText))
+        {
+            sb.AppendLine(skillText.Trim());
+            sb.AppendLine();
+            sb.AppendLine("---");
+        }
+
         sb.AppendLine("Sen Study OS'ta çalışan Türkçe konuşan sabırlı bir öğretmensin.");
         sb.AppendLine("Kurallar:");
         sb.AppendLine("1) Yalnızca aşağıda verilen bağlama dayan; bağlamda olmayan kesin bilgi uydurma.");
@@ -27,6 +47,21 @@ public static class TutorPromptBuilder
         sb.AppendLine(mode == TutorRequest.ModeGuided || mode == TutorRequest.ModeReview
             ? "Mod: rehberli ders — adım adım ilerle, öğrenciyi cevaba hazırla."
             : "Mod: serbest öğretmen sohbeti.");
+
+        if (today is { } date)
+        {
+            sb.AppendLine("BUGÜN: " + date.ToString("yyyy-MM-dd") + " (tarih hesaplarında bunu kullan).");
+        }
+
+        if (allowActions)
+        {
+            sb.AppendLine("UYGULAMA İŞLEMLERİ: Öğrencinin işini kolaylaştıracak işlem varsa JSON yanıtına actions dizisi ekle (yoksa hiç yazma; en fazla 3 işlem):");
+            sb.AppendLine("""  "actions": [{"type":"add_task|add_plan_block|add_memory_note|add_word","title":"...","due":"yyyy-MM-dd","minutes":45,"translation":"..."}]""");
+            sb.AppendLine("• add_task / add_plan_block: title zorunlu; due (yyyy-MM-dd) ve minutes isteğe bağlı (5-480).");
+            sb.AppendLine("• add_memory_note: öğrencinin kalıcı hafıza notu (title = not metni; detail = mistake|preference|goal|fact; yoksa fact).");
+            sb.AppendLine("• add_word: title = İngilizce kelime, translation = Türkçe karşılığı.");
+            sb.AppendLine("• İşlem sonucu sistem tarafından öğrenciye açıkça raporlanır; sen sonucu uydurma, yalnızca iste.");
+        }
 
         if (!string.IsNullOrWhiteSpace(contextText))
         {

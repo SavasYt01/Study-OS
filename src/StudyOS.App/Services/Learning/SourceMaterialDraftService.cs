@@ -364,18 +364,15 @@ public sealed class SourceMaterialDraftService
         LibraryItemId = request.LibraryItemId
     };
 
-    private async Task<bool> RequiresExternalAiConsentAsync(
+    private Task<bool> RequiresExternalAiConsentAsync(
         string preferredProvider,
         CancellationToken cancellationToken)
     {
-        if (preferredProvider == OfflineTutorProvider.KindName) return false;
-        if (preferredProvider != OllamaTutorProvider.KindName) return true;
-
-        var endpoint = await AiSettingsStore.GetAsync(
-            _repository, AiSettingsStore.OllamaEndpointKey);
-        if (string.IsNullOrWhiteSpace(endpoint)) return false; // varsayılan localhost
+        // Yerel Ollama sağlayıcısı kaldırıldı: yalnızca çevrimdışı kural
+        // tabanlı öğretmen dış istek yapmaz; bulut/harici sağlayıcılar için
+        // kullanıcı onayı her zaman gereklidir.
         cancellationToken.ThrowIfCancellationRequested();
-        return !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || !uri.IsLoopback;
+        return Task.FromResult(preferredProvider != OfflineTutorProvider.KindName);
     }
 
     private static UntrustedContentSecurityReport EvaluateInput(

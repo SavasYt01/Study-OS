@@ -97,12 +97,13 @@ public sealed class AiProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task Manager_FallsBackToOffline_WhenOllamaUnavailable()
+    public async Task Manager_FallsBackToOffline_OnServerError()
     {
         var manager = new AiProviderManager(_ =>
-            Task.FromResult<IAiTutorProvider>(new OllamaTutorProvider(httpClient: ErrorHttpClient(HttpStatusCode.NotFound))));
+            Task.FromResult<IAiTutorProvider>(new ExternalTutorProvider(
+                httpClient: ErrorHttpClient(HttpStatusCode.NotFound), apiKey: "anahtar")));
 
-        var answer = await manager.AskAsync(OllamaTutorProvider.KindName, "tekrar", SampleContext());
+        var answer = await manager.AskAsync(ExternalTutorProvider.KindName, "tekrar", SampleContext());
 
         Assert.Equal(OfflineTutorProvider.KindName, answer.ProviderKind);
         Assert.NotNull(answer.FallbackReason);
@@ -120,17 +121,6 @@ public sealed class AiProviderTests : IDisposable
     }
 
     // ------------------------------------------------------------ providers succeed
-
-    [Fact]
-    public async Task OllamaProvider_ParsesResponse_OnSuccess()
-    {
-        var provider = new OllamaTutorProvider(httpClient: ErrorHttpClient(HttpStatusCode.OK));
-        var (available, _) = await provider.CheckAvailabilityAsync();
-        Assert.True(available);
-
-        var answer = await provider.AnswerAsync("kesirler", SampleContext());
-        Assert.Contains("Kesirleri", answer);
-    }
 
     [Fact]
     public async Task ExternalProvider_ParsesResponse_OnSuccess()

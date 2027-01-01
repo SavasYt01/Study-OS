@@ -25,13 +25,17 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
     private readonly TeachingSessionService _teaching;
     private readonly LocalRuleTeacher _localTeacher;
     private readonly LearningActivityService _activities;
+    private readonly AiSkillFileService? _skill;
+    private readonly StudentSnapshotService _snapshot;
+    private readonly TutorActionExecutor _actionExecutor;
 
     public TutorOrchestrator(
         EntityRepository repository,
         AiProviderManager providers,
         StudentContextService? studentContext = null,
         EducationContentService? content = null,
-        TeachingSessionService? teaching = null)
+        TeachingSessionService? teaching = null,
+        AiSkillFileService? skill = null)
     {
         _repository = repository;
         _providers = providers;
@@ -40,7 +44,16 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         _teaching = teaching ?? new TeachingSessionService(repository);
         _localTeacher = new LocalRuleTeacher(repository, _content, _teaching);
         _activities = new LearningActivityService(repository);
+        _snapshot = new StudentSnapshotService(repository);
+        _actionExecutor = new TutorActionExecutor(repository);
+        // skill.md yalnız üretimde (AiSkillFileService) bağlanır; testler
+        // gerçek %APPDATA% yerine kendi geçici yollarını geçirir.
+        _skill = skill;
     }
+
+    /// <summary>Öğretmen beceri dosyası (skill.md); bağlanmadıysa boş.</summary>
+    private async Task<string?> LoadSkillAsync(CancellationToken cancellationToken) =>
+        _skill is null ? null : await _skill.LoadAsync(cancellationToken);
 
     public async Task<TutorResponse> AskAsync(TutorRequest request, CancellationToken cancellationToken = default)
     {
@@ -62,8 +75,15 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         session ??= await GetOrCreateActiveSessionAsync(request.TopicKey, request.Mode, request.PreferredProvider);
 
         var recent = await GetRecentTurnsAsync(session.Id, TutorContextBuilder.MaxRecentTurns);
-        var contextText = await BuildContextTextAsync(request.TopicKey, request.ActiveStep, request.Student, recent, request.Mode);
-        var systemPrompt = TutorPromptBuilder.BuildSystemPrompt(contextText, request.Mode);
+        var contextText = await BuildContextTextAsync(
+            request.TopicKey, request.ActiveStep, request.Student, recent, request.Mode,
+            request.Screen, cancellationToken);
+        // skill.md (öğretmen becerisi) sistem prompt'unun İLK bölümüdür:
+        // Groq ve Gemini önce dosyadaki kuralları okur. Faz 34: ana sohbet
+        // yolunda tarih + uygulama işlemi (doğrudan yetki) açıkça verilir.
+        var systemPrompt = TutorPromptBuilder.BuildSystemPrompt(
+            contextText, request.Mode, await LoadSkillAsync(cancellationToken),
+            today: DateTime.Now, allowActions: true);
 
         var turns = new List<ChatTurn>(recent) { ChatTurn.User(request.UserMessage) };
         var localContext = new LocalTeacherContext(
@@ -76,6 +96,20 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         var turnIndex = await NextTurnIndexAsync(session.Id);
         var parsed = TutorResponseParser.TryParse(answer.Answer);
         var text = !string.IsNullOrWhiteSpace(parsed?.Answer) ? parsed!.Answer! : answer.Answer;
+
+        // Faz 34 — doğrudan işlem yetkisi: yalnızca LLM sağlayıcı (çevrimdışı
+        // değil) beyaz liste eylemlerini yürütür; sonuç yanıta dürüstçe eklenir
+        // ve konuşma geçmişine (ai_interactions.response) böyle girer.
+        IReadOnlyList<TutorActionResult> actionResults = [];
+        if (parsed is { Actions.Count: > 0 } && answer.ProviderKind != OfflineTutorProvider.KindName)
+        {
+            actionResults = await _actionExecutor.ExecuteAsync(
+                parsed.Actions, request.TopicKey, $"ai-action:{session.Id}:{turnIndex}",
+                cancellationToken: cancellationToken);
+            var report = TutorActionExecutor.BuildReport(actionResults);
+            if (report.Length > 0) text += "\n\n" + report;
+        }
+
         await _repository.InsertAsync("ai_interactions", new Dictionary<string, object?>
         {
             ["prompt"] = request.UserMessage,
@@ -106,7 +140,10 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             parsed?.FollowUp,
             parsed?.Misconception,
             parsed?.NextAction ?? "continue",
-            parsed?.ConfidenceLabel ?? "medium");
+            parsed?.ConfidenceLabel ?? "medium",
+            actionResults.Count == 0
+                ? null
+                : actionResults.Where(r => r.Success).Select(r => r.Message).ToList());
     }
 
     public async Task<TutorStepEnrichment?> EnrichStepAsync(
@@ -127,7 +164,8 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
 
         var detail = await _content.GetTopicAsync(topicKey);
         var contextText = detail is null ? string.Empty : Truncate(TeachingContextBuilder.BuildContextText(detail), 4000);
-        var system = TutorPromptBuilder.BuildSystemPrompt(contextText, TutorRequest.ModeGuided);
+        var system = TutorPromptBuilder.BuildSystemPrompt(
+            contextText, TutorRequest.ModeGuided, await LoadSkillAsync(cancellationToken));
         var user = TutorPromptBuilder.BuildStepEnrichmentPrompt(detail?.Title ?? topicKey, step, "Standart");
 
         try
@@ -163,7 +201,8 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
 
         var detail = await _content.GetTopicAsync(topicKey);
         var contextText = detail is null ? string.Empty : Truncate(TeachingContextBuilder.BuildContextText(detail), 3000);
-        var system = TutorPromptBuilder.BuildSystemPrompt(contextText, TutorRequest.ModeGuided);
+        var system = TutorPromptBuilder.BuildSystemPrompt(
+            contextText, TutorRequest.ModeGuided, await LoadSkillAsync(cancellationToken));
         var user = TutorPromptBuilder.BuildAnswerReviewPrompt(detail?.Title ?? topicKey, step, studentAnswer, evaluation);
 
         try
@@ -217,7 +256,7 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         var detail = string.IsNullOrWhiteSpace(topicKey) ? null : await _content.GetTopicAsync(topicKey);
         var system = TutorPromptBuilder.BuildSystemPrompt(
             detail is null ? string.Empty : Truncate(TeachingContextBuilder.BuildContextText(detail), 2500),
-            TutorRequest.ModeGuided);
+            TutorRequest.ModeGuided, await LoadSkillAsync(cancellationToken));
         var user = TutorPromptBuilder.BuildSolutionCoachPrompt(
             detail?.Title ?? topicKey, exercise, revealLevel, steps.Count);
 
@@ -268,7 +307,8 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
 
         var segments = SolutionCoachService.SplitSteps(step.SolutionExample);
         var system = TutorPromptBuilder.BuildSystemPrompt(
-            Truncate(TutorPromptBuilder.BuildCodeCoachContext(step), 2000), TutorRequest.ModeGuided);
+            Truncate(TutorPromptBuilder.BuildCodeCoachContext(step), 2000), TutorRequest.ModeGuided,
+            await LoadSkillAsync(cancellationToken));
         var user = TutorPromptBuilder.BuildCodeCoachPrompt(
             step, mode, studentCode, revealLevel, segments.Count);
 
@@ -355,7 +395,8 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
     /// <summary>Modelle paylaşılacak bağlam metni (bütçe dahilinde).</summary>
     private async Task<string> BuildContextTextAsync(
         string? topicKey, TeachingStep? activeStep, StudentContext student,
-        IReadOnlyList<ChatTurn> recentTurns, string mode)
+        IReadOnlyList<ChatTurn> recentTurns, string mode, string? screen = null,
+        CancellationToken cancellationToken = default)
     {
         TopicDetail? detail = null;
         if (!string.IsNullOrWhiteSpace(topicKey))
@@ -377,7 +418,9 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             activeStep is null ? null : Truncate(DescribeStep(activeStep), 800),
             misconceptions,
             recentTurns,
-            await BuildGoalNoteAsync());
+            await BuildGoalNoteAsync(),
+            StudentSnapshotText: await BuildSnapshotTextAsync(cancellationToken),
+            ScreenLabel: ScreenLabelFor(screen));
 
         var context = TutorContextBuilder.Build(input);
         // Gizlilik varsayılanı: hafıza notları, kurs eşleştirmeleri ve harici
@@ -394,6 +437,38 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
         var external = await BuildExternalLearningContextAsync();
         var extras = string.Join("\n\n", new[] { memory, mappings, external }.Where(text => !string.IsNullOrEmpty(text)));
         return string.IsNullOrEmpty(extras) ? context : context + "\n\n" + extras;
+    }
+
+    /// <summary>Billy her yerde: isteğin geldiği ekranın kısa Türkçe etiketi.</summary>
+    private static string? ScreenLabelFor(string? screen) => screen switch
+    {
+        TutorRequest.ScreenAi => "AI öğretmen sohbeti",
+        TutorRequest.ScreenLearning => "Öğrenme Merkezi",
+        TutorRequest.ScreenEnglish => "İngilizce Hub",
+        TutorRequest.ScreenSoftware => "Yazılım Laboratuvarı",
+        TutorRequest.ScreenPlan => "Plan ekranı",
+        _ => null
+    };
+
+    /// <summary>
+    /// Gerçek ilerleme snapshot'ı (XP/sınav/etkinlik/kütüphane). Hata
+    /// durumunda bağlam sessizce bu bölümsüz kalır; sohbet bozulmaz.
+    /// </summary>
+    private async Task<string?> BuildSnapshotTextAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var text = await _snapshot.BuildContextTextAsync(cancellationToken);
+            return string.IsNullOrWhiteSpace(text) ? null : text;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -550,7 +625,8 @@ public sealed class TutorOrchestrator : ITutorOrchestrator
             parts.Add(providerKind switch
             {
                 OfflineTutorProvider.KindName => "yanıt: çevrimdışı kural tabanlı (LLM değil)",
-                OllamaTutorProvider.KindName => "yanıt: yerel LLM (Ollama)",
+                // "ollama" yalnızca eski kayıtların dürüst etiketi; yeni isteklerde üretilmez.
+                "ollama" => "yanıt: yerel LLM (Ollama)",
                 ExternalTutorProvider.KindName => "yanıt: harici LLM",
                 GroqTutorProvider.KindName => "yanıt: Groq bulut LLM",
                 GeminiTutorProvider.KindName => "yanıt: Gemini bulut LLM",

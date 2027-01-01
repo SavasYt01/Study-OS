@@ -72,38 +72,6 @@
                     <TextBlock Text="{Binding SessionLabel}" Style="{StaticResource BlackTextBodyStyle}" Margin="0,7,0,0" />
                     <TextBlock Text="{Binding ProviderStatusMessage}" Style="{StaticResource BlackTextCaptionStyle}" Margin="0,8,0,0" />
                     <ComboBox ItemsSource="{Binding ProviderOptions}" SelectedItem="{Binding SelectedProvider}" Style="{StaticResource BlackComboBoxStyle}" Width="240" HorizontalAlignment="Left" Margin="0,12,0,0" AutomationProperties.Name="AI sağlayıcısı" />
-                    <!-- Faz 28: Yerel AI (Ollama) kurulum rehberi; yalnız Ollama seçiliyken görünür. -->
-                    <Border Background="{StaticResource SurfaceTintBrush}"
-                            BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="1"
-                            CornerRadius="{StaticResource RadiusMedium}" Padding="12,10"
-                            Margin="0,12,0,0"
-                            Visibility="{Binding IsOllamaSelected, Converter={StaticResource BoolToVisibility}}"
-                            AutomationProperties.AutomationId="OllamaGuide">
-                        <StackPanel>
-                            <TextBlock Text="YEREL AI (OLLAMA) KURULUMU" Style="{StaticResource BlackFieldLabelStyle}"
-                                       Margin="{StaticResource SpacingBottom4}" />
-                            <TextBlock Text="1. ollama.com adresinden Ollama'yı indir ve kur (ücretsiz, çevrimdışı çalışır)."
-                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="{StaticResource SpacingBottom4}"
-                                       AutomationProperties.AutomationId="OllamaGuideStep1" />
-                            <TextBlock Text="2. Ollama arka planda çalışır; varsayılan yerel uç nokta http://localhost:11434 olur."
-                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="{StaticResource SpacingBottom4}"
-                                       AutomationProperties.AutomationId="OllamaGuideStep2" />
-                            <TextBlock Text="3. Terminalde “ollama pull llama3.2” ile ücretsiz bir model indir (ilk indirme yaklaşık 2 GB)."
-                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap" Margin="{StaticResource SpacingBottom4}"
-                                       AutomationProperties.AutomationId="OllamaGuideStep3" />
-                            <TextBlock Text="4. “Sağlayıcıyı kontrol et” ile doğrula; ardından sorunu yaz ve öğretmen modunu kullan."
-                                       FontSize="{StaticResource FontSizeLabel}" Foreground="{StaticResource TextSecondaryBrush}"
-                                       TextWrapping="Wrap"
-                                       AutomationProperties.AutomationId="OllamaGuideStep4" />
-                            <TextBlock Text="Gizlilik: Ollama yalnızca bu bilgisayardan erişilebilir; uç nokta yerel (loopback) olmak zorundadır, öğrenme bağlamın internete çıkmaz. Uzak sunucu gerekirse Harici sağlayıcı modunu kullan."
-                                       FontSize="{StaticResource FontSizeCaption}" Foreground="{StaticResource TextMutedBrush}"
-                                       TextWrapping="Wrap" Margin="{StaticResource SpacingTop8}"
-                                       AutomationProperties.AutomationId="OllamaGuidePrivacyNote" />
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
                 </ScrollViewer>
             </Border>

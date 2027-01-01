@@ -34,7 +34,8 @@ public sealed record LessonPdfItemViewModel(
     string Title,
     string FilePath,
     string CreatedAt,
-    bool FileExists)
+    bool FileExists,
+    string TopicKey = "")
 {
     public string MetaLabel => FileExists
         ? CreatedAt
@@ -133,6 +134,10 @@ public sealed partial class LessonViewModel : ObservableObject
     [RelayCommand]
     private void ToggleBilly() => IsBillyVisible = !IsBillyVisible;
 
+    /// <summary>Mockup'taki "Not Ekle": not ve ilerleme adımına geçer.</summary>
+    [RelayCommand]
+    private void ShowNotes() => Learning.SelectStepByKeyCommand.Execute("status");
+
     [RelayCommand]
     private void OpenFullBilly() => OpenBillyRequested?.Invoke(Learning.SelectedTopic?.Key);
 
@@ -149,6 +154,7 @@ public sealed partial class LessonViewModel : ObservableObject
 
     [ObservableProperty] private bool isPdfBusy;
     [ObservableProperty] private bool includeAnswerKey;
+    [ObservableProperty] private bool includeRuledLines;
     [ObservableProperty] private string pdfStatus = "Bölümleri işaretle, sonra PDF oluştur.";
     [ObservableProperty] private byte[]? pdfPreviewPng;
     [ObservableProperty] private BitmapImage? pdfPreviewImage;
@@ -258,13 +264,20 @@ public sealed partial class LessonViewModel : ObservableObject
         PdfStatus = "PDF oluşturuluyor…";
         try
         {
+            // PDF, o konudaki Billy ders sohbetini de içerir (seçiliyse).
+            var chatEntries = selected.Contains("billy")
+                ? await _pdf.ListChatAsync(topic.Key)
+                : Array.Empty<LessonPdfChatEntry>();
+
             var outcome = await _pdf.ExportAsync(new LessonPdfExportRequest(
                 topic.Key,
                 topic.Title,
                 Learning.SelectedTrack?.Title ?? string.Empty,
                 detail,
                 selected,
-                IncludeAnswerKey));
+                IncludeAnswerKey,
+                chatEntries,
+                IncludeRuledLines));
 
             if (outcome.Succeeded && outcome.FilePath is not null)
             {
@@ -311,16 +324,27 @@ public sealed partial class LessonViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void OpenLessonPdf(LessonPdfItemViewModel? file)
+    private async Task OpenLessonPdfAsync(LessonPdfItemViewModel? file)
     {
         if (file is null) return;
+
+        // PDF'in konu anahtarı Billy'ninkinden farklıysa (ör. uygulama
+        // yeniden başlatıldıysa) öğretmen, açılan PDF'in konusuna bağlanır.
+        if (!string.IsNullOrWhiteSpace(file.TopicKey) &&
+            !string.Equals(file.TopicKey, Learning.SelectedTopic?.Key, StringComparison.Ordinal))
+        {
+            await Billy.SetTopicContextAsync(file.TopicKey, file.Title);
+        }
+
         if (!LibraryResourceOpener.TryOpen("pdf", file.FilePath, out var message))
         {
             PdfStatus = message;
             return;
         }
 
-        PdfStatus = $"“{file.Title}” varsayılan PDF uygulamasında açıldı.";
+        PdfStatus = string.IsNullOrWhiteSpace(file.TopicKey)
+            ? $"“{file.Title}” varsayılan PDF uygulamasında açıldı."
+            : $"“{file.Title}” açıldı; Billy bu PDF'in konusuna bağlandı.";
     }
 
     /// <summary>Konuya ait üretilmiş PDF'leri kütüphaneden doldurur.</summary>
@@ -337,7 +361,8 @@ public sealed partial class LessonViewModel : ObservableObject
         foreach (var file in files)
         {
             LessonPdfs.Add(new LessonPdfItemViewModel(
-                file.LibraryItemId, file.Title, file.FilePath, file.CreatedAt, file.FileExists));
+                file.LibraryItemId, file.Title, file.FilePath, file.CreatedAt, file.FileExists,
+                file.TopicKey));
         }
 
         HasLessonPdfs = LessonPdfs.Count > 0;

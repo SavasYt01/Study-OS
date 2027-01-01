@@ -46,7 +46,7 @@ public class Phase18AiTutorTests : IDisposable
     private sealed class FakeChatProvider(string response) : ITutorChatProvider
     {
         public int ChatCalls { get; private set; }
-        public string Kind => OllamaTutorProvider.KindName;
+        public string Kind => ExternalTutorProvider.KindName;
 
         public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult((true, "Sahte yerel model hazır."));
@@ -67,7 +67,7 @@ public class Phase18AiTutorTests : IDisposable
     /// <summary>Her zaman hata fırlatan sahte sağlayıcı (kopma/timeout senaryosu).</summary>
     private sealed class BrokenChatProvider : ITutorChatProvider
     {
-        public string Kind => OllamaTutorProvider.KindName;
+        public string Kind => ExternalTutorProvider.KindName;
 
         public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult((true, "Yerel model görünüyor ama yanıt yok."));
@@ -207,7 +207,7 @@ public class Phase18AiTutorTests : IDisposable
         var manager = new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake));
 
         var answer = await manager.AskChatAsync(
-            OllamaTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], SampleContext());
+            ExternalTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], SampleContext());
 
         Assert.Equal(OfflineTutorProvider.KindName, answer.ProviderKind);
         Assert.NotNull(answer.FallbackReason);
@@ -225,7 +225,7 @@ public class Phase18AiTutorTests : IDisposable
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            manager.AskChatAsync(OllamaTutorProvider.KindName, "sistem",
+            manager.AskChatAsync(ExternalTutorProvider.KindName, "sistem",
                 [ChatTurn.User("soru")], SampleContext(), cts.Token));
     }
 
@@ -236,9 +236,9 @@ public class Phase18AiTutorTests : IDisposable
         var manager = new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake));
 
         var answer = await manager.AskChatAsync(
-            OllamaTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], SampleContext());
+            ExternalTutorProvider.KindName, "sistem", [ChatTurn.User("soru")], SampleContext());
 
-        Assert.Equal(OllamaTutorProvider.KindName, answer.ProviderKind);
+        Assert.Equal(ExternalTutorProvider.KindName, answer.ProviderKind);
         Assert.Equal("fake-model-1", answer.Model);
         Assert.Null(answer.FallbackReason);
         Assert.Equal(1, fake.ChatCalls);
@@ -255,11 +255,11 @@ public class Phase18AiTutorTests : IDisposable
             new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake)));
 
         var response = await orchestrator.AskAsync(new TutorRequest(
-            "üs nedir", TutorRequest.ModeChat, OllamaTutorProvider.KindName, SampleContext()));
+            "üs nedir", TutorRequest.ModeChat, ExternalTutorProvider.KindName, SampleContext()));
 
         Assert.Equal("Üslü ifadelerde taban üsün kendisidir.", response.Text);
         Assert.Equal("5^2 kaç?", response.FollowUp);
-        Assert.Equal(OllamaTutorProvider.KindName, response.ProviderKind);
+        Assert.Equal(ExternalTutorProvider.KindName, response.ProviderKind);
         Assert.False(response.IsRuleBased);
         Assert.True(response.SessionId > 0);
         Assert.False(string.IsNullOrWhiteSpace(response.ContextSummary));
@@ -291,9 +291,9 @@ public class Phase18AiTutorTests : IDisposable
             new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake)));
 
         var first = await orchestrator.AskAsync(new TutorRequest(
-            "birinci soru", TutorRequest.ModeChat, OllamaTutorProvider.KindName, SampleContext()));
+            "birinci soru", TutorRequest.ModeChat, ExternalTutorProvider.KindName, SampleContext()));
         var second = await orchestrator.AskAsync(new TutorRequest(
-            "ikinci soru", TutorRequest.ModeChat, OllamaTutorProvider.KindName,
+            "ikinci soru", TutorRequest.ModeChat, ExternalTutorProvider.KindName,
             SampleContext(), SessionId: first.SessionId));
 
         Assert.Equal(first.SessionId, second.SessionId);
@@ -362,11 +362,11 @@ public class Phase18AiTutorTests : IDisposable
             TeachingContextBuilder.Label(TeachingContextBuilder.KindConcept),
             "Taban: tekrarlı çarpımdaki sayı.", "Anladın mı?", null, null, [], null);
 
-        var enrichment = await orchestrator.EnrichStepAsync(topicKey, step, OllamaTutorProvider.KindName);
+        var enrichment = await orchestrator.EnrichStepAsync(topicKey, step, ExternalTutorProvider.KindName);
 
         Assert.NotNull(enrichment);
         Assert.Equal("Taban, kendisiyle tekrar tekrar çarpılan sayıdır.", enrichment!.Text);
-        Assert.Equal(OllamaTutorProvider.KindName, enrichment.ProviderKind);
+        Assert.Equal(ExternalTutorProvider.KindName, enrichment.ProviderKind);
         Assert.Equal("fake-model-1", enrichment.Model);
         Assert.Equal(1, fake.ChatCalls);
     }
@@ -385,7 +385,7 @@ public class Phase18AiTutorTests : IDisposable
             TeachingContextBuilder.Label(TeachingContextBuilder.KindConcept),
             "içerik", "devam", null, null, [], null);
 
-        Assert.Null(await orchestrator.EnrichStepAsync(topicKey, quizStep, OllamaTutorProvider.KindName));
+        Assert.Null(await orchestrator.EnrichStepAsync(topicKey, quizStep, ExternalTutorProvider.KindName));
         Assert.Null(await orchestrator.EnrichStepAsync(topicKey, conceptStep, OfflineTutorProvider.KindName));
         Assert.Equal(0, fake.ChatCalls);
     }
@@ -403,7 +403,7 @@ public class Phase18AiTutorTests : IDisposable
 
         var review = await orchestrator.ReviewAnswerAsync(
             topicKey, quizStep, "B", new TeachingEvaluation(false, 0, "Yanlış.", "şık hatası"),
-            OllamaTutorProvider.KindName);
+            ExternalTutorProvider.KindName);
 
         Assert.Null(review);
         Assert.Equal(0, fake.ChatCalls);
@@ -423,7 +423,7 @@ public class Phase18AiTutorTests : IDisposable
         var deterministic = new TeachingEvaluation(false, 0, "Yanlış.", "payda hatası");
 
         var review = await orchestrator.ReviewAnswerAsync(
-            topicKey, exercise, "1/2", deterministic, OllamaTutorProvider.KindName);
+            topicKey, exercise, "1/2", deterministic, ExternalTutorProvider.KindName);
 
         Assert.NotNull(review);
         Assert.Contains("ortak kat", review!.Explanation);
@@ -451,7 +451,7 @@ public class Phase18AiTutorTests : IDisposable
         var review = await orchestrator.ReviewAnswerAsync(
             topicKey, exercise, "bilmiyorum",
             new TeachingEvaluation(null, null, "Cevap verilmedi.", "Cevap verilmedi"),
-            OllamaTutorProvider.KindName);
+            ExternalTutorProvider.KindName);
 
         Assert.NotNull(review);
         Assert.Equal("low", review!.ConfidenceLabel);
@@ -471,7 +471,7 @@ public class Phase18AiTutorTests : IDisposable
 
         var review = await orchestrator.ReviewAnswerAsync(
             topicKey, exercise, "1/2", new TeachingEvaluation(false, 0, "Yanlış.", "hata"),
-            OllamaTutorProvider.KindName);
+            ExternalTutorProvider.KindName);
 
         // Bozuk JSON: koçluk yok, deterministik geri bildirim korunur.
         Assert.Null(review);
@@ -640,7 +640,7 @@ public class Phase18AiTutorTests : IDisposable
             new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake)));
 
         var response = await orchestrator.AskAsync(new TutorRequest(
-            "planımı gözden geçir", TutorRequest.ModeChat, OllamaTutorProvider.KindName, SampleContext()));
+            "planımı gözden geçir", TutorRequest.ModeChat, ExternalTutorProvider.KindName, SampleContext()));
 
         Assert.Equal(OfflineTutorProvider.KindName, response.ProviderKind);
         Assert.NotNull(response.FallbackReason);

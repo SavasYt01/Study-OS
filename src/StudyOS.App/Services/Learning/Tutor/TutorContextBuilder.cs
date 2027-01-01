@@ -13,7 +13,9 @@ public sealed record TutorContextInput(
     string? ActiveStepText = null,
     IReadOnlyList<MisconceptionSummary>? TopicMisconceptions = null,
     IReadOnlyList<ChatTurn>? RecentTurns = null,
-    string? StudentGoalNote = null);
+    string? StudentGoalNote = null,
+    string? StudentSnapshotText = null,
+    string? ScreenLabel = null);
 
 /// <summary>
 /// Faz 18-B — Modelle/kural motoruyla paylaşılacak bağlamı üretir.
@@ -59,14 +61,27 @@ public static class TutorContextBuilder
             sections.Add((5, "BU KONUDA GÖZLENEN HATALAR\n" + string.Join("\n", lines)));
         }
 
-        sections.Add((6, "ÖĞRENCİ DURUMU\n" + BuildStudentLine(input.Student, input.StudentGoalNote)));
+        // Faz 34 — Billy her yerde: yanıtın bağlanacağı ekran.
+        if (!string.IsNullOrWhiteSpace(input.ScreenLabel))
+        {
+            sections.Add((6, "EKRAN BAĞLAMI\nÖğrenci şu an bu ekranda: " + input.ScreenLabel +
+                "; yanıtını bu ekranın işine göre uyarla."));
+        }
+
+        // Faz 34 — gerçek ilerleme snapshot'ı (kendi başlığıyla gelir).
+        if (!string.IsNullOrWhiteSpace(input.StudentSnapshotText))
+        {
+            sections.Add((7, input.StudentSnapshotText));
+        }
+
+        sections.Add((8, "ÖĞRENCİ DURUMU\n" + BuildStudentLine(input.Student, input.StudentGoalNote)));
 
         var turns = (input.RecentTurns ?? []).TakeLast(MaxRecentTurns).ToList();
         if (turns.Count > 0)
         {
             var transcript = string.Join("\n", turns.Select(t =>
                 (t.Role == "user" ? "Öğrenci: " : "Öğretmen: ") + t.Content));
-            sections.Add((7, "SON KONUŞMA\n" + transcript));
+            sections.Add((9, "SON KONUŞMA\n" + transcript));
         }
 
         return ComposeWithBudget(sections, MaxContextChars);

@@ -1,5 +1,13 @@
 # Study OS - Sürüm Geçmişi
 
+## 2026-12-30 — Güncel çalışma (v41+ / 0.13.0)
+
+- **AI anahtarı alma düzeltmesi:** "Bağlantıyı test et" girilen (kaydedilmemiş) Groq/Gemini anahtarını önce DPAPI ile saklayıp öyle test eder; "Bulut AI ayarlarını kaydet" artık Gemini gizlilik onayı yokluğunda **anahtarları yine de kaydeder** (yalnız sağlayıcı seçimi/failover engellenir). Daha önce onay yokken tüm kayıt — girilen anahtarlar dahil — sessizce iptal ediliyordu.
+- **Yerel AI (Ollama) kaldırıldı:** `OllamaTutorProvider`, `AiEndpointGuard.ForLocalProvider`, Ayarlar/Öğretmen seçenekleri ve kurulum rehberleri silindi; eski `ollama` tercihi kayıtlıysa güvenli biçimde çevrimdışıya/Groq'a düşer. Çevrimdışı kural tabanlı öğretmen (fallback) korundu.
+- **skill.md (öğretmen becerisi):** `%APPDATA%\StudyOS\skill.md`, Groq ve Gemini'ye gönderilen sistem prompt'unun **ilk bölümüdür**; yoksa gömülü varsayılan öğretmen kişilik/davranış kurallarıyla oluşturulur, kullanıcı düzenlediği anda yeni içerik kullanılır, okunamazsa gömülü varsayılana dürüstçe düşülür. `AiSkillFileService` + `TutorPromptBuilder.BuildSystemPrompt(..., skillText)` + 4 orkestratör kurulumuna bağlı.
+- **Testler:** `Phase28AiGuardTests` Ollama kaldırıldı davranışlarına (eski tercih → offline, seçenek/rehber yok) yeniden yazıldı; `AiSkillFileServiceTests` (+7) ve anahtar kayıt/test regresyon testleri eklendi; Ollama'yı sahte sağlayıcı olarak kullanan testler `external` ile sürdürüldü.
+- **Doğrulama:** Debug + Release build 0 hata; **1085/1085** test her iki yapıda geçti, atlanan test yok.
+
 ## 2026-12-29 — Güncel çalışma (v41 / 0.13.0)
 
 - **B-47:** Eklemeli v41 `question_details` tablosu eklendi; onaylı `tyt-mat-01` dört sorusunda zorluk ve A–D şık açıklamaları seed edildi. questions satırları/ID'leri, kullanıcı geçmişi ve mevcut özel metadata korunur; diğer konulara içerik uydurulmaz.

@@ -170,7 +170,7 @@ public class AiCoachTests : IDisposable
     public async Task Ask_UsesCurrentProviderSelection_NotStoredPreference()
     {
         await AiSettingsStore.SetAsync(
-            _repository, AiSettingsStore.ProviderKey, OllamaTutorProvider.KindName);
+            _repository, AiSettingsStore.ProviderKey, GroqTutorProvider.KindName);
         var requestedKinds = new List<string>();
         var manager = new AiProviderManager(kind =>
         {
@@ -185,7 +185,8 @@ public class AiCoachTests : IDisposable
 
         Assert.Null(viewModel.ErrorMessage);
         Assert.Contains(ExternalTutorProvider.KindName, requestedKinds);
-        Assert.DoesNotContain(OllamaTutorProvider.KindName, requestedKinds);
+        // Kayıtlı tercih (Groq) değil, ekrandaki seçim kullanılır.
+        Assert.DoesNotContain(GroqTutorProvider.KindName, requestedKinds);
     }
 
     private sealed class AcceptingDeleteConfirmation : IDeleteConfirmation

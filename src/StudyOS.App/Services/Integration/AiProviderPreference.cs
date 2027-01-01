@@ -12,7 +12,6 @@ public static class AiProviderPreference
 
     public static bool IsSupportedKind(string? kind) => kind is
         OfflineTutorProvider.KindName or
-        OllamaTutorProvider.KindName or
         ExternalTutorProvider.KindName or
         GroqTutorProvider.KindName or
         GeminiTutorProvider.KindName or

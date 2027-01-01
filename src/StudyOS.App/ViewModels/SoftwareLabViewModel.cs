@@ -469,7 +469,8 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
     {
         if (_entities is null) return null;
         _tutor ??= new TutorOrchestrator(
-            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)),
+            skill: new AiSkillFileService());
         return _tutor;
     }
 
@@ -482,7 +483,7 @@ public sealed partial class SoftwareLabViewModel : ObservableObject
 
     private static string? ProviderLabel(string? providerKind) => providerKind switch
     {
-        OllamaTutorProvider.KindName => "Yerel AI",
+        "ollama" => "Yerel AI",
         ExternalTutorProvider.KindName => "Harici AI",
         null => null,
         _ => "AI"

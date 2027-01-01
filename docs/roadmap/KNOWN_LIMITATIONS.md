@@ -20,7 +20,7 @@
   (`TeachingAnswerEvaluator`) kural tabanlıdır; LLM gibi serbest ders anlatmaz.
 - **Groq/Gemini bulut sağlayıcıları** gerçek API anahtarı, ağ ve sağlayıcı kotası gerektirir; ücretsiz/sınırsız garanti yoktur. Testler sahte HTTP handler kullanır; gerçek API çağrısı yapılmamıştır.
 - **Gemini ücretsiz katmanı** girdi verilerini ürün geliştirmede kullanabilir; etkinleştirmeden önce ayrı gizlilik onayı gerekir.
-- **Legacy Ollama/Harici** ayarları geriye dönük uyumluluk için kodda/testlerde korunsa da Ayarlar ekranında aktif seçenek/alan olarak gösterilmez. Offline Basic hâlâ kural tabanlıdır, LLM değildir.
+- **Yerel Ollama sağlayıcısı kaldırıldı:** Ayarlar/Öğretmen ekranlarında aktif seçenek yok, kurulum rehberi silindi. Eski `ollama` tercihi kayıtlıysa güvenli biçimde çevrimdışıya (veya Groq anahtarı varsa Groq'a) düşer; offline Basic hâlâ kural tabanlıdır, LLM değildir. **skill.md:** Groq/Gemini'ye gönderilen sistem prompt'unun ilk bölümü `%APPDATA%\StudyOS\skill.md` dosyasından gelir (yoksa gömülü varsayılanla oluşturulur; okunamazsa gömülü varsayılana düşülür).
 - **Gizlilik varsayılanı:** Hafıza notları ve harici eğitim metadata'sı AI bağlamına yalnız açık onay ile eklenir.
 - **AI sohbeti** `ai_interactions`'a yazılır ve birleşik öğrenme akışına da kaydedilir
   (`learning_activities`, `ai_answer`); ancak doğrudan mastery hesabına katkı vermez.
@@ -84,7 +84,7 @@
 - Materyal üretimi (özet/kart/test) çıkarılan metne dayanır; kaynak yoksa üretmez.
 - Üretilen materyaller doğrudan müfredata girmez; kullanıcı onayından geçer (`material_drafts`).
 - **P22-01 OCR yok:** taranmış PDF sayfaları `ocr_required` olarak kalır; OCR ayrı, kullanıcı doğrulamasından geçen bir aşama olarak planlanmalıdır.
-- **P22-01 harici AI onayı:** PDF metni harici sağlayıcıya ancak kullanıcı açık checkbox’ı işaretlerse gönderilir; yerel Ollama için harici gönderim onayı istenmez.
+- **P22-01 harici AI onayı:** PDF metni harici sağlayıcıya ancak kullanıcı açık checkbox’ı işaretlerse gönderilir; kaldırılan yerel Ollama için harici gönderim onayı istenmiyordu (eski kayıt davranışı).
 - **P22-01 prompt-injection heuristiği:** bilinen şüpheli kalıpları bloklar; heuristik tam bir güvenlik duvarı değildir. Kullanıcı onayı ve kaynak citation’ı yine gereklidir.
 - **P22-02 tamamlandı:** freeCodeCamp GraphQL metadata sağlayıcısı etkin (**alfa API**; endpoint/şema değişirse sağlayıcı açık hata verir, sahte veri üretmez); Microsoft Learn ve YazBel yalnızca link-only. YouTube/OpenLibrary mevcut entegrasyonları korunuyor; video indirme ve kitap içeriği kopyalama yok.
 - **Doğrulanamayan siteler katalogda yok:** Testkolik, OnlineDers.org, DersNotu.net, BiDersNotu, Lise Notlarım, Maarif PDF, Türkçenin Matematiği, DersCalisiyorum, Matbaz, Özer Aydın, Kesit Python, TechPy, Kablosuz Kedi, Kirelden, GGelingo, EngLinks. Tekil doğrulama sonrası link-only olarak eklenebilir; doğrulanmadan etkinleştirilmez.

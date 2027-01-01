@@ -1428,7 +1428,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
         if (_tutorInjected is not null) return _tutorInjected;
         if (_entities is null) return null;
         _tutor ??= new TutorOrchestrator(
-            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)));
+            _entities, new AiProviderManager(kind => AiTutorProviderFactory.CreateAsync(_entities, kind)),
+            skill: new AiSkillFileService());
         return _tutor;
     }
 
@@ -1454,7 +1455,8 @@ public sealed partial class EnglishHubViewModel : ObservableObject
             if (provider == OfflineTutorProvider.KindName) return null;
 
             var response = await tutor.AskAsync(new TutorRequest(
-                userMessage, TutorRequest.ModeChat, provider, await _studentContext.BuildAsync()));
+                userMessage, TutorRequest.ModeChat, provider, await _studentContext.BuildAsync(),
+                Screen: TutorRequest.ScreenEnglish));
             return response.IsRuleBased || string.IsNullOrWhiteSpace(response.Text)
                 ? null
                 : response;

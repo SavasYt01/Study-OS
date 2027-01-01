@@ -60,134 +60,6 @@ public sealed class OfflineTutorProvider : ITutorChatProvider
 }
 
 /// <summary>
-/// Yerel Ollama sağlayıcısı (Mod 2). Varsayılan uç nokta
-/// http://localhost:11434'dür; model bilgisayarın RAM'ine göre kullanıcı
-/// tarafından seçilir. Uygulama Ollama olmadan da tam çalışır.
-/// </summary>
-public sealed class OllamaTutorProvider : ITutorChatProvider
-{
-    public const string KindName = "ollama";
-    private readonly HttpClient _http;
-    private readonly string _endpoint;
-    private readonly string _model;
-
-    public OllamaTutorProvider(HttpClient? httpClient = null, string? endpoint = null, string? model = null)
-    {
-        _http = httpClient ?? new HttpClient();
-        // Faz 28: allowlist — yalnız loopback uç nokta kabul edilir.
-        _endpoint = AiEndpointGuard.ForLocalProvider(endpoint, "http://localhost:11434", "Ollama");
-        _model = string.IsNullOrWhiteSpace(model) ? "llama3.2:3b" : model!;
-    }
-
-    public string Kind => KindName;
-
-    public async Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(3));
-        try
-        {
-            using var response = await _http.GetAsync($"{_endpoint}/api/tags", timeout.Token);
-            if (!response.IsSuccessStatusCode)
-            {
-                return (false, $"Ollama yanıt verdi ama beklenmeyen durum döndü: {(int)response.StatusCode}.");
-            }
-            return (true, $"Ollama erişilebilir ({_endpoint}); model: {_model}.");
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException)
-        {
-            return (false, "Ollama'ya ulaşılamadı (zaman aşımı). Yerel model çalışmıyor olabilir; öğretmen çevrimdışı moda döner.");
-        }
-        catch (Exception ex)
-        {
-            return (false, "Ollama'ya ulaşılamadı: " + ex.Message);
-        }
-    }
-
-    public async Task<string> AnswerAsync(string question, StudentContext context, CancellationToken cancellationToken = default)
-    {
-        var systemPrompt =
-            "Sen Türkçe konuşan sabırlı bir öğretmensin. Kısa ve anlaşılır yanıt ver. " +
-            "Öğrencinin durumu: bekleyen tekrar " + context.PendingReviews +
-            ", açık görev " + context.OpenTasks +
-            ", ustalaşmamış kart " + context.UnmasteredCards +
-            (context.WeakTopics.Count > 0
-                ? ", zayıf konular: " + string.Join(", ", context.WeakTopics.Take(3))
-                : string.Empty) + ".";
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-
-        var payload = new
-        {
-            model = _model,
-            system = systemPrompt,
-            prompt = question,
-            stream = false,
-            options = new { temperature = 0.3, num_predict = 400 }
-        };
-
-        using var response = await _http.PostAsJsonAsync($"{_endpoint}/api/generate", payload, timeout.Token);
-        response.EnsureSuccessStatusCode();
-
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
-        var text = doc.RootElement.TryGetProperty("response", out var value)
-            ? value.GetString()
-            : null;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            // Boş yanıt başarı gibi gösterilmesin; orkestratör dürüst fallback yapsın.
-            throw new AiProviderError("Yerel model boş yanıt döndürdü.");
-        }
-        return text.Trim();
-    }
-
-    /// <summary>
-    /// Faz 18-D: /api/chat üzerinden çok turlu konuşma. Önceki turlar
-    /// messages listesi olarak gönderilir; thus sohbet hafızası istemcidedir.
-    /// </summary>
-    public async Task<(string Text, string Model)> ChatAsync(
-        string systemPrompt, IReadOnlyList<ChatTurn> turns, StudentContext context,
-        CancellationToken cancellationToken = default)
-    {
-        var messages = new List<object> { new { role = "system", content = systemPrompt } };
-        foreach (var turn in turns)
-        {
-            messages.Add(new { role = turn.Role, content = turn.Content });
-        }
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(60));
-
-        var payload = new
-        {
-            model = _model,
-            messages,
-            stream = false,
-            options = new { temperature = 0.3, num_predict = 600 }
-        };
-
-        using var response = await _http.PostAsJsonAsync($"{_endpoint}/api/chat", payload, timeout.Token);
-        response.EnsureSuccessStatusCode();
-
-        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token));
-        var text = doc.RootElement.TryGetProperty("message", out var message) &&
-                   message.TryGetProperty("content", out var content)
-            ? content.GetString()
-            : null;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            throw new AiProviderError("Yerel model boş yanıt döndürdü.");
-        }
-        return (text.Trim(), _model);
-    }
-}
-
-/// <summary>
 /// OpenAI-uyumlu harici sağlayıcı (Mod 3). Uç nokta ve model app_settings
 /// üzerinden alınır; API anahtarı DPAPI ile şifreli saklanır, kaynak koda ve
 /// günlüklere yazılmaz. Kota/bitmeyen ücretsiz erişim durumunda öğretmen
@@ -451,36 +323,6 @@ public static class AiEndpointGuard
         }
         return candidate;
     }
-
-    /// <summary>
-    /// Yerel (Ollama) sağlayıcı: istekler yalnızca loopback host'a gider
-    /// (localhost, 127.0.0.1, ::1); http/https ve her port serbest — Ollama
-    /// özel portta da çalışabilir. Uzak/internet adresi reddedilir: öğrenme
-    /// bağlamı "Yerel AI" etiketiyle internete sızmaz. Uzak sunucu gerekiyorsa
-    /// bilinçli "Harici sağlayıcı" modu kullanılır.
-    /// </summary>
-    public static string ForLocalProvider(string? endpoint, string defaultEndpoint, string providerLabel)
-    {
-        var candidate = string.IsNullOrWhiteSpace(endpoint) ? defaultEndpoint : endpoint.Trim().TrimEnd('/');
-        if (!Uri.TryCreate(candidate, UriKind.Absolute, out var uri))
-        {
-            throw new ArgumentException(
-                $"{providerLabel} uç noktası geçerli bir absolute URL değil: {candidate}", nameof(endpoint));
-        }
-
-        var isHttpScheme =
-            string.Equals(uri.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
-        if (!isHttpScheme || !uri.IsLoopback)
-        {
-            throw new ArgumentException(
-                $"{providerLabel} yalnızca yerel (loopback) uç noktaya istek gönderebilir; " +
-                $"'{uri.Host}:{uri.Port}' reddedildi. Öğrenme bağlamı internete çıkmaz. " +
-                "Uzak sunucu için 'Harici sağlayıcı' modunu kullanın.",
-                nameof(endpoint));
-        }
-        return candidate;
-    }
 }
 
 /// <summary>
@@ -494,10 +336,6 @@ public static class AiTutorProviderFactory
     {
         switch (kind)
         {
-            case OllamaTutorProvider.KindName:
-                return new OllamaTutorProvider(
-                    endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.OllamaEndpointKey)),
-                    model: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.OllamaModelKey)));
             case ExternalTutorProvider.KindName:
                 return new ExternalTutorProvider(
                     endpoint: NullIfEmpty(await AiSettingsStore.GetAsync(repository, AiSettingsStore.ExternalEndpointKey)),
@@ -772,8 +610,6 @@ public sealed class AiProviderManager
 public static class AiSettingsStore
 {
     public const string ProviderKey = "ai_provider";
-    public const string OllamaEndpointKey = "ai_ollama_endpoint";
-    public const string OllamaModelKey = "ai_ollama_model";
     public const string ExternalEndpointKey = "ai_external_endpoint";
     public const string ExternalModelKey = "ai_external_model";
     public const string ExternalKeyEncKey = "ai_external_key_enc";

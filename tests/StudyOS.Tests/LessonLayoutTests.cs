@@ -92,6 +92,85 @@ public sealed class LessonLayoutTests
         Assert.Contains("Henüz ders PDF'i oluşturulmadı.", xaml);
         Assert.DoesNotContain("PDF düzenleyici hazır", xaml);
         Assert.DoesNotContain("PDF Ayarlarını Aç", xaml);
+
+        // El yazısı satırları ve cevap anahtarı gerçek özellik anahtarlarına bağlı.
+        Assert.Contains("IsChecked=\"{Binding IncludeAnswerKey}\"", xaml);
+        Assert.Contains("IsChecked=\"{Binding IncludeRuledLines}\"", xaml);
+        Assert.Contains("El yazısı için boş satırlar ekle", xaml);
+    }
+
+    [Fact]
+    public void LessonLeftPanel_MockupLayout_UsesRealTrackAndTopicData()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Mockup breadcrumb: gerçek seçili rota + konu başlığı.
+        Assert.Contains("Text=\"{Binding Learning.SelectedTrack.Title}\"", xaml);
+        Assert.Contains("Text=\"{Binding Learning.SelectedTopic.Title}\"", xaml);
+
+        // Rota kartı: gerçek ilerleme yüzdesi ve açıklama alanı.
+        Assert.Contains("Learning.SelectedTrack.ProgressPercent", xaml);
+        Assert.Contains("Learning.SelectedTrack.Description", xaml);
+
+        // Numaralı Konu Başlıkları listesi + İlerleme Durumu kartı.
+        Assert.Contains("Text=\"Konu Başlıkları\"", xaml);
+        Assert.Contains("Text=\"İlerleme Durumu\"", xaml);
+        Assert.Contains("Converter={StaticResource AlternationIndexNumber}", xaml);
+        Assert.Contains("Learning.TrackTotalCount", xaml);
+        Assert.Contains("Learning.TrackLearnedPercent", xaml);
+        Assert.Contains("AutomationProperties.Name=\"Rota öğrenme ilerlemesi\"", xaml);
+    }
+
+    [Fact]
+    public void LessonHeader_MockupActions_AreWiredToRealBehavior()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Alt başlık gerçek konu özetidir.
+        Assert.Contains("Text=\"{Binding Learning.SelectedTopic.Summary}\"", xaml);
+
+        // "Kaynaklar" gerçek kaynak bölümüne kaydırır, "Not Ekle" nota götürür.
+        Assert.Contains("Content=\"Kaynaklar\" Click=\"OnScrollToResources\"", xaml);
+        Assert.Contains("x:Name=\"InternetSourcesHeader\"", xaml);
+        Assert.Contains("Content=\"Not Ekle\" Command=\"{Binding ShowNotesCommand}\"", xaml);
+
+        var vm = File.ReadAllText(TestPaths.AppFile("ViewModels", "LessonViewModel.cs"));
+        Assert.Contains("ShowNotes()", vm);
+        Assert.Contains("Learning.SelectStepByKeyCommand.Execute(\"status\")", vm);
+    }
+
+    [Fact]
+    public void LessonTabs_ActiveHighlightFollowsCurrentStepKey()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Her sekme, kendi adım anahtarına bağlı aktif DataTrigger taşır.
+        Assert.Equal(5, CountOccurrences(xaml, "Binding=\"{Binding Learning.CurrentStepKey}\""));
+        foreach (var key in new[] { "explanation", "example", "practice", "quiz", "status" })
+        {
+            Assert.Contains($"<DataTrigger Binding=\"{{Binding Learning.CurrentStepKey}}\" Value=\"{key}\">", xaml);
+            Assert.Contains("<Setter Property=\"Background\" Value=\"{StaticResource BlackAccentBrush}\" />", xaml);
+        }
+    }
+
+    [Fact]
+    public void LessonVideoFullscreen_ReparentsCard_AndKeepsHonestExit()
+    {
+        var xaml = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml"));
+
+        // Tam ekran katmanı ve video kartı gerçek adlandırılmış elemanlardır.
+        Assert.Contains("x:Name=\"VideoCardBorder\"", xaml);
+        Assert.Contains("x:Name=\"VideoFullscreenOverlay\"", xaml);
+        Assert.Contains("x:Name=\"VideoFullscreenHost\"", xaml);
+        Assert.Contains("MouseLeftButtonDown=\"OnOverlayMouseDown\"", xaml);
+        Assert.Contains("Click=\"OnToggleVideoFullscreen\"", xaml);
+
+        var codeBehind = File.ReadAllText(TestPaths.AppFile("Views", "LessonView.xaml.cs"));
+        // WPF video oynatıcısı yerel tam ekran modu sunmaz; kart taşınır, konum geri yüklenir.
+        Assert.DoesNotContain("LessonVideo.IsFullWindow", codeBehind);
+        Assert.Contains("VideoFullscreenHost.Children.Add(VideoCardBorder)", codeBehind);
+        Assert.Contains("LessonVideo.Position = _videoFullscreenPosition", codeBehind);
+        Assert.Contains("e.Key != Key.Escape", codeBehind);
     }
 
     private static int CountOccurrences(string text, string value)

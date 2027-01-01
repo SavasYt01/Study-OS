@@ -53,9 +53,11 @@ public sealed partial class AiTutorViewModel : ObservableObject
         _studentContext = studentContext ?? new StudentContextService(repository);
         _teaching = teaching ?? new TeachingSessionService(repository);
         _manager = manager ?? new AiProviderManager(CreateProviderAsync);
-        _tutor = tutor ?? new TutorOrchestrator(repository, _manager, _studentContext, _content, _teaching);
+        _tutor = tutor ?? new TutorOrchestrator(
+            repository, _manager, _studentContext, _content, _teaching,
+            skill: new AiSkillFileService());
         _memory = memory ?? new StudentMemoryService(repository);
-        ProviderOptions = [ProviderGroq, ProviderGemini, ProviderOllama, ProviderExternal, ProviderAuto, ProviderOffline];
+        ProviderOptions = [ProviderGroq, ProviderGemini, ProviderExternal, ProviderAuto, ProviderOffline];
         TeachingDifficultyOptions = [DifficultyEasy, DifficultyStandard, DifficultyHard];
     }
 
@@ -82,7 +84,6 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
     public IReadOnlyList<string> ProviderOptions { get; }
     private const string ProviderOffline = "Çevrimdışı öğretmen";
-    private const string ProviderOllama = "Yerel AI (Ollama)";
     private const string ProviderExternal = "Harici sağlayıcı";
     private const string ProviderGroq = "Groq";
     private const string ProviderGemini = "Gemini";
@@ -158,18 +159,13 @@ public sealed partial class AiTutorViewModel : ObservableObject
     private bool _providerSelectionTouched;
     private bool _suppressProviderSelectionChange;
 
-    /// <summary>Faz 28: Ollama kurulum rehberi yalnız "Yerel AI" seçiliyken görünür.</summary>
-    public bool IsOllamaSelected => SelectedProvider == ProviderOllama;
-
     partial void OnSelectedProviderChanged(string value)
     {
         if (!_suppressProviderSelectionChange) _providerSelectionTouched = true;
-        OnPropertyChanged(nameof(IsOllamaSelected));
     }
 
     private string SelectedKind => SelectedProvider switch
     {
-        ProviderOllama => OllamaTutorProvider.KindName,
         ProviderExternal => ExternalTutorProvider.KindName,
         ProviderGroq => GroqTutorProvider.KindName,
         ProviderGemini => GeminiTutorProvider.KindName,
@@ -460,7 +456,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
 
             TeachingStepContent = enrichment.Text;
             TeachingEnrichmentNotice =
-                (enrichment.ProviderKind == OllamaTutorProvider.KindName ? "[Yerel AI anlatımı]" : "[Harici AI anlatımı]") +
+                // "ollama" yalnızca eski kayıtların dürüst etiketi; yeni isteklerde üretilmez.
+                (enrichment.ProviderKind == "ollama" ? "[Yerel AI anlatımı]" : "[Harici AI anlatımı]") +
                 " · Öğretmen anlatımı; adımın deterministik metni yerine gösteriliyor.";
         }
         catch (OperationCanceledException)
@@ -537,7 +534,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
                     state.TopicKey, step, answer, evaluation, preferred, CancellationToken.None);
                 if (review is not null)
                 {
-                    feedback += "\n\n[AI koçluğu · " + (review.ProviderKind == OllamaTutorProvider.KindName
+                    // "ollama" yalnızca eski kayıtların dürüst etiketi.
+                    feedback += "\n\n[AI koçluğu · " + (review.ProviderKind == "ollama"
                         ? "yerel model"
                         : "harici model") + "] " + review.Explanation;
                     if (!string.IsNullOrWhiteSpace(review.FollowUp))
@@ -888,7 +886,8 @@ public sealed partial class AiTutorViewModel : ObservableObject
                 SessionId: requestSessionId,
                 ActiveStep: requestStep,
                 Intent: _quickIntent,
-                TeachingSessionId: _teachingState?.Id);
+                TeachingSessionId: _teachingState?.Id,
+                Screen: TutorRequest.ScreenAi);
             var answer = await _tutor.AskAsync(request, askToken);
 
             // Konu bağlamı isteğin ortasında değiştiyse (ders ekranından konu
@@ -1017,7 +1016,6 @@ public sealed partial class AiTutorViewModel : ObservableObject
         {
             SelectedProvider = kind switch
             {
-                OllamaTutorProvider.KindName => ProviderOllama,
                 ExternalTutorProvider.KindName => ProviderExternal,
                 GroqTutorProvider.KindName => ProviderGroq,
                 GeminiTutorProvider.KindName => ProviderGemini,

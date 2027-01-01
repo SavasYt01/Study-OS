@@ -159,6 +159,30 @@ public sealed class LessonTabsAndVideoTests
         }
     }
 
+    [Fact]
+    public async Task ShowNotesCommand_JumpsToNotesStep_LikeMockupNotEkle()
+    {
+        using var temp = new TempDatabase();
+        await DatabaseInitializer.InitializeAsync(temp.DatabasePath, temp.BackupDirectory);
+        var repository = new EntityRepository(temp.Context);
+        await new EducationContentSeedService(repository).SeedAsync();
+
+        var content = new EducationContentService(repository);
+        var learning = new LearningHubViewModel(content, repository);
+        await learning.LoadAsync();
+        await learning.SelectTopicCommand.ExecuteAsync(
+            learning.Topics.Single(topic => topic.Key == "tyt-mat-01"));
+        await WaitUntilAsync(() => learning.SessionSteps.Count > 0);
+
+        var viewModel = new LessonViewModel(learning, new AiTutorViewModel(repository, content));
+        learning.SelectStepByKeyCommand.Execute("explanation");
+        Assert.Equal("explanation", learning.CurrentStepKey);
+
+        // Mockup'taki "Not Ekle": nota/ilerleme adımına gerçekten geçer.
+        viewModel.ShowNotesCommand.Execute(null);
+        Assert.Equal("status", learning.CurrentStepKey);
+    }
+
     private static string ReadViewModelSource() =>
         File.ReadAllText(TestPaths.AppFile("ViewModels", "LessonViewModel.cs"));
 

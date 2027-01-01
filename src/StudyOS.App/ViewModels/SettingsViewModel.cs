@@ -77,7 +77,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ---- Yapay Zekâ ve Kaynaklar bölümü --------------------------------
     private const string AiProviderOffline = "Çevrimdışı öğretmen";
-    private const string AiProviderOllama = "Yerel AI (Ollama)";
     private const string AiProviderExternal = "Harici sağlayıcı";
     private const string AiProviderGroq = "Groq";
     private const string AiProviderGemini = "Gemini";
@@ -86,8 +85,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<string> AiProviderOptions { get; }
     public IReadOnlyList<string> CloudProviderOptions { get; } = [AiProviderGroq, AiProviderGemini];
     [ObservableProperty] private string aiProvider = AiProviderOffline;
-    [ObservableProperty] private string ollamaEndpoint = "";
-    [ObservableProperty] private string ollamaModel = "";
     [ObservableProperty] private string externalEndpoint = "";
     [ObservableProperty] private string externalModel = "";
     [ObservableProperty] private string newApiKey = "";
@@ -123,7 +120,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private string SelectedAiKind => AiProvider switch
     {
-        AiProviderOllama => OllamaTutorProvider.KindName,
         AiProviderExternal => ExternalTutorProvider.KindName,
         AiProviderGroq => GroqTutorProvider.KindName,
         AiProviderGemini => GeminiTutorProvider.KindName,
@@ -153,8 +149,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
 
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ProviderKey, SelectedAiKind);
-        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaEndpointKey, OllamaEndpoint.Trim());
-        await AiSettingsStore.SetAsync(_repository, AiSettingsStore.OllamaModelKey, OllamaModel.Trim());
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ExternalEndpointKey, ExternalEndpoint.Trim());
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ExternalModelKey, ExternalModel.Trim());
 
@@ -168,7 +162,6 @@ public sealed partial class SettingsViewModel : ObservableObject
 
         StatusMessage = "Yapay zekâ ayarları kaydedildi. Öğretmen ekranındaki 'Bağlantıyı test et' ile doğrulayabilirsin.";
     }, "Yapay zekâ ayarları kaydedilemedi");
-
     [RelayCommand(CanExecute = nameof(CanInteract))]
     private Task SaveMultiCloudAiSettingsAsync() => RunGuardedAsync(async () =>
     {
@@ -178,15 +171,40 @@ public sealed partial class SettingsViewModel : ObservableObject
             return;
         }
 
+        // "API anahtarı alınmıyor" düzeltmesi: girilen anahtarlar ÖNCE
+        // şifrelenip saklanır. Daha önce Gemini gizlilik onayı yokken tüm
+        // kayıt (anahtarlar dahil) baştan iptal ediliyordu.
+        if (!string.IsNullOrWhiteSpace(NewGroqApiKey))
+        {
+            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqKeyEncKey,
+                AiSettingsStore.Protect(NewGroqApiKey.Trim()));
+            NewGroqApiKey = string.Empty;
+            GroqKeyStatus = "Groq API anahtarı şifreli olarak kaydedildi.";
+        }
+        if (!string.IsNullOrWhiteSpace(NewGeminiApiKey))
+        {
+            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GeminiKeyEncKey,
+                AiSettingsStore.Protect(NewGeminiApiKey.Trim()));
+            NewGeminiApiKey = string.Empty;
+            GeminiKeyStatus = "Gemini API anahtarı şifreli olarak kaydedildi. Ücretsiz katman veri kullanım uyarısını oku.";
+        }
+        if (!string.IsNullOrWhiteSpace(GroqModel))
+            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqModelKey, GroqModel.Trim());
+        if (!string.IsNullOrWhiteSpace(GeminiModel))
+            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GeminiModelKey, GeminiModel.Trim());
+
         // Bulgu 2: Gemini'nin etkinleştirilmesi ayrı gizlilik onayına bağlıdır.
+        // Onay yoksa yalnızca SAĞLAYICI SEÇİMİ engellenir; anahtarlar kayıtlıdır.
         if (IsGeminiPrimaryBlocked)
         {
             ErrorMessage = GeminiConsentRequiredMessage;
+            StatusMessage = "API anahtarları şifreli olarak kaydedildi; Gemini etkinleştirilemedi (ayrı gizlilik onayı gerekli).";
             return;
         }
         if (IsGeminiFailoverBlocked)
         {
             ErrorMessage = GeminiFailoverConsentRequiredMessage;
+            StatusMessage = "API anahtarları şifreli olarak kaydedildi; Gemini otomatik geçişi etkinleştirilemedi (ayrı gizlilik onayı gerekli).";
             return;
         }
 
@@ -202,26 +220,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         await AiSettingsStore.SetAsync(_repository, AiSettingsStore.ShareLearningContextKey, ShareLearningContext ? "true" : "false");
         // Gemini'nin AYRI gizlilik onayı da kalıcı olarak saklanır.
         await AiSettingsStore.SetAsync(_repository, GeminiPrivacyConsentKey, GeminiPrivacyConsent ? "true" : "false");
-
-        if (!string.IsNullOrWhiteSpace(GroqModel))
-            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqModelKey, GroqModel.Trim());
-        if (!string.IsNullOrWhiteSpace(GeminiModel))
-            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GeminiModelKey, GeminiModel.Trim());
-
-        if (!string.IsNullOrWhiteSpace(NewGroqApiKey))
-        {
-            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqKeyEncKey,
-                AiSettingsStore.Protect(NewGroqApiKey.Trim()));
-            NewGroqApiKey = string.Empty;
-            GroqKeyStatus = "Groq API anahtarı şifreli olarak kaydedildi.";
-        }
-        if (!string.IsNullOrWhiteSpace(NewGeminiApiKey))
-        {
-            await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GeminiKeyEncKey,
-                AiSettingsStore.Protect(NewGeminiApiKey.Trim()));
-            NewGeminiApiKey = string.Empty;
-            GeminiKeyStatus = "Gemini API anahtarı şifreli olarak kaydedildi. Ücretsiz katman veri kullanım uyarısını oku.";
-        }
 
         StatusMessage = "Bulut AI ayarları kaydedildi. Anahtarlar DPAPI ile şifreli saklanır.";
     }, "Bulut AI ayarları kaydedilemedi");
@@ -240,6 +238,24 @@ public sealed partial class SettingsViewModel : ObservableObject
             {
                 ErrorMessage = "Bağlantı testi için veritabanı kullanılamıyor.";
                 return;
+            }
+
+            // "API anahtarı alınmıyor" düzeltmesi: kullanıcı alanı doldurup
+            // doğrudan "Bağlantıyı test et"'e basıyordu; test kayıtlı (eski)
+            // anahtara bakıyordu. Girilen anahtar önce şifrelenip saklanır.
+            if (kind == GroqTutorProvider.KindName && !string.IsNullOrWhiteSpace(NewGroqApiKey))
+            {
+                await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GroqKeyEncKey,
+                    AiSettingsStore.Protect(NewGroqApiKey.Trim()));
+                NewGroqApiKey = string.Empty;
+                GroqKeyStatus = "Groq API anahtarı şifreli olarak kaydedildi.";
+            }
+            else if (kind == GeminiTutorProvider.KindName && !string.IsNullOrWhiteSpace(NewGeminiApiKey))
+            {
+                await AiSettingsStore.SetAsync(_repository, AiSettingsStore.GeminiKeyEncKey,
+                    AiSettingsStore.Protect(NewGeminiApiKey.Trim()));
+                NewGeminiApiKey = string.Empty;
+                GeminiKeyStatus = "Gemini API anahtarı şifreli olarak kaydedildi.";
             }
 
             // Bulgu 2: Gemini bağlantı testi, ayrı gizlilik onayı olmadan
@@ -310,15 +326,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             var preferredKind = await AiProviderPreference.ResolvePreferredKindAsync(_repository);
             AiProvider = preferredKind switch
             {
-                OllamaTutorProvider.KindName => AiProviderOllama,
                 ExternalTutorProvider.KindName => AiProviderExternal,
                 GroqTutorProvider.KindName => AiProviderGroq,
                 GeminiTutorProvider.KindName => AiProviderGemini,
                 AutoTutorProvider.KindName => AiProviderAuto,
                 _ => AiProviderOffline
             };
-            OllamaEndpoint = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaEndpointKey);
-            OllamaModel = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.OllamaModelKey);
             ExternalEndpoint = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalEndpointKey);
             ExternalModel = await AiSettingsStore.GetAsync(_repository, AiSettingsStore.ExternalModelKey);
 

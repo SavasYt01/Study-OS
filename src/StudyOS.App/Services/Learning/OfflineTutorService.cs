@@ -76,7 +76,7 @@ public sealed class OfflineTutorService
 
         if (lower.Contains("ai") || lower.Contains("yapay") || lower.Contains("internet"))
         {
-            return Task.FromResult("Bu ekran çevrimdışı çalışır: kural tabanlı öneriler yalnızca yerel verilerini kullanır. API anahtarı kaynak koda yazılmaz; isteğe bağlı yerel (Ollama) veya harici sağlayıcı Ayarlar → Yapay Zekâ bölümünden açılabilir.");
+            return Task.FromResult("Bu ekran çevrimdışı çalışır: kural tabanlı öneriler yalnızca yerel verilerini kullanır. API anahtarı kaynak koda yazılmaz; Groq veya Gemini sağlayıcısı Ayarlar → Yapay Zekâ bölümünden anahtar girilerek açılabilir.");
         }
 
         var summary = BuildSummary(context);

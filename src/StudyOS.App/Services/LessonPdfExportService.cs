@@ -12,9 +12,13 @@ namespace StudyOS.App.Services;
 /// <summary>Ders PDF'inde seçilebilir bölüm tanımı (başlık + kısa açıklama).</summary>
 public sealed record LessonPdfSection(string Key, string Title, string Description);
 
+/// <summary>Billy ders sohbetinden PDF'e taşınan tek bir soru/yanıt çifti.</summary>
+public sealed record LessonPdfChatEntry(string Question, string Answer);
+
 /// <summary>
 /// Ders notlarının A4 PDF'ine dönüşüm isteği. Tüm içerik gerçek konu
-/// kayıtlarından (<see cref="TopicDetail"/>) üretilir; isteğe bağlı bölümler
+/// kayıtlarından (<see cref="TopicDetail"/>) ve bu konuya ait öğretmen
+/// sohbetinden (<see cref="ChatEntries"/>) üretilir; isteğe bağlı bölümler
 /// <see cref="SectionKeys"/> ile seçilir, çözüm anahtarı bilinçli olarak ayrı
 /// bir anahtardır.
 /// </summary>
@@ -24,7 +28,9 @@ public sealed record LessonPdfExportRequest(
     string TrackTitle,
     TopicDetail Detail,
     IReadOnlyList<string> SectionKeys,
-    bool IncludeAnswerKey);
+    bool IncludeAnswerKey,
+    IReadOnlyList<LessonPdfChatEntry>? ChatEntries = null,
+    bool IncludeRuledLines = false);
 
 /// <summary>
 /// Üretim sonucu. <see cref="PageCount"/> doğrulanmış sayfa sayısıdır; dosya
@@ -78,8 +84,42 @@ public sealed class LessonPdfExportService
         new("alistirma", "Alıştırmalar", "Sorular ve ipuçları"),
         new("test", "Mini Test", "Çoktan seçmeli sorular"),
         new("hata", "Sık Yapılan Hatalar", "Yaygın hatalar ve doğrusu"),
+        new("billy", "Billy Açıklamaları", "Öğretmenle ders sohbetinden açıklamalar"),
         new("not", "Notlarım", "Kişisel not ve ilerleme özeti"),
     ];
+
+    /// <summary>
+    /// Belirli bir konunun ders sohbetindeki son soru/yanıt çiftlerini
+    /// konuya göre (<c>ai_chat_sessions.topic_key</c>) çeker. Eski, oturumsuz
+    /// kayıtlar konuyla ilişkilendirilemediği için dahil edilmez.
+    /// </summary>
+    public async Task<IReadOnlyList<LessonPdfChatEntry>> ListChatAsync(
+        string? topicKey, int take = 12, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(topicKey)) return [];
+
+        var rows = await _repository.QueryAsync(
+            """
+            SELECT i.prompt, i.response
+            FROM ai_interactions i
+            INNER JOIN ai_chat_sessions s ON s.id = i.session_id
+            WHERE s.topic_key = $topic AND i.prompt IS NOT NULL AND i.response IS NOT NULL
+            ORDER BY i.id DESC
+            LIMIT $take;
+            """,
+            ("$topic", topicKey), ("$take", Math.Clamp(take, 1, 40)));
+
+        var entries = new List<LessonPdfChatEntry>(rows.Count);
+        for (var index = rows.Count - 1; index >= 0; index--)
+        {
+            var question = rows[index].Text("prompt")?.Trim();
+            var answer = rows[index].Text("response")?.Trim();
+            if (string.IsNullOrWhiteSpace(question) || string.IsNullOrWhiteSpace(answer)) continue;
+            entries.Add(new LessonPdfChatEntry(question, answer));
+        }
+
+        return entries;
+    }
 
     /// <summary>
     /// PDF'i üretir, <c>.part</c> üzerinden doğrular (geçerli PDF + sayfa
@@ -195,10 +235,23 @@ public sealed class LessonPdfExportService
                 row.Text("title") ?? Path.GetFileNameWithoutExtension(path),
                 path,
                 row.Text("created_at") ?? string.Empty,
-                path.Length > 0 && File.Exists(path)));
+                path.Length > 0 && File.Exists(path),
+                TopicKeyFromPath(path)));
         }
 
         return files;
+    }
+
+    /// <summary>
+    /// Dosya adındaki konu anahtarını ayrıştırır (<c>{topicKey}__ders-…</c>).
+    /// Ayrıştırılamazsa boş döner; PDF'in konu bağlamı yitirilmez.
+    /// </summary>
+    public static string TopicKeyFromPath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return string.Empty;
+        var name = Path.GetFileNameWithoutExtension(path);
+        var separator = name.IndexOf("__", StringComparison.Ordinal);
+        return separator > 0 ? name[..separator] : string.Empty;
     }
 
     // --- İçerik derleme ---
@@ -242,6 +295,25 @@ public sealed class LessonPdfExportService
         if (wanted.Contains("test") && detail.Questions.Count > 0)
         {
             sections.Add(new PdfSection("Mini Test", BuildQuestionBlocks(detail.Questions, request.IncludeAnswerKey)));
+        }
+
+        if (wanted.Contains("billy"))
+        {
+            var chat = request.ChatEntries ?? [];
+            if (chat.Count > 0)
+            {
+                var blocks = new List<LessonContentBlock>();
+                foreach (var entry in chat)
+                {
+                    blocks.Add(new LessonContentBlock(LessonContentBlock.Paragraph,
+                    [
+                        "Soru: " + entry.Question,
+                        "Öğretmen: " + entry.Answer
+                    ]));
+                }
+
+                sections.Add(new PdfSection("Billy Açıklamaları", blocks));
+            }
         }
 
         if (wanted.Contains("not"))
@@ -397,6 +469,21 @@ public sealed class LessonPdfExportService
                             RenderBlock(block);
                         }
                     }
+
+                    // El yazısı için boş çalışma satırları (isteğe bağlı).
+                    if (request.IncludeRuledLines)
+                    {
+                        column.Item().PaddingTop(14)
+                            .Text("El yazısı not alanı")
+                            .FontSize(13.5f).Bold().FontColor(SectionHeadingColor);
+
+                        for (var line = 0; line < 14; line++)
+                        {
+                            column.Item().PaddingTop(15)
+                                .LineHorizontal(0.5f)
+                                .LineColor("#9CA3AF");
+                        }
+                    }
                 });
 
                 page.Footer().AlignCenter().Text(footer =>
@@ -496,4 +583,5 @@ public sealed record LessonPdfFile(
     string Title,
     string FilePath,
     string CreatedAt,
-    bool FileExists);
+    bool FileExists,
+    string TopicKey = "");

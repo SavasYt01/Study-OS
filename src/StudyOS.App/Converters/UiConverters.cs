@@ -114,3 +114,17 @@ public sealed class EmptyStateVisibilityConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         [Binding.DoNothing, Binding.DoNothing];
 }
+
+/// <summary>
+/// Liste sırasını 1 tabanlı, "1." biçiminde numaraya çevirir (mockup'taki
+/// Konu Başlıkları listesi). AlternationIndex -1 ise (kapsayıcı olmayan)
+/// boş döner.
+/// </summary>
+public sealed class AlternationIndexNumberConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        value is int index && index >= 0 ? (index + 1) + "." : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        Binding.DoNothing;
+}

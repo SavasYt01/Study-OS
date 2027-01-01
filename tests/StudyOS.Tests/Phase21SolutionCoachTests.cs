@@ -208,10 +208,10 @@ public class Phase21SolutionCoachTests
             repository, new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake)));
 
         var hint = await orchestrator.CoachExerciseAsync(
-            "tyt-matematik", SampleExercise(), revealLevel: 1, preferredProvider: OllamaTutorProvider.KindName);
+            "tyt-matematik", SampleExercise(), revealLevel: 1, preferredProvider: ExternalTutorProvider.KindName);
 
         Assert.NotNull(hint);
-        Assert.Equal(OllamaTutorProvider.KindName, hint!.ProviderKind);
+        Assert.Equal(ExternalTutorProvider.KindName, hint!.ProviderKind);
         Assert.Equal("İlk olarak grupları say: kaç kalem var?", hint.Hint);
         Assert.Equal(1, fake.ChatCalls);
     }
@@ -227,7 +227,7 @@ public class Phase21SolutionCoachTests
             repository, new AiProviderManager(_ => Task.FromResult<IAiTutorProvider>(fake)));
 
         var hint = await orchestrator.CoachExerciseAsync(
-            "tyt-matematik", SampleExercise(), revealLevel: 1, preferredProvider: OllamaTutorProvider.KindName);
+            "tyt-matematik", SampleExercise(), revealLevel: 1, preferredProvider: ExternalTutorProvider.KindName);
 
         // Çözüm baştan verilirse yanıt reddedilir; deterministik koç akışı kalır.
         Assert.Null(hint);
@@ -262,7 +262,7 @@ public class Phase21SolutionCoachTests
     private sealed class FakeChatProvider(string response) : ITutorChatProvider
     {
         public int ChatCalls { get; private set; }
-        public string Kind => OllamaTutorProvider.KindName;
+        public string Kind => ExternalTutorProvider.KindName;
 
         public Task<(bool Available, string Message)> CheckAvailabilityAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult((true, "Sahte yerel model hazır."));
